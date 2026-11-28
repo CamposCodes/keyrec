@@ -1,0 +1,578 @@
+# KEYREC Design Spec v1.3
+
+> **v1.3 (2026-11-27):** no REC dot. While recording the whole red cap lights up and breathes; it sits at the left of the pill and stops the recording. Paused keeps the timer and meter, with the light off (3.1, 4.4, 4.5). Tray icon: under review.
+
+> **v1.2 (2026-11-27):** Sora replaces Inter, Inter Tight and (on keycaps) JetBrains Mono; DM Mono replaces JetBrains Mono for numbers (2.4). Keycaps are path-traced sprites with lowercase legends (2.7, 3.1).
+
+> **v1.1 (2026-11-27):** sculpted, photo-real keycap (section 2.7); calmer release spring and 90ms press (2.8); timer tracking −0.03em (2.4); small labels use `text-secondary` (6); recording pill fit and hidden PAUSED word (4.4, 4.5); reduced-transparency and high-contrast rules (6). The live reference is the Claude design system artifact "KEYREC".
+
+**KEYREC: Transcription & Recording.** A floating pop-up for Electron on Windows, macOS and Linux. It records the screen and audio, then transcribes locally with whisper.cpp.
+Companion file: `docs/design/tokens.json` (W3C Design Tokens format). If this document and the JSON disagree, the JSON wins.
+
+---
+
+## 1. Design principles
+
+1. **The keycap is the brand.** Every primary action is a physical keycap. Secondary UI is flat and quiet so the caps get the attention. Use at most 4 keycaps per screen and at most 1 colored cap per screen, apart from the REC cap.
+2. **Physical honesty.** A press moves the cap down by `translateY(2px)` and tightens its contact shadow (`shadow.keycap.sculpted.pressed`). The release springs back with a barely visible overshoot. Nothing scales and nothing glows on hover. Hover only raises the cap 1px and deepens the shadow, and only on a fine pointer (`@media (hover:hover) and (pointer:fine)`).
+3. **Restraint.** Use one translucent surface, one accent per state, and no gradients except the convex top face of a keycap. Do not use purple gradients, glassmorphism stacks, emoji, generic "AI sparkle" icons, or default 8px drop shadows.
+4. **Real typographic hierarchy.** There are three voices:
+   - **Sora** for UI text and for the lowercase keycap legends.
+   - **DM Mono** for the timer, timestamps, sizes and shortcut hints.
+   - **Tracked uppercase micro labels** (11px, +0.14em) for section labels. These echo the tagline.
+   The timer uses tabular numerals so the digits never jitter.
+5. **Motion has mass.** Use springs for anything the user touches and short ease-outs for anything the system does. No animation runs longer than 400ms, except the ambient REC pulse.
+6. **Calm while recording.** During capture the pop-up collapses to a small pill. The only thing that moves is the REC dot.
+7. **Native manners.** Use the macOS vibrancy material, Windows 11 Mica/Acrylic, and a solid fallback on Linux. Follow the OS light/dark setting by default.
+
+---
+
+## 2. Tokens
+
+### 2.1 Color: light ("Studio Grey")
+
+| Token | Value | Use |
+|---|---|---|
+| `color.bg.canvas` | `#D6D6D6` | Marketing and Figma canvas background |
+| `color.surface.popup` | `rgba(236,235,232,0.78)` | Pop-up surface over the blur |
+| `color.surface.popupSolid` | `#ECEBE8` | Fallback when vibrancy is unavailable |
+| `color.surface.sunken` | `rgba(0,0,0,0.05)` | Wells, meter track, transcript area |
+| `color.surface.raised` | `#F7F6F3` | Menus, toasts |
+| `color.border.hairline` | `rgba(0,0,0,0.08)` | 1px dividers |
+| `color.border.popup` | `rgba(255,255,255,0.6)` | Inner top highlight of the window, 0.5px |
+| `color.text.primary` | `#1C1C1E` | |
+| `color.text.secondary` | `#5E5E63` | |
+| `color.text.tertiary` | `#8A8A8F` | Labels and placeholders (large text or decorative only) |
+| `color.text.onColor` | `#FFFFFF` | Text on red and blue |
+| `color.text.onLight` | `#2A2A2A` | Text on neutral, orange, green and amber caps |
+| `color.focus` | `#2F6BFF` | Focus ring |
+
+### 2.2 Color: dark ("Night Board")
+
+| Token | Value |
+|---|---|
+| `color.bg.canvas` | `#000000` |
+| `color.surface.popup` | `rgba(22,22,24,0.72)` |
+| `color.surface.popupSolid` | `#161618` |
+| `color.surface.sunken` | `rgba(255,255,255,0.06)` |
+| `color.surface.raised` | `#232326` |
+| `color.border.hairline` | `rgba(255,255,255,0.08)` |
+| `color.border.popup` | `rgba(255,255,255,0.12)` |
+| `color.text.primary` | `#F2F2F4` |
+| `color.text.secondary` | `#A1A1A8` |
+| `color.text.tertiary` | `#6C6C73` |
+| `color.focus` | `#5C8BFF` |
+
+### 2.3 Keycap palette (same in both themes; dark mode adds glow)
+
+| Cap | Top face | Wall (skirt) | Legend | Dark-mode glow |
+|---|---|---|---|---|
+| `neutral` | `#EFECE6` to `#E2DED6` | `#BDB8AE` | `#2A2A2A` | none |
+| `neutral` (dark theme) | `#2C2C2F` to `#232326` | `#121214` | `#E8E6E1` | none |
+| `red-rec` | `#F0453A` to `#D42B21` | `#9E1A13` | `#FFFFFF` | `0 0 24px rgba(255,59,48,0.45)` |
+| `blue-glass` | `rgba(70,110,200,0.55)` to `rgba(40,70,150,0.70)` | `rgba(20,40,100,0.85)` | `#FFFFFF` | `0 0 24px rgba(60,110,255,0.40)` |
+| `orange` | `#FF7A2E` to `#F25E0F` | `#B8440A` | `#2A1300` | `0 0 24px rgba(255,106,26,0.45)` |
+| `green` | `#A8E86C` to `#8FD650` | `#5E9E2C` | `#1A2E0A` | `0 0 24px rgba(155,225,93,0.40)` |
+| `amber` (status only) | `rgba(255,180,60,0.70)` to `rgba(230,140,20,0.80)` | `#9A5E08` | `#2A1A00` | `0 0 20px rgba(255,170,40,0.40)` |
+
+Semantic colors:
+- `rec` `#FF3B30`
+- `recDot` `#FF2D20`, with a glow of `0 0 6px #FF2D20, 0 0 12px rgba(255,45,32,0.6)`
+- `success` `#34C759` (light) / `#30D158` (dark)
+- `warning` `#FF9F0A`
+- `danger` = `rec`
+- `info` `#2F6BFF`
+
+Meter gradient: `#9BE15D` from 0 to 70%, `#FFB43C` from 70 to 90%, `#FF3B30` from 90 to 100%.
+
+### 2.4 Typography
+
+All fonts are free under the SIL OFL and are bundled locally, with no CDN at runtime (`@fontsource-variable/sora`, `@fontsource/dm-mono`).
+
+- **UI and keycap legends:** Sora (OFL, variable). Fallbacks: `-apple-system, "Segoe UI Variable", system-ui`.
+- **Numbers:** DM Mono (OFL, weights 300/400/500), with fallback `ui-monospace, "SF Mono", Consolas`.
+- Use DM Mono wherever digits must not jitter. Text at 11px and under stays at weight 400 or more.
+
+| Style | Font | Size/Line | Weight | Tracking |
+|---|---|---|---|---|
+| `type.display` | Sora | 22/28 | 500 | -0.01em |
+| `type.title` | Sora | 15/20 | 500 | -0.005em |
+| `type.body` | Sora | 13/18 | 300 | 0 |
+| `type.bodyStrong` | Sora | 13/18 | 500 | 0 |
+| `type.caption` | Sora | 11/14 | 400 | 0.01em |
+| `type.label` | Sora | 10/12 | 500 | 0.14em, UPPERCASE |
+| `type.keycap` | Sora | 11/11 | 300 (400 on sm) | 0.1em, lowercase |
+| `type.keycapLg` | Sora | 14/14 | 300 | 0.1em, lowercase |
+| `type.timer` | DM Mono | 28/32 | 300 | -0.03em |
+| `type.timerSm` | DM Mono | 13/16 | 400 | 0 |
+| `type.mono` | DM Mono | 12/18 | 400 | 0 (transcript timestamps) |
+| `type.transcript` | Sora | 13/20 | 300 | 0 |
+
+### 2.5 Spacing (4pt base)
+
+`space.0=0, 1=2, 2=4, 3=6, 4=8, 5=12, 6=16, 7=20, 8=24, 9=32, 10=40`.
+- Pop-up padding: 16px.
+- Gap between keycaps: 8px.
+- Gap between sections: 16px.
+- Header height: 40px.
+
+### 2.6 Radii
+
+| Token | Value | Use |
+|---|---|---|
+| `radius.xs` | 4px | Meter bars, chips |
+| `radius.sm` | 6px | Inputs, menu items |
+| `radius.keycap` | 9px | 40px keycaps |
+| `radius.keycapLg` | 12px | 56px keycaps |
+| `radius.md` | 10px | Toast, menu |
+| `radius.popup` | 18px | Window |
+| `radius.pill` | 999px | Recording pill, toggle |
+
+### 2.7 Elevation and keycap shadows (exact CSS)
+
+**v1.2 rendered keycap (current).** Each cap is a path-traced image of a moulded PBT cap seen from above (`docs/design/keycaps/render.py`, `sprites.py`; 192px WebP per color: white, dark, red, blue, orange, green, amber).
+- **Drawing:** nine-slice the sprite: `border-image: <sprite> 56 fill / calc(size * .292) stretch`, so wide caps keep their corners. The element is `size` tall; the legend is centred on the dish (bottom padding 22% of the size).
+- **blue-glass:** translucent resin that shows the switch mount.
+- **Dark theme:** neutral caps use the `dark` sprite; colored caps add a drop-shadow glow of their own color.
+- **States:** rest `drop-shadow(0 3px 3px rgba(0,0,0,.28))`; hover lifts 1px (fine pointers only); pressed and latched move 2px down with `brightness(.93)`; disabled 45% opacity and `saturate(.35)`.
+- **Focus:** `outline: 2px solid color.focus; outline-offset: 3px`.
+- **LEDs:** red-rec has a 5px light-core dot with a red glow; latched caps show a 4px green dot.
+- The `keycap.*` colors and `shadow.keycap.*` tokens describe the earlier CSS caps and are legacy.
+
+The v1.0 and v1.1 CSS recipes are superseded. The v1.0 CSS below is kept for reference only.
+
+A keycap is drawn as one element whose wall comes from a hard offset shadow. The layers, in order, are:
+1. Inner top highlight
+2. Inner bottom shade
+3. Hard wall
+4. Contact shadow
+5. Ambient shadow
+
+**Neutral light**
+```css
+/* rest */
+box-shadow:
+  inset 0 1px 0 rgba(255,255,255,0.85),
+  inset 0 -2px 0 rgba(0,0,0,0.06),
+  0 4px 0 #BDB8AE,
+  0 5px 2px rgba(0,0,0,0.18),
+  0 10px 18px -4px rgba(0,0,0,0.22);
+transform: translateY(0);
+/* hover */
+box-shadow:
+  inset 0 1px 0 rgba(255,255,255,0.95),
+  inset 0 -2px 0 rgba(0,0,0,0.06),
+  0 5px 0 #BDB8AE,
+  0 6px 3px rgba(0,0,0,0.18),
+  0 12px 22px -4px rgba(0,0,0,0.24);
+transform: translateY(-1px);
+/* pressed */
+box-shadow:
+  inset 0 1px 0 rgba(255,255,255,0.6),
+  inset 0 -1px 0 rgba(0,0,0,0.08),
+  0 1px 0 #BDB8AE,
+  0 2px 1px rgba(0,0,0,0.20),
+  0 3px 6px -2px rgba(0,0,0,0.18);
+transform: translateY(3px);
+/* active (latched, e.g. a selected source) */
+pressed shadow, then transform: translateY(2px), plus a 3px x 3px LED dot in color.accent at top-right (6px inset)
+/* disabled */
+rest shadow at 40% opacity, legend color.text.tertiary, filter: saturate(0.3)
+```
+
+**Colored caps.** Use the same structure. Replace the wall color with the cap's skirt value from section 2.3. Change the inset highlight to `rgba(255,255,255,0.45)` and the bottom shade to `rgba(0,0,0,0.15)`. In dark theme, append the glow layer at rest and hover. Halve the glow when pressed.
+
+**Blue-glass.** Add `backdrop-filter: blur(6px) saturate(160%)` and a 1px inner border `rgba(255,255,255,0.25)`. The top face is translucent, so content behind it shows through faintly.
+
+**Neutral dark**
+```css
+box-shadow:
+  inset 0 1px 0 rgba(255,255,255,0.10),
+  inset 0 -2px 0 rgba(0,0,0,0.4),
+  0 4px 0 #121214,
+  0 5px 2px rgba(0,0,0,0.6),
+  0 10px 18px -4px rgba(0,0,0,0.7);
+```
+
+**Top-face convexity.** Every cap has `background: linear-gradient(180deg, top 0%, bottom 100%)` plus an inner "dish": a pseudo-element inset 3px with `radius-3px` and `background: radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,0.35), transparent 60%)`.
+
+**Surface elevation**
+
+| Token | Value |
+|---|---|
+| `shadow.popup` (light) | `0 0 0 0.5px rgba(0,0,0,0.12), 0 12px 32px rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.08)` |
+| `shadow.popup` (dark) | `0 0 0 0.5px rgba(255,255,255,0.10), 0 16px 40px rgba(0,0,0,0.6)` |
+| `shadow.menu` | `0 0 0 0.5px rgba(0,0,0,0.10), 0 8px 24px rgba(0,0,0,0.16)` |
+| `shadow.well` | `inset 0 1px 2px rgba(0,0,0,0.10)` |
+
+### 2.8 Motion
+
+| Token | Value | Use |
+|---|---|---|
+| `duration.instant` | 80ms | Press down |
+| `duration.fast` | 140ms | Hover, toggles |
+| `duration.base` | 220ms | Panel and content swaps |
+| `duration.slow` | 360ms | Window resize morph |
+| `duration.pulse` | 1600ms | REC dot loop |
+| `easing.press` | `cubic-bezier(0.3, 0, 0.5, 1)` | Press down |
+| `easing.spring` | `cubic-bezier(0.34, 1.2, 0.64, 1)` | Release (small overshoot; a click carries no momentum) |
+| `easing.outStrong` | `cubic-bezier(0.23, 1, 0.32, 1)` | Press down and hover (90ms) |
+| `easing.out` | `cubic-bezier(0.22, 1, 0.36, 1)` | System enter |
+| `easing.in` | `cubic-bezier(0.55, 0, 1, 0.45)` | Exit |
+| `spring.keycap` | stiffness 700, damping 30, mass 1 | JS spring alternative |
+| `spring.window` | stiffness 380, damping 34, mass 1 | |
+
+Rules:
+- Press uses 90ms `easing.outStrong`. Release uses 200ms `easing.spring`.
+- Hover effects run only on fine pointers. Touch taps show the pressed state, never hover.
+- Window size changes animate height and width over `duration.slow` with `easing.out`. Content cross-fades over 120ms and shifts by 4px.
+- REC dot: opacity animates 1 → 0.35 → 1 and the glow animates 12px → 4px → 12px, over 1600ms ease-in-out, looping forever.
+- Countdown digits: each digit scales 1.25 → 1 with opacity 0 → 1 over 300ms `easing.spring`. The previous digit exits upward over 160ms.
+
+### 2.9 Blur and vibrancy
+
+- macOS: `vibrancy: 'hud'` (dark) or `'popover'` (light), with `visualEffectState: 'active'`.
+- Windows 11: `backgroundMaterial: 'acrylic'`.
+- Linux and older systems: `color.surface.popupSolid` at 0.96 opacity.
+- CSS fallback layer: `backdrop-filter: blur(30px) saturate(180%)`.
+- Noise overlay: 2% monochrome noise PNG over the surface to prevent banding (optional).
+
+---
+
+## 3. Component inventory
+
+### 3.1 Keycap (`Keycap`)
+- **Sizes:**
+  - `sm`: 32×32, radius 8, 3px wall
+  - `md`: 40×40, radius 9, 4px wall
+  - `lg`: 56×56, radius 12, 5px wall (the main REC cap)
+  - `wide`: height 40, width set by content (min 64), horizontal padding 14
+- **Anatomy:**
+  - `wall` (the shadow)
+  - `face`: inset from the cap edge by 0 at top and 4px at bottom. The face sits above the wall.
+  - `dish`
+  - `legend`: icon 16px and/or lowercase Sora text
+  - `led`: optional 4px dot at top-right
+- **Variants:** `neutral | red-rec | blue-glass | orange | green` (plus `amber` for status-only display).
+- **States:** `rest | hover | pressed | active | disabled | focus` (focus is an overlay ring, see section 6).
+- **red-rec special:** no LED dot. While recording the whole cap is lit: `brightness(1.35) saturate(1.4)` plus a strong red halo, breathing over `duration.pulse` (static with reduced motion). Legend `rec` at rest, `■` while lit.
+- **Legends:** keyboard-style abbreviations in lowercase Sora Light, e.g. `rec`, `ii` (pause), `■` (stop), `esc`, `⌘⇧r`. Icons are Lucide (ISC license) at 1.75 stroke.
+
+### 3.2 Recording timer (`Timer`)
+- Format `HH:MM:SS` in `type.timer` (expanded) or `type.timerSm` (pill). Show hours only after 59:59.
+- Colon separators use `color.text.tertiary`.
+- Paused: the digits blink at 50% opacity every 1s. Reduced motion: show a static "PAUSED" label instead.
+
+### 3.3 Audio level meter (`LevelMeter`)
+- 12 vertical bars, each 3px wide with a 2px gap. Height 16 (pill) or 24 (expanded). `radius.xs`.
+- Track color is `surface.sunken`. Lit bars use the meter gradient by index: bars 1 to 8 green, 9 to 11 amber, 12 red.
+- Attack is instant. Release decays at 300ms. A peak-hold tick lasts 800ms.
+- One meter per source (mic and system), labeled `MIC` / `SYS` in `type.label`.
+- Muted: all bars at the track color and a slashed icon.
+
+### 3.4 Source picker (`SourcePicker`)
+- **Row 1, "CAPTURE":** a segmented row of three `wide` neutral keycaps: `SCREEN`, `WINDOW`, `REGION`. The selected cap uses the `active` state (latched down with an LED).
+- **Row 2, "AUDIO":** two `SourceRow`s (`MIC`, `SYSTEM`). Each row is 36px tall and contains: icon, device name (`body`, truncated), a `▾` menu trigger, a `LevelMeter` (sm), and a `Toggle`.
+- **Thumbnail grid (WINDOW or SCREEN with several options):** 2 columns, 148×84 thumbnails, `radius.sm`. Selected = 2px `focus` outline plus a 2px offset.
+
+### 3.5 Toggle (`Toggle`)
+- 32×18 pill. The thumb is a 14px mini keycap: neutral face with a 1px wall.
+- Off track: `surface.sunken`. On track: `success` (in the recording context, use `green` cap color `#9BE15D`).
+- Thumb slide: 140ms `easing.spring`.
+
+### 3.6 Menu (`Menu`)
+- `surface.raised` with vibrancy, `radius.md`, `shadow.menu`, 4px padding, minimum width 180.
+- Items are 26px tall, `radius.sm`, 8px horizontal padding, using `type.body`.
+- Hover: `focus` background at 100% with white text (macOS style).
+- Shortcut hints go on the right in `type.mono` tertiary.
+- Separators: 1px `border.hairline` with 4px vertical margin.
+
+### 3.7 Toast (`Toast`)
+- 280px wide, auto height, `radius.md`, `surface.raised`, `shadow.menu`.
+- Layout: a 4px left accent stripe (variants info/success/warning/danger), an icon, a title (`bodyStrong`) and a body (`caption`), with an optional action link.
+- Enters by sliding down 8px with a fade over 220ms `easing.out`. Auto-dismisses after 4s.
+
+### 3.8 Transcript view (`TranscriptView`)
+- `surface.sunken` well, `radius.sm`, `shadow.well`, 12px padding, scrolls vertically.
+- Each segment: a timestamp column 64px wide (`type.mono`, tertiary, `00:01:23`) followed by text (`type.transcript`).
+- Active or hovered segment: background `rgba(47,107,255,0.08)`.
+- Low-confidence words get a dotted underline in `warning`.
+- Search field on top, 28px tall.
+- Scrollbar: thin, 6px, overlay style.
+
+### 3.9 Smaller parts
+- **`ProgressBar`:** 4px tall, `radius.pill`, track `surface.sunken`, fill `color.info`. In indeterminate mode a 30% segment loops every 1.2s.
+- **`IconButton`:** 28×28, flat, `radius.sm`. Hover: `surface.sunken`.
+- **`Select`:** 28px tall, `radius.sm`, `surface.sunken`, chevron on the right.
+- **`KeyComboField`:** shows the combo as a row of `sm` neutral keycaps (e.g. `⌘` `⇧` `R`). On click it says "Press keys…" with a blinking caret.
+- **`Wordmark`:** the 6 `sm` keycaps K E Y R E C with a 4px gap. R is `blue-glass` and C is `red-rec` with its dot. The tagline sits below in `type.label` with +0.24em tracking, using `text.secondary`.
+
+---
+
+## 4. Screens and states
+
+The pop-up width is fixed at **360px** for every panel state. Height varies, and the window morphs between heights. Recording states use the compact **pill** form. All heights include the 16px padding.
+
+### 4.1 Idle (360×220)
+```
+╭──────────────────────────────────────────╮
+│ [K][E][Y][R][E][C]              ⚙   ✕   │ header 40, drag region
+│ TRANSCRIPTION & RECORDING                │
+│──────────────────────────────────────────│
+│  SCREEN · Display 1          ▾           │ source summary (click → 4.2)
+│  MIC  ▮▮▮▮▮▯▯▯  MacBook Mic    ●on       │
+│  SYS  ▮▮▯▯▯▯▯▯  System Audio   ●on       │
+│                                          │
+│   ┌─────┐                                │
+│   │ REC•│   Start recording    ⌘⇧R       │ lg red-rec cap + label + key hint
+│   └─────┘                                │
+╰──────────────────────────────────────────╯
+```
+
+### 4.2 Source selection (360×400)
+```
+╭──────────────────────────────────────────╮
+│ ‹ Back          Sources                  │
+│ CAPTURE                                  │
+│ [ SCREEN ]•  [ WINDOW ]   [ REGION ]     │ wide caps, SCREEN active
+│ ┌────────────┐ ┌────────────┐            │
+│ │ Display 1  │ │ Display 2  │            │ thumbnails 148×84
+│ └────────────┘ └────────────┘            │
+│ AUDIO                                    │
+│ 🎙 MacBook Pro Mic   ▾  ▮▮▮▮▯▯  (●──)     │
+│ 🔊 System Audio      ▾  ▮▮▯▯▯▯  (●──)     │
+│                                          │
+│                         [ DONE ]         │ wide neutral cap
+╰──────────────────────────────────────────╯
+```
+REGION: the pop-up hides and a full-screen crosshair overlay appears. The selection box has a 1px white border with a 0.5 black outer line. The size readout is a mono chip in the top-left. Enter confirms and Esc cancels.
+
+### 4.3 Countdown (360×220, same frame as Idle)
+```
+╭──────────────────────────────────────────╮
+│                                          │
+│                  ┌───┐                   │
+│                  │ 3 │                   │ lg neutral cap, keycapLg 28px digit
+│                  └───┘                   │
+│          Recording starts…   ESC cancel  │
+╰──────────────────────────────────────────╯
+```
+Each digit is a cap that "presses" once per second. The window hides itself during the last 200ms so it is not captured (unless "Show pop-up in recording" is on).
+
+### 4.4 Recording (pill 248×48)
+```
+╭──────────────────────────────────────────╮
+│ [■ lit] 00:12:47  ▮▮▮▮▯▯   [II]   ⋯     │
+╰──────────────────────────────────────────╯
+```
+- `radius.pill`. There is no REC dot: the `[■]` cap (sm red-rec, 30px) is lit. It is the recording light and the stop button.
+- The timer uses `timerSm`. Both meters are merged into one 8-bar meter (38px wide).
+- `[II]` is an `sm` neutral cap at 30px.
+- Padding 0 6 0 12, gap 6, children never shrink, `⋯` button 24px wide.
+- `⋯` opens a menu: Mute mic, Mute system, Add marker (⌘⇧M), Discard.
+- The whole pill is a drag region except the caps, and is excluded from capture with `setContentProtection(true)` by default.
+
+### 4.5 Paused (pill 248×48)
+```
+╭──────────────────────────────────────────╮
+│ [■ off] 00:12:47  ▯▯▯▯▯▯   [▶]    ⋯     │
+╰──────────────────────────────────────────╯
+```
+- The light goes off. The timer blinks. The meter stays in place, empty.
+- The word PAUSED is not shown; screen readers hear "Paused" from the shared `aria-live="polite"` region.
+- The `[▶]` cap is neutral. `[■]` still stops.
+
+### 4.6 Processing / Transcribing (360×200)
+```
+╭──────────────────────────────────────────╮
+│ [K][E][Y][R][E][C]                   ✕   │
+│ TRANSCRIBING                             │
+│ meeting-2026-11-27.mp4 · 12:47           │
+│ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬░░░░░░░░░  64%        │ ProgressBar
+│ whisper · base · pt-BR      ~0:38 left   │ caption tertiary
+│ "…e então decidimos mover o lançamento"  │ live last segment, italic, secondary
+│                          [ CANCEL ]      │
+╰──────────────────────────────────────────╯
+```
+Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBING` (determinate).
+
+### 4.7 Done (360×480)
+```
+╭──────────────────────────────────────────╮
+│ ✓ Ready · 12:47 · 1,842 words     ⚙  ✕   │
+│ ┌──────────────────────────────────────┐ │
+│ │ 🔍 Search transcript                 │ │
+│ │ 00:00:02  Bom dia a todos, vamos…    │ │
+│ │ 00:00:09  O primeiro ponto é…        │ │ TranscriptView, 260px tall
+│ │ 00:00:21  …                          │ │
+│ └──────────────────────────────────────┘ │
+│ EXPORT                                   │
+│ [TXT] [SRT] [VTT] [MD]   [ COPY ]        │ md caps (wide), COPY = orange
+│ ▶ Open video     📁 Show in folder       │ text buttons
+│                         [ NEW REC• ]     │ wide red-rec
+╰──────────────────────────────────────────╯
+```
+Export caps save straight to the output folder and show a success toast with "Show". Copy shows a toast saying "Copied 1,842 words".
+
+### 4.8 Settings (360×520, scrolls)
+```
+╭──────────────────────────────────────────╮
+│ ‹ Back          Settings                 │
+│ MODEL                                    │
+│ ○ tiny    75 MB    fastest     ✓         │
+│ ● base   142 MB    balanced    ✓         │
+│ ○ small  466 MB    better      [GET]     │
+│ ○ medium 1.5 GB    best        ▬▬▬░ 61%  │ download progress, cancel ✕
+│ ○ large-v3 2.9 GB  max         [GET]     │
+│ LANGUAGE   [ Auto-detect          ▾ ]    │
+│ ☐ Translate to English                   │
+│ HOTKEYS                                  │
+│ Start/Stop     [⌘][⇧][R]                 │
+│ Pause/Resume   [⌘][⇧][P]                 │
+│ Marker         [⌘][⇧][M]                 │
+│ OUTPUT                                   │
+│ ~/Movies/KEYREC              [ CHANGE ]  │
+│ Format [MP4 ▾]  Quality [High ▾]         │
+│ GENERAL                                  │
+│ Launch at login  (●──)  Theme [System▾]  │
+│ Countdown (3s ▾)  Hide pop-up in capture (●──)│
+╰──────────────────────────────────────────╯
+```
+Model rows are 32px tall. `[GET]` is an `sm` wide neutral cap. A downloaded model shows a ✓ in `success`. Hotkey conflicts show a `warning` caption under the row.
+
+### 4.9 First-run permissions (macOS) (360×440)
+```
+╭──────────────────────────────────────────╮
+│      [K][E][Y][R][E][C]                  │
+│      TRANSCRIPTION & RECORDING           │
+│ Two quick permissions                    │ type.display
+│ KEYREC records and transcribes on this   │
+│ Mac. Nothing leaves your computer.       │
+│ ┌──────────────────────────────────────┐ │
+│ │ 🖥 Screen Recording     [ ALLOW ]    │ │ row 56px; after grant: ✓ Granted
+│ │   Needed to capture screen & windows │ │
+│ ├──────────────────────────────────────┤ │
+│ │ 🎙 Microphone           [ ALLOW ]    │ │
+│ │   Needed to record your voice        │ │
+│ └──────────────────────────────────────┘ │
+│ System audio uses ScreenCaptureKit (13+) │ caption tertiary
+│                        [ CONTINUE ]      │ green wide, disabled until both
+╰──────────────────────────────────────────╯
+```
+`ALLOW` opens the System Settings pane, and the app polls the status every 1s. After Screen Recording is granted, macOS needs a relaunch: show "Relaunch KEYREC" (blue-glass cap). On Windows and Linux, skip straight to model choice: a mini version of the 4.8 model list with "base" recommended.
+
+---
+
+## 5. Window behavior
+
+- **BrowserWindow:**
+  - `frame:false, transparent:true, resizable:false, hasShadow:true`, `alwaysOnTop: true` with level `'floating'` (pill: `'screen-saver'`)
+  - `skipTaskbar:true`, `fullscreenable:false`, `roundedCorners:true`
+  - `visibleOnAllWorkspaces:true` on macOS
+- **Sizes:**
+  - Panel: 360 wide, 200 to 520 tall
+  - Pill: 248×48
+  - Size changes use `setBounds` animated over 360ms, keeping the top-center anchor.
+- **Position:**
+  - First open: the pop-up anchors under the tray icon, 8px gap (macOS menu bar), or above the tray (Windows taskbar).
+  - After the user drags it, the position is remembered per display.
+  - The pill defaults to top-center, 12px below the menu bar.
+- **Drag regions:** the header (40px) and the pill background use `-webkit-app-region: drag`. All interactive elements use `no-drag`.
+- **Tray / menu bar:**
+  - 16×16 template icon: a monochrome keycap outline with a "C" (macOS template image; Windows uses a colored 16/32px ICO).
+  - While recording: a red dot plus the elapsed time shown as the macOS tray title.
+  - Left click toggles the pop-up. Right click opens a menu: Start/Stop, Pause, Open last transcript, Settings, Quit.
+- **Global hotkeys (defaults, configurable):**
+  - Start/Stop `CmdOrCtrl+Shift+R`
+  - Pause `CmdOrCtrl+Shift+P`
+  - Marker `CmdOrCtrl+Shift+M`
+  - Show/Hide `CmdOrCtrl+Shift+K`
+  - Esc cancels the countdown or region selection (local only).
+- **Dismissal:** in panel states the pop-up hides on blur, except in Settings, Processing and Done. The pill never hides on blur.
+
+---
+
+## 6. Accessibility
+
+- **Contrast:**
+  - Body text is at least 4.5:1 against the surface solid fallback (`#1C1C1E` on `#ECEBE8` ≈ 15:1; `#F2F2F4` on `#161618` ≈ 17:1).
+  - `text.secondary` is at least 4.5:1.
+  - `text.tertiary` is used only for text ≥ 14px bold or non-essential text (placeholders, timestamps, shortcut hints).
+  - v1.1: the 10px uppercase section labels use `text.secondary`, not `text.tertiary` (tertiary is ~3:1).
+  - Legends on caps: white on `#D42B21` = 5.0:1; `#2A1300` on orange ≥ 7:1; `#1A2E0A` on green ≥ 9:1. Blue-glass always sits on a dark tint so white text stays ≥ 4.5:1. Test it over the worst-case background, and make the face opaque at 0.85 when "Reduce transparency" is on.
+- **Focus:** a visible `:focus-visible` ring that is `0 0 0 2px surface, 0 0 0 4px color.focus`, follows the element radius plus 2, and has no animation. On keycaps the ring wraps the face and wall.
+- **Keyboard:** every action is reachable with Tab/Shift-Tab. Arrow keys move within segmented controls and model lists. Space/Enter presses a cap and shows the pressed visual.
+- **Screen readers:**
+  - Caps are `<button>` with an `aria-label` (e.g. "Start recording").
+  - The timer uses `role="timer"` and `aria-live="off"`. State changes are announced through an `aria-live="polite"` region ("Recording started", "Paused").
+  - Meters use `role="meter"`.
+- **Reduced motion (`prefers-reduced-motion`):**
+  - Springs are replaced by 120ms linear.
+  - The REC pulse becomes a static dot with a steady glow.
+  - Countdown digits cross-fade only.
+  - The window morph becomes an instant resize.
+- **Reduced transparency / high contrast:** use the solid surfaces, remove backdrop blur, and darken borders to `rgba(0,0,0,0.3)`. Windows High Contrast follows `forced-colors`.
+  - v1.1 CSS: `@media (prefers-reduced-transparency: reduce)` sets `.popup, .pill` to `surface.popupSolid` with no backdrop filter and drops the blur on blue-glass caps. `@media (prefers-contrast: more)` adds a 1px `rgba(0,0,0,.3)` outline (white at .3 in dark) to the pop-up, pill, menu, toast, wells and search field.
+  - Never stack a translucent surface on another: a well inside the translucent pop-up gets an 80% solid base.
+- **Hit targets:** at least 28×28 (pill caps are 32).
+
+---
+
+## 7. Figma build guide
+
+### 7.1 File and pages (in this exact order)
+1. `00 Cover`: one 1440×900 frame named `Cover`, background `#D6D6D6`, with the Wordmark at 4x.
+2. `01 Tokens`: frames `Tokens/Color-Light`, `Tokens/Color-Dark`, `Tokens/Type`, `Tokens/Spacing-Radii`, `Tokens/Elevation`, `Tokens/Motion`.
+3. `02 Components`: one frame per component set (section 7.3).
+4. `03 Screens-Light`: the 9 screens and pill states, background `#D6D6D6`.
+5. `04 Screens-Dark`: the same screens, background `#000000`.
+6. `05 Flows`: a prototype with the connections Idle → Countdown → Recording ⇄ Paused → Processing → Done.
+
+### 7.2 Variables (Figma Variables)
+- **Collection `Primitives`** (single mode): every raw hex from section 2, named like `red/500 #F0453A`, `grey/100 #EFECE6`.
+- **Collection `Theme`** (modes `Light`, `Dark`): every `color.*` semantic token from sections 2.1 and 2.2, aliasing Primitives.
+- **Collection `Size`** (single mode): `space/*`, `radius/*` as numbers.
+- **Text styles:** `KEYREC/Display`, `/Title`, `/Body`, `/Body Strong`, `/Caption`, `/Label`, `/Keycap`, `/Keycap Lg`, `/Timer`, `/Timer Sm`, `/Mono`, `/Transcript`, using the exact values from 2.4.
+- **Effect styles:**
+  - `Keycap/Neutral/Rest|Hover|Pressed`
+  - `Keycap/NeutralDark/Rest|Hover|Pressed`
+  - `Keycap/Red/...`, `Keycap/Blue/...`, `Keycap/Orange/...`, `Keycap/Green/...`
+  - `Surface/Popup-Light`, `Surface/Popup-Dark`, `Surface/Menu`, `Surface/Well`
+  - Each layer from 2.7 becomes one Drop Shadow or Inner Shadow effect in the same order. A spread of 0 is allowed. The hard wall becomes a drop shadow with Y=4 and blur 0.
+  - Background blur on the popup: 30.
+
+### 7.3 Component sets (name / variant properties)
+Name every component `Category/Name`. Variant properties are Title Case and values are lowercase.
+
+| Set | Properties | Build |
+|---|---|---|
+| `Keycap` | `Variant`=neutral,red-rec,blue-glass,orange,green,amber · `State`=rest,hover,pressed,active,disabled · `Size`=sm,md,lg,wide · `Theme`=light,dark | Root frame `Keycap` with auto layout vertical, hug, padding 0, and the effect style. Child `Face` uses auto layout horizontal, center/center, gap 4, padding H 0 (wide: 14), fixed height = size − wall, a linear fill (top→bottom), and the radius from the token. Children: `Dish` (absolute, inset 3, radial fill), `Legend` (text, Keycap style), `Icon` (instance swap, 16px, hidden by default), `LED` (absolute, 4×4 top-right offset 6, hidden unless active or red-rec). Pressed/active: set the Root's top padding to 3 or 2 to simulate translateY. Exposed props: `Label` (text), `Show Icon` (bool), `Icon` (instance swap), `Show LED` (bool). |
+| `Timer` | `Size`=lg,sm · `State`=running,paused | Auto layout horizontal, gap 0. Text uses the Timer style. |
+| `LevelMeter` | `Size`=sm,lg · `Level`=0,25,50,75,100 · `Muted`=false,true | Auto layout horizontal, gap 2. 12 bar rectangles, 3 wide. |
+| `SourceRow` | `Type`=mic,system · `State`=on,off | Auto layout horizontal, fill width, height 36, gap 8, center. |
+| `SegmentedSource` | `Selected`=screen,window,region | Auto layout horizontal, gap 8, 3 Keycap/wide instances. |
+| `Toggle` | `On`=true,false · `Disabled`=false,true | 32×18 frame, thumb absolute. |
+| `Menu` | none (items via slot) | Auto layout vertical, padding 4, gap 0, width 200. Child `MenuItem` set `State`=default,hover,disabled · `Shortcut`=bool. |
+| `Toast` | `Tone`=info,success,warning,danger | Auto layout horizontal, width 280, padding 12, gap 10. |
+| `TranscriptSegment` | `State`=default,active,lowconf | Auto layout horizontal, gap 12, timestamp fixed 64 width. |
+| `TranscriptView` | none | Auto layout vertical, gap 6, padding 12, clip content, height fixed 260. |
+| `ProgressBar` | `Mode`=determinate,indeterminate · `Value`=0,25,50,75,100 | Height 4, fill width. |
+| `ModelRow` | `Status`=available,downloading,installed,selected | Auto layout horizontal, height 32, fill width, space-between. |
+| `KeyCombo` | `Keys`=2,3 · `Recording`=false,true | Auto layout horizontal, gap 4, Keycap/sm instances. |
+| `Wordmark` | `Theme`=light,dark · `Tagline`=true,false | Auto layout vertical, gap 6. Row of 6 Keycap/sm (R=blue-glass, C=red-rec), gap 4. Tagline uses the Label style with tracking 24%. |
+| `Popup` | `Form`=panel,pill · `Theme`=light,dark | Root with auto layout vertical, padding 16, gap 16, radius 18 (pill: 999, padding 8/12, horizontal, gap 10), Theme popup fill + background blur + Surface effect style. Child `Header` is horizontal, height 40, space-between. |
+
+### 7.4 Screen frames
+Frame names use the form `Screen/<Theme>/<NN State>`, e.g. `Screen/Light/01 Idle`, `/02 Sources`, `/02b Region Overlay` (1440×900), `/03 Countdown`, `/04 Recording`, `/05 Paused`, `/06 Processing`, `/07 Done`, `/08 Settings`, `/09 Permissions`. Each is a `Popup` instance at the exact dimensions in section 4, centered in a 600×700 presentation frame (the pill sits in a 600×200 frame). Every element is an instance; there are no detached layers.
+
+### 7.5 Auto-layout rules
+- Every container uses auto layout. No absolute positioning except `Dish`, `LED`, the REC dot glow and the Toggle thumb.
+- Panel children use `Fill container` width. Keycaps hug.
+- Section labels sit 8px above their content (wrap each in a `Section` frame with vertical layout and gap 8).
+- Spacing values must be token variables, never raw numbers.
+- Layer names are lowercase-kebab inside components (`face`, `legend`, `led`) and Title Case for frames on the canvas.
+
+### 7.6 Prototype
+- Smart Animate, spring preset (stiffness 700, damping 30) for keycap state changes on While Pressing.
+- Screen transitions use Smart Animate with ease-out at 360ms.
+- REC dot: an After Delay 800ms loop between two variants of `RecDot` (`Phase`=a,b).

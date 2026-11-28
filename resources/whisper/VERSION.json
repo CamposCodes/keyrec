@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "component": "whisper.cpp",
+  "verifiedAt": "2026-11-27",
+  "verifiedBy": "ARCH-01 (see docs/plan/deps-audit.md for sources and commands)",
+  "whisperCpp": {
+    "repository": "https://github.com/ggml-org/whisper.cpp",
+    "license": "MIT",
+    "tag": "v1.9.6",
+    "tagType": "annotated",
+    "tagObjectSha": "00c1630c14fc8fc187aa4c5ae3975d81ac2e6517",
+    "taggerDate": "2026-11-23T17:51:07Z",
+    "commit": "96ec4d9823e9d0211944172da35f9f29134af990",
+    "commitDate": "2026-11-23T10:11:53Z",
+    "commitMessage": "ggml : revert 5922450fbce (#4200)",
+    "tree": "bf31a3c3535eea85fef3bb7e5b4fee55132dc1c3",
+    "commitSignatureVerifiedByGitHub": true,
+    "releasePublishedAt": "2026-11-23T17:51:11Z",
+    "isGitHubLatestRelease": true,
+    "newerTagsAtVerification": [],
+    "masterAheadOfTagAtVerification": 181,
+    "sourceArchive": {
+      "url": "https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v1.9.6.tar.gz",
+      "bytes": 10064959,
+      "sha256": "7ab15dc88022d2425ad94dcffd8abbf1b6d7018089b4e48d6b40780738e0b445",
+      "note": "GitHub-generated archive. GitHub does not promise byte-stability of generated archives, so the commit SHA above is the authoritative pin; use this hash only as a convenience check."
+    },
+    "prebuiltBinaries": "None for v1.9.6: the GitHub release has 0 assets, and the rolling pre-release b5907 (2026-11-20) predates the tag. TRX-04 must build whisper-cli from the pinned commit.",
+    "minimumAcceptableVersion": "v1.9.6 (policy in docs/plan/03-transcription.md section 1)",
+    "securityStatus": {
+      "checkedSources": [
+        "GitHub repo security advisories (gh api repos/ggml-org/whisper.cpp/security-advisories): 0 published",
+        "NVD keyword search \"whisper.cpp\" (2026-11-27): 5 CVEs, all status Deferred, low/medium, local attack vector"
+      ],
+      "cves": [
+        {
+          "id": "CVE-2026-110810",
+          "summary": "whisper_model_load: out-of-bounds read via unvalidated tensor ttype (up to 1.9.4)",
+          "fix": "commit 60c0be6ac8fa71b1a2ae2dd938a31a34a508e774 (#4091, 2026-10-02)",
+          "fixReachableFromV196": true,
+          "verification": "GitHub compare API: fix commit is an ancestor of v1.9.6 (v1.9.6 is 595 commits ahead)"
+        },
+        {
+          "id": "CVE-2026-17512",
+          "summary": "log_mel_spectrogram: out-of-bounds read on very short audio (1.8.4-58)",
+          "fix": "issue #3923 closed 2026-09-06; docs/plan/03 section 1 attributes the fix to v1.9.3 (PR #3925 itself is still open)",
+          "fixReachableFromV196": null,
+          "verification": "issue state only; not independently confirmed in code"
+        },
+        {
+          "id": "CVE-2026-17513",
+          "summary": "ggml_ftype_to_ggml_type: reachable assertion on invalid ftype (commit 95ea8f9b)",
+          "fix": "issue #3924 closed 2026-09-06",
+          "fixReachableFromV196": null,
+          "verification": "issue state only; not independently confirmed in code"
+        },
+        {
+          "id": "CVE-2026-10298",
+          "summary": "whisper_model_load: null pointer dereference on zero-dimension parameters (up to 1.8.2)",
+          "fix": "issue #3807 closed 2026-09-06",
+          "fixReachableFromV196": null,
+          "verification": "issue state only; related issue #4093 (positive-overflow and ftype header fields abort v1.9.4) is still open"
+        },
+        {
+          "id": "CVE-2025-14569",
+          "summary": "examples/common-whisper.cpp read_audio_data: use after free (up to 1.8.2); used by whisper-cli",
+          "fix": "issue #3501 closed 2026-05-15 (PR #3810 closed)",
+          "fixReachableFromV196": null,
+          "verification": "issue state only; not independently confirmed in code"
+        }
+      ],
+      "residualRisk": "Malformed model files can still abort the process (open issue #4093). Mitigation required by the plan: load only models whose SHA-256 is pinned, and run whisper-cli inside a utilityProcess."
+    }
+  },
+  "models": {
+    "huggingFaceRepository": "ggerganov/whisper.cpp",
+    "license": "mit",
+    "commit": "5359861c739e955e79d9a303bcbc70fb988958b1",
+    "commitDate": "2024-10-29T18:25:17.000Z",
+    "headOfMainAtVerification": "5359861c739e955e79d9a303bcbc70fb988958b1",
+    "note": "The repository has had no commit since 2024-10-29, so this is also the current HEAD of main. whisper.cpp v1.9.6 models/download-ggml-model.sh downloads from the same repository (resolve/main).",
+    "urlTemplate": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/<file>",
+    "files": 47,
+    "ggmlBinFiles": 33,
+    "requiredModelsPresent": 21,
+    "hashSource": "HF tree API lfs.oid (sha256) at the pinned commit. HEAD on resolve/<commit>/<file> returns X-Linked-ETag with the same value (checked for tiny and base).",
+    "spotCheck": [
+      {
+        "file": "ggml-tiny.bin",
+        "bytes": 77691713,
+        "sha256": "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21"
+      },
+      {
+        "file": "ggml-base.bin",
+        "bytes": 147951465,
+        "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+      }
+    ],
+    "fullManifest": "Owned by TRX-02 (resources/models/models.json). It must use this commit.",
+    "vad": {
+      "huggingFaceRepository": "ggml-org/whisper-vad",
+      "commit": "9ffd54a1e1ee413ddf265af9913beaf518d1639b",
+      "commitDate": "2025-11-17T07:49:01.000Z",
+      "files": [
+        {
+          "file": "ggml-silero-v5.1.2.bin",
+          "bytes": 885098,
+          "sha256": "29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf"
+        },
+        {
+          "file": "ggml-silero-v6.2.0.bin",
+          "bytes": 885098,
+          "sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987"
+        }
+      ],
+      "note": "whisper.cpp v1.9.6 models/download-vad-model.sh lists silero-v5.1.2 and silero-v6.2.0 from this repository."
+    }
+  },
+  "fallbackBinding": {
+    "package": "@fugood/whisper.node",
+    "role": "Option D in docs/plan/03 §2. In-process Node-API binding; kept only as a fallback if whisper-cli stderr parsing proves fragile.",
+    "checkedAt": "2026-11-27",
+    "repository": "https://github.com/mybigday/whisper.node",
+    "repositoryNote": "The npm manifest points to github.com/whisper-node/whisper.node, which does not exist; the maintained repository is mybigday/whisper.node.",
+    "npmLatestDistTag": "1.2.0-rc.2 (a pre-release; the dist-tag \"latest\" is not stable)",
+    "latestStable": {
+      "version": "1.1.3",
+      "published": "2026-08-27",
+      "vendoredWhisperCpp": "978113305b2ead22249b881deafa131dc8884911 (2026-08-25, v1.9.3 plus 75 commits, 895 commits behind v1.9.6)"
+    },
+    "latestPrerelease": {
+      "version": "1.2.0-rc.2",
+      "published": "2026-11-09",
+      "vendoredWhisperCpp": "1.9.4 (WHISPER_VERSION_PATCH in the vendored whisper.rn copy at f18b201998dbd0814b1b34d14129fc03cdebed98)"
+    },
+    "health": {
+      "archived": false,
+      "lastPush": "2026-11-21",
+      "stars": 9,
+      "openIssues": 4,
+      "license": "MIT"
+    },
+    "installFootprint": "postinstall script (node scripts/check.js) and 15 optional platform packages (cuda, vulkan, snapdragon, wasm variants).",
+    "advisories": "GHSA (gh api /advisories?ecosystem=npm&affects=...): 0 for both versions, 0 malware. npm audit on its 15-package tree: 0 vulnerabilities.",
+    "verdict": "NOT adoptable as-is: both its stable and prerelease versions vendor whisper.cpp older than v1.9.6, which the plan forbids. Re-check before any use; it is not a dependency of this project."
+  }
+}

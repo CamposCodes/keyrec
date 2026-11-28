@@ -1,0 +1,26 @@
+# Anchored with a leading slash: without it a pattern like "licenses/" would also skip a
+# src/**/licenses/ folder. Keep this list in step with globalIgnores() in eslint.config.js.
+
+# Build, test and packaging output
+/out/
+/dist/
+/release/
+/coverage/
+/playwright-report/
+/test-results/
+
+# Machine-written or vendored: the lockfile, generated manifests and binaries, licence texts
+/package-lock.json
+/resources/
+/licenses/
+
+# Test fixtures are byte-exact data (golden files, media, models, catalog.json with its hashes).
+# Reformatting one would change its SHA-256 and break the fixture tests. This is Prettier only:
+# ESLint still lints any code that a fixture folder holds.
+/tests/fixtures/
+
+# Authored documents (wide tables, design files): Prettier would only reflow them
+/docs/
+
+# Local agent tooling
+/.claude/

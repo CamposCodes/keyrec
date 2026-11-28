@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "fixtures": {
+    "media/tone-1k-minus20dbfs-48k.wav": {
+      "committed": true,
+      "generator": "tone-wav",
+      "description": "10 s, 1 kHz sine, peak -20 dBFS (also -20 dBFS RMS, AES17), 48 kHz mono, 16-bit PCM. The fake microphone of the E2E runs and the input of the meter tests (CAP-04, CAP-06).",
+      "bytes": 960044,
+      "sha256": "7d45a532b518e54dd7f974c9d06cf6c87814ab1a7b9d76b20d37e1b848a56aa5"
+    },
+    "media/bars-640x360-30.y4m": {
+      "committed": false,
+      "generator": "bars-y4m",
+      "description": "3 s of 75% colour bars with the frame number in the bottom strip, 640x360, 30 fps, YUV4MPEG2 4:2:0. The fake camera and screen of the E2E runs. About 31 MB, so it is generated on demand and not committed.",
+      "bytes": 31104583,
+      "sha256": "b0f7ed98ab804abf918db2d16c83dd05df4b84265cd7c0c703557786acc5ff39"
+    },
+    "media/speech-16k-mono.wav": {
+      "committed": true,
+      "description": "11 s of English speech (the \"ask not what your country can do for you\" passage of President Kennedy's 1961 inaugural address), 16 kHz mono 16-bit PCM. The input of the real-binary transcription runs (TRX-04, TEST-09) and what the stubbed wav16k job hands back.",
+      "bytes": 352078,
+      "sha256": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+      "source": "ggml-org/whisper.cpp samples/jfk.wav at commit 96ec4d9823e9d0211944172da35f9f29134af990 (git blob 3184d372cd2f8b804d3a540c70ec50d927b335d2), unchanged. docs/plan/05 asks for 5 s, the sample is 11 s.",
+      "license": "A recording of a US President's public address: a work of the US federal government, understood to be in the public domain (17 U.S.C. 105), and shipped in the MIT-licensed whisper.cpp repository. Not independently verified: a human should confirm this before the repository is published."
+    },
+    "media/sample.webm": {
+      "committed": true,
+      "description": "3 s of the bars video and the tone as WebM: VP8 640x360 30 fps and Opus mono 48 kHz, with duration and cues. What the stubbed remux job hands back, and what truncated.webm is cut from.",
+      "bytes": 116784,
+      "sha256": "00a120013e81897f765707db58d09701aa3372ec787a04c405df236234c9555d",
+      "source": "ffmpeg n8.1.3-41-ga8029b6528 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64. Bit-exact: the same command gives the same bytes.",
+      "license": "Made by this repository from its own generated fixtures: no third-party content.",
+      "command": "ffmpeg -hide_banner -y -i media/bars-640x360-30.y4m -i media/tone-1k-minus20dbfs-48k.wav -t 3 -map 0:v:0 -map 1:a:0 -c:v libvpx -b:v 400k -g 30 -deadline good -cpu-used 4 -threads 1 -auto-alt-ref 0 -c:a libopus -b:a 64k -ar 48000 -map_metadata -1 -fflags +bitexact -flags:v +bitexact -flags:a +bitexact -f webm media/sample.webm"
+    },
+    "media/sample.mp4": {
+      "committed": true,
+      "description": "3 s of the bars video and the tone as MP4: H.264 640x360 30 fps and AAC mono 48 kHz, faststart. What the stubbed exportMp4 job hands back.",
+      "bytes": 53405,
+      "sha256": "cb9b6f62ff07361706dbaecd92a3e240de6f0dbcf473c4b3e784224b34a1c961",
+      "source": "ffmpeg n8.1.3-41-ga8029b6528 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64. Bit-exact: the same command gives the same bytes.",
+      "license": "Made by this repository from its own generated fixtures: no third-party content.",
+      "command": "ffmpeg -hide_banner -y -i media/bars-640x360-30.y4m -i media/tone-1k-minus20dbfs-48k.wav -t 3 -map 0:v:0 -map 1:a:0 -c:v libopenh264 -b:v 500k -g 30 -threads 1 -pix_fmt yuv420p -c:a aac -b:a 96k -ar 48000 -map_metadata -1 -fflags +bitexact -flags:v +bitexact -flags:a +bitexact -movflags +faststart -f mp4 media/sample.mp4"
+    },
+    "media/truncated.webm": {
+      "committed": true,
+      "generator": "truncated-webm",
+      "description": "sample.webm cut in the middle of the cluster 60% of the way through it: the Segment and Cluster sizes promise more than the file has and there is no index, as after a crash. The input of the recover job (CAP-07) and of the crash recovery (CAP-12).",
+      "bytes": 68212,
+      "sha256": "cfb5a37249e54ca64d63bf300a655dd3d54452dabee053ef294e4c9d76cc3d49"
+    },
+    "models/fake-tiny.bin": {
+      "committed": true,
+      "generator": "fake-model",
+      "description": "1 MiB of deterministic pseudo-random bytes standing in for a model file in the downloader tests (TRX-05, MD-01..07). Not a valid ggml file.",
+      "bytes": 1048576,
+      "sha256": "99f8ca2561a9c3e597515d1dfeae28d5fb97fa38585040c26830d8cc054ed0fb"
+    },
+    "bin/stub-common.mjs": {
+      "committed": true,
+      "text": true,
+      "description": "Shared helpers of the fake ffmpeg, ffprobe and whisper-cli executables (TEST-04): argument parsing, canned output and exit codes.",
+      "bytes": 10061,
+      "sha256": "f508ca8f9c6696cb917eddc89ebd1cf5146ae710d5e8f949d73ff562a8e33c62",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "bin/ffmpeg-stub.mjs": {
+      "committed": true,
+      "text": true,
+      "description": "Fake ffmpeg executable (TEST-04) that prints canned version, encoder and progress output so the FFmpeg wrapper can be tested without the real binary.",
+      "bytes": 16934,
+      "sha256": "ef3a407cae33cb37d7d04e3b17e62e5a13667854df072ce2de86d75f3d278954",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "bin/ffprobe-stub.mjs": {
+      "committed": true,
+      "text": true,
+      "description": "Fake ffprobe executable (TEST-04) that prints the canned probe JSON of ffmpeg/probe/*.json for the media it is asked about.",
+      "bytes": 13445,
+      "sha256": "7e99c10fcf1cdafc8c3863fdc07c0e99e8511cf4120609e89aef976d04533340",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "bin/whisper-cli-stub.mjs": {
+      "committed": true,
+      "text": true,
+      "description": "Fake whisper-cli executable (TEST-04) that replays canned help, progress and JSON transcripts from whisper/*.",
+      "bytes": 26041,
+      "sha256": "313c69063551ba38604a54b6a24ff2f2984df5e119d0a391bc78d3839bd0d2c2",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "ffmpeg/encoders.txt": {
+      "committed": true,
+      "text": true,
+      "description": "Canned output of ffmpeg -encoders (TEST-04), the input of the encoder-detection tests.",
+      "bytes": 1262,
+      "sha256": "4568dfa582810e5b3a3918388a7b2c92ce8b831d9dbaff3b984a555575a84c54",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "ffmpeg/progress.txt": {
+      "committed": true,
+      "text": true,
+      "description": "Canned ffmpeg -progress pipe:1 output (TEST-04), the input of the progress parser tests.",
+      "bytes": 985,
+      "sha256": "0c18f44490893fac33934f11a08db7722e0a736ab973da0720394c66e8137b4e",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "ffmpeg/version.txt": {
+      "committed": true,
+      "text": true,
+      "description": "Canned output of ffmpeg -version (TEST-04), the input of the version-detection tests.",
+      "bytes": 2421,
+      "sha256": "1e9150529e82f3dab377ecf9befdcdf7a256c4331cc95200b748ba15ee6cf2bc",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "ffmpeg/probe/mp4.json": {
+      "committed": true,
+      "text": true,
+      "description": "Canned ffprobe -show_format -show_streams JSON for media/sample.mp4 (TEST-04).",
+      "bytes": 3457,
+      "sha256": "ba071171e37066973214cf9194d2330afb02a3d6668d1d537ab24b3c29ad6b0d",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "ffmpeg/probe/wav.json": {
+      "committed": true,
+      "text": true,
+      "description": "Canned ffprobe -show_format -show_streams JSON for a WAV file (TEST-04).",
+      "bytes": 1422,
+      "sha256": "bda321fa27dc33086fbefc7b11af4e58005473a85b06131feaac0fa237394b1e",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "ffmpeg/probe/webm.json": {
+      "committed": true,
+      "text": true,
+      "description": "Canned ffprobe -show_format -show_streams JSON for media/sample.webm (TEST-04).",
+      "bytes": 2930,
+      "sha256": "d5b346e7bc02142473617748cb92194407cbae22bd17dbb3359b6fc602eb646a",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "whisper/empty.json": {
+      "committed": true,
+      "text": true,
+      "description": "A whisper-cli -oj transcript with no segments (TEST-04), for the silent-audio path.",
+      "bytes": 663,
+      "sha256": "5b40f8a82ad806bb6e0797adfd4dff7e64ecdea3d13f961532c74a22b9e77320",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "whisper/en.json": {
+      "committed": true,
+      "text": true,
+      "description": "A short English whisper-cli -oj transcript (TEST-04), the input of the transcript parser tests.",
+      "bytes": 9623,
+      "sha256": "0855916b44fac9d19d327fe2128bfdc40bf53e6862326911ff94944510804114",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "whisper/pt-BR.json": {
+      "committed": true,
+      "text": true,
+      "description": "A short Brazilian Portuguese whisper-cli -oj transcript (TEST-04), the input of the transcript parser tests.",
+      "bytes": 21882,
+      "sha256": "a7ebb99d5692704697d67a8e6720dbe5d914579bc5d256ecd4392e51f6c8d888",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "whisper/long.json": {
+      "committed": true,
+      "text": true,
+      "description": "A long whisper-cli -oj transcript with many segments (TEST-04), for paging and export tests.",
+      "bytes": 76565,
+      "sha256": "12d8c5811daac3a4afca9c794693ac89017413b57ae8caa08c19ef82234575aa",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "whisper/help-v1.9.6.txt": {
+      "committed": true,
+      "text": true,
+      "description": "Canned whisper-cli --help output of v1.9.6 (TEST-04), for the flag-detection tests.",
+      "bytes": 5517,
+      "sha256": "7c5b2ed716ee38dd9cdb6c5fd4600704099e786abc9bba8c243956ecf99cc922",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "whisper/progress-v1.9.6.txt": {
+      "committed": true,
+      "text": true,
+      "description": "Canned whisper-cli stderr progress lines of v1.9.6 (TEST-04), for the progress parser tests.",
+      "bytes": 3103,
+      "sha256": "d5e5973c030886daf2d95a9b6907722ee66f01c6c18f4905eb477faebd1ff8b6",
+      "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    }
+  }
+}

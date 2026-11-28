@@ -1,0 +1,75 @@
+# Line endings: every text file is stored with LF and checked out with LF on Windows, macOS and
+# Linux. This matches end_of_line = lf in .editorconfig. Git decides what is text by sniffing.
+* text=auto eol=lf
+
+# Binary files are declared explicitly because Git's text detection is only a heuristic (no NUL
+# bytes, mostly printable characters). A small or synthetic fixture, such as a generated .wav or
+# .y4m or a stub model, can pass it, and then every CR LF byte pair inside it is rewritten, which
+# corrupts the file. "binary" means no diff, no merge and no end-of-line conversion.
+
+# Images
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.bmp binary
+*.ico binary
+*.icns binary
+
+# Fonts
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+
+# Audio and video (test fixtures, sample recordings)
+*.wav binary
+*.mp3 binary
+*.flac binary
+*.ogg binary
+*.opus binary
+*.m4a binary
+*.aac binary
+*.mp4 binary
+*.m4v binary
+*.webm binary
+*.mkv binary
+*.mov binary
+*.avi binary
+*.y4m binary
+
+# Archives and installers
+*.zip binary
+*.gz binary
+*.tgz binary
+*.tar binary
+*.xz binary
+*.bz2 binary
+*.zst binary
+*.7z binary
+*.asar binary
+*.dmg binary
+*.msi binary
+*.pkg binary
+*.deb binary
+*.rpm binary
+*.AppImage binary
+
+# Native code and executables
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
+*.node binary
+*.wasm binary
+
+# Models, databases and documents
+*.bin binary
+*.gguf binary
+*.db binary
+*.sqlite binary
+*.sqlite3 binary
+*.pdf binary

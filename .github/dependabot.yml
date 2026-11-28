@@ -1,0 +1,73 @@
+# KEYREC Dependabot configuration. Task ARCH-05; this file is owned by ARCH-05 only.
+#
+# Decisions (docs/plan/00-decisions.md): Dependabot is the dependency bot; Renovate and Snyk are not used.
+# Every dependency is an exact version (docs/plan/deps-audit.md). With versioning-strategy "increase"
+# an exact spec becomes the new exact version, so each update is one PR that edits package.json and
+# package-lock.json together. That is a DEP-AMEND: CI re-runs the audit and pin checks on it, and
+# docs/plan/deps-audit.md should be refreshed before merging.
+#
+# Cooldown: Dependabot waits until a release is N days old before it proposes it. That gives the
+# ecosystem time to spot and yank a compromised or broken version. docs/plan/deps-audit.md section 9
+# asks for it because several ARCH-01 pins were only hours or days old when they were pinned.
+#  - It applies to version updates only. Security updates (GitHub advisories) ignore it, so a fix for
+#    a known vulnerability is never delayed. Keep Dependabot alerts and security updates switched on
+#    in the repository settings.
+#  - GitHub Actions supports only default-days.
+#  - docs/plan/01 says to take Electron patch releases within 7 days. With a weekly schedule and this
+#    cooldown, a routine Electron patch or minor release without an advisory reaches a PR 7 to 14
+#    days after it is published. Bump it by hand (a DEP-AMEND) if it should land sooner.
+
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    # Explicit so that Dependabot's app-or-library guess can never turn an exact pin into a range.
+    versioning-strategy: increase
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    # Packages that cannot be updated one at a time.
+    groups:
+      # @vitest/coverage-v8 peers on exactly the same version of vitest.
+      vitest:
+        patterns:
+          - vitest
+          - "@vitest/*"
+      # electron-updater is released together with electron-builder (both pin builder-util-runtime).
+      electron-builder:
+        patterns:
+          - electron-builder
+          - electron-updater
+      # The ESLint packages are tied to each other and to the ESLint major by peer ranges.
+      eslint:
+        patterns:
+          - eslint
+          - "@eslint/*"
+          - typescript-eslint
+          - eslint-plugin-vue
+          - vue-eslint-parser
+    # Holds recorded in docs/plan/deps-audit.md section 3.4.
+    ignore:
+      # TypeScript stays on 6.0.x: typescript-eslint 8.74.0 peers "typescript >=4.8.4 <6.1.0". Remove
+      # this rule when typescript-eslint supports a newer TypeScript, in the DEP-AMEND that bumps both.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+      # @types/node follows the Node major embedded in Electron (24.x for Electron 45).
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7

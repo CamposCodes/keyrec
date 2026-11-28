@@ -1,0 +1,24 @@
+<style>
+body{font:12px/1.4 system-ui,sans-serif;margin:12px;color:#222}
+label{display:flex;gap:6px;align-items:center;margin:4px 0}
+button{margin-top:10px;width:100%;padding:8px;border:0;border-radius:6px;background:#FF3B30;color:#fff;font-weight:600;cursor:pointer}
+pre{background:#f3f3f3;padding:8px;border-radius:6px;max-height:190px;overflow:auto;white-space:pre-wrap;font-size:11px}
+</style>
+<b>KEYREC Sync</b> · artefato → Figma
+<label><input type="checkbox" id="fonts" checked> a) Fontes Sora + DM Mono</label>
+<label><input type="checkbox" id="caps" checked> Teclas com sprites renderizados</label>
+<label><input type="checkbox" id="toastmenu" checked> b) Toast e Menu</label>
+<label><input type="checkbox" id="screens" checked> c) Telas 01–09 (altura e ajustes)</label>
+<label><input type="checkbox" id="proto" checked> d) Ligações do protótipo</label>
+<label><input type="checkbox" id="cover" checked> e) Capa e quadros de tokens</label>
+<button id="run">Rodar</button>
+<pre id="log">Pronto.</pre>
+<script>
+const ids=['fonts','caps','toastmenu','screens','proto','cover'];
+document.getElementById('run').onclick=()=>{
+  const o={};ids.forEach(i=>o[i]=document.getElementById(i).checked);
+  document.getElementById('log').textContent='Rodando…';
+  parent.postMessage({pluginMessage:{type:'run',opts:o}},'*');
+};
+onmessage=e=>{const m=e.data.pluginMessage;if(m&&m.log)document.getElementById('log').textContent=m.log};
+</script>

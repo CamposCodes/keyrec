@@ -1,0 +1,336 @@
+# Build matrix for the whisper-cli binaries. Task TRX-04; this file is owned by TRX-04 only
+# (docs/plan/BACKLOG.md, rule 5: ci.yml belongs to ARCH-05, release.yml to ARCH-17).
+#
+# Why this exists: upstream whisper.cpp publishes no binaries for v1.9.6 (resources/whisper/VERSION.json),
+# so KEYREC builds whisper-cli from the pinned commit. There is no CUDA in v1 (docs/plan/00-decisions.md).
+#
+#   target        runner            GPU backend   CPU backend
+#   win32-x64     windows-2022      Vulkan        every x64 variant, picked at start-up
+#   win32-arm64   windows-11-arm    none          Armv8.2-A + fp16 + dot product (clang)
+#   darwin-arm64  macos-15          Metal         NEON + Accelerate
+#   darwin-x64    macos-15-intel    none          AVX2 + Accelerate
+#   linux-x64     ubuntu-24.04      Vulkan        every x64 variant, picked at start-up
+#   linux-arm64   ubuntu-24.04-arm  none          Armv8-A (portable baseline)
+#
+# The Linux targets are compiled inside ubuntu:22.04, whatever the runner image is, so the binaries run on
+# glibc 2.35 and newer (Ubuntu 22.04, Debian 12, Fedora 36, RHEL 9 era); build.mjs checks that floor with
+# readelf and objdump. Every target is built natively, smoke tested on its own runner (whisper-cli --help,
+# a transcription with the real tiny model, the baseline CPU variant) and packed with scripts/whisper/build.mjs.
+# The "aggregate" job writes SHA256SUMS and binaries.json. Commit binaries.json to resources/whisper/
+# after a release run: scripts/fetch-whisper.mjs (npm run fetch:whisper) trusts only that file.
+#
+# SIGNING IS GATED AND SKIPPED. Authenticode and Developer ID certificates do not exist yet. The "Sign" step
+# only runs when the "sign" input is true, and then fails unless the secrets below exist. It has never been
+# run. ARCH-17 owns release signing, notarization and GPG; that job should sign what this workflow produces.
+#   Windows: WHISPER_SIGN_PFX_BASE64, WHISPER_SIGN_PFX_PASSWORD (optional variable WHISPER_SIGN_TIMESTAMP_URL)
+#   macOS:   WHISPER_SIGN_IDENTITY, WHISPER_SIGN_P12_BASE64, WHISPER_SIGN_P12_PASSWORD
+#
+# Rules shared with the other workflows: actions are pinned by commit SHA (the "# vX.Y.Z" comment is what
+# Dependabot reads), workflow permissions are empty and each job grants itself what it needs, no dependency
+# cache. Values Dependabot cannot manage: NODE_VERSION, the Vulkan SDK version and its SHA-256 values (verified
+# against the vendor's published checksum and by downloading; the Windows installer is also Authenticode signed by
+# LunarG), and the ubuntu:22.04 digest.
+#
+# Release publishing: pass release_tag to create a GitHub release. The job uses the "whisper-release"
+# environment; add required reviewers to it in the repository settings (docs/plan/01 section 9).
+
+name: whisper-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Create a GitHub release with this tag (for example whisper-v1.9.6-r1). Empty builds only.
+        type: string
+        default: ""
+      sign:
+        description: Sign the binaries. Needs the signing secrets; skipped by default.
+        type: boolean
+        default: false
+      attest:
+        description: Attest build provenance of the archives (public repositories, or GitHub Enterprise Cloud).
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        default: ""
+      sign:
+        type: boolean
+        default: false
+      attest:
+        type: boolean
+        default: false
+    secrets:
+      WHISPER_SIGN_PFX_BASE64:
+        required: false
+      WHISPER_SIGN_PFX_PASSWORD:
+        required: false
+      WHISPER_SIGN_IDENTITY:
+        required: false
+      WHISPER_SIGN_P12_BASE64:
+        required: false
+      WHISPER_SIGN_P12_PASSWORD:
+        required: false
+  pull_request:
+    paths:
+      - .github/workflows/whisper-build.yml
+      - scripts/whisper/**
+      - scripts/fetch-whisper.mjs
+      - resources/whisper/VERSION.json
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/whisper-build.yml
+      - scripts/whisper/**
+      - scripts/fetch-whisper.mjs
+      - resources/whisper/VERSION.json
+
+permissions: {}
+
+concurrency:
+  # A literal prefix, not github.workflow: when release.yml calls this workflow, github.workflow is the
+  # caller's name and a group shared with the caller's own concurrency block deadlocks.
+  group: whisper-build-${{ github.ref }}
+  # A newer push to a PR cancels the superseded run. Runs on main and releases always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Same Node as ci.yml: the version embedded in the pinned Electron.
+  NODE_VERSION: 24.22.3
+  # LunarG Vulkan SDK, used by the two Vulkan targets. Published checksums:
+  #   https://sdk.lunarg.com/sdk/sha/<version>/windows/vulkansdk-windows-X64-<version>.exe.txt
+  #   https://sdk.lunarg.com/sdk/sha/<version>/linux/vulkan_sdk.tar.xz.txt
+  VULKAN_SDK_VERSION: 1.4.363.1
+  VULKAN_SDK_WINDOWS_SHA256: c02932bd9a968b22d404536108adaacac908c081cd6b0113f5bfefc523dd0a6a
+  VULKAN_SDK_LINUX_SHA256: b7867d8ca658563813af666f34b93db87f1b1c7d9d69d97e924c210c7ba33eb8
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    # Empty for the Windows and macOS entries, which run on the runner itself.
+    container: ${{ matrix.container }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: win32-x64
+            runner: windows-2022
+            vulkan: windows
+          - target: win32-arm64
+            runner: windows-11-arm
+          - target: darwin-arm64
+            runner: macos-15
+          - target: darwin-x64
+            runner: macos-15-intel
+          - target: linux-x64
+            runner: ubuntu-24.04
+            container: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+            vulkan: linux
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+            container: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+    steps:
+      - name: Install build tools (Ubuntu 22.04 container)
+        if: ${{ matrix.container }}
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get -o Acquire::Retries=3 update
+          apt-get -o Acquire::Retries=3 install --yes --no-install-recommends \
+            build-essential cmake ninja-build git ca-certificates curl xz-utils binutils
+
+      - name: Disable CRLF conversion (Windows)
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install the Vulkan SDK (Windows)
+        if: ${{ matrix.vulkan == 'windows' }}
+        shell: pwsh
+        run: |
+          $version = $env:VULKAN_SDK_VERSION
+          $installer = Join-Path $env:RUNNER_TEMP "vulkansdk-$version.exe"
+          curl.exe --fail --location --silent --show-error --retry 3 --output $installer `
+            "https://sdk.lunarg.com/sdk/download/$version/windows/vulkansdk-windows-X64-$version.exe"
+          $actual = (Get-FileHash -Algorithm SHA256 -Path $installer).Hash.ToLowerInvariant()
+          if ($actual -ne $env:VULKAN_SDK_WINDOWS_SHA256) {
+            throw "Vulkan SDK installer SHA-256 is $actual, expected $env:VULKAN_SDK_WINDOWS_SHA256"
+          }
+          $signature = Get-AuthenticodeSignature -FilePath $installer
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'LunarG') {
+            throw "Vulkan SDK installer is not signed by LunarG ($($signature.Status))"
+          }
+          $install = Start-Process -FilePath $installer -Wait -PassThru -NoNewWindow `
+            -ArgumentList '--accept-licenses', '--default-answer', '--confirm-command', 'install'
+          if ($install.ExitCode -ne 0) { throw "Vulkan SDK installer exited with $($install.ExitCode)" }
+          $sdk = "C:\VulkanSDK\$version"
+          if (-not (Test-Path "$sdk\Bin\glslc.exe")) { throw "glslc.exe not found in $sdk" }
+          Add-Content -Path $env:GITHUB_ENV -Value "VULKAN_SDK=$sdk"
+          Add-Content -Path $env:GITHUB_PATH -Value "$sdk\Bin"
+
+      - name: Install the Vulkan SDK (Linux)
+        if: ${{ matrix.vulkan == 'linux' }}
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          archive="$RUNNER_TEMP/vulkan_sdk.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 --output "$archive" \
+            "https://sdk.lunarg.com/sdk/download/${VULKAN_SDK_VERSION}/linux/vulkan_sdk.tar.xz"
+          echo "${VULKAN_SDK_LINUX_SHA256}  ${archive}" | sha256sum --check --strict -
+          mkdir -p /opt/vulkan-sdk
+          tar -xJf "$archive" -C /opt/vulkan-sdk
+          rm -f "$archive"
+          sdk="/opt/vulkan-sdk/${VULKAN_SDK_VERSION}/x86_64"
+          test -x "$sdk/bin/glslc"
+          echo "VULKAN_SDK=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+          # The system Vulkan loader plus a software driver (lavapipe) let the smoke test load the
+          # Vulkan backend without a GPU. They are test inputs only and are not shipped.
+          apt-get -o Acquire::Retries=3 install --yes --no-install-recommends \
+            libvulkan1 mesa-vulkan-drivers
+
+      - name: Fetch the pinned whisper.cpp source
+        run: node scripts/whisper/build.mjs source --target ${{ matrix.target }} --work "${{ runner.temp }}/whisper"
+
+      - name: Build and stage
+        run: node scripts/whisper/build.mjs build --target ${{ matrix.target }} --work "${{ runner.temp }}/whisper"
+
+      # GATED, SKIPPED UNLESS the "sign" input is true. Never run: no certificates exist yet. It signs the
+      # staged binaries before they are tested and hashed. Linux has no code signature.
+      - name: Sign (gated, skipped by default)
+        if: ${{ inputs.sign == true && !startsWith(matrix.target, 'linux-') }}
+        env:
+          WHISPER_SIGN_PFX_BASE64: ${{ secrets.WHISPER_SIGN_PFX_BASE64 }}
+          WHISPER_SIGN_PFX_PASSWORD: ${{ secrets.WHISPER_SIGN_PFX_PASSWORD }}
+          WHISPER_SIGN_TIMESTAMP_URL: ${{ vars.WHISPER_SIGN_TIMESTAMP_URL }}
+          WHISPER_SIGN_IDENTITY: ${{ secrets.WHISPER_SIGN_IDENTITY }}
+          WHISPER_SIGN_P12_BASE64: ${{ secrets.WHISPER_SIGN_P12_BASE64 }}
+          WHISPER_SIGN_P12_PASSWORD: ${{ secrets.WHISPER_SIGN_P12_PASSWORD }}
+        run: node scripts/whisper/build.mjs sign --target ${{ matrix.target }} --work "${{ runner.temp }}/whisper"
+
+      - name: Download the test model (SHA-256 checked)
+        run: node scripts/whisper/build.mjs model --work "${{ runner.temp }}/whisper"
+
+      - name: Smoke test
+        run: >-
+          node scripts/whisper/build.mjs smoke --target ${{ matrix.target }}
+          --work "${{ runner.temp }}/whisper"
+          --model "${{ runner.temp }}/whisper/models/ggml-tiny.bin"
+
+      - name: Package
+        run: >-
+          node scripts/whisper/build.mjs package --target ${{ matrix.target }}
+          --work "${{ runner.temp }}/whisper" --out "${{ runner.temp }}/dist"
+
+      - name: Upload the archive and its manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: whisper-cli-${{ matrix.target }}
+          path: ${{ runner.temp }}/dist/*
+          if-no-files-found: error
+          retention-days: 30
+          # The archives are already compressed.
+          compression-level: 0
+
+  aggregate:
+    name: Checksums and manifest
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Download every target
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: whisper-cli-*
+          path: ${{ runner.temp }}/in
+          merge-multiple: true
+
+      - name: Write SHA256SUMS and binaries.json
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          whisper_tag="$(node -p "require('./resources/whisper/VERSION.json').whisperCpp.tag")"
+          tag="${RELEASE_TAG:-whisper-${whisper_tag}-ci${GITHUB_RUN_NUMBER}}"
+          node scripts/whisper/build.mjs aggregate --in "$RUNNER_TEMP/in" --out "$RUNNER_TEMP/release" \
+            --repository "$GITHUB_REPOSITORY" --release-tag "$tag"
+          cd "$RUNNER_TEMP/release"
+          sha256sum --check --strict SHA256SUMS
+          ls -l
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: whisper-cli-release
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+  release:
+    name: Publish release
+    needs: aggregate
+    if: ${{ inputs.release_tag != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: whisper-release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Download the release files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: whisper-cli-release
+          path: ${{ runner.temp }}/release
+
+      - name: Verify the checksums again
+        run: cd "$RUNNER_TEMP/release" && sha256sum --check --strict SHA256SUMS
+
+      - name: Attest build provenance (gated by the attest input)
+        if: ${{ inputs.attest == true }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/release/SHA256SUMS
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release create "$RELEASE_TAG" "$RUNNER_TEMP"/release/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "whisper-cli binaries ($RELEASE_TAG)" \
+            --notes "whisper-cli built from the whisper.cpp commit pinned in resources/whisper/VERSION.json. Commit binaries.json to resources/whisper/ and run npm run fetch:whisper. Source run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

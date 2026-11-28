@@ -1,0 +1,385 @@
+{
+  "v": 3,
+  "assetGroups": {
+    "Figma": {
+      "files": {
+        "Icon.png": {
+          "blob": "706ead8ee8c4a02d1d371d339fa27a25",
+          "name": "Icon.png",
+          "size": 4122,
+          "type": "image/png"
+        },
+        "IconButton.png": {
+          "blob": "86bd867f950e2ab8ba71b2634dadfaec",
+          "name": "IconButton.png",
+          "size": 1965,
+          "type": "image/png"
+        },
+        "KeyCombo.png": {
+          "blob": "38dfb08abf7055b73f7641bfd0b09fe7",
+          "name": "KeyCombo.png",
+          "size": 28211,
+          "type": "image/png"
+        },
+        "Keycap.png": {
+          "blob": "17e543a8e802da21feeba51d97d75c3a",
+          "name": "Keycap.png",
+          "size": 1048733,
+          "type": "image/png"
+        },
+        "LevelMeter.png": {
+          "blob": "a551787b9567039a457ed3904111306e",
+          "name": "LevelMeter.png",
+          "size": 1795,
+          "type": "image/png"
+        },
+        "Menu.png": {
+          "blob": "9a2bc50453251b76d8de1ae3b9eed045",
+          "name": "Menu.png",
+          "size": 7518,
+          "type": "image/png"
+        },
+        "MenuItem.png": {
+          "blob": "ff2ce9594092bcb49f6fa507d5a7f907",
+          "name": "MenuItem.png",
+          "size": 8722,
+          "type": "image/png"
+        },
+        "ModelRow.png": {
+          "blob": "ca5b3c2ff76ff3fc74d9da1ec2b7d310",
+          "name": "ModelRow.png",
+          "size": 17356,
+          "type": "image/png"
+        },
+        "ProgressBar.png": {
+          "blob": "4a794583fcb3afd34fb354b8a36109fa",
+          "name": "ProgressBar.png",
+          "size": 1603,
+          "type": "image/png"
+        },
+        "RecDot.png": {
+          "blob": "f9afbd22f2ee69f3733496064733087d",
+          "name": "RecDot.png",
+          "size": 1762,
+          "type": "image/png"
+        },
+        "SegmentedSource.png": {
+          "blob": "7955561d38933a10cdebd7855d6b26f1",
+          "name": "SegmentedSource.png",
+          "size": 69515,
+          "type": "image/png"
+        },
+        "SourceRow.png": {
+          "blob": "773acf62fcf3828abb41c050358ace73",
+          "name": "SourceRow.png",
+          "size": 19492,
+          "type": "image/png"
+        },
+        "Timer.png": {
+          "blob": "515d6feb59c360f6933bcdf4110804a7",
+          "name": "Timer.png",
+          "size": 9052,
+          "type": "image/png"
+        },
+        "Toast.png": {
+          "blob": "b85be8cb63db030e83089f48ff76ecc1",
+          "name": "Toast.png",
+          "size": 35149,
+          "type": "image/png"
+        },
+        "Toggle.png": {
+          "blob": "2705c383ce21d14de9c07341682eaf7e",
+          "name": "Toggle.png",
+          "size": 5957,
+          "type": "image/png"
+        },
+        "TranscriptSegment.png": {
+          "blob": "b1d0657c3e49a64f419ca550c2043163",
+          "name": "TranscriptSegment.png",
+          "size": 21770,
+          "type": "image/png"
+        },
+        "TranscriptView.png": {
+          "blob": "131d152c700d490a385fcbee0f8f981a",
+          "name": "TranscriptView.png",
+          "size": 46720,
+          "type": "image/png"
+        },
+        "TrayIcon.png": {
+          "blob": "65902734e0241efd815dac7340896476",
+          "name": "TrayIcon.png",
+          "size": 1219,
+          "type": "image/png"
+        },
+        "Wordmark.png": {
+          "blob": "4661bc9cba5afd9cc6f57aaa091a08b7",
+          "name": "Wordmark.png",
+          "size": 42138,
+          "type": "image/png"
+        }
+      },
+      "name": "Figma",
+      "order": [
+        "Keycap.png",
+        "Wordmark.png",
+        "TrayIcon.png",
+        "Icon.png",
+        "IconButton.png",
+        "KeyCombo.png",
+        "LevelMeter.png",
+        "Menu.png",
+        "MenuItem.png",
+        "ModelRow.png",
+        "ProgressBar.png",
+        "RecDot.png",
+        "SegmentedSource.png",
+        "SourceRow.png",
+        "Timer.png",
+        "Toast.png",
+        "Toggle.png",
+        "TranscriptSegment.png",
+        "TranscriptView.png"
+      ],
+      "tile": "l"
+    },
+    "Icons": {
+      "files": {
+        "alert.svg": {
+          "blob": "9bd3770f50d6dc00523c9f378a4f428f",
+          "name": "alert.svg",
+          "size": 328,
+          "type": "image/svg+xml"
+        },
+        "check.svg": {
+          "blob": "636a9b57c93bc6cced3b23cb8db92cc5",
+          "name": "check.svg",
+          "size": 218,
+          "type": "image/svg+xml"
+        },
+        "chevron-down.svg": {
+          "blob": "f1ae3c6b6898d864481aa5b21b744199",
+          "name": "chevron-down.svg",
+          "size": 215,
+          "type": "image/svg+xml"
+        },
+        "chevron-left.svg": {
+          "blob": "2a82304c7c2531ed5d5ba1a309c7b9ca",
+          "name": "chevron-left.svg",
+          "size": 217,
+          "type": "image/svg+xml"
+        },
+        "circle-check.svg": {
+          "blob": "7c981a8d672fa641cd83d461d24410c8",
+          "name": "circle-check.svg",
+          "size": 256,
+          "type": "image/svg+xml"
+        },
+        "circle-x.svg": {
+          "blob": "f0a93ff49875804821206170e4334c7b",
+          "name": "circle-x.svg",
+          "size": 278,
+          "type": "image/svg+xml"
+        },
+        "copy.svg": {
+          "blob": "b9e95f3526e1bfa4be255f4ee9d213a3",
+          "name": "copy.svg",
+          "size": 313,
+          "type": "image/svg+xml"
+        },
+        "download.svg": {
+          "blob": "f1d331ac4e8c4822eedb6624fd390b78",
+          "name": "download.svg",
+          "size": 301,
+          "type": "image/svg+xml"
+        },
+        "folder.svg": {
+          "blob": "75599440ec1b01ddb94d5970ec614ea8",
+          "name": "folder.svg",
+          "size": 321,
+          "type": "image/svg+xml"
+        },
+        "info.svg": {
+          "blob": "1b24a66d6111d206751fbeba0487a5f9",
+          "name": "info.svg",
+          "size": 279,
+          "type": "image/svg+xml"
+        },
+        "mic-off.svg": {
+          "blob": "6d04ebc8d8d3cb26d50bfecf904977fb",
+          "name": "mic-off.svg",
+          "size": 353,
+          "type": "image/svg+xml"
+        },
+        "mic.svg": {
+          "blob": "acb03a34774304d4165b2f915fdea77a",
+          "name": "mic.svg",
+          "size": 325,
+          "type": "image/svg+xml"
+        },
+        "monitor.svg": {
+          "blob": "9b3f39825f09dca62b3f0b80e6285729",
+          "name": "monitor.svg",
+          "size": 291,
+          "type": "image/svg+xml"
+        },
+        "more.svg": {
+          "blob": "454ba5ee4108c23457c056aac8a30600",
+          "name": "more.svg",
+          "size": 301,
+          "type": "image/svg+xml"
+        },
+        "pause.svg": {
+          "blob": "88259ced6a0c94311bb43653fb7d66ee",
+          "name": "pause.svg",
+          "size": 294,
+          "type": "image/svg+xml"
+        },
+        "play.svg": {
+          "blob": "d5c247c466e329058d6e902162560dbb",
+          "name": "play.svg",
+          "size": 220,
+          "type": "image/svg+xml"
+        },
+        "search.svg": {
+          "blob": "32e14692a3920acbb0da87a1bc9de707",
+          "name": "search.svg",
+          "size": 256,
+          "type": "image/svg+xml"
+        },
+        "settings.svg": {
+          "blob": "7cbcc901195c538d0fdc8946bac62312",
+          "name": "settings.svg",
+          "size": 313,
+          "type": "image/svg+xml"
+        },
+        "square.svg": {
+          "blob": "e0e699d8d0fd74e3f14589f5658cb303",
+          "name": "square.svg",
+          "size": 240,
+          "type": "image/svg+xml"
+        },
+        "volume.svg": {
+          "blob": "a884f8b80c599d7b45ee11085095d3ff",
+          "name": "volume.svg",
+          "size": 320,
+          "type": "image/svg+xml"
+        },
+        "x.svg": {
+          "blob": "9a835862d733ba6e7e657ae840a4f42e",
+          "name": "x.svg",
+          "size": 241,
+          "type": "image/svg+xml"
+        }
+      },
+      "name": "Icons",
+      "order": [
+        "alert.svg",
+        "check.svg",
+        "chevron-down.svg",
+        "chevron-left.svg",
+        "circle-check.svg",
+        "circle-x.svg",
+        "copy.svg",
+        "download.svg",
+        "folder.svg",
+        "info.svg",
+        "mic-off.svg",
+        "mic.svg",
+        "monitor.svg",
+        "more.svg",
+        "pause.svg",
+        "play.svg",
+        "search.svg",
+        "settings.svg",
+        "square.svg",
+        "volume.svg",
+        "x.svg"
+      ],
+      "tile": "xs"
+    },
+    "Logos": {
+      "files": {
+        "tray-color.svg": {
+          "blob": "8d575cadb9a9942eccf633a95931af36",
+          "name": "tray-color.svg",
+          "size": 441,
+          "type": "image/svg+xml"
+        },
+        "tray-recording.svg": {
+          "blob": "bf074e8540140eb39a7af3b0ff3ea085",
+          "name": "tray-recording.svg",
+          "size": 494,
+          "type": "image/svg+xml"
+        },
+        "tray-template.svg": {
+          "blob": "d119b75994ddc6f05d3516b7a5e45de7",
+          "name": "tray-template.svg",
+          "size": 435,
+          "type": "image/svg+xml"
+        },
+        "wordmark-caps-dark.png": {
+          "blob": "fcc0772812924a5cfd78c7e2328b1c8c",
+          "name": "wordmark-caps-dark.png",
+          "size": 133164,
+          "type": "image/png"
+        },
+        "wordmark-caps-light.png": {
+          "blob": "137904754b2b86185bf006b4bc4293b4",
+          "name": "wordmark-caps-light.png",
+          "size": 143274,
+          "type": "image/png"
+        },
+        "wordmark-dark.png": {
+          "blob": "4dcd60bd6f5df4364578c68d59445f10",
+          "name": "wordmark-dark.png",
+          "size": 144604,
+          "type": "image/png"
+        },
+        "wordmark-light.png": {
+          "blob": "1eb8e06619be518ad2da0ec3931fc01c",
+          "name": "wordmark-light.png",
+          "size": 155369,
+          "type": "image/png"
+        }
+      },
+      "name": "Logos",
+      "order": [
+        "wordmark-light.png",
+        "wordmark-dark.png",
+        "wordmark-caps-light.png",
+        "wordmark-caps-dark.png",
+        "tray-template.svg",
+        "tray-recording.svg",
+        "tray-color.svg"
+      ],
+      "tile": "l"
+    }
+  },
+  "blobs": {},
+  "createdOnFiles": {
+    "at": "2026-11-27T22:43:24Z",
+    "v": 1
+  },
+  "docs": {
+    "readme": "project/README.md",
+    "sections": [
+      "project/fluxos.md"
+    ]
+  },
+  "groups": [
+    "Logos",
+    "Icons",
+    "Figma"
+  ],
+  "lastChange": {
+    "at": "2026-11-27T23:45:00Z",
+    "by": "Claude",
+    "note": "Sora for UI and legends, DM Mono for numbers; new wordmark logos with rendered keycaps.",
+    "via": "Claude Code"
+  },
+  "layout": "files",
+  "libraries": [],
+  "namespace": "KEYREC",
+  "sections": {},
+  "title": "KEYREC"
+}

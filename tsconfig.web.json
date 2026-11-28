@@ -1,0 +1,25 @@
+{
+  // Everything that runs in a Chromium window (pop-up, hidden capture window, region overlay):
+  // checked with `vue-tsc` (npm run typecheck). Node types are not loaded here, so a stray
+  // `process`, `require` or `node:*` import in renderer code is a type error.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2025", "DOM", "DOM.Iterable"],
+    // `vite/client` comes in through src/renderer/env.d.ts.
+    "types": ["vitest/globals"]
+  },
+  "include": [
+    "src/renderer/**/*",
+    "src/renderer/**/*.vue",
+    "src/capture-renderer/**/*",
+    "src/capture-renderer/**/*.vue",
+    "src/overlay/**/*",
+    "src/overlay/**/*.vue",
+    "src/shared/**/*",
+    // The shared component tests and their helpers run under jsdom (the `renderer` project of
+    // vitest.config.mts) and mount .vue files, which only this project can read.
+    "tests/component/**/*"
+  ],
+  // Shared tests run under Node (see vitest.config.mts) and are checked by tsconfig.node.json.
+  "exclude": ["src/shared/**/*.test.ts", "src/shared/**/*.spec.ts"]
+}

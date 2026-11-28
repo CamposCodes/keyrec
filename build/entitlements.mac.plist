@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened-runtime entitlements for KEYREC (ARCH-15). electron-builder uses this one file for the
+  app bundle and, through `entitlementsInherit` in electron-builder.yml, for every nested binary
+  (Electron helpers, the better-sqlite3 .node file, ffmpeg, whisper-cli).
+
+  The set is the one Chromium ships and @electron/osx-sign applies by default (its
+  entitlements/default.darwin.plist), cut down to what KEYREC uses. Add a key only with a reason
+  written next to it, and do not add a key to loosen the build for local testing.
+-->
+<plist version="1.0">
+  <dict>
+    <!-- V8 and Chromium JIT in the main, renderer and GPU processes. -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+
+    <!-- Microphone capture (getUserMedia). Screen Recording is a TCC permission and needs no
+         entitlement, and neither does system audio through ScreenCaptureKit. -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+
+    <!--
+      Deliberately absent:
+        com.apple.security.cs.disable-library-validation
+          Every Mach-O in the bundle, including the better-sqlite3 .node file, is signed with the
+          same Team ID, so library validation passes. An ad-hoc signed local build needs it; see
+          the signing notes in electron-builder.yml for how to build locally instead.
+        com.apple.security.cs.allow-unsigned-executable-memory
+          Not part of Chromium's entitlements for the browser, renderer or GPU processes.
+        com.apple.security.device.camera
+          KEYREC records the screen and microphone only.
+        com.apple.security.app-sandbox
+          KEYREC is distributed outside the Mac App Store.
+    -->
+  </dict>
+</plist>

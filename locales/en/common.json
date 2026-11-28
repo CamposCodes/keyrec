@@ -1,0 +1,40 @@
+{
+  "app": {
+    "name": "KEYREC",
+    "tagline": "Transcription & recording"
+  },
+  "actions": {
+    "allow": "Allow",
+    "back": "Back",
+    "cancel": "Cancel",
+    "change": "Change",
+    "close": "Close",
+    "continue": "Continue",
+    "copy": "Copy",
+    "delete": "Delete",
+    "dismiss": "Dismiss",
+    "done": "Done",
+    "ok": "OK",
+    "open": "Open",
+    "pause": "Pause",
+    "quit": "Quit",
+    "resume": "Resume",
+    "retry": "Retry",
+    "save": "Save",
+    "search": "Search",
+    "settings": "Settings",
+    "show": "Show",
+    "start": "Start",
+    "stop": "Stop"
+  },
+  "counts": {
+    "words": "{count} word | {count} words"
+  },
+  "errors": {
+    "unknown": "Something went wrong. Please try again."
+  },
+  "language": {
+    "label": "Language",
+    "system": "System default"
+  }
+}

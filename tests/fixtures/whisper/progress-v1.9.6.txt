@@ -1,0 +1,58 @@
+load_backend: loaded CPU backend from C:\keyrec\resources\whisper\win32-x64\ggml-cpu-cascadelake.dll
+whisper_init_from_file_with_params_no_state: loading model from 'ggml-tiny.bin'
+whisper_init_with_params_no_state: use gpu    = 1
+whisper_init_with_params_no_state: flash attn = 1
+whisper_init_with_params_no_state: gpu_device = 0
+whisper_init_with_params_no_state: dtw        = 0
+whisper_init_with_params_no_state: devices    = 1
+whisper_init_with_params_no_state: backends   = 1
+whisper_model_load: loading model
+whisper_model_load: n_vocab       = 51865
+whisper_model_load: n_audio_ctx   = 1500
+whisper_model_load: n_audio_state = 384
+whisper_model_load: n_audio_head  = 6
+whisper_model_load: n_audio_layer = 4
+whisper_model_load: n_text_ctx    = 448
+whisper_model_load: n_text_state  = 384
+whisper_model_load: n_text_head   = 6
+whisper_model_load: n_text_layer  = 4
+whisper_model_load: n_mels        = 80
+whisper_model_load: ftype         = 1
+whisper_model_load: qntvr         = 0
+whisper_model_load: type          = 1 (tiny)
+whisper_model_load: adding 1608 extra tokens
+whisper_model_load: n_langs       = 99
+whisper_model_load:          CPU total size =    77.11 MB
+whisper_model_load: model size    =   77.11 MB
+whisper_backend_init_gpu: device 0: CPU (type: 0)
+whisper_backend_init_gpu: no GPU found
+whisper_init_state: kv self size  =    3.15 MB
+whisper_init_state: kv cross size =    9.44 MB
+whisper_init_state: kv pad  size  =    2.36 MB
+whisper_init_state: compute buffer (conv)   =   13.21 MB
+whisper_init_state: compute buffer (encode) =   17.72 MB
+whisper_init_state: compute buffer (cross)  =    3.89 MB
+whisper_init_state: compute buffer (decode) =   95.91 MB
+read_audio_data: reading audio data from 'long.wav' ...
+read_audio_data: trying to decode with miniaudio
+
+system_info: n_threads = 4 / 8 | WHISPER : VITISAI = 0 | COREML = 0 | OPENVINO = 0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VNNI = 1 | REPACK = 1 | 
+
+main: processing 'long.wav' (1232000 samples, 77.0 sec), 4 threads, 1 processors, 5 beams + best of 5, lang = auto, task = transcribe, timestamps = 1 ...
+
+whisper_full_with_state: auto-detected language: en (p = 0.979171)
+whisper_print_progress_callback: progress =  28%
+whisper_print_progress_callback: progress =  57%
+whisper_print_progress_callback: progress =  85%
+whisper_print_progress_callback: progress = 100%
+output_json: saving output to 'real-long.json'
+
+whisper_print_timings:     load time =   194.33 ms
+whisper_print_timings:     fallbacks =   0 p /   0 h
+whisper_print_timings:      mel time =   140.25 ms
+whisper_print_timings:   sample time =  1257.26 ms /   848 runs (     1.48 ms per run)
+whisper_print_timings:   encode time =  3684.20 ms /     5 runs (   736.84 ms per run)
+whisper_print_timings:   decode time =    39.27 ms /     5 runs (     7.85 ms per run)
+whisper_print_timings:   batchd time =  3338.01 ms /   827 runs (     4.04 ms per run)
+whisper_print_timings:   prompt time =   527.46 ms /   318 runs (     1.66 ms per run)
+whisper_print_timings:    total time =  9362.17 ms

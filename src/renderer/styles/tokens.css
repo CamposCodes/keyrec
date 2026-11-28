@@ -1,0 +1,598 @@
+/*
+ * KEYREC design tokens (UI-01): the values of DESIGN_SPEC section 2 as CSS custom properties.
+ * Source of truth: docs/design/tokens.json (it wins on any conflict), then DESIGN_SPEC.md v1.2.
+ * A value the JSON leaves open (dark keycap shadows, translucent bases, the reduced motion,
+ * transparency and contrast mappings) comes from docs/design/prototype/index.html or DESIGN_SPEC
+ * section 6, and its comment says "derived".
+ *
+ * Rules
+ *   - This is the only file in src/renderer that may hold a color literal (hex, rgb(), hsl() ...).
+ *     Everything else uses var(--token). tests/unit/design-tokens.test.ts scans for violations.
+ *   - Names follow tokens.json, kebab-cased: theme.light.text.primary is --text-primary,
+ *     keycap.red-rec.skirtLow is --keycap-red-rec-skirt-low, easing.outStrong is --ease-out-strong.
+ *   - A custom property that refers to another one is resolved on the element that declares it. A
+ *     value built from theme tokens is therefore declared inside the theme blocks, never in the
+ *     plain :root, or a nested data-theme scope would inherit the outer theme's result.
+ *
+ * Themes
+ *   Light "Studio Grey" is the default. Dark "Night Board" applies when the OS prefers dark, unless
+ *   data-theme="light" is set, and whenever data-theme="dark" is set. useTheme.ts sets the attribute
+ *   on <html> and <body>. Any element can carry data-theme, so a gallery shows both side by side.
+ *   Every block uses :where() (specificity 0), including the plain root block, so file order alone
+ *   decides: the accessibility overrides at the bottom always win, and a plain :root rule anywhere
+ *   else can still override a token. The two dark blocks must stay identical; the unit test
+ *   compares them.
+ */
+
+/* ==========================================================================================
+   Registered custom properties: the keycap sprites.
+   A relative url() in an ordinary custom property is resolved where var() is used, not where the
+   property is declared, so it breaks as soon as a cap's rule sits in another stylesheet or in an
+   inline <style> (seen in Chromium 156). Registered as <url>, the browser resolves it here, to an
+   absolute URL that every element then inherits. Vite rewrites these urls like any other: a hashed
+   asset, or a data URI for dark.webp, which is under its 4 KB inline limit.
+   ========================================================================================== */
+@property --keycap-sprite-neutral {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/white.webp');
+}
+
+@property --keycap-sprite-red-rec {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/red.webp');
+}
+
+@property --keycap-sprite-blue-glass {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/blue.webp');
+}
+
+@property --keycap-sprite-orange {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/orange.webp');
+}
+
+@property --keycap-sprite-green {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/green.webp');
+}
+
+@property --keycap-sprite-amber {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/amber.webp');
+}
+
+/* ==========================================================================================
+   Theme independent
+   ========================================================================================== */
+:where(:root) {
+  /* font.family.*: Sora and DM Mono are bundled by global.css (no CDN). */
+  --font-display: 'Sora', -apple-system, 'Segoe UI Variable', system-ui, sans-serif;
+  --font-ui: 'Sora', -apple-system, 'Segoe UI Variable', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+  --font-keycap: 'Sora', system-ui, sans-serif;
+
+  /*
+   * type.* (DESIGN_SPEC 2.4). --type-<name> is the `font` shorthand (weight size/line family).
+   * Use it with the matching tracking:
+   *   font: var(--type-body); letter-spacing: var(--type-body-tracking);
+   * Labels and keycap legends also carry a text-transform, timers a font-feature-settings value.
+   * Text at 11px and under stays at weight 400 or more.
+   */
+  --type-display: 500 22px/28px var(--font-display);
+  --type-display-tracking: -0.01em;
+  --type-title: 500 15px/20px var(--font-display);
+  --type-title-tracking: -0.005em;
+  --type-body: 300 13px/18px var(--font-ui);
+  --type-body-tracking: 0;
+  --type-body-strong: 500 13px/18px var(--font-ui);
+  --type-body-strong-tracking: 0;
+  --type-caption: 400 11px/14px var(--font-ui);
+  --type-caption-tracking: 0.01em;
+  --type-label: 500 10px/12px var(--font-ui);
+  --type-label-tracking: 0.14em;
+  --type-label-transform: uppercase;
+  --type-keycap: 300 11px/11px var(--font-keycap);
+  --type-keycap-tracking: 0.1em;
+  --type-keycap-transform: lowercase;
+  --type-keycap-sm-weight: 400; /* the 32px cap's legend is 400, not 300 */
+  --type-keycap-lg: 300 14px/14px var(--font-keycap);
+  --type-keycap-lg-tracking: 0.1em;
+  --type-keycap-lg-transform: lowercase;
+  --type-timer: 300 28px/32px var(--font-mono);
+  --type-timer-tracking: -0.03em;
+  --type-timer-features: 'tnum' 1;
+  --type-timer-sm: 400 13px/16px var(--font-mono);
+  --type-timer-sm-tracking: 0;
+  --type-timer-sm-features: 'tnum' 1;
+  --type-mono: 400 12px/18px var(--font-mono);
+  --type-mono-tracking: 0;
+  --type-transcript: 300 13px/20px var(--font-ui);
+  --type-transcript-tracking: 0;
+
+  /* space.* (4pt base). Pop-up padding and section gap: --space-6 (16px). Gap between keycaps:
+     --space-4 (8px). Header height: --space-10 (40px). */
+  --space-0: 0px;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 12px;
+  --space-6: 16px;
+  --space-7: 20px;
+  --space-8: 24px;
+  --space-9: 32px;
+  --space-10: 40px;
+
+  /* size.* */
+  --size-popup-width: 360px;
+  --size-pill-width: 248px;
+  --size-pill-height: 48px;
+  --size-header-height: 40px;
+  --size-keycap-sm: 32px;
+  --size-keycap-md: 40px;
+  --size-keycap-lg: 56px;
+
+  /* radius.* */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-keycap-sm: 8px;
+  --radius-keycap: 9px;
+  --radius-md: 10px;
+  --radius-keycap-lg: 12px;
+  --radius-popup: 18px;
+  --radius-pill: 999px;
+
+  /* blur.*, and the CSS fallback layer of DESIGN_SPEC 2.9 (used when the OS gives no vibrancy). */
+  --blur-popup: 30px;
+  --blur-glass-cap: 6px;
+  --backdrop-popup: blur(var(--blur-popup)) saturate(180%);
+  --backdrop-glass-cap: blur(var(--blur-glass-cap)) saturate(160%);
+
+  /* duration.* (DESIGN_SPEC 2.8). --duration-fade and --shift-view: derived, the 120ms cross-fade
+     and 4px shift of every content swap. */
+  --duration-instant: 80ms;
+  --duration-press: 90ms;
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+  --duration-release: 200ms;
+  --duration-slow: 360ms;
+  --duration-pulse: 1600ms;
+  --duration-fade: 120ms;
+  --shift-view: 4px;
+  --shift-toast: -8px; /* derived: the toast enters 8px above its place */
+
+  /* easing.* */
+  --ease-press: cubic-bezier(0.3, 0, 0.5, 1);
+  --ease-spring: cubic-bezier(0.34, 1.2, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* spring.* for @vueuse/motion: unitless, read with getComputedStyle(...).getPropertyValue(). */
+  --spring-keycap-stiffness: 700;
+  --spring-keycap-damping: 30;
+  --spring-keycap-mass: 1;
+  --spring-window-stiffness: 380;
+  --spring-window-damping: 34;
+  --spring-window-mass: 1;
+
+  /* Keycap travel: press and latch move the cap down, hover lifts it (fine pointers only).
+     Reduced motion sets both to 0. */
+  --keycap-press-travel: 2px;
+  --keycap-hover-lift: -1px;
+
+  /* Shared animations. keyframes live in global.css. Reduced motion replaces them. */
+  --animation-rec-pulse: keyrec-rec-pulse var(--duration-pulse) ease-in-out infinite;
+  --animation-digit-in: keyrec-digit-in 300ms var(--ease-spring) both;
+  --animation-digit-out: keyrec-digit-out 160ms var(--ease-in) both;
+
+  /* semantic.* */
+  --rec: #ff3b30;
+  --rec-dot: #ff2d20;
+  --rec-dot-glow: rgba(255, 45, 32, 0.6);
+  --warning: #ff9f0a;
+  --danger: var(--rec);
+  --info: #2f6bff;
+  --meter-low: #9be15d;
+  --meter-mid: #ffb43c;
+  --meter-high: #ff3b30;
+  /* shadow.recDotGlow, and its dim half for the pulse (the second layer shrinks 12px to 4px). */
+  --shadow-rec-dot: 0 0 6px var(--rec-dot), 0 0 12px var(--rec-dot-glow);
+  --shadow-rec-dot-low: 0 0 6px var(--rec-dot), 0 0 4px var(--rec-dot-glow);
+
+  /* Text on a colored fill: the same in both themes. */
+  --text-on-color: #ffffff;
+  --text-on-light: #2a2a2a;
+
+  /* Derived from DESIGN_SPEC 3.8 and the prototype: transcript segment states and search hits. */
+  --surface-segment-active: rgba(47, 107, 255, 0.08);
+  --surface-search-hit: rgba(255, 180, 60, 0.4);
+  --scrollbar-thumb: rgba(128, 128, 134, 0.45);
+
+  /*
+   * Keycaps, v1.2 (DESIGN_SPEC 2.7): path-traced sprites from docs/design/keycaps, nine-sliced:
+   *   border-image: var(--keycap-sprite-<variant>) var(--keycap-slice) fill /
+   *                 calc(<size> * var(--keycap-border-ratio)) stretch;
+   *   padding: 0 calc(<size> * var(--keycap-pad-x-ratio)) calc(<size> * var(--keycap-pad-bottom-ratio));
+   * The sprite for the neutral cap depends on the theme (white, dark): see the theme blocks. All six
+   * are registered with @property above. Under forced-colors the prototype drops the border-image
+   * and draws a 1px ButtonText border instead; that belongs to the keycap component.
+   */
+  --keycap-sprite-red-rec: url('../../../docs/design/keycaps/red.webp');
+  --keycap-sprite-blue-glass: url('../../../docs/design/keycaps/blue.webp');
+  --keycap-sprite-orange: url('../../../docs/design/keycaps/orange.webp');
+  --keycap-sprite-green: url('../../../docs/design/keycaps/green.webp');
+  --keycap-sprite-amber: url('../../../docs/design/keycaps/amber.webp');
+  --keycap-slice: 56;
+  --keycap-border-ratio: 0.292;
+  --keycap-pad-x-ratio: 0.2;
+  --keycap-pad-bottom-ratio: 0.22;
+  /* States as filters on the sprite: rest, hover (deeper), pressed and latched. The glow of a
+     colored cap (dark theme) is added by the cap: drop-shadow(0 0 var(--keycap-glow-blur) <glow>). */
+  --keycap-drop-rest: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.28));
+  --keycap-drop-hover: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.3));
+  --keycap-drop-pressed: brightness(0.93) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  --keycap-glow-blur: 10px;
+  --keycap-glow-blur-pressed: 5px;
+  --keycap-disabled-opacity: 0.45;
+  --keycap-disabled-filter: saturate(0.35);
+  --keycap-led: var(--meter-low); /* the 4px dot on a latched cap */
+
+  /*
+   * Keycap palette (DESIGN_SPEC 2.3), colored variants. <part>: top and bottom (face), wall, legend
+   * (text), skirt and skirt-low (CSS skirt gradient), dish and dish-low (CSS dished top). With the
+   * sprites only the legend matters; the rest feeds the toggle thumb and any CSS-drawn fallback.
+   * The legend on orange and green is dark ink (DESIGN_SPEC 6), not white.
+   */
+  --keycap-red-rec-top: #f0453a;
+  --keycap-red-rec-bottom: #d42b21;
+  --keycap-red-rec-wall: #9e1a13;
+  --keycap-red-rec-legend: #ffffff;
+  --keycap-red-rec-skirt: #e2382d;
+  --keycap-red-rec-skirt-low: #a81e15;
+  --keycap-red-rec-dish: #ff6a5c;
+  --keycap-red-rec-dish-low: #ee4236;
+
+  --keycap-blue-glass-top: rgba(70, 110, 200, 0.55);
+  --keycap-blue-glass-bottom: rgba(40, 70, 150, 0.7);
+  --keycap-blue-glass-wall: rgba(20, 40, 100, 0.85);
+  --keycap-blue-glass-legend: #ffffff;
+  --keycap-blue-glass-skirt: rgba(40, 80, 200, 0.8);
+  --keycap-blue-glass-skirt-low: rgba(14, 34, 120, 0.92);
+  --keycap-blue-glass-dish: rgba(110, 150, 255, 0.7);
+  --keycap-blue-glass-dish-low: rgba(50, 95, 220, 0.78);
+
+  --keycap-orange-top: #ff7a2e;
+  --keycap-orange-bottom: #f25e0f;
+  --keycap-orange-wall: #b8440a;
+  --keycap-orange-legend: #2a1300;
+  --keycap-orange-skirt: #f26a1f;
+  --keycap-orange-skirt-low: #c24a0c;
+  --keycap-orange-dish: #ff9450;
+  --keycap-orange-dish-low: #ff7a2e;
+
+  --keycap-green-top: #a8e86c;
+  --keycap-green-bottom: #8fd650;
+  --keycap-green-wall: #5e9e2c;
+  --keycap-green-legend: #1a2e0a;
+  --keycap-green-skirt: #8fd650;
+  --keycap-green-skirt-low: #5e9e2c;
+  --keycap-green-dish: #bdf58a;
+  --keycap-green-dish-low: #a2e668;
+
+  --keycap-amber-top: rgba(255, 180, 60, 0.7);
+  --keycap-amber-bottom: rgba(230, 140, 20, 0.8);
+  --keycap-amber-wall: #9a5e08;
+  --keycap-amber-legend: #2a1a00;
+  --keycap-amber-skirt: rgba(240, 150, 30, 0.85);
+  --keycap-amber-skirt-low: rgba(160, 95, 10, 0.92);
+  --keycap-amber-dish: rgba(255, 200, 100, 0.8);
+  --keycap-amber-dish-low: rgba(255, 170, 50, 0.8);
+
+  /* The CSS cap (v1.1, superseded by the sprites) glows with 0 0 24px <glow> in the dark theme and
+     halves the glow alpha while pressed. */
+  --keycap-glow-blur-css: 24px;
+
+  /* Outline of the pop-up, pill, menu, toast, wells and search field. Set under increased contrast
+     below; components apply it with outline: var(--outline-contrast); outline-offset: -1px. */
+  --outline-contrast: none;
+}
+
+/* ==========================================================================================
+   Light "Studio Grey"
+   ========================================================================================== */
+:where(:root, [data-theme='light']) {
+  /* color.* (DESIGN_SPEC 2.1) */
+  --bg-canvas: #d6d6d6;
+  --surface-popup: rgba(236, 235, 232, 0.78);
+  --surface-popup-solid: #ecebe8;
+  --surface-sunken: rgba(0, 0, 0, 0.05);
+  --surface-raised: #f7f6f3;
+  --border-hairline: rgba(0, 0, 0, 0.08);
+  --border-popup: rgba(255, 255, 255, 0.6);
+  --text-primary: #1c1c1e;
+  --text-secondary: #5e5e63;
+  --text-tertiary: #8a8a8f;
+  --focus: #2f6bff;
+  --success: #34c759;
+
+  /* Derived: a well inside the translucent pop-up gets an 80% solid base (DESIGN_SPEC 6), and the
+     outline of increased contrast (DESIGN_SPEC 6). */
+  --surface-well-base: color-mix(in srgb, var(--surface-popup-solid) 80%, transparent);
+  --border-contrast: rgba(0, 0, 0, 0.3);
+
+  /* shadow.popupLight, shadow.menu, shadow.well */
+  --shadow-popup:
+    0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 12px 32px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
+  --shadow-menu: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.16);
+  --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+
+  /* keycap.neutral.* and the neutral sprite */
+  --keycap-sprite-neutral: url('../../../docs/design/keycaps/white.webp');
+  --keycap-neutral-top: #efece6;
+  --keycap-neutral-bottom: #e2ded6;
+  --keycap-neutral-wall: #bdb8ae;
+  --keycap-neutral-legend: #2a2a2a;
+  --keycap-neutral-skirt: #e4e0d8;
+  --keycap-neutral-skirt-low: #c4beb2;
+  --keycap-neutral-dish: #f3f1ec;
+  --keycap-neutral-dish-low: #e6e2da;
+
+  /* The colored caps glow in the dark theme only. */
+  --keycap-neutral-glow: transparent;
+  --keycap-red-rec-glow: transparent;
+  --keycap-blue-glass-glow: transparent;
+  --keycap-orange-glow: transparent;
+  --keycap-green-glow: transparent;
+  --keycap-amber-glow: transparent;
+
+  /* shadow.keycap.sculpted.* (v1.1 CSS cap, superseded by the sprites). The pressed list carries a
+     transparent 7th layer so that every state has seven layers and transitions pair layer by layer.
+     off and thumb: derived (disabled cap, and the 14px mini cap that is the toggle's thumb). */
+  --shadow-keycap-sculpted-rest:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.45), inset 0 -1.5px 0 0 rgba(255, 255, 255, 0.18),
+    0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 1px 1px 0 rgba(0, 0, 0, 0.18),
+    0 3px 3px -1px rgba(0, 0, 0, 0.16), 0 8px 10px -4px rgba(0, 0, 0, 0.2),
+    0 18px 26px -10px rgba(0, 0, 0, 0.28);
+  --shadow-keycap-sculpted-hover:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.5), inset 0 -1.5px 0 0 rgba(255, 255, 255, 0.2),
+    0 0 0 0.5px rgba(0, 0, 0, 0.22), 0 2px 2px 0 rgba(0, 0, 0, 0.18),
+    0 5px 5px -1px rgba(0, 0, 0, 0.16), 0 12px 14px -4px rgba(0, 0, 0, 0.2),
+    0 24px 32px -10px rgba(0, 0, 0, 0.3);
+  --shadow-keycap-sculpted-pressed:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 0 rgba(255, 255, 255, 0.12),
+    0 0 0 0.5px rgba(0, 0, 0, 0.25), 0 1px 1px 0 rgba(0, 0, 0, 0.22),
+    0 2px 3px -1px rgba(0, 0, 0, 0.18), 0 4px 6px -3px rgba(0, 0, 0, 0.18), 0 0 0 0 rgba(0, 0, 0, 0);
+  --shadow-keycap-sculpted-dish:
+    inset 0 2px 3px -1px rgba(0, 0, 0, 0.18), inset 0 -1px 0 0 rgba(255, 255, 255, 0.75),
+    inset 0 -3px 4px -2px rgba(255, 255, 255, 0.35), 0 1px 0 0 rgba(255, 255, 255, 0.35),
+    0 1.5px 2px 0 rgba(0, 0, 0, 0.16);
+  --shadow-keycap-sculpted-off:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.3), 0 0 0 0.5px rgba(0, 0, 0, 0.18),
+    0 1px 1px 0 rgba(0, 0, 0, 0.12);
+  --shadow-keycap-thumb:
+    0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 1px 1px rgba(0, 0, 0, 0.18),
+    0 2px 3px -1px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* ==========================================================================================
+   Dark "Night Board", for an OS that prefers dark. Identical to the data-theme block below.
+   ========================================================================================== */
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme='light'])) {
+    /* color.* (DESIGN_SPEC 2.2) */
+    --bg-canvas: #000000;
+    --surface-popup: rgba(22, 22, 24, 0.72);
+    --surface-popup-solid: #161618;
+    --surface-sunken: rgba(255, 255, 255, 0.06);
+    --surface-raised: #232326;
+    --border-hairline: rgba(255, 255, 255, 0.08);
+    --border-popup: rgba(255, 255, 255, 0.12);
+    --text-primary: #f2f2f4;
+    --text-secondary: #a1a1a8;
+    --text-tertiary: #6c6c73;
+    --focus: #5c8bff;
+    --success: #30d158;
+
+    --surface-well-base: color-mix(in srgb, var(--surface-popup-solid) 80%, transparent);
+    --border-contrast: rgba(255, 255, 255, 0.3);
+
+    /* shadow.popupDark; menu and well are derived (the JSON has one value, the dark theme adds a
+       hairline ring and raises the black alpha so the shadow still reads). */
+    --shadow-popup: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 16px 40px rgba(0, 0, 0, 0.6);
+    --shadow-menu: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5);
+    --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+
+    /* keycap.neutralDark.* and the dark sprite */
+    --keycap-sprite-neutral: url('../../../docs/design/keycaps/dark.webp');
+    --keycap-neutral-top: #2c2c2f;
+    --keycap-neutral-bottom: #232326;
+    --keycap-neutral-wall: #121214;
+    --keycap-neutral-legend: #e8e6e1;
+    --keycap-neutral-skirt: #2a2a2d;
+    --keycap-neutral-skirt-low: #141416;
+    --keycap-neutral-dish: #3a3a3e;
+    --keycap-neutral-dish-low: #2a2a2d;
+
+    /* keycap.<variant>.glow: dark theme only. The neutral cap has none. */
+    --keycap-neutral-glow: transparent;
+    --keycap-red-rec-glow: rgba(255, 59, 48, 0.45);
+    --keycap-blue-glass-glow: rgba(60, 110, 255, 0.4);
+    --keycap-orange-glow: rgba(255, 106, 26, 0.45);
+    --keycap-green-glow: rgba(155, 225, 93, 0.4);
+    --keycap-amber-glow: rgba(255, 170, 40, 0.4);
+
+    /* Derived: "dark raises the black alphas to 0.5-0.85" (tokens.json), hover and pressed
+       declared on their own. */
+    --shadow-keycap-sculpted-rest:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.12), inset 0 -1.5px 0 0 rgba(255, 255, 255, 0.06),
+      0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 1px 1px 0 rgba(0, 0, 0, 0.5),
+      0 3px 3px -1px rgba(0, 0, 0, 0.5), 0 8px 10px -4px rgba(0, 0, 0, 0.6),
+      0 18px 26px -10px rgba(0, 0, 0, 0.8);
+    --shadow-keycap-sculpted-hover:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.14), inset 0 -1.5px 0 0 rgba(255, 255, 255, 0.07),
+      0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 2px 2px 0 rgba(0, 0, 0, 0.5),
+      0 5px 5px -1px rgba(0, 0, 0, 0.5), 0 12px 14px -4px rgba(0, 0, 0, 0.6),
+      0 24px 32px -10px rgba(0, 0, 0, 0.85);
+    --shadow-keycap-sculpted-pressed:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.04),
+      0 0 0 0.5px rgba(0, 0, 0, 0.65), 0 1px 1px 0 rgba(0, 0, 0, 0.55),
+      0 2px 3px -1px rgba(0, 0, 0, 0.5), 0 4px 6px -3px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(0, 0, 0, 0);
+    --shadow-keycap-sculpted-dish:
+      inset 0 2px 3px -1px rgba(0, 0, 0, 0.4), inset 0 -1px 0 0 rgba(255, 255, 255, 0.1),
+      inset 0 -3px 4px -2px rgba(255, 255, 255, 0.05), 0 1px 0 0 rgba(255, 255, 255, 0.06),
+      0 1.5px 2px 0 rgba(0, 0, 0, 0.5);
+    --shadow-keycap-sculpted-off:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.5),
+      0 1px 1px 0 rgba(0, 0, 0, 0.4);
+    --shadow-keycap-thumb:
+      0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 1px 1px rgba(0, 0, 0, 0.5),
+      0 2px 3px -1px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+}
+
+/* ==========================================================================================
+   Dark "Night Board", forced with data-theme="dark" (any element). Identical to the block above.
+   ========================================================================================== */
+:where([data-theme='dark']) {
+  /* color.* (DESIGN_SPEC 2.2) */
+  --bg-canvas: #000000;
+  --surface-popup: rgba(22, 22, 24, 0.72);
+  --surface-popup-solid: #161618;
+  --surface-sunken: rgba(255, 255, 255, 0.06);
+  --surface-raised: #232326;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-popup: rgba(255, 255, 255, 0.12);
+  --text-primary: #f2f2f4;
+  --text-secondary: #a1a1a8;
+  --text-tertiary: #6c6c73;
+  --focus: #5c8bff;
+  --success: #30d158;
+
+  --surface-well-base: color-mix(in srgb, var(--surface-popup-solid) 80%, transparent);
+  --border-contrast: rgba(255, 255, 255, 0.3);
+
+  /* shadow.popupDark; menu and well are derived (the JSON has one value, the dark theme adds a
+     hairline ring and raises the black alpha so the shadow still reads). */
+  --shadow-popup: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 16px 40px rgba(0, 0, 0, 0.6);
+  --shadow-menu: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  /* keycap.neutralDark.* and the dark sprite */
+  --keycap-sprite-neutral: url('../../../docs/design/keycaps/dark.webp');
+  --keycap-neutral-top: #2c2c2f;
+  --keycap-neutral-bottom: #232326;
+  --keycap-neutral-wall: #121214;
+  --keycap-neutral-legend: #e8e6e1;
+  --keycap-neutral-skirt: #2a2a2d;
+  --keycap-neutral-skirt-low: #141416;
+  --keycap-neutral-dish: #3a3a3e;
+  --keycap-neutral-dish-low: #2a2a2d;
+
+  /* keycap.<variant>.glow: dark theme only. The neutral cap has none. */
+  --keycap-neutral-glow: transparent;
+  --keycap-red-rec-glow: rgba(255, 59, 48, 0.45);
+  --keycap-blue-glass-glow: rgba(60, 110, 255, 0.4);
+  --keycap-orange-glow: rgba(255, 106, 26, 0.45);
+  --keycap-green-glow: rgba(155, 225, 93, 0.4);
+  --keycap-amber-glow: rgba(255, 170, 40, 0.4);
+
+  /* Derived: "dark raises the black alphas to 0.5-0.85" (tokens.json), hover and pressed declared
+     on their own. */
+  --shadow-keycap-sculpted-rest:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.12), inset 0 -1.5px 0 0 rgba(255, 255, 255, 0.06),
+    0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 1px 1px 0 rgba(0, 0, 0, 0.5),
+    0 3px 3px -1px rgba(0, 0, 0, 0.5), 0 8px 10px -4px rgba(0, 0, 0, 0.6),
+    0 18px 26px -10px rgba(0, 0, 0, 0.8);
+  --shadow-keycap-sculpted-hover:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14), inset 0 -1.5px 0 0 rgba(255, 255, 255, 0.07),
+    0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 2px 2px 0 rgba(0, 0, 0, 0.5),
+    0 5px 5px -1px rgba(0, 0, 0, 0.5), 0 12px 14px -4px rgba(0, 0, 0, 0.6),
+    0 24px 32px -10px rgba(0, 0, 0, 0.85);
+  --shadow-keycap-sculpted-pressed:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 0 rgba(255, 255, 255, 0.04),
+    0 0 0 0.5px rgba(0, 0, 0, 0.65), 0 1px 1px 0 rgba(0, 0, 0, 0.55),
+    0 2px 3px -1px rgba(0, 0, 0, 0.5), 0 4px 6px -3px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(0, 0, 0, 0);
+  --shadow-keycap-sculpted-dish:
+    inset 0 2px 3px -1px rgba(0, 0, 0, 0.4), inset 0 -1px 0 0 rgba(255, 255, 255, 0.1),
+    inset 0 -3px 4px -2px rgba(255, 255, 255, 0.05), 0 1px 0 0 rgba(255, 255, 255, 0.06),
+    0 1.5px 2px 0 rgba(0, 0, 0, 0.5);
+  --shadow-keycap-sculpted-off:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.5),
+    0 1px 1px 0 rgba(0, 0, 0, 0.4);
+  --shadow-keycap-thumb:
+    0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 1px 1px rgba(0, 0, 0, 0.5), 0 2px 3px -1px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* ==========================================================================================
+   Accessibility overrides. They come last and use :where() too, so they beat every theme block.
+   ========================================================================================== */
+
+/* DESIGN_SPEC 6: springs become 120ms linear, nothing travels, the REC dot stops pulsing, the
+   countdown digits only cross-fade, the window morph is instant (main resizes without animation). */
+@media (prefers-reduced-motion: reduce) {
+  :where(:root) {
+    --ease-press: linear;
+    --ease-spring: linear;
+    --ease-out-strong: linear;
+    --duration-press: 120ms;
+    --duration-release: 120ms;
+    --duration-slow: 0ms;
+    --shift-view: 0px;
+    --shift-toast: 0px;
+    --keycap-press-travel: 0px;
+    --keycap-hover-lift: 0px;
+    --animation-rec-pulse: none;
+    --animation-digit-in: keyrec-fade-in 120ms linear both;
+    --animation-digit-out: keyrec-fade-out 120ms linear both;
+  }
+}
+
+/* DESIGN_SPEC 6: solid surfaces and no backdrop blur. */
+@media (prefers-reduced-transparency: reduce) {
+  :where(:root, [data-theme]) {
+    --surface-popup: var(--surface-popup-solid);
+    --surface-well-base: var(--surface-popup-solid);
+    --backdrop-popup: none;
+    --backdrop-glass-cap: none;
+  }
+}
+
+/* DESIGN_SPEC 6: hairlines darken and surfaces get a 1px outline. */
+@media (prefers-contrast: more) {
+  :where(:root, [data-theme]) {
+    --border-hairline: var(--border-contrast);
+    --outline-contrast: 1px solid var(--border-contrast);
+  }
+}
+
+/* Windows High Contrast. System colors: the user's palette, never ours. The REC red and the meter
+   colors stay (they carry meaning); the component marks them forced-color-adjust: none. */
+@media (forced-colors: active) {
+  :where(:root, [data-theme]) {
+    --bg-canvas: Canvas;
+    --surface-popup: Canvas;
+    --surface-popup-solid: Canvas;
+    --surface-sunken: Canvas;
+    --surface-raised: Canvas;
+    --surface-well-base: Canvas;
+    --border-hairline: ButtonBorder;
+    --border-popup: ButtonBorder;
+    --border-contrast: ButtonBorder;
+    --text-primary: CanvasText;
+    --text-secondary: CanvasText;
+    --text-tertiary: GrayText;
+    --focus: Highlight;
+    --outline-contrast: 1px solid ButtonBorder;
+    --backdrop-popup: none;
+    --backdrop-glass-cap: none;
+  }
+}

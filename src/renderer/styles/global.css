@@ -1,0 +1,247 @@
+/*
+ * KEYREC base styles (UI-01). They read tokens.css only: no color literal belongs in this file.
+ */
+
+/* ==========================================================================================
+   Fonts. Sora (variable, wght 100-800) for the UI and the keycap legends, DM Mono 300/400/500
+   for the numbers (DESIGN_SPEC 2.4). Both are SIL OFL and ship inside the app: the CSP allows
+   font-src 'self' only, so there is no CDN. Vite hashes the files into out/renderer/assets.
+
+   The files are vendored in src/renderer/assets/fonts, next to their licences (OFL-*.txt): the
+   unmodified latin files of @fontsource-variable/sora 5.3.0 and @fontsource/dm-mono 5.3.0.
+   tests/unit/design-tokens.test.ts pins their SHA-256. Only the latin subset ships: it covers en
+   and pt-BR (all Latin-1 letters and the punctuation of U+2000-206F). Glyphs it lacks, such as the
+   command key symbol, come from the system font through the fallback stack in tokens.css.
+
+   Keep every font above 4 KiB. Vite inlines a smaller asset as a data: URI, and the CSP font-src
+   'self' refuses data: fonts. font-display is block: the files are local, and a flash of fallback
+   text would reflow a fixed-size pop-up.
+   ========================================================================================== */
+@font-face {
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: block;
+  src: url('../assets/fonts/sora-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'DM Mono';
+  font-style: normal;
+  font-weight: 300;
+  font-display: block;
+  src: url('../assets/fonts/dm-mono-latin-300-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'DM Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../assets/fonts/dm-mono-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'DM Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url('../assets/fonts/dm-mono-latin-500-normal.woff2') format('woff2');
+}
+
+/* ==========================================================================================
+   Base
+   ========================================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Native form controls and scrollbars follow the theme. useTheme.ts sets data-theme; without it
+   the OS decides. */
+:root {
+  color-scheme: light dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* The window is transparent (vibrancy, acrylic): the Surface component paints the pop-up, so the
+   page itself never has a background. */
+html,
+body {
+  margin: 0;
+  background: transparent;
+}
+
+body {
+  color: var(--text-primary);
+  font: var(--type-body);
+  letter-spacing: var(--type-body-tracking);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* DESIGN_SPEC 6: a visible ring on every control reached by keyboard, with no animation. It follows
+   the element's radius. Keycaps move it out to 3px; icon buttons and toggles keep 2px. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Visually hidden, still read by screen readers (the aria-live region, icon-only labels). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==========================================================================================
+   Type styles (DESIGN_SPEC 2.4) as classes, for templates. Scoped component styles can use the
+   same tokens directly: font: var(--type-body); letter-spacing: var(--type-body-tracking);
+   ========================================================================================== */
+.t-display {
+  font: var(--type-display);
+  letter-spacing: var(--type-display-tracking);
+}
+
+.t-title {
+  font: var(--type-title);
+  letter-spacing: var(--type-title-tracking);
+}
+
+.t-body {
+  font: var(--type-body);
+  letter-spacing: var(--type-body-tracking);
+}
+
+.t-body-strong {
+  font: var(--type-body-strong);
+  letter-spacing: var(--type-body-strong-tracking);
+}
+
+.t-caption {
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-tracking);
+}
+
+.t-label {
+  font: var(--type-label);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: var(--type-label-transform);
+}
+
+.t-keycap {
+  font: var(--type-keycap);
+  letter-spacing: var(--type-keycap-tracking);
+  text-transform: var(--type-keycap-transform);
+}
+
+.t-keycap-lg {
+  font: var(--type-keycap-lg);
+  letter-spacing: var(--type-keycap-lg-tracking);
+  text-transform: var(--type-keycap-lg-transform);
+}
+
+.t-timer {
+  font: var(--type-timer);
+  font-feature-settings: var(--type-timer-features);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--type-timer-tracking);
+}
+
+.t-timer-sm {
+  font: var(--type-timer-sm);
+  font-feature-settings: var(--type-timer-sm-features);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--type-timer-sm-tracking);
+}
+
+.t-mono {
+  font: var(--type-mono);
+  letter-spacing: var(--type-mono-tracking);
+}
+
+.t-transcript {
+  font: var(--type-transcript);
+  letter-spacing: var(--type-transcript-tracking);
+}
+
+/* ==========================================================================================
+   Shared keyframes (DESIGN_SPEC 2.8). Elements use them through the --animation-* tokens, which
+   reduced motion swaps for a steady dot and plain cross-fades.
+   ========================================================================================== */
+
+/* REC dot: opacity 1, 0.35, 1 and the glow 12px, 4px, 12px over --duration-pulse. */
+@keyframes keyrec-rec-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: var(--shadow-rec-dot);
+  }
+
+  50% {
+    opacity: 0.35;
+    box-shadow: var(--shadow-rec-dot-low);
+  }
+}
+
+/* Countdown digit: scales 1.25 to 1 while it fades in, and the previous digit exits upward. */
+@keyframes keyrec-digit-in {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes keyrec-digit-out {
+  to {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes keyrec-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes keyrec-fade-out {
+  to {
+    opacity: 0;
+  }
+}

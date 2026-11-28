@@ -1,0 +1,243 @@
+# KEYREC CI. Task ARCH-05; this file is owned by ARCH-05 only (docs/plan/BACKLOG.md, rule 5).
+# Other pipelines (release, whisper build, packaged e2e) live in their own workflow files.
+#
+# Rules every workflow in this repository follows:
+#  - Third-party actions are pinned by full commit SHA. The trailing "# vX.Y.Z" comment is what
+#    Dependabot reads when it proposes a new SHA. To resolve a pin yourself:
+#      gh api repos/<owner>/<repo>/commits/<tag> --jq .sha
+#  - Workflow-level permissions are empty. Each job grants itself only what it needs.
+#  - No secrets and no pull_request_target, so a fork PR runs with a read-only token.
+#  - No dependency cache. Every run installs from the registry and re-verifies it, and no cache
+#    can carry state from one run to the next. Do not enable one in release.yml either.
+#
+# The two jobs are independent on purpose: a new advisory turns "audit" red without hiding the
+# lint, test and build results of "verify".
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push to a PR cancels the superseded run. Runs on main always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Exact Node version embedded in the pinned Electron (45.5.0 embeds Node 24.22.3, see
+  # releases.electronjs.org). It bundles npm 11.19.1, which satisfies engines.npm (>=11.18.0).
+  # Bump it together with electron (a DEP-AMEND). Dependabot does not manage this value.
+  NODE_VERSION: 24.22.3
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - name: Disable CRLF conversion (Windows)
+        if: runner.os == 'Windows'
+        # Git for Windows defaults to core.autocrlf=true, which checks text files out with CRLF. That
+        # breaks byte-exact fixtures such as the golden files of TRX-08. Must run before the checkout.
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          # Explicit, so adding a "packageManager" field to package.json cannot turn caching on.
+          package-manager-cache: false
+
+      - name: Confirm npm verifies TLS and uses the official registry
+        run: |
+          strict_ssl="$(npm config get strict-ssl)"
+          registry="$(npm config get registry)"
+          echo "node $(node --version), npm $(npm --version)"
+          echo "registry=${registry} strict-ssl=${strict_ssl} NODE_TLS_REJECT_UNAUTHORIZED=${NODE_TLS_REJECT_UNAUTHORIZED:-unset}"
+          if [ "${strict_ssl}" != "true" ] || [ "${NODE_TLS_REJECT_UNAUTHORIZED:-1}" = "0" ]; then
+            echo "::error::TLS verification is disabled, so the audit results cannot be trusted."
+            exit 1
+          fi
+          if [ "${registry}" != "https://registry.npmjs.org/" ]; then
+            echo "::error::Unexpected npm registry: ${registry}"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # Signatures and provenance are checked on every OS because the optional native packages
+      # differ per platform. This runs before any project code, so nothing from a package that
+      # fails verification gets executed.
+      - name: Verify registry signatures and provenance
+        run: npm audit signatures
+
+      - name: Check install-script approvals
+        run: |
+          # "npm install-scripts ls" exits 0 even when a dependency has an install script that
+          # allowScripts does not cover, so its JSON report is checked explicitly.
+          report="$(npm install-scripts ls --json)"
+          REPORT="$report" node - <<'EOF'
+          let report;
+          try {
+            report = JSON.parse(process.env.REPORT);
+          } catch {
+            console.error('::error::npm install-scripts ls --json did not return JSON');
+            process.exit(1);
+          }
+          if (!Array.isArray(report.allowScripts)) {
+            console.error('::error::Unexpected output from npm install-scripts ls --json');
+            process.exit(1);
+          }
+          const changes = report.allowScripts.flatMap((entry) => entry.changes ?? []);
+          const pending = changes.filter((change) => change.change === 'pending');
+          const other = changes.filter((change) => change.change !== 'pending');
+          if (other.length > 0) {
+            console.warn(`::warning::Unclassified install-script changes: ${JSON.stringify(other)}`);
+          }
+          if (pending.length > 0) {
+            const keys = pending.map((change) => change.key).join(', ');
+            console.error(`::error::Install scripts not covered by allowScripts (approve or deny them in package.json, a DEP-AMEND): ${keys}`);
+            process.exit(1);
+          }
+          console.log('Every dependency install script is covered by allowScripts.');
+          EOF
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests with coverage
+        run: npm test
+
+      # Plain node:test, no packages and no network: the whisper-cli build tooling and
+      # scripts/fetch-whisper.mjs (TRX-04). The npm script is `node --test scripts/whisper/build.test.mjs`.
+      - name: Whisper build scripts (node --test)
+        run: npm run test:scripts
+
+      - name: Build
+        run: npm run build
+
+      - name: i18n key parity
+        run: |
+          # PKG-03 (Wave 2) creates scripts/check-i18n.ts and locales/. Until either exists there
+          # is nothing to compare. From then on the check is mandatory: a missing script or a
+          # missing pt-BR key fails the build.
+          if [ -e scripts/check-i18n.ts ] || [ -d locales ]; then
+            npm run check:i18n
+          else
+            echo "::notice title=check:i18n skipped::No i18n files yet (PKG-03 pending). The step becomes mandatory once scripts/check-i18n.ts or locales/ exists."
+          fi
+
+  audit:
+    name: Audit (advisories, pins, lockfile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Confirm npm verifies TLS and uses the official registry
+        run: |
+          strict_ssl="$(npm config get strict-ssl)"
+          registry="$(npm config get registry)"
+          echo "node $(node --version), npm $(npm --version)"
+          echo "registry=${registry} strict-ssl=${strict_ssl} NODE_TLS_REJECT_UNAUTHORIZED=${NODE_TLS_REJECT_UNAUTHORIZED:-unset}"
+          if [ "${strict_ssl}" != "true" ] || [ "${NODE_TLS_REJECT_UNAUTHORIZED:-1}" = "0" ]; then
+            echo "::error::TLS verification is disabled, so the audit results cannot be trusted."
+            exit 1
+          fi
+          if [ "${registry}" != "https://registry.npmjs.org/" ]; then
+            echo "::error::Unexpected npm registry: ${registry}"
+            exit 1
+          fi
+
+      # The advisory gate. Any advisory fails the build, as docs/plan/deps-audit.md requires
+      # ("any advisory blocks the pin"). npm audit reads package-lock.json, so nothing is installed.
+      - name: Fail on any known advisory
+        run: npm audit --audit-level=low
+
+      - name: Check dependency pins and lockfile sources
+        run: |
+          node - <<'EOF'
+          const fs = require('node:fs');
+
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const exact = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+          const problems = [];
+
+          // 1. Every dependency spec in package.json, and every override target, is an exact version.
+          for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) {
+            for (const [name, spec] of Object.entries(pkg[section] ?? {})) {
+              if (!exact.test(spec)) problems.push(`${section}.${name} is "${spec}", not an exact version`);
+            }
+          }
+          const checkOverrides = (node, trail) => {
+            for (const [key, value] of Object.entries(node)) {
+              if (value !== null && typeof value === 'object') {
+                checkOverrides(value, `${trail}${key} > `);
+              } else if (!exact.test(value) && !String(value).startsWith('$')) {
+                problems.push(`overrides ${trail}${key} is "${value}", not an exact version`);
+              }
+            }
+          };
+          checkOverrides(pkg.overrides ?? {}, '');
+
+          // 2. The lockfile is v3 and every package is an npm registry tarball with a sha512 hash.
+          if (lock.lockfileVersion !== 3) {
+            problems.push(`package-lock.json lockfileVersion is ${lock.lockfileVersion}, expected 3`);
+          }
+          for (const [path, entry] of Object.entries(lock.packages ?? {})) {
+            if (path === '') continue;
+            if (!/^https:\/\/registry\.npmjs\.org\/.+\.tgz$/.test(entry.resolved ?? '')) {
+              problems.push(`${path}: resolved is "${entry.resolved}", not an npm registry tarball`);
+            }
+            if (!/^sha512-/.test(entry.integrity ?? '')) {
+              problems.push(`${path}: integrity is missing or not sha512`);
+            }
+          }
+
+          if (problems.length > 0) {
+            for (const problem of problems.slice(0, 20)) console.error(`::error::${problem}`);
+            console.error(`${problems.length} problem(s) found`);
+            process.exit(1);
+          }
+          const count = Object.keys(lock.packages).length - 1;
+          console.log(`OK: exact pins in package.json; ${count} lockfile entries from registry.npmjs.org with sha512 integrity`);
+          EOF

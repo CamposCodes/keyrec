@@ -1,0 +1,23 @@
+# Dependencies (any depth).
+node_modules/
+
+# Build, test and packaging output. Anchored to the repository root so a folder with one of these
+# names deeper in the tree (for example under src/) is not hidden by accident. Keep this list in
+# step with .prettierignore and globalIgnores() in eslint.config.js.
+/out/
+/dist/
+/release/
+/coverage/
+/test-results/
+/playwright-report/
+
+# Logs and OS files (any depth).
+*.log
+.DS_Store
+
+# local secrets / tooling
+.env
+.env.*
+.claude/settings.local.json
+*.tsbuildinfo
+/resources/whisper/*/

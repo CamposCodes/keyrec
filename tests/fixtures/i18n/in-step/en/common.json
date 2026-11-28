@@ -1,0 +1,9 @@
+{
+  "actions": {
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "counts": {
+    "words": "{count} word | {count} words"
+  }
+}

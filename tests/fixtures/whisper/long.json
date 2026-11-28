@@ -1,0 +1,3332 @@
+{
+  "systeminfo": "WHISPER : VITISAI = 0 | COREML = 0 | OPENVINO = 0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VNNI = 1 | REPACK = 1 | ",
+  "model": {
+    "type": "tiny",
+    "multilingual": true,
+    "vocab": 51865,
+    "audio": {
+      "ctx": 1500,
+      "state": 384,
+      "head": 6,
+      "layer": 4
+    },
+    "text": {
+      "ctx": 448,
+      "state": 384,
+      "head": 6,
+      "layer": 4
+    },
+    "mels": 80,
+    "ftype": 1
+  },
+  "params": {
+    "model": "ggml-tiny.bin",
+    "language": "auto",
+    "translate": false
+  },
+  "result": {
+    "language": "pt"
+  },
+  "transcription": [
+    {
+      "timestamps": {
+        "from": "00:00:00,000",
+        "to": "00:00:04,620"
+      },
+      "offsets": {
+        "from": 0,
+        "to": 4620
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:04,620",
+        "to": "00:00:13,640"
+      },
+      "offsets": {
+        "from": 4620,
+        "to": 13640
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:13,640",
+        "to": "00:00:18,040"
+      },
+      "offsets": {
+        "from": 13640,
+        "to": 18040
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:18,040",
+        "to": "00:00:19,760"
+      },
+      "offsets": {
+        "from": 18040,
+        "to": 19760
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:19,760",
+        "to": "00:00:24,380"
+      },
+      "offsets": {
+        "from": 19760,
+        "to": 24380
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:24,380",
+        "to": "00:00:33,400"
+      },
+      "offsets": {
+        "from": 24380,
+        "to": 33400
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:33,400",
+        "to": "00:00:37,800"
+      },
+      "offsets": {
+        "from": 33400,
+        "to": 37800
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:37,800",
+        "to": "00:00:39,520"
+      },
+      "offsets": {
+        "from": 37800,
+        "to": 39520
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:39,520",
+        "to": "00:00:44,140"
+      },
+      "offsets": {
+        "from": 39520,
+        "to": 44140
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:44,140",
+        "to": "00:00:53,160"
+      },
+      "offsets": {
+        "from": 44140,
+        "to": 53160
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:53,160",
+        "to": "00:00:57,560"
+      },
+      "offsets": {
+        "from": 53160,
+        "to": 57560
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:57,560",
+        "to": "00:00:59,280"
+      },
+      "offsets": {
+        "from": 57560,
+        "to": 59280
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:00:59,280",
+        "to": "00:01:03,900"
+      },
+      "offsets": {
+        "from": 59280,
+        "to": 63900
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:03,900",
+        "to": "00:01:12,920"
+      },
+      "offsets": {
+        "from": 63900,
+        "to": 72920
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:12,920",
+        "to": "00:01:17,320"
+      },
+      "offsets": {
+        "from": 72920,
+        "to": 77320
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:17,320",
+        "to": "00:01:19,040"
+      },
+      "offsets": {
+        "from": 77320,
+        "to": 79040
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:19,040",
+        "to": "00:01:23,660"
+      },
+      "offsets": {
+        "from": 79040,
+        "to": 83660
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:23,660",
+        "to": "00:01:32,680"
+      },
+      "offsets": {
+        "from": 83660,
+        "to": 92680
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:32,680",
+        "to": "00:01:37,080"
+      },
+      "offsets": {
+        "from": 92680,
+        "to": 97080
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:37,080",
+        "to": "00:01:38,800"
+      },
+      "offsets": {
+        "from": 97080,
+        "to": 98800
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:38,800",
+        "to": "00:01:43,420"
+      },
+      "offsets": {
+        "from": 98800,
+        "to": 103420
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:43,420",
+        "to": "00:01:52,440"
+      },
+      "offsets": {
+        "from": 103420,
+        "to": 112440
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:52,440",
+        "to": "00:01:56,840"
+      },
+      "offsets": {
+        "from": 112440,
+        "to": 116840
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:56,840",
+        "to": "00:01:58,560"
+      },
+      "offsets": {
+        "from": 116840,
+        "to": 118560
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:01:58,560",
+        "to": "00:02:03,180"
+      },
+      "offsets": {
+        "from": 118560,
+        "to": 123180
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:03,180",
+        "to": "00:02:12,200"
+      },
+      "offsets": {
+        "from": 123180,
+        "to": 132200
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:12,200",
+        "to": "00:02:16,600"
+      },
+      "offsets": {
+        "from": 132200,
+        "to": 136600
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:16,600",
+        "to": "00:02:18,320"
+      },
+      "offsets": {
+        "from": 136600,
+        "to": 138320
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:18,320",
+        "to": "00:02:22,940"
+      },
+      "offsets": {
+        "from": 138320,
+        "to": 142940
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:22,940",
+        "to": "00:02:31,960"
+      },
+      "offsets": {
+        "from": 142940,
+        "to": 151960
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:31,960",
+        "to": "00:02:36,360"
+      },
+      "offsets": {
+        "from": 151960,
+        "to": 156360
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:36,360",
+        "to": "00:02:38,080"
+      },
+      "offsets": {
+        "from": 156360,
+        "to": 158080
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:38,080",
+        "to": "00:02:42,700"
+      },
+      "offsets": {
+        "from": 158080,
+        "to": 162700
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:42,700",
+        "to": "00:02:51,720"
+      },
+      "offsets": {
+        "from": 162700,
+        "to": 171720
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:51,720",
+        "to": "00:02:56,120"
+      },
+      "offsets": {
+        "from": 171720,
+        "to": 176120
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:56,120",
+        "to": "00:02:57,840"
+      },
+      "offsets": {
+        "from": 176120,
+        "to": 177840
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:02:57,840",
+        "to": "00:03:02,460"
+      },
+      "offsets": {
+        "from": 177840,
+        "to": 182460
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:02,460",
+        "to": "00:03:11,480"
+      },
+      "offsets": {
+        "from": 182460,
+        "to": 191480
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:11,480",
+        "to": "00:03:15,880"
+      },
+      "offsets": {
+        "from": 191480,
+        "to": 195880
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:15,880",
+        "to": "00:03:17,600"
+      },
+      "offsets": {
+        "from": 195880,
+        "to": 197600
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:17,600",
+        "to": "00:03:22,220"
+      },
+      "offsets": {
+        "from": 197600,
+        "to": 202220
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:22,220",
+        "to": "00:03:31,240"
+      },
+      "offsets": {
+        "from": 202220,
+        "to": 211240
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:31,240",
+        "to": "00:03:35,640"
+      },
+      "offsets": {
+        "from": 211240,
+        "to": 215640
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:35,640",
+        "to": "00:03:37,360"
+      },
+      "offsets": {
+        "from": 215640,
+        "to": 217360
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:37,360",
+        "to": "00:03:41,980"
+      },
+      "offsets": {
+        "from": 217360,
+        "to": 221980
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:41,980",
+        "to": "00:03:51,000"
+      },
+      "offsets": {
+        "from": 221980,
+        "to": 231000
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:51,000",
+        "to": "00:03:55,400"
+      },
+      "offsets": {
+        "from": 231000,
+        "to": 235400
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:55,400",
+        "to": "00:03:57,120"
+      },
+      "offsets": {
+        "from": 235400,
+        "to": 237120
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:03:57,120",
+        "to": "00:04:01,740"
+      },
+      "offsets": {
+        "from": 237120,
+        "to": 241740
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:01,740",
+        "to": "00:04:10,760"
+      },
+      "offsets": {
+        "from": 241740,
+        "to": 250760
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:10,760",
+        "to": "00:04:15,160"
+      },
+      "offsets": {
+        "from": 250760,
+        "to": 255160
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:15,160",
+        "to": "00:04:16,880"
+      },
+      "offsets": {
+        "from": 255160,
+        "to": 256880
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:16,880",
+        "to": "00:04:21,500"
+      },
+      "offsets": {
+        "from": 256880,
+        "to": 261500
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:21,500",
+        "to": "00:04:30,520"
+      },
+      "offsets": {
+        "from": 261500,
+        "to": 270520
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:30,520",
+        "to": "00:04:34,920"
+      },
+      "offsets": {
+        "from": 270520,
+        "to": 274920
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:34,920",
+        "to": "00:04:36,640"
+      },
+      "offsets": {
+        "from": 274920,
+        "to": 276640
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:36,640",
+        "to": "00:04:41,260"
+      },
+      "offsets": {
+        "from": 276640,
+        "to": 281260
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:41,260",
+        "to": "00:04:50,280"
+      },
+      "offsets": {
+        "from": 281260,
+        "to": 290280
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:50,280",
+        "to": "00:04:54,680"
+      },
+      "offsets": {
+        "from": 290280,
+        "to": 294680
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:54,680",
+        "to": "00:04:56,400"
+      },
+      "offsets": {
+        "from": 294680,
+        "to": 296400
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:04:56,400",
+        "to": "00:05:01,020"
+      },
+      "offsets": {
+        "from": 296400,
+        "to": 301020
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:01,020",
+        "to": "00:05:10,040"
+      },
+      "offsets": {
+        "from": 301020,
+        "to": 310040
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:10,040",
+        "to": "00:05:14,440"
+      },
+      "offsets": {
+        "from": 310040,
+        "to": 314440
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:14,440",
+        "to": "00:05:16,160"
+      },
+      "offsets": {
+        "from": 314440,
+        "to": 316160
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:16,160",
+        "to": "00:05:20,780"
+      },
+      "offsets": {
+        "from": 316160,
+        "to": 320780
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:20,780",
+        "to": "00:05:29,800"
+      },
+      "offsets": {
+        "from": 320780,
+        "to": 329800
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:29,800",
+        "to": "00:05:34,200"
+      },
+      "offsets": {
+        "from": 329800,
+        "to": 334200
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:34,200",
+        "to": "00:05:35,920"
+      },
+      "offsets": {
+        "from": 334200,
+        "to": 335920
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:35,920",
+        "to": "00:05:40,540"
+      },
+      "offsets": {
+        "from": 335920,
+        "to": 340540
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:40,540",
+        "to": "00:05:49,560"
+      },
+      "offsets": {
+        "from": 340540,
+        "to": 349560
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:49,560",
+        "to": "00:05:53,960"
+      },
+      "offsets": {
+        "from": 349560,
+        "to": 353960
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:53,960",
+        "to": "00:05:55,680"
+      },
+      "offsets": {
+        "from": 353960,
+        "to": 355680
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:05:55,680",
+        "to": "00:06:00,300"
+      },
+      "offsets": {
+        "from": 355680,
+        "to": 360300
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:00,300",
+        "to": "00:06:09,320"
+      },
+      "offsets": {
+        "from": 360300,
+        "to": 369320
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:09,320",
+        "to": "00:06:13,720"
+      },
+      "offsets": {
+        "from": 369320,
+        "to": 373720
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:13,720",
+        "to": "00:06:15,440"
+      },
+      "offsets": {
+        "from": 373720,
+        "to": 375440
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:15,440",
+        "to": "00:06:20,060"
+      },
+      "offsets": {
+        "from": 375440,
+        "to": 380060
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:20,060",
+        "to": "00:06:29,080"
+      },
+      "offsets": {
+        "from": 380060,
+        "to": 389080
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:29,080",
+        "to": "00:06:33,480"
+      },
+      "offsets": {
+        "from": 389080,
+        "to": 393480
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:33,480",
+        "to": "00:06:35,200"
+      },
+      "offsets": {
+        "from": 393480,
+        "to": 395200
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:35,200",
+        "to": "00:06:39,820"
+      },
+      "offsets": {
+        "from": 395200,
+        "to": 399820
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:39,820",
+        "to": "00:06:48,840"
+      },
+      "offsets": {
+        "from": 399820,
+        "to": 408840
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:48,840",
+        "to": "00:06:53,240"
+      },
+      "offsets": {
+        "from": 408840,
+        "to": 413240
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:53,240",
+        "to": "00:06:54,960"
+      },
+      "offsets": {
+        "from": 413240,
+        "to": 414960
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:54,960",
+        "to": "00:06:59,580"
+      },
+      "offsets": {
+        "from": 414960,
+        "to": 419580
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:06:59,580",
+        "to": "00:07:08,600"
+      },
+      "offsets": {
+        "from": 419580,
+        "to": 428600
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:08,600",
+        "to": "00:07:13,000"
+      },
+      "offsets": {
+        "from": 428600,
+        "to": 433000
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:13,000",
+        "to": "00:07:14,720"
+      },
+      "offsets": {
+        "from": 433000,
+        "to": 434720
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:14,720",
+        "to": "00:07:19,340"
+      },
+      "offsets": {
+        "from": 434720,
+        "to": 439340
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:19,340",
+        "to": "00:07:28,360"
+      },
+      "offsets": {
+        "from": 439340,
+        "to": 448360
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:28,360",
+        "to": "00:07:32,760"
+      },
+      "offsets": {
+        "from": 448360,
+        "to": 452760
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:32,760",
+        "to": "00:07:34,480"
+      },
+      "offsets": {
+        "from": 452760,
+        "to": 454480
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:34,480",
+        "to": "00:07:39,100"
+      },
+      "offsets": {
+        "from": 454480,
+        "to": 459100
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:39,100",
+        "to": "00:07:48,120"
+      },
+      "offsets": {
+        "from": 459100,
+        "to": 468120
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:48,120",
+        "to": "00:07:52,520"
+      },
+      "offsets": {
+        "from": 468120,
+        "to": 472520
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:52,520",
+        "to": "00:07:54,240"
+      },
+      "offsets": {
+        "from": 472520,
+        "to": 474240
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:54,240",
+        "to": "00:07:58,860"
+      },
+      "offsets": {
+        "from": 474240,
+        "to": 478860
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:07:58,860",
+        "to": "00:08:07,880"
+      },
+      "offsets": {
+        "from": 478860,
+        "to": 487880
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:07,880",
+        "to": "00:08:12,280"
+      },
+      "offsets": {
+        "from": 487880,
+        "to": 492280
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:12,280",
+        "to": "00:08:14,000"
+      },
+      "offsets": {
+        "from": 492280,
+        "to": 494000
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:14,000",
+        "to": "00:08:18,620"
+      },
+      "offsets": {
+        "from": 494000,
+        "to": 498620
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:18,620",
+        "to": "00:08:27,640"
+      },
+      "offsets": {
+        "from": 498620,
+        "to": 507640
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:27,640",
+        "to": "00:08:32,040"
+      },
+      "offsets": {
+        "from": 507640,
+        "to": 512040
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:32,040",
+        "to": "00:08:33,760"
+      },
+      "offsets": {
+        "from": 512040,
+        "to": 513760
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:33,760",
+        "to": "00:08:38,380"
+      },
+      "offsets": {
+        "from": 513760,
+        "to": 518380
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:38,380",
+        "to": "00:08:47,400"
+      },
+      "offsets": {
+        "from": 518380,
+        "to": 527400
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:47,400",
+        "to": "00:08:51,800"
+      },
+      "offsets": {
+        "from": 527400,
+        "to": 531800
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:51,800",
+        "to": "00:08:53,520"
+      },
+      "offsets": {
+        "from": 531800,
+        "to": 533520
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:53,520",
+        "to": "00:08:58,140"
+      },
+      "offsets": {
+        "from": 533520,
+        "to": 538140
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:08:58,140",
+        "to": "00:09:07,160"
+      },
+      "offsets": {
+        "from": 538140,
+        "to": 547160
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:07,160",
+        "to": "00:09:11,560"
+      },
+      "offsets": {
+        "from": 547160,
+        "to": 551560
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:11,560",
+        "to": "00:09:13,280"
+      },
+      "offsets": {
+        "from": 551560,
+        "to": 553280
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:13,280",
+        "to": "00:09:17,900"
+      },
+      "offsets": {
+        "from": 553280,
+        "to": 557900
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:17,900",
+        "to": "00:09:26,920"
+      },
+      "offsets": {
+        "from": 557900,
+        "to": 566920
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:26,920",
+        "to": "00:09:31,320"
+      },
+      "offsets": {
+        "from": 566920,
+        "to": 571320
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:31,320",
+        "to": "00:09:33,040"
+      },
+      "offsets": {
+        "from": 571320,
+        "to": 573040
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:33,040",
+        "to": "00:09:37,660"
+      },
+      "offsets": {
+        "from": 573040,
+        "to": 577660
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:37,660",
+        "to": "00:09:46,680"
+      },
+      "offsets": {
+        "from": 577660,
+        "to": 586680
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:46,680",
+        "to": "00:09:51,080"
+      },
+      "offsets": {
+        "from": 586680,
+        "to": 591080
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:51,080",
+        "to": "00:09:52,800"
+      },
+      "offsets": {
+        "from": 591080,
+        "to": 592800
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:52,800",
+        "to": "00:09:57,420"
+      },
+      "offsets": {
+        "from": 592800,
+        "to": 597420
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:09:57,420",
+        "to": "00:10:06,440"
+      },
+      "offsets": {
+        "from": 597420,
+        "to": 606440
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:06,440",
+        "to": "00:10:10,840"
+      },
+      "offsets": {
+        "from": 606440,
+        "to": 610840
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:10,840",
+        "to": "00:10:12,560"
+      },
+      "offsets": {
+        "from": 610840,
+        "to": 612560
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:12,560",
+        "to": "00:10:17,180"
+      },
+      "offsets": {
+        "from": 612560,
+        "to": 617180
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:17,180",
+        "to": "00:10:26,200"
+      },
+      "offsets": {
+        "from": 617180,
+        "to": 626200
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:26,200",
+        "to": "00:10:30,600"
+      },
+      "offsets": {
+        "from": 626200,
+        "to": 630600
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:30,600",
+        "to": "00:10:32,320"
+      },
+      "offsets": {
+        "from": 630600,
+        "to": 632320
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:32,320",
+        "to": "00:10:36,940"
+      },
+      "offsets": {
+        "from": 632320,
+        "to": 636940
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:36,940",
+        "to": "00:10:45,960"
+      },
+      "offsets": {
+        "from": 636940,
+        "to": 645960
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:45,960",
+        "to": "00:10:50,360"
+      },
+      "offsets": {
+        "from": 645960,
+        "to": 650360
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:50,360",
+        "to": "00:10:52,080"
+      },
+      "offsets": {
+        "from": 650360,
+        "to": 652080
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:52,080",
+        "to": "00:10:56,700"
+      },
+      "offsets": {
+        "from": 652080,
+        "to": 656700
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:10:56,700",
+        "to": "00:11:05,720"
+      },
+      "offsets": {
+        "from": 656700,
+        "to": 665720
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:05,720",
+        "to": "00:11:10,120"
+      },
+      "offsets": {
+        "from": 665720,
+        "to": 670120
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:10,120",
+        "to": "00:11:11,840"
+      },
+      "offsets": {
+        "from": 670120,
+        "to": 671840
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:11,840",
+        "to": "00:11:16,460"
+      },
+      "offsets": {
+        "from": 671840,
+        "to": 676460
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:16,460",
+        "to": "00:11:25,480"
+      },
+      "offsets": {
+        "from": 676460,
+        "to": 685480
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:25,480",
+        "to": "00:11:29,880"
+      },
+      "offsets": {
+        "from": 685480,
+        "to": 689880
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:29,880",
+        "to": "00:11:31,600"
+      },
+      "offsets": {
+        "from": 689880,
+        "to": 691600
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:31,600",
+        "to": "00:11:36,220"
+      },
+      "offsets": {
+        "from": 691600,
+        "to": 696220
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:36,220",
+        "to": "00:11:45,240"
+      },
+      "offsets": {
+        "from": 696220,
+        "to": 705240
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:45,240",
+        "to": "00:11:49,640"
+      },
+      "offsets": {
+        "from": 705240,
+        "to": 709640
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:49,640",
+        "to": "00:11:51,360"
+      },
+      "offsets": {
+        "from": 709640,
+        "to": 711360
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:51,360",
+        "to": "00:11:55,980"
+      },
+      "offsets": {
+        "from": 711360,
+        "to": 715980
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:11:55,980",
+        "to": "00:12:05,000"
+      },
+      "offsets": {
+        "from": 715980,
+        "to": 725000
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:05,000",
+        "to": "00:12:09,400"
+      },
+      "offsets": {
+        "from": 725000,
+        "to": 729400
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:09,400",
+        "to": "00:12:11,120"
+      },
+      "offsets": {
+        "from": 729400,
+        "to": 731120
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:11,120",
+        "to": "00:12:15,740"
+      },
+      "offsets": {
+        "from": 731120,
+        "to": 735740
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:15,740",
+        "to": "00:12:24,760"
+      },
+      "offsets": {
+        "from": 735740,
+        "to": 744760
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:24,760",
+        "to": "00:12:29,160"
+      },
+      "offsets": {
+        "from": 744760,
+        "to": 749160
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:29,160",
+        "to": "00:12:30,880"
+      },
+      "offsets": {
+        "from": 749160,
+        "to": 750880
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:30,880",
+        "to": "00:12:35,500"
+      },
+      "offsets": {
+        "from": 750880,
+        "to": 755500
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:35,500",
+        "to": "00:12:44,520"
+      },
+      "offsets": {
+        "from": 755500,
+        "to": 764520
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:44,520",
+        "to": "00:12:48,920"
+      },
+      "offsets": {
+        "from": 764520,
+        "to": 768920
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:48,920",
+        "to": "00:12:50,640"
+      },
+      "offsets": {
+        "from": 768920,
+        "to": 770640
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:50,640",
+        "to": "00:12:55,260"
+      },
+      "offsets": {
+        "from": 770640,
+        "to": 775260
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:12:55,260",
+        "to": "00:13:04,280"
+      },
+      "offsets": {
+        "from": 775260,
+        "to": 784280
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:04,280",
+        "to": "00:13:08,680"
+      },
+      "offsets": {
+        "from": 784280,
+        "to": 788680
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:08,680",
+        "to": "00:13:10,400"
+      },
+      "offsets": {
+        "from": 788680,
+        "to": 790400
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:10,400",
+        "to": "00:13:15,020"
+      },
+      "offsets": {
+        "from": 790400,
+        "to": 795020
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:15,020",
+        "to": "00:13:24,040"
+      },
+      "offsets": {
+        "from": 795020,
+        "to": 804040
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:24,040",
+        "to": "00:13:28,440"
+      },
+      "offsets": {
+        "from": 804040,
+        "to": 808440
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:28,440",
+        "to": "00:13:30,160"
+      },
+      "offsets": {
+        "from": 808440,
+        "to": 810160
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:30,160",
+        "to": "00:13:34,780"
+      },
+      "offsets": {
+        "from": 810160,
+        "to": 814780
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:34,780",
+        "to": "00:13:43,800"
+      },
+      "offsets": {
+        "from": 814780,
+        "to": 823800
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:43,800",
+        "to": "00:13:48,200"
+      },
+      "offsets": {
+        "from": 823800,
+        "to": 828200
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:48,200",
+        "to": "00:13:49,920"
+      },
+      "offsets": {
+        "from": 828200,
+        "to": 829920
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:49,920",
+        "to": "00:13:54,540"
+      },
+      "offsets": {
+        "from": 829920,
+        "to": 834540
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:13:54,540",
+        "to": "00:14:03,560"
+      },
+      "offsets": {
+        "from": 834540,
+        "to": 843560
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:03,560",
+        "to": "00:14:07,960"
+      },
+      "offsets": {
+        "from": 843560,
+        "to": 847960
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:07,960",
+        "to": "00:14:09,680"
+      },
+      "offsets": {
+        "from": 847960,
+        "to": 849680
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:09,680",
+        "to": "00:14:14,300"
+      },
+      "offsets": {
+        "from": 849680,
+        "to": 854300
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:14,300",
+        "to": "00:14:23,320"
+      },
+      "offsets": {
+        "from": 854300,
+        "to": 863320
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:23,320",
+        "to": "00:14:27,720"
+      },
+      "offsets": {
+        "from": 863320,
+        "to": 867720
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:27,720",
+        "to": "00:14:29,440"
+      },
+      "offsets": {
+        "from": 867720,
+        "to": 869440
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:29,440",
+        "to": "00:14:34,060"
+      },
+      "offsets": {
+        "from": 869440,
+        "to": 874060
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:34,060",
+        "to": "00:14:43,080"
+      },
+      "offsets": {
+        "from": 874060,
+        "to": 883080
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:43,080",
+        "to": "00:14:47,480"
+      },
+      "offsets": {
+        "from": 883080,
+        "to": 887480
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:47,480",
+        "to": "00:14:49,200"
+      },
+      "offsets": {
+        "from": 887480,
+        "to": 889200
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:49,200",
+        "to": "00:14:53,820"
+      },
+      "offsets": {
+        "from": 889200,
+        "to": 893820
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:14:53,820",
+        "to": "00:15:02,840"
+      },
+      "offsets": {
+        "from": 893820,
+        "to": 902840
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:02,840",
+        "to": "00:15:07,240"
+      },
+      "offsets": {
+        "from": 902840,
+        "to": 907240
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:07,240",
+        "to": "00:15:08,960"
+      },
+      "offsets": {
+        "from": 907240,
+        "to": 908960
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:08,960",
+        "to": "00:15:13,580"
+      },
+      "offsets": {
+        "from": 908960,
+        "to": 913580
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:13,580",
+        "to": "00:15:22,600"
+      },
+      "offsets": {
+        "from": 913580,
+        "to": 922600
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:22,600",
+        "to": "00:15:27,000"
+      },
+      "offsets": {
+        "from": 922600,
+        "to": 927000
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:27,000",
+        "to": "00:15:28,720"
+      },
+      "offsets": {
+        "from": 927000,
+        "to": 928720
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:28,720",
+        "to": "00:15:33,340"
+      },
+      "offsets": {
+        "from": 928720,
+        "to": 933340
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:33,340",
+        "to": "00:15:42,360"
+      },
+      "offsets": {
+        "from": 933340,
+        "to": 942360
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:42,360",
+        "to": "00:15:46,760"
+      },
+      "offsets": {
+        "from": 942360,
+        "to": 946760
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:46,760",
+        "to": "00:15:48,480"
+      },
+      "offsets": {
+        "from": 946760,
+        "to": 948480
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:48,480",
+        "to": "00:15:53,100"
+      },
+      "offsets": {
+        "from": 948480,
+        "to": 953100
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:15:53,100",
+        "to": "00:16:02,120"
+      },
+      "offsets": {
+        "from": 953100,
+        "to": 962120
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:02,120",
+        "to": "00:16:06,520"
+      },
+      "offsets": {
+        "from": 962120,
+        "to": 966520
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:06,520",
+        "to": "00:16:08,240"
+      },
+      "offsets": {
+        "from": 966520,
+        "to": 968240
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:08,240",
+        "to": "00:16:12,860"
+      },
+      "offsets": {
+        "from": 968240,
+        "to": 972860
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:12,860",
+        "to": "00:16:21,880"
+      },
+      "offsets": {
+        "from": 972860,
+        "to": 981880
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:21,880",
+        "to": "00:16:26,280"
+      },
+      "offsets": {
+        "from": 981880,
+        "to": 986280
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:26,280",
+        "to": "00:16:28,000"
+      },
+      "offsets": {
+        "from": 986280,
+        "to": 988000
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:28,000",
+        "to": "00:16:32,620"
+      },
+      "offsets": {
+        "from": 988000,
+        "to": 992620
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:32,620",
+        "to": "00:16:41,640"
+      },
+      "offsets": {
+        "from": 992620,
+        "to": 1001640
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:41,640",
+        "to": "00:16:46,040"
+      },
+      "offsets": {
+        "from": 1001640,
+        "to": 1006040
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:46,040",
+        "to": "00:16:47,760"
+      },
+      "offsets": {
+        "from": 1006040,
+        "to": 1007760
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:47,760",
+        "to": "00:16:52,380"
+      },
+      "offsets": {
+        "from": 1007760,
+        "to": 1012380
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:16:52,380",
+        "to": "00:17:01,400"
+      },
+      "offsets": {
+        "from": 1012380,
+        "to": 1021400
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:01,400",
+        "to": "00:17:05,800"
+      },
+      "offsets": {
+        "from": 1021400,
+        "to": 1025800
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:05,800",
+        "to": "00:17:07,520"
+      },
+      "offsets": {
+        "from": 1025800,
+        "to": 1027520
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:07,520",
+        "to": "00:17:12,140"
+      },
+      "offsets": {
+        "from": 1027520,
+        "to": 1032140
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:12,140",
+        "to": "00:17:21,160"
+      },
+      "offsets": {
+        "from": 1032140,
+        "to": 1041160
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:21,160",
+        "to": "00:17:25,560"
+      },
+      "offsets": {
+        "from": 1041160,
+        "to": 1045560
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:25,560",
+        "to": "00:17:27,280"
+      },
+      "offsets": {
+        "from": 1045560,
+        "to": 1047280
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:27,280",
+        "to": "00:17:31,900"
+      },
+      "offsets": {
+        "from": 1047280,
+        "to": 1051900
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:31,900",
+        "to": "00:17:40,920"
+      },
+      "offsets": {
+        "from": 1051900,
+        "to": 1060920
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:40,920",
+        "to": "00:17:45,320"
+      },
+      "offsets": {
+        "from": 1060920,
+        "to": 1065320
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:45,320",
+        "to": "00:17:47,040"
+      },
+      "offsets": {
+        "from": 1065320,
+        "to": 1067040
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:47,040",
+        "to": "00:17:51,660"
+      },
+      "offsets": {
+        "from": 1067040,
+        "to": 1071660
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:17:51,660",
+        "to": "00:18:00,680"
+      },
+      "offsets": {
+        "from": 1071660,
+        "to": 1080680
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:00,680",
+        "to": "00:18:05,080"
+      },
+      "offsets": {
+        "from": 1080680,
+        "to": 1085080
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:05,080",
+        "to": "00:18:06,800"
+      },
+      "offsets": {
+        "from": 1085080,
+        "to": 1086800
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:06,800",
+        "to": "00:18:11,420"
+      },
+      "offsets": {
+        "from": 1086800,
+        "to": 1091420
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:11,420",
+        "to": "00:18:20,440"
+      },
+      "offsets": {
+        "from": 1091420,
+        "to": 1100440
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:20,440",
+        "to": "00:18:24,840"
+      },
+      "offsets": {
+        "from": 1100440,
+        "to": 1104840
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:24,840",
+        "to": "00:18:26,560"
+      },
+      "offsets": {
+        "from": 1104840,
+        "to": 1106560
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:26,560",
+        "to": "00:18:31,180"
+      },
+      "offsets": {
+        "from": 1106560,
+        "to": 1111180
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:31,180",
+        "to": "00:18:40,200"
+      },
+      "offsets": {
+        "from": 1111180,
+        "to": 1120200
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:40,200",
+        "to": "00:18:44,600"
+      },
+      "offsets": {
+        "from": 1120200,
+        "to": 1124600
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:44,600",
+        "to": "00:18:46,320"
+      },
+      "offsets": {
+        "from": 1124600,
+        "to": 1126320
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:46,320",
+        "to": "00:18:50,940"
+      },
+      "offsets": {
+        "from": 1126320,
+        "to": 1130940
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:50,940",
+        "to": "00:18:59,960"
+      },
+      "offsets": {
+        "from": 1130940,
+        "to": 1139960
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:18:59,960",
+        "to": "00:19:04,360"
+      },
+      "offsets": {
+        "from": 1139960,
+        "to": 1144360
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:04,360",
+        "to": "00:19:06,080"
+      },
+      "offsets": {
+        "from": 1144360,
+        "to": 1146080
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:06,080",
+        "to": "00:19:10,700"
+      },
+      "offsets": {
+        "from": 1146080,
+        "to": 1150700
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:10,700",
+        "to": "00:19:19,720"
+      },
+      "offsets": {
+        "from": 1150700,
+        "to": 1159720
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:19,720",
+        "to": "00:19:24,120"
+      },
+      "offsets": {
+        "from": 1159720,
+        "to": 1164120
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:24,120",
+        "to": "00:19:25,840"
+      },
+      "offsets": {
+        "from": 1164120,
+        "to": 1165840
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:25,840",
+        "to": "00:19:30,460"
+      },
+      "offsets": {
+        "from": 1165840,
+        "to": 1170460
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:30,460",
+        "to": "00:19:39,480"
+      },
+      "offsets": {
+        "from": 1170460,
+        "to": 1179480
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:39,480",
+        "to": "00:19:43,880"
+      },
+      "offsets": {
+        "from": 1179480,
+        "to": 1183880
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:43,880",
+        "to": "00:19:45,600"
+      },
+      "offsets": {
+        "from": 1183880,
+        "to": 1185600
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:45,600",
+        "to": "00:19:50,220"
+      },
+      "offsets": {
+        "from": 1185600,
+        "to": 1190220
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:50,220",
+        "to": "00:19:59,240"
+      },
+      "offsets": {
+        "from": 1190220,
+        "to": 1199240
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:19:59,240",
+        "to": "00:20:03,640"
+      },
+      "offsets": {
+        "from": 1199240,
+        "to": 1203640
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:03,640",
+        "to": "00:20:05,360"
+      },
+      "offsets": {
+        "from": 1203640,
+        "to": 1205360
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:05,360",
+        "to": "00:20:09,980"
+      },
+      "offsets": {
+        "from": 1205360,
+        "to": 1209980
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:09,980",
+        "to": "00:20:19,000"
+      },
+      "offsets": {
+        "from": 1209980,
+        "to": 1219000
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:19,000",
+        "to": "00:20:23,400"
+      },
+      "offsets": {
+        "from": 1219000,
+        "to": 1223400
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:23,400",
+        "to": "00:20:25,120"
+      },
+      "offsets": {
+        "from": 1223400,
+        "to": 1225120
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:25,120",
+        "to": "00:20:29,740"
+      },
+      "offsets": {
+        "from": 1225120,
+        "to": 1229740
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:29,740",
+        "to": "00:20:38,760"
+      },
+      "offsets": {
+        "from": 1229740,
+        "to": 1238760
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:38,760",
+        "to": "00:20:43,160"
+      },
+      "offsets": {
+        "from": 1238760,
+        "to": 1243160
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:43,160",
+        "to": "00:20:44,880"
+      },
+      "offsets": {
+        "from": 1243160,
+        "to": 1244880
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:44,880",
+        "to": "00:20:49,500"
+      },
+      "offsets": {
+        "from": 1244880,
+        "to": 1249500
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:49,500",
+        "to": "00:20:58,520"
+      },
+      "offsets": {
+        "from": 1249500,
+        "to": 1258520
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:20:58,520",
+        "to": "00:21:02,920"
+      },
+      "offsets": {
+        "from": 1258520,
+        "to": 1262920
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:02,920",
+        "to": "00:21:04,640"
+      },
+      "offsets": {
+        "from": 1262920,
+        "to": 1264640
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:04,640",
+        "to": "00:21:09,260"
+      },
+      "offsets": {
+        "from": 1264640,
+        "to": 1269260
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:09,260",
+        "to": "00:21:18,280"
+      },
+      "offsets": {
+        "from": 1269260,
+        "to": 1278280
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:18,280",
+        "to": "00:21:22,680"
+      },
+      "offsets": {
+        "from": 1278280,
+        "to": 1282680
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:22,680",
+        "to": "00:21:24,400"
+      },
+      "offsets": {
+        "from": 1282680,
+        "to": 1284400
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:24,400",
+        "to": "00:21:29,020"
+      },
+      "offsets": {
+        "from": 1284400,
+        "to": 1289020
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:29,020",
+        "to": "00:21:38,040"
+      },
+      "offsets": {
+        "from": 1289020,
+        "to": 1298040
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:38,040",
+        "to": "00:21:42,440"
+      },
+      "offsets": {
+        "from": 1298040,
+        "to": 1302440
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:42,440",
+        "to": "00:21:44,160"
+      },
+      "offsets": {
+        "from": 1302440,
+        "to": 1304160
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:44,160",
+        "to": "00:21:48,780"
+      },
+      "offsets": {
+        "from": 1304160,
+        "to": 1308780
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:48,780",
+        "to": "00:21:57,800"
+      },
+      "offsets": {
+        "from": 1308780,
+        "to": 1317800
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:21:57,800",
+        "to": "00:22:02,200"
+      },
+      "offsets": {
+        "from": 1317800,
+        "to": 1322200
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:02,200",
+        "to": "00:22:03,920"
+      },
+      "offsets": {
+        "from": 1322200,
+        "to": 1323920
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:03,920",
+        "to": "00:22:08,540"
+      },
+      "offsets": {
+        "from": 1323920,
+        "to": 1328540
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:08,540",
+        "to": "00:22:17,560"
+      },
+      "offsets": {
+        "from": 1328540,
+        "to": 1337560
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:17,560",
+        "to": "00:22:21,960"
+      },
+      "offsets": {
+        "from": 1337560,
+        "to": 1341960
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:21,960",
+        "to": "00:22:23,680"
+      },
+      "offsets": {
+        "from": 1341960,
+        "to": 1343680
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:23,680",
+        "to": "00:22:28,300"
+      },
+      "offsets": {
+        "from": 1343680,
+        "to": 1348300
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:28,300",
+        "to": "00:22:37,320"
+      },
+      "offsets": {
+        "from": 1348300,
+        "to": 1357320
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:37,320",
+        "to": "00:22:41,720"
+      },
+      "offsets": {
+        "from": 1357320,
+        "to": 1361720
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:41,720",
+        "to": "00:22:43,440"
+      },
+      "offsets": {
+        "from": 1361720,
+        "to": 1363440
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:43,440",
+        "to": "00:22:48,060"
+      },
+      "offsets": {
+        "from": 1363440,
+        "to": 1368060
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:48,060",
+        "to": "00:22:57,080"
+      },
+      "offsets": {
+        "from": 1368060,
+        "to": 1377080
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:22:57,080",
+        "to": "00:23:01,480"
+      },
+      "offsets": {
+        "from": 1377080,
+        "to": 1381480
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:01,480",
+        "to": "00:23:03,200"
+      },
+      "offsets": {
+        "from": 1381480,
+        "to": 1383200
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:03,200",
+        "to": "00:23:07,820"
+      },
+      "offsets": {
+        "from": 1383200,
+        "to": 1387820
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:07,820",
+        "to": "00:23:16,840"
+      },
+      "offsets": {
+        "from": 1387820,
+        "to": 1396840
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:16,840",
+        "to": "00:23:21,240"
+      },
+      "offsets": {
+        "from": 1396840,
+        "to": 1401240
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:21,240",
+        "to": "00:23:22,960"
+      },
+      "offsets": {
+        "from": 1401240,
+        "to": 1402960
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:22,960",
+        "to": "00:23:27,580"
+      },
+      "offsets": {
+        "from": 1402960,
+        "to": 1407580
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:27,580",
+        "to": "00:23:36,600"
+      },
+      "offsets": {
+        "from": 1407580,
+        "to": 1416600
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:36,600",
+        "to": "00:23:41,000"
+      },
+      "offsets": {
+        "from": 1416600,
+        "to": 1421000
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:41,000",
+        "to": "00:23:42,720"
+      },
+      "offsets": {
+        "from": 1421000,
+        "to": 1422720
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:42,720",
+        "to": "00:23:47,340"
+      },
+      "offsets": {
+        "from": 1422720,
+        "to": 1427340
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:47,340",
+        "to": "00:23:56,360"
+      },
+      "offsets": {
+        "from": 1427340,
+        "to": 1436360
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:23:56,360",
+        "to": "00:24:00,760"
+      },
+      "offsets": {
+        "from": 1436360,
+        "to": 1440760
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:24:00,760",
+        "to": "00:24:02,480"
+      },
+      "offsets": {
+        "from": 1440760,
+        "to": 1442480
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:24:02,480",
+        "to": "00:24:07,100"
+      },
+      "offsets": {
+        "from": 1442480,
+        "to": 1447100
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:24:07,100",
+        "to": "00:24:16,120"
+      },
+      "offsets": {
+        "from": 1447100,
+        "to": 1456120
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:24:16,120",
+        "to": "00:24:20,520"
+      },
+      "offsets": {
+        "from": 1456120,
+        "to": 1460520
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:24:20,520",
+        "to": "00:24:22,240"
+      },
+      "offsets": {
+        "from": 1460520,
+        "to": 1462240
+      },
+      "text": " Obrigado pela atenção."
+    },
+    {
+      "timestamps": {
+        "from": "00:24:22,240",
+        "to": "00:24:26,860"
+      },
+      "offsets": {
+        "from": 1462240,
+        "to": 1466860
+      },
+      "text": " Olá, esta é uma gravação de teste do que elec."
+    },
+    {
+      "timestamps": {
+        "from": "00:24:26,860",
+        "to": "00:24:35,880"
+      },
+      "offsets": {
+        "from": 1466860,
+        "to": 1475880
+      },
+      "text": " A transcrição automática precisa lidar com a sentuação, como coração, ação, informação e massão."
+    },
+    {
+      "timestamps": {
+        "from": "00:24:35,880",
+        "to": "00:24:40,280"
+      },
+      "offsets": {
+        "from": 1475880,
+        "to": 1480280
+      },
+      "text": " Também falamos de café, avou e por do sol."
+    },
+    {
+      "timestamps": {
+        "from": "00:24:40,280",
+        "to": "00:24:42,000"
+      },
+      "offsets": {
+        "from": 1480280,
+        "to": 1482000
+      },
+      "text": " Obrigado pela atenção."
+    }
+  ]
+}

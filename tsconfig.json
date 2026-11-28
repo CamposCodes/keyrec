@@ -1,0 +1,9 @@
+{
+  // Solution-style entry point for editors, typescript-eslint and Vite's tsconfig lookup. It owns
+  // no files; each file is checked by the project that lists it:
+  //   tsconfig.node.json  main, preload, utility, shared, scripts, build, configs, tests
+  //   tsconfig.web.json   renderer, capture-renderer, overlay, shared (and their component tests)
+  // `npm run typecheck` runs the two projects directly.
+  "files": [],
+  "references": [{ "path": "./tsconfig.node.json" }, { "path": "./tsconfig.web.json" }]
+}

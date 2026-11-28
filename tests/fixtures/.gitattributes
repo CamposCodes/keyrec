@@ -1,0 +1,15 @@
+# Fixtures are compared byte for byte (hashes, golden files). Text files are stored and checked out
+# with LF on every OS, whatever core.autocrlf says on a machine, and binary files are never touched.
+* text=auto eol=lf
+*.wav binary
+*.webm binary
+*.mp4 binary
+*.y4m binary
+*.bin binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.gz binary
+*.zip binary
+*.db binary
+*.sqlite binary

@@ -1,0 +1,28 @@
+{
+  // Everything that runs in Node or in a preload: checked with `tsc` (npm run typecheck).
+  // Renderer code and its component tests belong to tsconfig.web.json instead.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // DOM is here on purpose: a preload script runs next to `window`, and a Node test can opt in to
+    // jsdom with a `// @vitest-environment jsdom` docblock (see vitest.config.mts).
+    "lib": ["ES2025", "DOM", "DOM.Iterable"],
+    // `electron-vite/node` types import.meta.glob, the `?modulePath` / `?asset` imports and
+    // ELECTRON_RENDERER_URL. It must stay out of tsconfig.web.json, which uses `vite/client`.
+    "types": ["node", "electron-vite/node", "vitest/globals"]
+  },
+  "include": [
+    "electron.vite.config.ts",
+    "vitest.config.mts",
+    "playwright.config.ts",
+    "src/main/**/*",
+    "src/preload/**/*",
+    "src/utility/**/*",
+    "src/shared/**/*",
+    "scripts/**/*.ts",
+    "scripts/**/*.d.mts",
+    "build/**/*.ts",
+    "tests/**/*.ts"
+  ],
+  // The component tests mount .vue files under jsdom, so tsconfig.web.json checks them instead.
+  "exclude": ["tests/component/**/*"]
+}

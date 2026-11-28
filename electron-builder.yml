@@ -1,0 +1,299 @@
+# KEYREC packaging: electron-builder configuration (task ARCH-15, the only owner of this file;
+# every other task files a change request, docs/plan/BACKLOG.md rule 5).
+#
+# Written for the pinned electron-builder 26.18.1. tests/unit/electron-builder-config.test.ts
+# validates it against that version's own schema (app-builder-lib/scheme.json) and checks the
+# decisions recorded below, and scripts/verify-package.ts checks a built package against them.
+#
+#   npm run dist                          unsigned packages for this OS and CPU
+#   npx electron-builder --x64 --arm64    both CPUs, which is how the release workflow calls it
+#   npx electron-builder --dir            only the unpacked app, the quickest check
+#   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-package.ts
+#                                         lists dist/ and checks it against this file
+#
+# Packaged layout. "resources" is process.resourcesPath. In development the same relative paths
+# sit under <repo>/resources, so one formula finds a file in both. <platform> is process.platform
+# (win32, darwin, linux) and <arch> is process.arch (x64, arm64).
+#   resources/app.asar                    out/**, migrations/**, build/tray/**
+#   resources/app.asar.unpacked/node_modules/better-sqlite3/prebuilds/<platform>-<arch>.node
+#   resources/bin/<platform>-<arch>/      ffmpeg (CAP-02, npm run fetch:ffmpeg)
+#   resources/whisper/<platform>-<arch>/  whisper-cli and its libraries (TRX-04, fetch:whisper)
+#   resources/whisper/*.json, resources/ffmpeg/*.json    version pins and checksum manifests
+#   resources/models/models.json          model manifest (TRX-02)
+#   resources/licenses/                   third-party licence texts (CAP-02)
+# A source folder that does not exist yet (no binaries fetched) only logs a warning, so the build
+# still works on a fresh checkout. The checks in scripts/verify-package.ts are what insist on them.
+#
+# Signing is driven by the environment and the command line, never by this file. With none of the
+# variables below set, every signing and notarization step is skipped with a warning and the build
+# succeeds, so a local or pull request build is unsigned.
+#   macOS signing      CSC_LINK + CSC_KEY_PASSWORD (a .p12 file or base64), or a Developer ID
+#                      Application identity in the keychain. CSC_IDENTITY_AUTO_DISCOVERY=false
+#                      forces an unsigned build on a machine that has one. Pull request builds on
+#                      CI skip signing unless CSC_FOR_PULL_REQUEST=true.
+#   macOS notarizing   APPLE_API_KEY + APPLE_API_KEY_ID + APPLE_API_ISSUER (preferred), or
+#                      APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_TEAM_ID, or
+#                      APPLE_KEYCHAIN_PROFILE. It runs by itself right after signing.
+#   Windows signing    WIN_CSC_LINK + WIN_CSC_KEY_PASSWORD (CSC_LINK and CSC_KEY_PASSWORD also
+#                      work) for a certificate. Azure Trusted Signing needs AZURE_TENANT_ID,
+#                      AZURE_CLIENT_ID and AZURE_CLIENT_SECRET and these flags, because a
+#                      win.azureSignOptions block in this file would fail every unsigned build:
+#                      -c.win.azureSignOptions.endpoint=... .codeSigningAccountName=...
+#                      .certificateProfileName=... .publisherName=...
+#                      Only .exe files are signed unless win.signExts lists more extensions.
+#   Release gate       -c.forceCodeSigning=true turns a missing certificate into an error.
+#   Linux              electron-builder does not sign deb, rpm or AppImage (ARCH-17 signs the
+#                      checksums with GPG).
+# A local macOS build without a certificate does not launch on Apple Silicon, because
+# electron-builder 26 does not fall back to an ad-hoc signature. For a local run add
+# -c.mac.identity=- -c.mac.hardenedRuntime=false.
+#
+# Left out on purpose:
+#   afterPack          ARCH-16 owns the fuses and ASAR integrity, and its hook is
+#                      build/afterPack-fuses.ts. electron-builder stops on a hook it cannot load,
+#                      so ARCH-16 adds `afterPack: ./build/afterPack-fuses.ts` here through a
+#                      change request when the file exists. (This electron-builder also has an
+#                      `electronFuses` key that flips the same fuses without a hook.)
+#   publish            Updates come from GitHub Releases, whose repository is now known:
+#                      CamposCodes/keyrec, the "repository" field of package.json. The publish
+#                      block itself is still left to PKG-06 and ARCH-17, who decide how a release
+#                      build is published: -c.publish.provider=github -c.publish.owner=CamposCodes
+#                      -c.publish.repo=keyrec on the command line. This file has no such block.
+#
+# Project identity, decided on 2026-11-28 (docs/plan/00-decisions.md):
+#   appId              com.keyrec.app. It is also the CFBundleIdentifier, the Windows
+#                      AppUserModelID and the NSIS GUID seed, so it is permanent: changing it after
+#                      release loses macOS permissions and breaks in-place upgrades on Windows.
+#   package.json       license MIT, author "CamposCodes" (a name, no email), homepage and
+#                      repository https://github.com/CamposCodes/keyrec. electron-builder reads them
+#                      from there: author.name is the company that the Windows exe and installer
+#                      show, and homepage and license go into the deb and rpm metadata.
+#   linux.maintainer   CamposCodes. With it set, deb and rpm do not ask for an author email.
+
+appId: com.keyrec.app
+productName: KEYREC
+copyright: Copyright © 2026 CamposCodes
+
+directories:
+  buildResources: build
+  output: dist
+
+# Injected into the package.json that is packaged, which is where electron-builder and Electron
+# read it from. desktopName ties the Linux window to its desktop file (Wayland app_id, WM_CLASS).
+# author, homepage and license are not here: they live in package.json itself. author.name becomes
+# the company in the Windows version resource and the installer's publisher (without it the exe
+# keeps Electron's "GitHub, Inc.").
+extraMetadata:
+  desktopName: com.keyrec.app.desktop
+
+# Native code. better-sqlite3 13 ships Node-API prebuilds for every target, which load in Electron
+# and in plain Node alike (docs/plan/deps-audit.md section 9), so nothing is rebuilt:
+# electron-rebuild and node-gyp stay off and no compiler is needed on a build machine.
+npmRebuild: false
+nodeGypRebuild: false
+buildDependenciesFromSource: false
+
+# Only the one .node file of the target leaves the asar. Smart unpack is off because it would
+# unpack the whole better-sqlite3 folder, JavaScript included, and files outside app.asar are not
+# covered by ASAR integrity. A native module that gets added later has to be listed here, and
+# scripts/verify-package.ts fails when a .node file is left inside the asar.
+asar:
+  smartUnpack: false
+asarUnpack:
+  - node_modules/better-sqlite3/prebuilds/*.node
+
+# What goes into app.asar: the electron-vite output, the folders whose files main would read from
+# disk (SQL migrations, tray icons) if it does not import them through Vite, package.json, and the
+# production dependencies, which are always added. Naming includes turns off electron-builder's
+# default "everything", so src/, tests/, docs/ and resources/ stay out. The locale JSON files are
+# not listed because PKG-03 bundles them with import.meta.glob. Source maps stay out.
+# better-sqlite3 carries the SQLite and binding sources and the prebuilds of all eight targets
+# (27 MB), and node-addon-api only the C++ headers for building it from source. Each platform block
+# below keeps only its own prebuild. A platform files list must also hold one pattern that is not
+# an exclusion (package.json, which is packed anyway): electron-builder adds "**/*" to a list of
+# exclusions alone, and then src/ and resources/ (with the binaries) end up in the asar.
+files:
+  - out/**
+  - migrations/**
+  - build/tray/**
+  - package.json
+  - "!**/*.map"
+  - "!node_modules/better-sqlite3/{deps,src}${/*}"
+  - "!node_modules/node-addon-api${/*}"
+
+# Files that every platform gets. Binaries come from the platform blocks.
+extraResources:
+  - from: resources/whisper
+    to: whisper
+    filter:
+      - "*.json"
+  - from: resources/ffmpeg
+    to: ffmpeg
+    filter:
+      - "*.json"
+  - from: resources/models
+    to: models
+    filter:
+      - models.json
+  - from: licenses
+    to: licenses
+  # The SIL Open Font License texts of the bundled fonts (Sora and DM Mono, UI-01). The OFL asks
+  # that the licence travel with every copy of the font files, which are inside app.asar.
+  - from: src/renderer/assets/fonts
+    to: licenses/fonts
+    filter:
+      - OFL-*.txt
+
+# Chromium locale files for the two UI languages. A bare "en" would also keep en-GB.
+electronLanguages:
+  - en-US
+  - pt-BR
+
+# Signing is requested but never forced, see the notes at the top.
+forceCodeSigning: false
+
+mac:
+  # No arch here, so the host CPU is built. The release workflow passes --x64 --arm64. Universal
+  # builds are not used: they would need the per-arch prebuild below to be merged.
+  target:
+    - dmg
+    - zip
+  category: public.app-category.video
+  icon: build/icons/icon.icns
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+  darkModeSupport: true
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  # The default for nested code is a broader template, so point it at the same minimal file.
+  entitlementsInherit: build/entitlements.mac.plist
+  # whisper-cli and its libraries are signed (Developer ID, hardened runtime) by the whisper-build
+  # workflow with sign=true, before packaging. Signing them again here would change the bytes that
+  # the checksum manifest (MANIFEST.json, TRX-07) was written for. The value is a regular
+  # expression that is tested against every file path.
+  signIgnore:
+    - /Contents/Resources/whisper/
+  extendInfo:
+    NSMicrophoneUsageDescription: KEYREC records your voice through the microphone when you turn the mic on for a recording.
+    NSScreenCaptureUsageDescription: KEYREC records your screen, a window or a region that you choose.
+    NSAudioCaptureUsageDescription: KEYREC records the sound your Mac plays when you turn system audio on for a recording.
+    CFBundleLocalizations:
+      - en
+      - pt_BR
+  files:
+    - package.json
+    - "!node_modules/better-sqlite3/prebuilds/!(darwin-${arch}.node)"
+  extraResources:
+    - from: resources/bin/darwin-${arch}
+      to: bin/darwin-${arch}
+    - from: resources/whisper/darwin-${arch}
+      to: whisper/darwin-${arch}
+    # PKG-07 supplies build/locales/mac/<lang>.lproj/InfoPlist.strings for en and pt_BR (the
+    # translated permission prompts). electronLanguages keeps those two folders in the bundle.
+    - from: build/locales/mac
+      filter:
+        - "*.lproj/**"
+
+dmg:
+  # A signed DMG breaks notarization. The app inside is what gets signed.
+  sign: false
+
+win:
+  # No arch here, as for mac. The release workflow passes --x64 --arm64.
+  target: nsis
+  icon: build/icons/icon.ico
+  requestedExecutionLevel: asInvoker
+  # Files whose name ends with one of these are left unsigned, which is what "!" says. KEYREC.exe,
+  # the installer and the uninstaller are still signed. whisper-cli.exe and the ggml modules next to
+  # it (resources/whisper/<platform>-<arch>/, see scripts/whisper/build.targets.mjs) are signed by
+  # the whisper-build workflow with sign=true, before packaging, and signing them again would change
+  # the bytes that MANIFEST.json (TRX-07) was written for. electron-builder signs no .dll by itself;
+  # the names are listed so that adding ".dll" to this list one day cannot touch them. A new ggml
+  # module needs its name here (tests/unit/electron-builder-config.test.ts checks the list).
+  signExts:
+    - "!whisper-cli.exe"
+    - "!whisper.dll"
+    - "!ggml.dll"
+    - "!ggml-base.dll"
+    - "!ggml-cpu.dll"
+    - "!ggml-cpu-x64.dll"
+    - "!ggml-cpu-sse42.dll"
+    - "!ggml-cpu-sandybridge.dll"
+    - "!ggml-cpu-haswell.dll"
+    - "!ggml-vulkan.dll"
+  files:
+    - package.json
+    - "!node_modules/better-sqlite3/prebuilds/!(win32-${arch}.node)"
+  extraResources:
+    - from: resources/bin/win32-${arch}
+      to: bin/win32-${arch}
+    - from: resources/whisper/win32-${arch}
+      to: whisper/win32-${arch}
+
+nsis:
+  # One click, per user, no administrator rights: the installer goes to %LOCALAPPDATA%\Programs and
+  # updates run without a prompt.
+  oneClick: true
+  perMachine: false
+  # One installer per CPU. The default would also bundle both CPUs into one very large installer.
+  # The file name keeps x64 or arm64 in it because electron-updater picks the file by process.arch.
+  buildUniversalInstaller: false
+  artifactName: ${productName}-${version}-win-${arch}-setup.${ext}
+  installerLanguages:
+    - en_US
+    - pt_BR
+  multiLanguageInstaller: true
+  deleteAppDataOnUninstall: false
+
+linux:
+  target:
+    - AppImage
+    - deb
+    - rpm
+  icon: build/icons/linux
+  executableName: keyrec
+  syncDesktopName: true
+  category: AudioVideo;Recorder
+  synopsis: Screen and audio recorder with local transcription
+  description: KEYREC records the screen, a window or a region together with the microphone and system audio, and transcribes the recording on your computer with whisper.cpp.
+  vendor: CamposCodes
+  maintainer: CamposCodes
+  desktop:
+    entry:
+      GenericName: Screen recorder
+      "GenericName[pt_BR]": Gravador de tela
+      "Comment[pt_BR]": Grava a tela e o áudio e transcreve a gravação no seu computador
+      Keywords: screen;recorder;audio;transcription;
+      "Keywords[pt_BR]": tela;gravador;áudio;transcrição;
+  files:
+    - package.json
+    - "!node_modules/better-sqlite3/prebuilds/!(linux-${arch}.node)"
+  extraResources:
+    - from: resources/bin/linux-${arch}
+      to: bin/linux-${arch}
+    - from: resources/whisper/linux-${arch}
+      to: whisper/linux-${arch}
+
+appImage:
+  artifactName: ${productName}-${version}-linux-${arch}.${ext}
+
+# The static AppImage runtime (beta in electron-builder 26, the default in 27) does not need
+# libfuse2, which Ubuntu 24.04 and recent Fedora do not install, so an AppImage starts there as it
+# is. It built in Docker with this configuration but has not been started on those distributions
+# yet (CAP-14). Delete this block to go back to the FUSE 2 runtime.
+toolsets:
+  appimage: "1.0.3"
+
+# deb and rpm keep electron-builder's own names (keyrec_0.1.0_amd64.deb, keyrec-0.1.0.x86_64.rpm)
+# and its default dependency lists. Recommends names the tray library and the screen-capture
+# portal that Wayland needs. libayatana-appindicator3-1 replaced libappindicator3-1 on newer
+# releases, so either one satisfies it.
+deb:
+  packageCategory: video
+  recommends:
+    - libayatana-appindicator3-1 | libappindicator3-1
+    - xdg-desktop-portal
+    - pipewire
+
+rpm:
+  packageCategory: Applications/Multimedia
