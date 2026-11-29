@@ -12,7 +12,7 @@ Scope: screen (full screen / window / region), microphone, system audio, encode/
 | Topic | Decision |
 |---|---|
 | Video capture API | `session.setDisplayMediaRequestHandler` + renderer `navigator.mediaDevices.getDisplayMedia()`. Use our own picker (sources from `desktopCapturer.getSources` in main). Turn on `useSystemPicker` for macOS 15+ where it is available **[VERIFY]**. |
-| System audio | Windows: `audio: 'loopback'` in the handler callback (WASAPI loopback, built into Chromium). macOS 13+: `'loopback'` through Electron's ScreenCaptureKit path **[VERIFY: minimum macOS and any required feature flag]**. If it is not supported, system audio is turned off and the UI explains why (no virtual audio driver in v1). Linux: Chromium loopback support is limited **[VERIFY]**. Fallback: capture the PipeWire/Pulse `Monitor of <sink>` source as a normal `getUserMedia` audio device. |
+| System audio | Windows: `audio: 'loopback'` in the handler callback (WASAPI loopback, built into Chromium). macOS 13+: `'loopback'`, through ScreenCaptureKit on 13.0 to 14.1 and through the CoreAudio Tap from 14.2, which asks for its own "System Audio Recording" permission (verified in CAP-01, `src/main/capture/capabilities.ts`). If it is not supported, system audio is turned off and the UI explains why (no virtual audio driver in v1). **Linux v1: no system audio** (decision of 2026-11-28, 00-decisions.md). Chromium's PulseAudio loopback is off by default and stays off, and the `Monitor of <sink>` fallback that this plan once had cannot work, because Chromium leaves monitor sources out of its input list. |
 | Mic | `getUserMedia({audio:{deviceId, echoCancellation:false, noiseSuppression:false, autoGainControl:false}})`. Keep the raw signal, because whisper does better with it. Offer an "echo cancel" toggle for laptop speakers. |
 | Mixing | One WebAudio `AudioContext` (48 kHz): mic and system go into separate GainNodes, then into a `MediaStreamDestination` that the recorder uses. Separate taps feed the meters. |
 | Live encoding | `MediaRecorder` in a hidden capture renderer, WebM container. Video: VP9 if `isTypeSupported`, otherwise VP8. Use H.264 only where hardware support is confirmed. Audio: Opus 128 kbps. `timeslice` = 1000 ms. |
@@ -57,7 +57,7 @@ main ──(typed IPC per ARCH)──> capture renderer (hidden BrowserWindow, s
 ### Linux
 - X11: `getSources` lists screens and windows. Region = full screen + crop (section 6).
 - Wayland: Chromium uses the xdg-desktop-portal ScreenCast interface + PipeWire (default in recent Electron; otherwise `--enable-features=WebRTCPipeWireCapturer` **[VERIFY]**). The portal shows its own picker, so ours is skipped. Overlays and global shortcuts are unreliable, so region selection becomes a crop chosen on a still frame after the portal pick.
-- System audio: probe `'loopback'`. If it is not available, choose the `audioinput` device whose label contains "Monitor of" (pipewire-pulse/PulseAudio).
+- System audio: none in v1 (decision of 2026-11-28, 00-decisions.md). `'loopback'` on Linux needs Chromium's `PulseaudioLoopbackForScreenShare` feature, which is off by default and is not turned on, and an `audioinput` device whose label contains "Monitor of" cannot be opened (Chromium leaves monitor sources out of its input list). The probe says `linux-loopback-disabled` and the UI explains it.
 - Flatpak/Snap need portal and PipeWire permissions (see the packaging plan).
 
 ---
@@ -115,7 +115,7 @@ audio-16k.wav      whisper input (16 kHz, mono, s16le)
 |---|---|---|
 | Screen permission missing (mac) | `getMediaAccessStatus('screen')` / getDisplayMedia rejects | Blocking dialog, deep link, restart action |
 | Mic denied | NotAllowedError / status `denied` | Offer to record without the mic; deep link |
-| No system-audio support | capability probe (cached per OS version) | Toggle disabled with an explanation |
+| No system-audio support (Linux v1; on macOS only a guard, since Electron 45 needs macOS 13) | capability probe (cached per OS version) | System-audio switch disabled with an explanation (`linux-loopback-disabled`, `os-too-old`, `os-version-unknown`) |
 | Portal cancelled (Wayland) | NotAllowedError right after the pick | Return to idle silently |
 | Low disk at start | `fs.statfs` | Warn below max(2 GB, ~10 min at the current bitrate); block below 500 MB |
 | Low disk while recording | statfs poll every 10 s + bitrate estimate | Warn when less than 10 min remains; below 200 MB stop gracefully and finalize |

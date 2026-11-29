@@ -69,9 +69,20 @@ def meter(lit, n=12, muted=False):
     return f'<div class="meter" role="meter" aria-valuenow="{0 if muted else lit}" aria-valuemin="0" aria-valuemax="{n}">{bars}</div>'
 
 
-def toggle(on=True, disabled=False):
-    d = ' disabled' if disabled else ''
-    return f'<button class="toggle" tabindex="-1" role="switch" aria-checked="{"true" if on else "false"}"{d} aria-label="Toggle"></button>'
+import sys as _sys, pathlib as _pl
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parent.parent / 'gerador-hardware'))
+import hwkit  # noqa: E402
+
+IDLE_H, SRC_H, DONE_H = 236, 400, 480   # DESIGN_SPEC v1.4 (Idle grew 16px for the pin switches)
+
+
+def toggle(on=True, disabled=False, label='Switch', md=False):
+    # the old pill toggle is gone: every on/off is the knurled pin switch (static in the cards)
+    return hwkit.pin(on, label, md=md, static=True, disabled=disabled)
+
+
+def knob(label, values, index, size=52):
+    return hwkit.knob(label, values, index, size=size, static=True)
 
 
 def select(text, width=None):
@@ -89,13 +100,13 @@ def idle(h=None, source=('Screen', 'Display 1'), mic_on=True, sys_on=True, sys_d
     src = hit(h, 'source', src, r=6, g=3, blk=True)
 
     def row(lbl, lit, dev, key, on, disabled=False):
-        tg = hit(h, key, toggle(on, disabled), r=999, g=3, pos='l')
-        return (f'<div style="display:flex;align-items:center;gap:8px"><span class="kr-label" style="width:28px">{lbl}</span>'
-                f'{meter(lit if on else 0, muted=not on)}<span style="flex:1;color:var(--text-secondary)">{dev}</span>{tg}</div>')
+        tg = hit(h, key, toggle(on, disabled, lbl), r=8, g=1, pos='l')
+        return (f'<div style="display:flex;align-items:center;gap:8px">{tg}<span class="kr-label" style="width:28px">{lbl}</span>'
+                f'<span style="flex:1;min-width:0;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{dev}</span>{meter(lit if on else 0, muted=not on)}</div>')
 
     rows = row('Mic', 6, 'MacBook Pro Mic', 'mic', mic_on) + row('Sys', 3, 'System Audio', 'sys', sys_on, sys_disabled)
     rec = hit(h, 'rec', kc('REC', 'lg red', led=True), r=16, g=5)
-    return (f'<div class="popup" style="height:220px;gap:8px">'
+    return (f'<div class="popup" style="height:{IDLE_H}px;gap:8px">'
             f'<div class="hdr" style="min-height:50px">{wordmark()}<div style="display:flex;gap:4px">{gear}{close}</div></div>'
             f'<div style="display:flex;flex-direction:column;gap:6px">{src}{rows}</div>'
             f'<div style="display:flex;align-items:center;gap:12px">{rec}'
@@ -118,24 +129,24 @@ def sources(h=None, mode='screen', sel=0, mic_on=True, sys_on=True):
     for i, nm in enumerate(names):
         outline = 'outline:2px solid var(--focus);outline-offset:2px;' if i == sel else ''
         color = 'var(--text-primary)' if i == sel else 'var(--text-secondary)'
-        box = (f'<div style="width:148px;height:84px;border-radius:6px;background:linear-gradient(135deg,var(--surface-sunken),'
+        box = (f'<div style="width:148px;height:64px;border-radius:6px;background:linear-gradient(135deg,var(--surface-sunken),'
                f'var(--border-hairline));{outline}"></div>')
         box = hit(h, f'thumb{i}', box, r=9, g=3, pos='br')
         thumbs += (f'<div style="display:flex;flex-direction:column;gap:4px">{box}'
                    f'<span style="font-size:11px;color:{color}">{nm}</span></div>')
-    def arow(icon, name, lit, key, on):
-        dd = hit(h, key + '_dev', ic('down'), r=6, g=3, pos='t')
-        tg = hit(h, key, toggle(on), r=999, g=3, pos='r')
-        return (f'<div class="srcrow">{ic(icon)}<span class="name">{name}</span>{dd}{meter(lit if on else 0, muted=not on)}{tg}</div>')
+    def arow(eng, name, lit, key, on):
+        dd = hit(h, key + '_dev', f'<span class="hw-sub" style="display:flex;align-items:center;gap:2px">{name}{ic("down", "width:12px;height:12px")}</span>', r=6, g=2, pos='b')
+        tg = hit(h, key, toggle(on, label=eng, md=True), r=10, g=1, pos='r')
+        return (f'<div class="hw-unit"><span class="hw-eng">{eng}</span>{tg}{meter(lit if on else 0, muted=not on)}{dd}</div>')
 
     done = hit(h, 'done', kc('DONE'), r=12, g=4)
-    return (f'<div class="popup" style="height:400px;gap:8px">'
+    return (f'<div class="popup" style="height:{SRC_H}px;gap:8px">'
             f'<div class="hdr"><div style="display:flex;align-items:center;gap:12px">{back}'
             f'<b style="font:500 15px/20px var(--font-display)">Sources</b></div></div>'
             f'<div style="display:flex;flex-direction:column;gap:6px"><span class="kr-label">Capture</span>'
             f'<div class="kr-row">{caps}</div><div style="display:flex;gap:8px">{thumbs}</div></div>'
-            f'<div style="display:flex;flex-direction:column;gap:4px"><span class="kr-label">Audio</span>'
-            f'{arow("mic", "MacBook Pro Mic", 6, "amic", mic_on)}{arow("volume", "System Audio", 3, "asys", sys_on)}</div>'
+            f'<div class="hw-ch" style="padding-top:2px">'
+            f'{arow("Mic", "MacBook Pro Mic", 6, "amic", mic_on)}{arow("System", "System Audio", 3, "asys", sys_on)}</div>'
             f'<div style="display:flex;justify-content:flex-end;margin-top:auto">{done}</div></div>')
 
 
@@ -244,23 +255,23 @@ def done(h=None, search=None):
         active = ' active' if i == (0 if search else 1) else ''
         row = f'<div class="seg{active}"><time>{t}</time><span>{x}</span></div>'
         rows += hit(h, f'seg{i}', row, r=6, g=1, blk=True, pos='tl')
-    exports = ''.join(kc(f) for f in ('TXT', 'SRT', 'VTT', 'MD'))
-    exports = hit(h, 'export', f'<span style="display:flex;gap:8px">{exports}</span>', r=12, g=4, pos='l')
+    fknob = hit(h, 'format', f'<span style="display:block;width:150px">{knob("Export format", ["TXT", "SRT", "VTT", "MD"], 1, 56)}</span>', r=40, g=0, pos='l')
+    exports = hit(h, 'export', kc('SAVE'), r=12, g=3, pos='tl')
     copy = hit(h, 'copy', kc('COPY', 'orange'), r=12, g=3)
     link = 'display:flex;gap:6px;align-items:center'
     openv = hit(h, 'open', f'<span style="{link}">{ic("play")}Open video</span>', r=6, g=3, pos='l')
     folder = hit(h, 'folder', f'<span style="{link}">{ic("folder")}Show in folder</span>', r=6, g=3, pos='r')
-    newrec = hit(h, 'newrec', kc('NEW REC', 'red', led=True), r=12, g=4, pos='tl')
-    return ('<div class="popup" style="height:480px;gap:6px">'
+    newrec = hit(h, 'newrec', kc('NEW REC', 'red', led=True), r=12, g=4, pos='tr')
+    return (f'<div class="popup" style="height:{DONE_H}px;gap:6px">'
             '<div class="hdr"><div style="display:flex;align-items:center;gap:6px">'
             f'<span class="ok">{ic("circle-check")}</span><b style="font:500 15px/20px var(--font-display)">Ready</b>'
             '<span style="font-size:11px;color:var(--text-secondary)">12:47 · 1,842 words</span></div>'
             f'<div style="display:flex;gap:4px">{gear}{close}</div></div>'
-            f'<div class="well" style="height:236px;overflow:hidden">{field}{rows}</div>'
-            '<div style="display:flex;flex-direction:column;gap:6px;margin-top:4px"><span class="kr-label">Export</span>'
-            f'<div style="display:flex;gap:8px;align-items:flex-end">{exports}<span style="flex:1"></span>{copy}</div></div>'
-            f'<div style="display:flex;gap:16px;color:var(--focus);margin-top:4px">{openv}{folder}</div>'
-            f'<div style="display:flex;justify-content:flex-end;margin-top:auto">{newrec}</div></div>')
+            f'<div class="well" style="height:150px;overflow:hidden">{field}{rows}</div>'
+            '<div style="display:flex;flex-direction:column;gap:2px;margin-top:2px"><span class="kr-label">Export</span>'
+            f'<div style="display:flex;justify-content:center">{fknob}</div>'
+            f'<div style="display:flex;gap:8px;justify-content:center;align-items:flex-end">{exports}{copy}{newrec}</div></div>'
+            f'<div style="display:flex;gap:16px;color:var(--focus);margin-top:auto;justify-content:center">{openv}{folder}</div></div>')
 
 
 # ---------------------------------------------------------------- 08 Settings (360x520, scrolls)
@@ -306,8 +317,8 @@ def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause=''
     chk = ('<span style="width:14px;height:14px;box-sizing:border-box;border-radius:4px;display:grid;place-items:center;'
            + ('background:var(--focus);color:#fff' if translate else 'border:1.5px solid var(--text-tertiary)')
            + f'">{chk_mark}</span>')
-    chk_row = hit(h, 'translate', f'<span style="display:flex;align-items:center;gap:8px">{chk}<span>Translate to English</span></span>',
-                  r=6, g=3, pos='r')
+    chk_row = (f'<div style="display:flex;align-items:center;gap:8px;min-height:28px"><span style="flex:1">Translate to English</span>'
+               f'{hit(h, "translate", toggle(translate, label="Translate to English"), r=8, g=1, pos="l")}</div>')
     lang = hit(h, 'language', select('Auto-detect', 210), r=8, g=3, pos='tl')
     keys = (_keys(h, 'k_start', 'Start / Stop', ('⌘', '⇧', 'R')) +
             _keys(h, 'k_pause', 'Pause / Resume', ('⌘', '⇧', 'P'), recording=rec_pause, warn=warn_pause) +
@@ -320,14 +331,16 @@ def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause=''
         c = hit(h, key, ctl, r=round_, g=3, pos='l')
         return f'<div style="display:flex;align-items:center;gap:8px;min-height:28px"><span style="flex:1">{label}</span>{c}</div>'
 
-    general = (grow('launch', 'Launch at login', toggle(True)) +
-               grow('theme', 'Theme', select('System', 120), 8) +
-               grow('countdown', 'Countdown', select('3 s', 120), 8) +
-               grow('hide', 'Hide pop-up in capture', toggle(True)))
+    general = (grow('launch', 'Launch at login', toggle(True, label='Launch at login'), 8) +
+               grow('hide', 'Hide pop-up in capture', toggle(True, label='Hide pop-up in capture'), 8) +
+               '<div class="hw-ch">'
+               + hit(h, 'countdown', f'<div class="hw-unit" style="width:150px"><span class="hw-eng">Countdown</span>{knob("Countdown", ["off", "3 s", "5 s", "10 s"], 1)}</div>', r=12, g=0, pos='tl')
+               + hit(h, 'theme', f'<div class="hw-unit" style="width:150px"><span class="hw-eng">Theme</span>{knob("Theme", ["Auto", "Light", "Dark"], 0)}</div>', r=12, g=0, pos='tr')
+               + '</div>')
     sec = 'display:flex;flex-direction:column;gap:6px'
     content = (f'<div style="display:flex;flex-direction:column"><span class="kr-label">Model</span>{rows}</div>'
                f'<div style="{sec}"><div style="display:flex;align-items:center;gap:8px"><span style="flex:1"><span class="kr-label">Language</span></span>{lang}</div>'
-               f'<div style="min-height:18px">{chk_row}</div></div>'
+               f'{chk_row}</div>'
                f'<div style="{sec}"><span class="kr-label">Hotkeys</span>{keys}</div>'
                f'<div style="{sec}"><span class="kr-label">Output</span><div style="display:flex;align-items:center;gap:8px;min-height:40px">'
                '<span style="flex:1"><span style="font:400 12px/18px var(--font-mono);color:var(--text-secondary)">~/Movies/KEYREC</span></span>'

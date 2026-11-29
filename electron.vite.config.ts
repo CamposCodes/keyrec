@@ -4,6 +4,7 @@ import { readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
+import { keyrecBridgeChannels } from './src/preload/vite-plugin'
 
 // Build layout (electron-vite 6 defaults, package.json "main" points at out/main/index.js):
 //   src/main/index.ts       -> out/main/index.js       CommonJS (the package has no "type")
@@ -51,7 +52,14 @@ function ensureElectronBinary(): void {
 //   src/main/ipc/handlers  the IPC handlers, loaded by src/main/ipc/router.ts (ARCH-06)
 //   src/shared/ipc         the IPC contracts, collected by src/shared/ipc/index.ts (ARCH-06)
 //   locales                the message catalogs, locales/<language>/<namespace>.json (PKG-03)
-const GLOBBED_FOLDERS = ['src/main/modules', 'src/main/ipc/handlers', 'src/shared/ipc', 'locales']
+//   migrations             the SQL migrations of the library, migrations/*.sql (STO-02)
+const GLOBBED_FOLDERS = [
+  'src/main/modules',
+  'src/main/ipc/handlers',
+  'src/shared/ipc',
+  'locales',
+  'migrations',
+]
 
 // A catalog file is one level down (locales/en/common.json), and a watcher may watch a folder
 // without its sub-folders, so every language folder is watched on its own as well.
@@ -91,6 +99,11 @@ export default defineConfig(({ command }) => {
       build: { watch },
     },
     preload: {
+      // The bridge only needs the channel names. This plugin (ARCH-12) answers the preload's import
+      // of the IPC registry with those names, which keeps zod and every schema out of the bundle:
+      // about 7.6 KB instead of 238 KB, and nothing to build again when a window loads a page. It
+      // also rebuilds the preload in `npm run dev` when a contract changes or a new one appears.
+      plugins: [keyrecBridgeChannels()],
       // A sandboxed preload can only `require('electron')`, so bundle every import into it.
       build: { externalizeDeps: false, watch },
     },

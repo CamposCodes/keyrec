@@ -361,6 +361,24 @@ function sourceFiles(directory: string): string[] {
   })
 }
 
+/** The canvas size of a WebP file, read from its header: lossy (VP8), lossless (VP8L) or extended (VP8X). */
+function webpSize(file: string): { width: number; height: number } {
+  const bytes = readFileSync(file)
+  const kind = bytes.subarray(12, 16).toString('latin1')
+  switch (kind) {
+    case 'VP8X':
+      return { width: 1 + bytes.readUIntLE(24, 3), height: 1 + bytes.readUIntLE(27, 3) }
+    case 'VP8L': {
+      const bits = bytes.readUInt32LE(21)
+      return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >>> 14) & 0x3fff) }
+    }
+    case 'VP8 ':
+      return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff }
+    default:
+      throw new Error(`${file}: a WebP of kind "${kind}", which this reader does not know`)
+  }
+}
+
 // =============================================================================================
 
 describe('tokens.css structure', () => {
@@ -617,6 +635,76 @@ describe('tokens.css matches docs/design/tokens.json', () => {
     expect(problems).toEqual([])
   })
 
+  it('hardware controls (v1.4): motion constants, contact shadows and the sprites of both themes', () => {
+    const problems: string[] = []
+    const hardware = (path: string): unknown => child(at(`hardware.${path}`), '$value')
+    const numbers: [string, string][] = [
+      ['knob.angleStart', '--knob-angle-start'],
+      ['knob.angleStep', '--knob-angle-step'],
+      ['knob.frames', '--knob-frames'],
+      ['knob.sweep3', '--knob-sweep-3'],
+      ['knob.sweep4', '--knob-sweep-4'],
+      ['knob.rubberBand', '--knob-rubber-band'],
+    ]
+    for (const [path, name] of numbers) {
+      compare(problems, `hardware.${path}`, rootTokens.get(name), text(hardware(path)))
+    }
+    const lengths: [string, string][] = [
+      ['knob.dragPerDetent', '--knob-drag-per-detent'],
+      ['knob.springPeriod', '--knob-spring-period'],
+      ['pin.frameStep', '--pin-frame-step'],
+      ['pin.flickThreshold', '--pin-flick-threshold'],
+    ]
+    for (const [path, name] of lengths) {
+      compare(problems, `hardware.${path}`, rootTokens.get(name), dimension(hardware(path)))
+    }
+
+    // Filters, not box shadows: the pin and the knob are images with an alpha channel.
+    compare(
+      problems,
+      'hardware.pin.shadow',
+      rootTokens.get('--shadow-pin'),
+      text(hardware('pin.shadow')),
+    )
+    compare(
+      problems,
+      'hardware.knob.shadowLight',
+      valueIn(lightTokens, '--shadow-knob'),
+      text(hardware('knob.shadowLight')),
+    )
+    compare(
+      problems,
+      'hardware.knob.shadowDark',
+      valueIn(darkTokens, '--shadow-knob'),
+      text(hardware('knob.shadowDark')),
+    )
+
+    // The sprite paths of tokens.json are patterns, `keycaps/hw/pin-w-{0..4}.webp`: five frames per
+    // base, the light one in the light theme and the dark one in the dark theme.
+    for (const [map, key] of [
+      [lightTokens, 'spriteLight'],
+      [darkTokens, 'spriteDark'],
+    ] as const) {
+      const pattern = text(hardware(`pin.${key}`))
+      expect(/\{0\.\.4\}/.test(pattern), `hardware.pin.${key} names frames 0 to 4`).toBe(true)
+      for (let frame = 0; frame <= 4; frame += 1) {
+        compare(
+          problems,
+          `hardware.pin.${key} frame ${String(frame)}`,
+          valueIn(map, `--pin-sprite-${String(frame)}`)
+            ?.replace(/^url\(['"]?/, '')
+            .replace(/['"]?\)$/, ''),
+          `../../../docs/design/${pattern.replace('{0..4}', String(frame))}`,
+        )
+      }
+    }
+    const knobSheet = /\{0\.\.(\d+)\}/.exec(text(hardware('knob.sprite')))
+    expect(Number(knobSheet?.[1]) + 1, 'frames of hardware.knob.sprite').toBe(
+      Number(text(hardware('knob.frames'))),
+    )
+    expect(problems).toEqual([])
+  })
+
   it('keeps the derived dark shadows of the sculpted keycap at seven layers like the light ones', () => {
     for (const state of ['rest', 'hover', 'pressed']) {
       const light = valueIn(lightTokens, `--shadow-keycap-sculpted-${state}`) ?? ''
@@ -747,19 +835,68 @@ describe('local fonts and keycap sprites', () => {
     }
   })
 
+  // Every url() of tokens.css: the keycap sprites, and the hardware ones in docs/design/keycaps/hw.
+  const spriteUrls = [...tokensCss.matchAll(/url\('([^']+)'\)/g)].map((match) => match[1] ?? '')
+  const isHardware = (sprite: string): boolean => sprite.includes('/keycaps/hw/')
+
+  function expectWebp(sprite: string): string {
+    const file = resolve(dirname(tokensPath), sprite)
+    expect(existsSync(file), sprite).toBe(true)
+    const head = readFileSync(file).subarray(0, 12)
+    expect(head.subarray(0, 4).toString('latin1'), sprite).toBe('RIFF')
+    expect(head.subarray(8, 12).toString('latin1'), sprite).toBe('WEBP')
+    return file
+  }
+
   it('points every keycap sprite at a WebP in docs/design/keycaps', () => {
-    const sprites = [...tokensCss.matchAll(/url\('([^']+)'\)/g)].map((match) => match[1] ?? '')
+    const sprites = spriteUrls.filter((sprite) => !isHardware(sprite))
     const names = new Set(sprites.map((sprite) => sprite.split('/').pop()))
     expect([...names].sort()).toEqual(
       ['amber', 'blue', 'dark', 'green', 'orange', 'red', 'white'].map((name) => `${name}.webp`),
     )
+    for (const sprite of sprites) expectWebp(sprite)
+  })
+
+  it('points the PinSwitch frames and the Knob sheet at WebP files in docs/design/keycaps/hw', () => {
+    const sprites = spriteUrls.filter(isHardware)
+    const names = new Set(sprites.map((sprite) => sprite.split('/').pop()))
+    const frames = [0, 1, 2, 3, 4]
+    expect([...names].sort()).toEqual(
+      [
+        ...frames.map((frame) => `pin-d-${String(frame)}.webp`),
+        ...frames.map((frame) => `pin-w-${String(frame)}.webp`),
+        'nk-crista-sheet.webp',
+      ].sort(),
+    )
+    const sizes = new Set<string>()
     for (const sprite of sprites) {
-      const file = resolve(dirname(tokensPath), sprite)
-      expect(existsSync(file), sprite).toBe(true)
-      const head = readFileSync(file).subarray(0, 12)
-      expect(head.subarray(0, 4).toString('latin1'), sprite).toBe('RIFF')
-      expect(head.subarray(8, 12).toString('latin1'), sprite).toBe('WEBP')
+      const file = expectWebp(sprite)
+      if (sprite.includes('/pin-')) {
+        const { width, height } = webpSize(file)
+        sizes.add(`${String(width)}x${String(height)}`)
+      }
     }
+    // Every pin frame, on either base, is the same square: the pin moves inside it.
+    expect([...sizes]).toEqual(['144x144'])
+  })
+
+  it('keeps the Knob sheet as the design system packs it: 31 frames side by side', () => {
+    const hardware = join(repoRoot, 'docs/design/keycaps/hw')
+    const sheet = join(hardware, 'nk-crista-sheet.webp')
+    // docs/design/keycaps/hwsheet.py writes it, with the packing of design-system/gerador-hardware/
+    // hwkit.py, so this is also the image that the design system embeds as --knob-crista.
+    expect(createHash('sha256').update(readFileSync(sheet)).digest('hex')).toBe(
+      '131a5cacd900a9845645a173330fa406b0a55d43c3a7e4af6a196eaabf0743be',
+    )
+    const frames = Number(rootTokens.get('--knob-frames'))
+    const frame = webpSize(join(hardware, 'nk-crista-0.webp'))
+    expect(webpSize(sheet)).toEqual({ width: frame.width * frames, height: frame.height })
+    for (let index = 0; index < frames; index += 1) {
+      expect(existsSync(join(hardware, `nk-crista-${String(index)}.webp`)), `frame ${index}`).toBe(
+        true,
+      )
+    }
+    expect(existsSync(join(hardware, `nk-crista-${String(frames)}.webp`))).toBe(false)
   })
 
   it('registers every sprite token as an inherited <url> property', () => {
@@ -772,9 +909,10 @@ describe('local fonts and keycap sprites', () => {
       ]),
     )
     const spriteTokens = [...rootTokens.keys(), ...lightTokens.keys()]
-      .filter((name) => name.startsWith('--keycap-sprite-'))
+      .filter((name) => /^--(?:keycap|pin|knob)-sprite-/.test(name))
       .sort()
-    expect(spriteTokens).toHaveLength(6)
+    // Six keycap sprites, the five frames of the pin, and the sheet of the knob.
+    expect(spriteTokens).toHaveLength(12)
     expect([...registered.keys()].sort()).toEqual(spriteTokens)
     for (const [name, declarations] of registered) {
       expect(normalizeValue(declarations.get('syntax') ?? ''), name).toBe("'<url>'")

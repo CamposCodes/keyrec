@@ -1,0 +1,11 @@
+{
+  "source": {
+    "label": "Origem da captura",
+    "screen": "Tela",
+    "window": "Janela",
+    "region": "Região"
+  },
+  "wordmark": {
+    "label": "{name}, {tagline}"
+  }
+}

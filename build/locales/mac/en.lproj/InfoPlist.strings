@@ -1,0 +1,8 @@
+/* KEYREC (PKG-07): the macOS permission prompts in English.
+   electron-builder.yml (mac.extendInfo) holds the same three texts as the fallback in Info.plist.
+   Plain ASCII, like every file below build/locales: pt_BR.lproj says why.
+   tests/unit/build-locales.test.ts fails when the two drift apart. */
+
+"NSMicrophoneUsageDescription" = "KEYREC records your voice through the microphone when you turn the mic on for a recording.";
+"NSScreenCaptureUsageDescription" = "KEYREC records your screen, a window or a region that you choose.";
+"NSAudioCaptureUsageDescription" = "KEYREC records the sound your Mac plays when you turn system audio on for a recording.";

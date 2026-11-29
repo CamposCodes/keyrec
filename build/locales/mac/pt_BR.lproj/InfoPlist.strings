@@ -1,0 +1,10 @@
+/* KEYREC (PKG-07): the macOS permission prompts in Brazilian Portuguese.
+   Same keys as en.lproj, which holds the English texts of mac.extendInfo in electron-builder.yml.
+   Plain ASCII on purpose: electron-builder copies this file unchanged, where Xcode would re-encode
+   it, and ASCII reads the same whatever encoding macOS assumes. A letter with an accent is a
+   \U escape with four hexadecimal digits: \U00E1 a-acute, \U00E3 a-tilde, \U00E7 c-cedilla, \U00EA e-circumflex.
+   tests/unit/build-locales.test.ts checks that every key is here and translated. */
+
+"NSMicrophoneUsageDescription" = "O KEYREC grava sua voz pelo microfone quando voc\U00EA ativa o microfone para uma grava\U00E7\U00E3o.";
+"NSScreenCaptureUsageDescription" = "O KEYREC grava a tela, uma janela ou uma regi\U00E3o que voc\U00EA escolher.";
+"NSAudioCaptureUsageDescription" = "O KEYREC grava o som que o seu Mac reproduz quando voc\U00EA ativa o \U00E1udio do sistema para uma grava\U00E7\U00E3o.";

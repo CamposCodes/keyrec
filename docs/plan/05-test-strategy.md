@@ -200,7 +200,7 @@ idle · sourceSelect (screen tab, window tab, audio rows) · regionSelect overla
 
 ### 5.1 Test-mode build
 
-E2E runs against `out/` built with `electron-vite build --mode test` (new script `build:test`, **DEP-AMEND** of package.json scripts). `e2e` becomes `npm run build:test && playwright test`. Test mode sets `import.meta.env.KEYREC_TEST === true` at compile time. Production builds dead-code-eliminate everything under `src/main/testing/`. A unit test (TEST-02) greps the production `out/main/**/*.js` and fails if any seam marker string (`__KEYREC_TEST_SEAM__`) is present. Packaged E2E (ARCH-19, PKG-08) runs the real production build with no seams, so it covers only what needs no fakes.
+E2E runs against `out/` built with `electron-vite build --mode test` (new script `build:test`, **DEP-AMEND** of package.json scripts). `e2e` becomes `npm run build:test && playwright test`. The compile-time guard is `import.meta.env.MODE === 'test'`: Vite replaces `MODE` with the mode of the build, so a production build reads `"production" === "test"` and the bundler drops what the condition guards. (There is no `KEYREC_TEST` variable, at compile time or at run time.) Production builds dead-code-eliminate everything under `src/main/testing/`, which is only ever imported inside such a condition (`src/main/modules/testing.ts`). A unit test (TEST-02) greps the production `out/main/**/*.js` and fails if any seam marker string (`__KEYREC_TEST_SEAM__`) is present. Packaged E2E (ARCH-19, PKG-08) runs the real production build with no seams, so it covers only what needs no fakes.
 
 ### 5.2 Test seams (`src/main/testing/*`, TEST-02)
 

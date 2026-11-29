@@ -134,3 +134,135 @@ Agents share scratchpad and have overwritten/deleted each other's probe files. F
 - CAP-07: ffmpeg stub infers job from output ext/-fflags; requires -y; add unknown no-value flags to NO_VALUE in ffmpeg-stub.mjs.
 - TRX-07: integration "kills a binary that hangs" flaky under load (1s probe timeout) → use TEST-04 hang mode.
 - Stub env contract: STUB_MODE, STUB_CALLS_FILE, STUB_SLOW_MS, STUB_MAX_LIFETIME_MS, STUB_FIXTURE, STUB_PROBE_DURATION, STUB_ENCODERS.
+
+## From ARCH-14
+- TEST-02: setPermissionsOverride(partial host: platform, env, readMediaAccess, askForMicrophone, registerScreenCapture, openExternal, relaunch); platform:'darwin' to test mac rows.
+- ARCH-18: allowlist src/main/services/permissions.ts as direct shell.openExternal caller (3 constants only).
+- UI-07: ALLOW from `action`, Relaunch from `relaunchRequired`, PipeWire caption from `notes`; startPolling on mount/stopPolling unmount; errors.CAP_E_PERMISSION_* copy.
+- CAP-09: assertGranted([...]) preflight; request('microphone') first; Win/Linux don't route boot to permissions.
+- ARCH-12/TEST-05: permissions bridge keys = onChanged, openSettings, relaunch, request, startPolling, status, stopPolling.
+- CAP-01: unify isWaylandSession.
+- Linux status = 'unknown' → treat as usable.
+- CAP-13: verify mac deep-link anchors on macOS 15/26.
+
+## From TRX-03
+- Stable exports used by others: LANGUAGE_AUTO, modelNameSchema, transcriptionLanguageSchema, WHISPER_LANGUAGES, recordingIdSchema, TRX_STAGES, Transcript.
+- TEST-05: treat IPC_E_NO_HANDLER as "not implemented yet" for trx until TRX-10.
+- TRX-10: replace handlers/trx.ts + its test; cancel ≤3s tree gone; models.* events ≤4Hz; trx.get null when absent; Transcript v1 createdAt ISO; .en models coerce/refuse language/translate; invariants (error iff state error; installed ⇔ downloaded==bytes). Fetch Silero VAD internally. Consider dropping transcriptPath from trx.done (no paths to renderer).
+- TRX-09: normalizer (trim, drop [_BEG_]/[_TT_n], drop [BLANK_AUDIO], merge tokens→words, skip tokens w/o offsets, unique ids, sort when merging tracks); -l as is; toWhisperLanguage for locales; trim \r.
+- TRX-08: import types from shared/transcription/types.ts; speaker id → i18n label; segments may be empty.
+- STO-01: no transcription.vad/speakers fields → callers pass vad:true, speakers:false (or add fields).
+- STO-02: segment.speaker store 'me'|'others'.
+- UI-07/TRX-11: CLIPBOARD CHANNEL STILL UNOWNED → assign UI-07 (main clipboard via IPC). Indeterminate bar while pct null; language-confidence banner; models.list + models.changed.
+- CAP-09: reuse TrxStartRequest/TrxProgress/TrxDone/TrxFailure.
+
+## From CAP-01
+- USER DECISION PENDING: Linux system audio (Chromium PulseaudioLoopbackForScreenShare disabled by default; "Monitor of" fallback impossible). Ship v1 without, or enable feature (CAP-05 merges into enable-features) + verify in CAP-14.
+- macOS 14.2+ uses CoreAudio Tap → separate "System Audio Recording" permission with no status API; denial = track already ended. 13.0–14.1 ScreenCaptureKit.
+- ARCH-14: replace local isWaylandSession with import from ../capture/capabilities; update tests; fix comment "System audio rides on screen".
+- CAP-05: use getCaptureCapabilities() for loopback/useSystemPicker/portal; appendSwitch REPLACES enable-features → merge.
+- CAP-06: missing/immediately-ended system track = unavailable; no "Monitor of".
+- CAP-08: displayServer wayland → still-frame crop.
+- UI-06/UI-07: copy for reasons os-too-old (minOsVersion) / os-version-unknown / linux-loopback-disabled; DESIGN_SPEC 4.9 caption wrong for 14.2+.
+- TEST-02: optional setCaptureCapabilitiesOverride seam. TEST-05: mock electron/capabilities.
+- CAP-14 manual matrix: mac 13.x, 14.0-14.1, 14.2+ deny, 15 picker; Linux X11/Wayland ±feature; Win10.
+- Docs: update 02-capture.md §1,3,8 + CAP-05/UI-07 rows.
+
+## From PKG-07
+- ARCH-15 verify-package: assert Contents/Resources/{en,pt_BR}.lproj/InfoPlist.strings exist for darwin.
+- Optional: pt.lproj copy for pt-PT users. pt_BR mac strings unreviewed by native speaker.
+
+## From STO-01
+- UI-02 boot plugin: settings.get() → useTheme().setPreference(general.theme) + setLocale(resolveLocale(general.language, navigator.languages)); subscribe settings.onChanged. (Closes PKG-03/UI-01 locale/theme push.)
+- UI-10: COUNTDOWN_SECONDS; theme Auto='system'; acceleratorSchema/canonicalAccelerator; clash → STO_E_SETTINGS_INVALID hotkeys.<action>. UI switch "Hide pop-up in capture" = !showPopupInRecording.
+- UNOWNED → assign UI-10: main-side folder picker channel (paths.chooseOutputDir) — renderer cannot write paths.
+- UI-05: window.positions keyed by display id (≤32), prune, write on move end.
+- UI-09: reuse src/shared/accelerator.ts; onDidChange hotkeys; revert via set in listener ok.
+- Consumers read getSettingsService().get(); TRX-10 resolve({preferCpu}).
+- TEST-05: setSettingsService(createMemorySettingsService().service). Tests loading modules/settings.ts must mock ../services/settings-store (electron-store imports real electron).
+- launchAtLogin stored but unapplied → assign UI-10/UI-08.
+- ARCH-20 optional: STO_E_SETTINGS_WRITE code.
+
+## From STO-02
+- UNOWNED → assign STO-03: library.open|reveal|trash IPC (add to library domain once PathsService exists).
+- TRX-10: saveTranscript(recordingId,{model,language,durationMs,createdAt,jsonPath,segments}); failed run status:'error'; trx.get reads getTranscriptInfo(id).jsonPath. (Library stores text only; speaker ids live in transcript.json.)
+- CAP-09/CAP-12: createRecording then updateRecording({status:'finalized',filePath}); sourceKind screen|window|region|audio; tracks mic|system; explicit title; normalize path case; tolerate getLibrary() undefined.
+- UI-08 recent 5: listRecordings({limit:5,status:['finalized']}).
+- STO-04: listRecordings/updateRecording('missing')/listRecordingFiles/deleteRecording/recordEvent. Prune library.corrupt-*.db backups.
+- ARCH-02 optional: migrations in GLOBBED_FOLDERS.
+- ESLint: ignore /coverage-*/ (gitignore + prettierignore done by orchestrator).
+- TEST-05: setActiveLibrary(openLibrary({path: MEMORY})).
+- SQLite quirks: named params only; FTS MATCH+rowid filter broken → MATERIALIZED CTE.
+
+## From ARCH-16
+- ARCH-05 ci.yml package job: after dist, `node build/afterPack-fuses.ts --check <app> --profile release` for each existing unpacked app (fail if none). Never set KEYREC_FUSE_PROFILE.
+- ARCH-19: build with KEYREC_FUSE_PROFILE=e2e npm run dist -- --dir -c.directories.output=dist-e2e (mac: -c.mac.identity=- -c.mac.hardenedRuntime=false); --check --profile e2e; KEYREC_E2E_EXECUTABLE; tamper spec via tamperAsarHeader (skip Linux).
+- ARCH-17: --check --profile release after signing; forceCodeSigning=true; fail if out/ contains __KEYREC_TEST_SEAM__.
+- ARCH-11: reword playwright.config comment → KEYREC_FUSE_PROFILE=e2e.
+- TEST-02/03: binaries seam (ELECTRON_RUN_AS_NODE) only in unpackaged Electron.
+- ARCH-13: utilityProcess.fork only (child_process.fork breaks with RunAsNode off).
+- TRX-05: use net.fetch (OS trust store); NODE_EXTRA_CA_CERTS ignored packaged.
+- Docs: 01 §4 add 9th fuse WasmTrapHandlers + e2e profile.
+- mac: watch EnableCookieEncryption keychain prompt in unsigned CI.
+
+## From TEST-02
+- TEST-03: launch build:test with KEYREC_TEST_CONFIG=<abs json> + --user-data-dir; types TestConfig (src/main/testing/config) & KeyrecTestBridge; app.evaluate(() => globalThis.__keyrecTest?...); ensureFixtures() first. Seams default on: shell, dialogs, hotkeys, tray, network, permissions, sources, binaries; faults always; clock/capabilities opt-in.
+- CAP-02/07: keep setFfmpegBinaryOverride({ffmpeg, ffprobe}) in src/main/ffmpeg/locate.ts.
+- CAP-03/06/09/11: expose fs/fault override setter (ChunkWriter fs via CaptureService; reuse FaultyFs) → CR to TEST-02 to wire enospc@chunk:N (1-based), trackEnded@ms, stopTimeout.
+- UI-09: call globalShortcut via electron import at call time; invalid accel TypeError; conflict → false.
+- UI-08: call tray.setImage after construction.
+- TRX-05: net.request/net.fetch intercepted; no redirect:'manual' (Electron 45 rejects).
+- PKG-06: update check must tolerate ERR_FAILED in tests.
+- ARCH-18: exclude src/main/testing/** from scans.
+- CAP-05: fake ids like screen:90001:0; video swapped for request.frame.
+- Docs: guard is import.meta.env.MODE === 'test' (not KEYREC_TEST).
+
+## From UI-03
+- SPEC v1.4: Toggle removed; PinSwitch (3.5) + Knob (3.10) added. NEW TASK UI-03b (after tokens): PinSwitch.vue + Knob.vue. UI-01 follow-up: tokens size.knob/knobLg/pinSm/pinMd/idleHeight + pin (5 frames/theme) & knob (31-frame sheet) sprite tokens + shadows (design-tokens.test.ts currently failing on these). Needed by UI-06/07/10.
+- UI-01 optional: tokens for 30px pill cap + lit halo.
+- DESIGN: red-rec legend contrast 4.43 (<AA 4.5); orange 6.1 (spec says ≥7).
+- TEST-06: run tests/visual/keycap in Linux visual job (xvfb, Electron); generate baselines there (--update-snapshots first run).
+- TEST-08: AxeBuilder in Electron needs .setLegacyMode().
+- UI-06/UI-12: compact (pill), lit (red-rec), pressed (countdown digit), --keycap-legend-size:28px for digit, aria-label on glyph legends, listen to `select` for region overlay.
+
+## From ARCH-13
+- ARCH-05 ci.yml verify / TEST-06: before npm test run `node node_modules/electron/install.js`; set KEYREC_REQUIRE_ELECTRON=1 (else real-Electron integration tests skip).
+- TRX-09/TRX-10: replace src/utility/transcriber/* stub; ?modulePath + createUtilityProcess; cancel via context.signal, kill whisper tree there + onShutdown; throw KeyrecError('TRX_E_*'); NEVER print transcript text to stdout/stderr (logged raw). TRX-10 dispose order 100.
+- ARCH-15/ARCH-19/PKG-08: verify utility fork from asar in packaged build (packaged ping + verify-package check).
+- ARCH-18 optional: restrict utilityProcess.fork / MessageChannelMain to src/main/utility/**.
+
+## From ARCH-12
+- ACCEPTED (apply in post-W3 integration): electron.vite.config.ts preload `plugins: [keyrecBridgeChannels()]` from src/preload/vite-plugin.ts (zod-free preload 7.6KB vs 238KB).
+- ARCH-11: delete dead STUB_KEY_TREE branch in tests/e2e/launch.spec.ts.
+- UI-02/CAP-06/CAP-08/UI-05: installRendererErrorForwarding from page main world (not preload); read codes with decodeIpcError (errors cross bridge as plain Error, no code).
+- CAP-06: send new Uint8Array(await blob.arrayBuffer()), never Blob.
+- TEST-05: createKeyrecBridge(registry, fakeIpc) for key tree.
+- Payloads not frozen across bridge; class instances → plain objects; functions/Symbols fail.
+
+## From UI-04
+- UI-05/UI-02: pass window material to Surface (native mac/Win11; solid Linux/Win10/test).
+- UNOWNED → assign UI-12: Icon component (Lucide set) + ISC license in licenses/.
+- UI-06 usage: <Surface form="pill">, Timer size sm, LevelMeter :bars=8, dbfsToLevel(rms/peak); DragRegion header; data-no-drag on custom controls.
+- TEST-06/TEST-09: wire tests/perf/vitest.config.mjs into nightly; real-app 30Hz check later.
+- UI-01: add 5 v1.4 size tokens (knob, knobLg, pinSm, pinMd, idleHeight).
+- UI-03/06/11: axe label-content-name-mismatch on glyph caps (■ "Stop recording") → aria-label must contain visible legend or use aria-hidden legend + sr text.
+- Paused timer reduced-motion uses text-secondary (50% opacity = 3.14:1 fails AA) → confirm with design.
+- vitest under load: --maxWorkers=2.
+
+## From CAP-03
+- CAP-09: one ChunkWriter per session; update({state,pauses}) on pause/resume/stop (pauses replaces array); close({state:'finalizing'}); on onError stop recorders then close(); ALWAYS close(). Later states via writeManifest(dir, patchManifest(m,{state})). sources shape strict — request displayId/region additions from CAP-03. Auto-pause on backpressure level critical (CAP_E_DISK_SLOW).
+- CAP-06: call write() synchronously in IPC handler; don't mutate chunk; tracks 'video' (A/V) & 'audio' (sidecar).
+- CAP-11: stats() for bitrate/remaining; CAP_E_DISK_LOW preflight only.
+- CAP-12: readManifest never throws; manifest is lower bound, .part authoritative; torn tail expected; ignore manifest.json.tmp.
+- TEST-02: wire enospc@chunk:N via ChunkWriter fs option + FaultyFs.failChunk(n) (testkit exists).
+- Reusable crash-test pattern: tests/integration/capture/helpers/register-ts.mjs + writer-child.ts.
+
+## From CAP-02
+- ARCH-05 ci.yml package job: npm run fetch:ffmpeg before dist (win: --target win32-x64 --target win32-arm64; linux both; mac --allow-missing); after dist `fetch:ffmpeg -- --smoke --out <unpacked>/resources/bin`.
+- TEST-06 nightly: fetch:ffmpeg then KEYREC_REAL_BINARY=1 npm run test:integration.
+- ARCH-15: licenses extraResources ships licenses/ffmpeg/.gitattributes (cosmetic); verify-package check NOTICE.txt + COPYING.LGPLv3.
+- ARCH-17: release runs fetch:ffmpeg; mac.signIgnore must NOT cover resources/bin.
+- CAP-07: createFfmpegLocator(); absolute paths; force input format; -protocol_whitelist file; prefer h264_mf/videotoolbox/vaapi over libopenh264; decide on ffprobe (138MB on Win).
+- TEST-04/TEST-01: decouple version.txt recapture from re-pin.
+- NEW TASK NEEDED: macOS ffmpeg LGPL build-from-source CI workflow.
+- HUMAN: mirror 4 archives before 2026-12-11 as CamposCodes/keyrec release + pin.mirrors; accept NOTICE source-offer; re-pin to month-end/9.1.1.

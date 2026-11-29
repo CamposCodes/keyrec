@@ -9,7 +9,9 @@
 // `electron-builder --dir`) and after `npm run fetch:ffmpeg` and `npm run fetch:whisper`.
 //
 // --allow-missing turns the named groups (ffmpeg, whisper, models) from a failure into a notice.
-// Use it only while the binaries do not exist yet.
+// Use it only while the binaries do not exist yet. The licence texts of ffmpeg (NOTICE.txt and
+// COPYING.LGPLv3 in resources/licenses/ffmpeg) are not a group: they are checked every time, and so
+// are the translated macOS permission prompts (en.lproj and pt_BR.lproj, InfoPlist.strings).
 //
 // Plain Node, erasable TypeScript only (Node runs it by stripping the types, no build step).
 import {
@@ -68,6 +70,13 @@ interface AsarNode {
 const NATIVE_EXTENSIONS = ['.node', '.dll', '.so', '.dylib', '.exe']
 const KEPT_LANGUAGE_FILES = ['en-US.pak', 'pt-BR.pak']
 const KEPT_LPROJ = ['en.lproj', 'pt_BR.lproj']
+// The translated permission prompts of macOS (PKG-07): build/locales/mac/<lang>.lproj/InfoPlist.strings,
+// which mac.extraResources puts next to the Chromium .lproj folders in Contents/Resources.
+const INFO_PLIST_STRINGS = 'InfoPlist.strings'
+// The licence texts that ship with the ffmpeg binaries (CAP-02), in licenses/ffmpeg/ of the source
+// tree and in resources/licenses/ffmpeg/ of the package. The LGPL asks that its text and the source
+// offer travel with every copy of the binaries.
+const FFMPEG_LICENSE_FILES = ['NOTICE.txt', 'COPYING.LGPLv3']
 const USAGE_KEYS = [
   'NSMicrophoneUsageDescription',
   'NSScreenCaptureUsageDescription',
@@ -282,6 +291,12 @@ export function verifyPackage(options: VerifyOptions): VerifyResult {
       }
     }
   }
+  // Not covered by --allow-missing: the texts are in the repository and electron-builder copies the
+  // whole licenses/ folder, so they are there even where a binary is not yet.
+  for (const name of FFMPEG_LICENSE_FILES) {
+    const file = join(resources, 'licenses', 'ffmpeg', name)
+    check(`resources/licenses/ffmpeg/${name} exists`, existsSync(file))
+  }
   for (const folder of ['bin', 'whisper']) {
     const dir = join(resources, folder)
     const wrong = existsSync(dir)
@@ -320,6 +335,13 @@ export function verifyPackage(options: VerifyOptions): VerifyResult {
       found.length > 0 && extra.length === 0,
       extra.slice(0, 5).join(', '),
     )
+    for (const lproj of KEPT_LPROJ) {
+      const file = join(resources, lproj, INFO_PLIST_STRINGS)
+      check(
+        `Resources/${lproj}/${INFO_PLIST_STRINGS} exists`,
+        existsSync(file) && statSync(file).size > 0,
+      )
+    }
     const infoPlist = join(appRoot, 'Info.plist')
     if (existsSync(infoPlist)) {
       const strings = plistStrings(infoPlist)

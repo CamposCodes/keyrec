@@ -113,8 +113,8 @@
       "committed": true,
       "text": true,
       "description": "Canned output of ffmpeg -version (TEST-04), the input of the version-detection tests.",
-      "bytes": 2421,
-      "sha256": "1e9150529e82f3dab377ecf9befdcdf7a256c4331cc95200b748ba15ee6cf2bc",
+      "bytes": 2415,
+      "sha256": "ae0905da380eb7ab1e0558d98badf5ce68646aa03bdacd5395db624224579022",
       "source": "Hand-written for KEYREC (TEST-04)",
       "license": "MIT (this repository)"
     },
@@ -197,6 +197,60 @@
       "bytes": 3103,
       "sha256": "d5e5973c030886daf2d95a9b6907722ee66f01c6c18f4905eb477faebd1ff8b6",
       "source": "Hand-written for KEYREC (TEST-04)",
+      "license": "MIT (this repository)"
+    },
+    "library/seed.sql": {
+      "committed": true,
+      "text": true,
+      "description": "20 recordings and the transcripts of 18 of them (STO-02), for a database that already has the migrations of migrations/*.sql: the data of the integration tests of the library and of its full-text search (accents, prefixes, a failed run, a deleted and a missing recording).",
+      "bytes": 17118,
+      "sha256": "0b8a16ec01f04cf89c308c842d9783ed2222503564f1d9ce06f982b0caddf373",
+      "source": "Hand-written for KEYREC (STO-02)",
+      "license": "MIT (this repository)"
+    },
+    "settings/v0.json": {
+      "committed": true,
+      "text": true,
+      "description": "A settings file of version 0, the unversioned flat file of the prototype builds, with every key at a value other than its default (STO-01). The input of the version 0 to 1 migration: it holds an old key (hidePopupInCapture, which version 1 stores the other way round), an old value (theme auto, which is system now) and a key that version 1 drops (lastSeenVersion).",
+      "bytes": 373,
+      "sha256": "7a0fc7ab35808faea6d2c5e5ce2b7330a1919d2fab3bd89891723d54233c54c4",
+      "source": "Hand-written for KEYREC (STO-01)",
+      "license": "MIT (this repository)"
+    },
+    "settings/full.json": {
+      "committed": true,
+      "text": true,
+      "description": "A complete settings file of version 1 with every setting at a value other than its default, two display positions included (STO-01). Loaded as it is, with nothing written and no copy made. The file for the relaunch checks (ST-01): every field has to survive a restart.",
+      "bytes": 1035,
+      "sha256": "46c6190b7e8bc398462f996fe38a575077ef7f979b2dc1fceb35b86e4baf1db6",
+      "source": "Hand-written for KEYREC (STO-01)",
+      "license": "MIT (this repository)"
+    },
+    "settings/invalid.json": {
+      "committed": true,
+      "text": true,
+      "description": "A settings file of version 1 that is JSON but holds values the schema refuses (a language, a countdown, a model, a hotkey and a folder out of range, a hotkey that clashes, a position without y) and keys it does not know (STO-01). The input of the repair tests: the values that pass are kept, the others are reset, and a copy of the file is kept.",
+      "bytes": 746,
+      "sha256": "e8b7eaad899040e79e87376875435604966c35c1c21ae6f11238d2d4833b6c56",
+      "source": "Hand-written for KEYREC (STO-01)",
+      "license": "MIT (this repository)"
+    },
+    "settings/newer.json": {
+      "committed": true,
+      "text": true,
+      "description": "A settings file of version 2, as a newer KEYREC would write it, with a field and a group that this version does not know (STO-01). The input of the downgrade tests: what version 1 understands is kept, the rest is dropped, and a copy of the newer file is kept.",
+      "bytes": 371,
+      "sha256": "2df20a88cce95c16617ecd0be2c7259981eb102820b4b654b19011c0facbe8aa",
+      "source": "Hand-written for KEYREC (STO-01)",
+      "license": "MIT (this repository)"
+    },
+    "settings/corrupt.json": {
+      "committed": true,
+      "text": true,
+      "description": "A settings file cut off in the middle of a string, so that it is not JSON (STO-01). The input of the corrupt-file tests (FR-07): a copy is kept as config.corrupt-<time>.json and the defaults load.",
+      "bytes": 80,
+      "sha256": "07ffb71105b413013b60b186543144566195bc79e3c848f0273f2a830eacbb3d",
+      "source": "Hand-written for KEYREC (STO-01)",
       "license": "MIT (this repository)"
     }
   }

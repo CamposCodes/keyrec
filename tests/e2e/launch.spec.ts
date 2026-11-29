@@ -10,7 +10,6 @@ import { cp, mkdtemp, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { isDeepStrictEqual } from 'node:util'
 import { buildRegistry, expectedApiKeys } from '../../src/shared/ipc/core'
 
 // ARCH-11: the launch smoke test, and the first version of the Electron fixtures. TEST-03 grows
@@ -21,14 +20,6 @@ import { buildRegistry, expectedApiKeys } from '../../src/shared/ipc/core'
 // Nothing here talks to the dev server.
 
 const appDir = resolve(__dirname, '..', '..')
-
-// `window.keyrec` as a key tree: every property path under it, mapped to its `typeof`. The bridge
-// that ARCH-12 generates must have exactly the tree of the IPC contract, and the second test
-// compares the two, with the expected tree derived from src/shared/ipc/*.ts. Until ARCH-12 lands,
-// the preload is the ARCH-02 stub (src/preload/index.ts), which exposes the platform string and
-// nothing else. The test recognises exactly that tree, checks it and says so in the report. Any
-// other tree is held to the contract, so nobody has to edit this file when the stub goes away.
-const STUB_KEY_TREE: Readonly<Record<string, string>> = { platform: 'string' }
 
 // Names that a sandboxed renderer must not see on `window`. The preload exposes `keyrec` and
 // nothing else, so any of these means Node or Electron leaked into the page.
@@ -193,8 +184,9 @@ function contractKeyTree(): Record<string, string> {
   return tree
 }
 
-// Maps every property path under `window.keyrec` to its `typeof`, for example
-// { 'settings.get': 'function' }. A missing bridge gives { '': 'undefined' }.
+// `window.keyrec` as a key tree: every property path under it, mapped to its `typeof`, for example
+// { 'settings.get': 'function' }. A missing bridge gives { '': 'undefined' }. The bridge that
+// ARCH-12 generates has exactly the tree of the IPC contract, and the second test compares the two.
 async function readKeyTree(page: Page): Promise<Record<string, string>> {
   return page.evaluate(() => {
     const tree: Record<string, string> = {}
@@ -259,22 +251,7 @@ test('exposes window.keyrec as the IPC contract defines it, and nothing else fro
   popup,
 }) => {
   expect(await popup.evaluate(() => typeof Reflect.get(window, 'keyrec'))).toBe('object')
-  const keyTree = await readKeyTree(popup)
-
-  if (isDeepStrictEqual(keyTree, STUB_KEY_TREE)) {
-    test.info().annotations.push({
-      type: 'pending',
-      description:
-        'window.keyrec is still the ARCH-02 stub, so it is not compared with the IPC contract yet. ' +
-        'Replacing the stub (ARCH-12) turns that comparison on.',
-    })
-    // The one value the stub carries. It comes from the preload's own `process`.
-    expect(
-      await popup.evaluate((): unknown => Reflect.get(Reflect.get(window, 'keyrec'), 'platform')),
-    ).toBe(process.platform)
-  } else {
-    expect(keyTree).toEqual(contractKeyTree())
-  }
+  expect(await readKeyTree(popup)).toEqual(contractKeyTree())
 
   const leaked = await popup.evaluate(
     (names) => names.filter((name) => name in window),

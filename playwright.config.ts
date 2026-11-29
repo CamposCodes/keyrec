@@ -28,7 +28,10 @@ import { defineConfig, type ReporterDescription } from '@playwright/test'
 //    install (it needs `npx playwright install ffmpeg`).
 //  - Playwright starts the app with `--inspect`, which Electron ignores when the
 //    EnableNodeCliInspectArguments fuse is off, and the launch then times out. ARCH-16 turns that
-//    fuse off in release builds, so the packaged specs (ARCH-19) need a build that keeps it on.
+//    fuse off in release builds, so the packaged specs (ARCH-19) run against a build made with
+//    KEYREC_FUSE_PROFILE=e2e. That profile of build/afterPack-fuses.ts keeps this one fuse on and
+//    every other fuse locked, and is refused on a tag and with forceCodeSigning. The header of that
+//    file has the command, and the `packaged` project below is the one that runs against it.
 
 const isCI = Boolean(process.env.CI)
 

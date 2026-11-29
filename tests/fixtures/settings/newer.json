@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "general": {
+    "language": "en",
+    "theme": "light",
+    "launchAtLogin": false,
+    "countdownSec": 5,
+    "accent": "blue"
+  },
+  "capture": {
+    "showPopupInRecording": false,
+    "micEnabled": true,
+    "systemAudioEnabled": true,
+    "micDeviceId": null,
+    "camera": { "enabled": true }
+  },
+  "sync": {
+    "provider": "none"
+  }
+}

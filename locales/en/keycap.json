@@ -1,0 +1,11 @@
+{
+  "source": {
+    "label": "Capture source",
+    "screen": "Screen",
+    "window": "Window",
+    "region": "Region"
+  },
+  "wordmark": {
+    "label": "{name}, {tagline}"
+  }
+}

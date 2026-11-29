@@ -1,0 +1,14 @@
+{
+  "model": "small",
+  "language": "pt",
+  "translate": true,
+  "hotkeyStartStop": "CommandOrControl+Alt+R",
+  "hotkeyPause": "CommandOrControl+Alt+P",
+  "hotkeyMarker": "CommandOrControl+Alt+M",
+  "outputFolder": "C:\\Users\\ana\\Videos\\KEYREC",
+  "launchAtLogin": true,
+  "hidePopupInCapture": false,
+  "countdown": 5,
+  "theme": "auto",
+  "lastSeenVersion": "0.0.3"
+}

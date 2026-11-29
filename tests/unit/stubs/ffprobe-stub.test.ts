@@ -332,7 +332,7 @@ describe('what ffprobe says about itself', () => {
 
     const [first, second] = lf(run.stdout).split('\n')
     expect(first).toBe(
-      'ffprobe version n8.1.3-41-ga8029b6528-20261127 Copyright (c) 2007-2026 the FFmpeg developers',
+      'ffprobe version n9.1-6-gb2efecda3d-20261128 Copyright (c) 2007-2026 the FFmpeg developers',
     )
     expect(second).toBe('built with gcc 16.2.0 (crosstool-NG 1.29.0.36_fbb6372)')
     expect(run.code).toBe(0)
@@ -355,7 +355,7 @@ describe('what ffprobe says about itself', () => {
     const quiet = await runStub('ffprobe', [...JSON_ARGS, SAMPLE_WEBM])
 
     expect(lf(loud.stderr).split('\n').slice(0, 2)).toEqual([
-      'ffprobe version n8.1.3-41-ga8029b6528-20261127 Copyright (c) 2007-2026 the FFmpeg developers',
+      'ffprobe version n9.1-6-gb2efecda3d-20261128 Copyright (c) 2007-2026 the FFmpeg developers',
       '  built with gcc 16.2.0 (crosstool-NG 1.29.0.36_fbb6372)',
     ])
     expect(hidden.stderr).toBe('')

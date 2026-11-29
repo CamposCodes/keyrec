@@ -26,7 +26,7 @@ Nada disto tem tela na spec ou no protótipo. Precisa de desenho ou de decisão 
 - Instalação e a primeira abertura fora do app.
 - Menu do ícone na bandeja (os itens estão definidos, o visual não), a tela aberta por “Open last transcript” e o ícone de “transcrevendo”.
 - Escolha do modelo na primeira execução (Windows e Linux) e o caminho Wayland (portal e recorte em imagem parada).
-- Listas abertas: idioma, tema, formato, qualidade, contagem e dispositivo de microfone.
+- Listas abertas: idioma, formato, qualidade e dispositivo de microfone. Tema e contagem agora são knobs (valores à vista).
 - Seletor de pasta (é o do sistema) e troca do atalho de mostrar/esconder.
 - Alças para redimensionar a região.
 - Indicação de uma única fonte muda na pílula; confirmação ao descartar.
@@ -49,18 +49,21 @@ Nada disto tem tela na spec ou no protótipo. Precisa de desenho ou de decisão 
 | Atalhos | spec: Marker ⌘⇧M, Esc local | plano 04: sem Marker, com Cancel por atalho | spec |
 | Settings | spec: tela única que rola | plano 04: abas e Biblioteca | spec |
 | Formato de saída | spec: seletor MP4 | plano 02: WebM por padrão, “Export MP4” à parte | spec |
-| Contagem | spec: seletor em 3 s | planos: 0, 3, 5, 10 (02) ou 0 a 10 (04) | 3 s |
+| Contagem | spec v1.4: knob off · 3 · 5 · 10 s, em 3 s | plano 04: 0 a 10 s | spec (valores do plano 02) |
 | Concluído | spec: sem apagar nem recolher sozinho | plano 04: apagar e recolher depois de N s | spec |
 | Opção de pop-up no vídeo | spec 4.3: “Show pop-up in recording” | spec 4.8: “Hide pop-up in capture” | nome de 4.8 |
 
+## Hardware (decisão de 2026-11-28)
+
+Knob de crista e chave de pino serrilhado entraram nas telas: 01 Idle em linhas compactas (pinos pequenos, 360×236), 02 Sources com teclas e dois canais, 08 Settings com pinos e os knobs de Countdown e Theme, 07 Concluído com o knob de formato antes de SAVE, COPY e NEW REC. 03 Contagem não muda. Os cartões de fluxo e de componentes já mostram isso (componentes Knob e PinSwitch; Toggle saiu).
+
 ## Cartões antigos que diferem da spec
 
-Os cartões de componentes não foram alterados. No mapa vale a spec:
+No mapa vale a spec:
 
-- **PopupIdle**: a dica do atalho aparece como três teclas; na spec e no protótipo é texto em DM Mono.
-- **ScreenSettings**: faltam Translate to English, Format, Quality, Theme e, no download, o percentual e o ✕.
+- **ScreenSettings**: faltam Format, Quality e, no download, o percentual e o ✕.
 - **ScreenPermissions**: mostra RELAUNCH e CONTINUE juntos; a spec diz “Relaunch KEYREC” e o protótipo troca um pelo outro.
 - **ScreenProcessing**: traz a frase sob a marca; na spec 4.6 e no protótipo há só as teclas.
 - **Toast** de exportação: tom info; a spec pede aviso de sucesso com “Show”.
-- Alturas: PopupIdle, ScreenSources, ScreenProcessing, ScreenDone e ScreenPermissions não fixam os tamanhos da seção 4.
+- Alturas: ScreenProcessing e ScreenPermissions não fixam os tamanhos da seção 4.
 - Ícones: o protótipo usa engrenagem e ícones nas teclas de captura e no menu; o design system não. O mapa segue o design system.

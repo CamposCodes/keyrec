@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "general": {
+    "language": "pt-BR",
+    "theme": "dark",
+    "launchAtLogin": true,
+    "countdownSec": 10
+  },
+  "capture": {
+    "showPopupInRecording": true,
+    "micEnabled": false,
+    "systemAudioEnabled": false,
+    "micDeviceId": "3f9a5c0e7b1d4e6a8c2f0b9d1e7a5c3b4d6f8a0c2e4b6d8f0a1c3e5b7d9f1a3c"
+  },
+  "transcription": {
+    "enabled": false,
+    "model": "large-v3-turbo-q5_0",
+    "language": "pt",
+    "translate": true,
+    "preferCpu": true,
+    "modelsDir": "/home/ana/KEYREC/models"
+  },
+  "hotkeys": {
+    "startStop": "CommandOrControl+Alt+R",
+    "pause": "CommandOrControl+Alt+P",
+    "marker": "CommandOrControl+Alt+M",
+    "showHide": "CommandOrControl+Alt+K"
+  },
+  "storage": {
+    "outputDir": "/home/ana/KEYREC/recordings",
+    "retentionDays": 90,
+    "maxLibraryGB": 200
+  },
+  "window": {
+    "positions": {
+      "2528732444": { "x": 1200, "y": 60 },
+      "3187654321": { "x": -1700, "y": 80 }
+    }
+  },
+  "updates": {
+    "channel": "beta",
+    "autoDownload": false
+  }
+}

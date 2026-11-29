@@ -1,0 +1,10 @@
+{
+  "timer": {
+    "label": "Elapsed time",
+    "labelPaused": "Elapsed time, paused"
+  },
+  "levelMeter": {
+    "label": "Audio level",
+    "muted": "Muted"
+  }
+}

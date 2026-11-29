@@ -2,7 +2,7 @@
 
 Artefato publicado: https://claude.ai/artifact/SDPRBkfdYomHnxsKMaM8iD (tipo "Design System", privado)
 
-Cópia salva: versão 14, em 2026-11-27, com o mapa de fluxo e a luz de gravação (tecla acesa, sem bolinha).
+Cópia salva: versão 17, em 2026-11-28, com as decisões de hardware: knob de crista (Knob), chave de pino serrilhado (PinSwitch), telas Idle, Sources, Settings e Concluído e os cartões de fluxo atualizados; o Toggle saiu. Geradores: `gerador-hardware/` (hwkit.py, apply_ds.py) e `gerador-fluxos/`. Backup do antes: `docs-backup-antes-hardware/`.
 Os arquivos que a própria página gera (`api/`, `manifest.json`, `tokens.css`) não estão copiados.
 
 ## O que há aqui

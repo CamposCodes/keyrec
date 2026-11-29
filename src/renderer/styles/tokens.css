@@ -1,9 +1,10 @@
 /*
  * KEYREC design tokens (UI-01): the values of DESIGN_SPEC section 2 as CSS custom properties.
- * Source of truth: docs/design/tokens.json (it wins on any conflict), then DESIGN_SPEC.md v1.2.
+ * Source of truth: docs/design/tokens.json (it wins on any conflict), then DESIGN_SPEC.md v1.4.
  * A value the JSON leaves open (dark keycap shadows, translucent bases, the reduced motion,
  * transparency and contrast mappings) comes from docs/design/prototype/index.html or DESIGN_SPEC
- * section 6, and its comment says "derived".
+ * section 6, and its comment says "derived". The hardware controls of v1.4 (the PinSwitch of 3.5 and
+ * the Knob of 3.10) have their sizes, sprites, shadows and motion constants here too.
  *
  * Rules
  *   - This is the only file in src/renderer that may hold a color literal (hex, rgb(), hsl() ...).
@@ -25,12 +26,13 @@
  */
 
 /* ==========================================================================================
-   Registered custom properties: the keycap sprites.
+   Registered custom properties: the keycap sprites, and the sprites of the hardware controls
+   (the five frames of the PinSwitch, and the sheet of the Knob).
    A relative url() in an ordinary custom property is resolved where var() is used, not where the
    property is declared, so it breaks as soon as a cap's rule sits in another stylesheet or in an
    inline <style> (seen in Chromium 156). Registered as <url>, the browser resolves it here, to an
    absolute URL that every element then inherits. Vite rewrites these urls like any other: a hashed
-   asset, or a data URI for dark.webp, which is under its 4 KB inline limit.
+   asset, or a data URI for a file under its 4 KB inline limit (dark.webp, the pin frames).
    ========================================================================================== */
 @property --keycap-sprite-neutral {
   syntax: '<url>';
@@ -66,6 +68,45 @@
   syntax: '<url>';
   inherits: true;
   initial-value: url('../../../docs/design/keycaps/amber.webp');
+}
+
+/* PinSwitch frames 0 (off, lying down) to 4 (on, standing). The initial value is the light base;
+   the dark theme sets the dark one (hardware.pin.spriteLight and spriteDark in tokens.json). */
+@property --pin-sprite-0 {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/hw/pin-w-0.webp');
+}
+
+@property --pin-sprite-1 {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/hw/pin-w-1.webp');
+}
+
+@property --pin-sprite-2 {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/hw/pin-w-2.webp');
+}
+
+@property --pin-sprite-3 {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/hw/pin-w-3.webp');
+}
+
+@property --pin-sprite-4 {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/hw/pin-w-4.webp');
+}
+
+/* Knob: the 31 frames of the crista knob side by side in one image (hardware.knob.sprite). */
+@property --knob-sprite-crista {
+  syntax: '<url>';
+  inherits: true;
+  initial-value: url('../../../docs/design/keycaps/hw/nk-crista-sheet.webp');
 }
 
 /* ==========================================================================================
@@ -138,6 +179,15 @@
   --size-keycap-sm: 32px;
   --size-keycap-md: 40px;
   --size-keycap-lg: 56px;
+  /* v1.4. The Knob is a size x size dial in a box that is size + 56px tall (detent dots and value
+     labels). The PinSwitch sprite has transparent padding, so a pin is drawn at these sizes and
+     trimmed with negative margins to about 24x28 (sm) and 40x52 (md). Idle grew from 220 to 236
+     because the pins need 28px rows; the Countdown frame keeps 220. */
+  --size-knob: 52px;
+  --size-knob-lg: 56px;
+  --size-pin-sm: 44px;
+  --size-pin-md: 64px;
+  --size-idle-height: 236px;
 
   /* radius.* */
   --radius-xs: 4px;
@@ -300,6 +350,41 @@
      halves the glow alpha while pressed. */
   --keycap-glow-blur-css: 24px;
 
+  /*
+   * Hardware controls, v1.4: the PinSwitch (DESIGN_SPEC 3.5) and the Knob (3.10). The values are
+   * the "hardware" group of tokens.json; the sizes are --size-pin-sm, --size-pin-md, --size-knob and
+   * --size-knob-lg above, the five pin frames and the contact shadow of the knob are in the theme
+   * blocks (the base under the pin and the body of the knob differ per theme).
+   *   PinSwitch  background-image: var(--pin-sprite-<0..4>), frame 0 off and 4 on. A click walks the
+   *              frames one every --pin-frame-step; a vertical flick of --pin-flick-threshold sets
+   *              the state at once (up on, down off).
+   *   Knob       one image with --knob-frames frames side by side, one every --knob-angle-step
+   *              degrees from --knob-angle-start. Frame <i> shows with
+   *                background: var(--knob-sprite-crista) no-repeat calc(<i> / 30 * 100%) 0 / 3100% 100%
+   *              (30 is --knob-frames less one, 3100% is --knob-frames times 100%). The body itself
+   *              turns, so the two nearest frames are cross-faded. 3 values sweep --knob-sweep-3
+   *              degrees and 4 values --knob-sweep-4. Dragging takes --knob-drag-per-detent of
+   *              travel per value and rubber-bands past the ends: o * --knob-rubber-band /
+   *              (1 + --knob-rubber-band * |o|). On release a critically damped spring of period
+   *              --knob-spring-period settles on a detent.
+   * A script reads these with getComputedStyle, like --spring-*: the counts and angles are unitless,
+   * the lengths and times keep their unit. Reduced motion makes every change instant: the
+   * components read it from useTheme(), and these stay as they are.
+   */
+  --knob-sprite-crista: url('../../../docs/design/keycaps/hw/nk-crista-sheet.webp');
+  --knob-frames: 31;
+  --knob-angle-start: -150;
+  --knob-angle-step: 10;
+  --knob-sweep-3: 140;
+  --knob-sweep-4: 200;
+  --knob-drag-per-detent: 36px;
+  --knob-spring-period: 300ms;
+  --knob-rubber-band: 0.55;
+  --pin-frame-step: 30ms;
+  --pin-flick-threshold: 10px;
+  /* hardware.pin.shadow, a contact shadow for a filter. The knob's depends on the theme. */
+  --shadow-pin: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.3));
+
   /* Outline of the pop-up, pill, menu, toast, wells and search field. Set under increased contrast
      below; components apply it with outline: var(--outline-contrast); outline-offset: -1px. */
   --outline-contrast: none;
@@ -333,6 +418,15 @@
     0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 12px 32px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
   --shadow-menu: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.16);
   --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+
+  /* Hardware controls: the pin on the light base (hardware.pin.spriteLight) and the knob's contact
+     shadow (hardware.knob.shadowLight). */
+  --pin-sprite-0: url('../../../docs/design/keycaps/hw/pin-w-0.webp');
+  --pin-sprite-1: url('../../../docs/design/keycaps/hw/pin-w-1.webp');
+  --pin-sprite-2: url('../../../docs/design/keycaps/hw/pin-w-2.webp');
+  --pin-sprite-3: url('../../../docs/design/keycaps/hw/pin-w-3.webp');
+  --pin-sprite-4: url('../../../docs/design/keycaps/hw/pin-w-4.webp');
+  --shadow-knob: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.32));
 
   /* keycap.neutral.* and the neutral sprite */
   --keycap-sprite-neutral: url('../../../docs/design/keycaps/white.webp');
@@ -410,6 +504,17 @@
     --shadow-menu: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5);
     --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 
+    /* Hardware controls: the pin on the dark base (hardware.pin.spriteDark) and the knob's shadow
+       with a thin rim light, which separates the dark body from the dark panel
+       (hardware.knob.shadowDark). */
+    --pin-sprite-0: url('../../../docs/design/keycaps/hw/pin-d-0.webp');
+    --pin-sprite-1: url('../../../docs/design/keycaps/hw/pin-d-1.webp');
+    --pin-sprite-2: url('../../../docs/design/keycaps/hw/pin-d-2.webp');
+    --pin-sprite-3: url('../../../docs/design/keycaps/hw/pin-d-3.webp');
+    --pin-sprite-4: url('../../../docs/design/keycaps/hw/pin-d-4.webp');
+    --shadow-knob: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.42))
+      drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55));
+
     /* keycap.neutralDark.* and the dark sprite */
     --keycap-sprite-neutral: url('../../../docs/design/keycaps/dark.webp');
     --keycap-neutral-top: #2c2c2f;
@@ -484,6 +589,17 @@
   --shadow-popup: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 16px 40px rgba(0, 0, 0, 0.6);
   --shadow-menu: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5);
   --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  /* Hardware controls: the pin on the dark base (hardware.pin.spriteDark) and the knob's shadow
+     with a thin rim light, which separates the dark body from the dark panel
+     (hardware.knob.shadowDark). */
+  --pin-sprite-0: url('../../../docs/design/keycaps/hw/pin-d-0.webp');
+  --pin-sprite-1: url('../../../docs/design/keycaps/hw/pin-d-1.webp');
+  --pin-sprite-2: url('../../../docs/design/keycaps/hw/pin-d-2.webp');
+  --pin-sprite-3: url('../../../docs/design/keycaps/hw/pin-d-3.webp');
+  --pin-sprite-4: url('../../../docs/design/keycaps/hw/pin-d-4.webp');
+  --shadow-knob: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.42))
+    drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55));
 
   /* keycap.neutralDark.* and the dark sprite */
   --keycap-sprite-neutral: url('../../../docs/design/keycaps/dark.webp');

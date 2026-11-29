@@ -14,10 +14,10 @@ import sys
 
 EDGE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 HERE = pathlib.Path(__file__).resolve().parent
-REF = HERE.parent / 'ref'
+REF = HERE.parent / 'project'
 
 TOK = json.loads((REF / 'tokens.json').read_text(encoding='utf-8'))
-CSS = (REF / 'bundle.css').read_text(encoding='utf-8')
+CSS = (REF / 'components' / 'bundle.css').read_text(encoding='utf-8')
 
 
 def tokens_css():

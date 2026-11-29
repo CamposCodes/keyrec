@@ -57,14 +57,48 @@ const vueLayoutRulesOff = Object.fromEntries(
     .map(([name]) => [`vue/${name}`, 'off']),
 )
 
+// Electron entry points that only one module may call (ARCH-07, ARCH-13). A rule that is set in
+// several config objects takes its options from the last one that matches a file, so the three
+// blocks below each name the complete list for the files they cover instead of adding to each other.
+const WINDOW_CLASSES = '(?:BrowserWindow|BaseWindow|WebContentsView|BrowserView)'
+const NO_DIRECT_WINDOWS = {
+  // `new BrowserWindow(...)` and `new electron.BrowserWindow(...)`.
+  selector: `NewExpression:matches([callee.name=/^${WINDOW_CLASSES}$/], [callee.property.name=/^${WINDOW_CLASSES}$/])`,
+  message:
+    'Windows are made by createWindow() in src/main/windows/factory.ts, which locks every webPreference (ARCH-07). Do not construct a BrowserWindow, BaseWindow, WebContentsView or BrowserView anywhere else.',
+}
+const NO_DIRECT_UTILITY_FORK = {
+  // `utilityProcess.fork(...)` and `electron.utilityProcess.fork(...)`.
+  selector:
+    "CallExpression[callee.property.name='fork']:matches([callee.object.name='utilityProcess'], [callee.object.property.name='utilityProcess'])",
+  message:
+    'Utility processes are started by the spawner in src/main/utility/ (ARCH-13), which owns the MessagePort channel, the restart policy and the log forwarding. Use it instead of utilityProcess.fork.',
+}
+const NO_DIRECT_MESSAGE_CHANNEL = {
+  selector:
+    "NewExpression:matches([callee.name='MessageChannelMain'], [callee.property.name='MessageChannelMain'])",
+  message:
+    'MessageChannelMain pairs are made by the spawner in src/main/utility/ (ARCH-13), which hands one end to the process it starts. Use it instead of creating channels elsewhere.',
+}
+// Tests build windows and ports on purpose, and the test seams (src/main/testing, compiled in test
+// mode only) stand in for the code that a test replaces.
+const TEST_CODE = [
+  '**/*.{test,spec}.{ts,mts,cts}',
+  '**/*.testkit.ts',
+  'tests/**',
+  'src/main/testing/**',
+]
+
 module.exports = defineConfig([
   globalIgnores(
     [
-      // Build, test and packaging output.
+      // Build, test and packaging output. coverage-*/ is the private report folder of a run that
+      // must not share coverage/ with another (`--coverage.reportsDirectory=coverage-<name>`).
       'out/',
       'dist/',
       'release/',
       'coverage/',
+      'coverage-*/',
       'playwright-report/',
       'test-results/',
       // Vendored binaries and generated manifests, third-party licence texts, plans and design
@@ -145,6 +179,38 @@ module.exports = defineConfig([
     name: 'keyrec/tests',
     files: ['**/*.{test,spec}.{ts,mts,cts}', 'tests/**/*.{ts,mts,cts}'],
     rules: { '@typescript-eslint/unbound-method': 'off' },
+  },
+
+  // One door for each of these (docs/plan/CHANGE-REQUESTS.md, "From ARCH-07" and "From ARCH-13"):
+  // windows only through src/main/windows/factory.ts, utility processes and their ports only
+  // through src/main/utility/. Every file is covered by exactly one of the three blocks, or by none
+  // when it is test code. tests/unit/eslint-config.test.ts checks the split.
+  {
+    name: 'keyrec/electron-entry-points',
+    files: ['**/*.{ts,mts,cts,vue,js,cjs,mjs}'],
+    ignores: [...TEST_CODE, 'src/main/windows/factory.ts', 'src/main/utility/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        NO_DIRECT_WINDOWS,
+        NO_DIRECT_UTILITY_FORK,
+        NO_DIRECT_MESSAGE_CHANNEL,
+      ],
+    },
+  },
+  {
+    // The factory is the one place that builds windows. It still may not start utility processes.
+    name: 'keyrec/electron-entry-points/window-factory',
+    files: ['src/main/windows/factory.ts'],
+    rules: { 'no-restricted-syntax': ['error', NO_DIRECT_UTILITY_FORK, NO_DIRECT_MESSAGE_CHANNEL] },
+  },
+  {
+    // The spawner is the one place that forks utility processes and makes their ports. It still may
+    // not build windows.
+    name: 'keyrec/electron-entry-points/utility-spawner',
+    files: ['src/main/utility/**/*.{ts,mts,cts}'],
+    ignores: TEST_CODE,
+    rules: { 'no-restricted-syntax': ['error', NO_DIRECT_WINDOWS] },
   },
 
   // Vue single-file components: every recommended eslint-plugin-vue rule as an error, with the

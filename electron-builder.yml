@@ -48,12 +48,22 @@
 # electron-builder 26 does not fall back to an ad-hoc signature. For a local run add
 # -c.mac.identity=- -c.mac.hardenedRuntime=false.
 #
+# Fuses and ASAR integrity (ARCH-16): the afterPack hook below, build/afterPack-fuses.ts, flips every
+# Electron fuse before signing and fails the build when the ASAR digest is missing. Its header
+# comment is the documentation. The short version:
+#   release            The default. All fuses locked (docs/plan/01 section 4), the Node inspector
+#                      off. The only profile that a user may receive.
+#   e2e                KEYREC_FUSE_PROFILE=e2e, the packaged E2E pipeline only (ARCH-19): the same
+#                      fuses with the inspector on, because Playwright starts Electron with
+#                      --inspect=0 and times out when that flag is ignored. Refused on a tag and
+#                      with forceCodeSigning.
+#   check              node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON build/afterPack-fuses.ts
+#                      --check <KEYREC.exe | KEYREC.app | binary> [--profile release|e2e]
+# The key `electronFuses` stays unset on purpose: electron-builder would apply it after the hook and
+# overwrite it, and the hook refuses to run when it is set. tests/unit/afterPack-fuses.test.ts checks
+# both.
+#
 # Left out on purpose:
-#   afterPack          ARCH-16 owns the fuses and ASAR integrity, and its hook is
-#                      build/afterPack-fuses.ts. electron-builder stops on a hook it cannot load,
-#                      so ARCH-16 adds `afterPack: ./build/afterPack-fuses.ts` here through a
-#                      change request when the file exists. (This electron-builder also has an
-#                      `electronFuses` key that flips the same fuses without a hook.)
 #   publish            Updates come from GitHub Releases, whose repository is now known:
 #                      CamposCodes/keyrec, the "repository" field of package.json. The publish
 #                      block itself is still left to PKG-06 and ARCH-17, who decide how a release
@@ -101,6 +111,12 @@ asar:
   smartUnpack: false
 asarUnpack:
   - node_modules/better-sqlite3/prebuilds/*.node
+
+# Fuses and ASAR integrity (ARCH-16). electron-builder embeds the digest of app.asar by itself while
+# asar is on and `disableAsarIntegrity` is unset (Info.plist on macOS, a resource of the .exe on
+# Windows). The hook turns the checking on, locks the other fuses and verifies both. A hook file
+# that cannot be loaded stops the build, which is the point: no package without its fuses.
+afterPack: ./build/afterPack-fuses.ts
 
 # What goes into app.asar: the electron-vite output, the folders whose files main would read from
 # disk (SQL migrations, tray icons) if it does not import them through Vite, package.json, and the

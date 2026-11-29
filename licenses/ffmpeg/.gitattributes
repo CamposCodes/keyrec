@@ -1,0 +1,5 @@
+# The licence texts are kept byte for byte as upstream ships them (CRLF line ends included): their
+# SHA-256 is in resources/ffmpeg/VERSION.json and scripts/fetch-ffmpeg.mjs checks it. The repository's
+# `* text=auto eol=lf` would rewrite them, and with it the hash, so they are treated as binary here.
+COPYING.* -text
+LICENSE.md -text

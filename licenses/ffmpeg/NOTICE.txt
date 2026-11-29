@@ -1,0 +1,226 @@
+FFmpeg in KEYREC
+================
+
+KEYREC is MIT-licensed. It ships two programs of the FFmpeg project next to its own code, ffmpeg and
+ffprobe, in the resources/bin/<platform>-<arch>/ folder of the installation. They are separate
+programs: KEYREC starts them as child processes to repair, convert and measure its own recordings, and
+never links to them. The licence of FFmpeg applies to them, not to KEYREC.
+
+What it is
+----------
+  FFmpeg 9.1, the release branch snapshot n9.1-6-gb2efecda3d: tag n9.1 plus the six commits that the
+  project made on that branch before 2026-11-27. Source commit
+  b2efecda3dee39d2c66c6600ee2852961a103761.
+  https://github.com/FFmpeg/FFmpeg/commit/b2efecda3dee39d2c66c6600ee2852961a103761
+
+  Built, as static programs, by FFmpeg-Builds (https://github.com/FFmpeg-Builds/FFmpeg-Builds,
+  formerly BtbN/FFmpeg-Builds): release autobuild-2026-11-28-13-45, variant "lgpl", build scripts at
+  commit c749f2e6531ef8ff4b83c5babe7af739d5243aa6. Windows and Linux builds only; the macOS version
+  of KEYREC will carry a build of its own (see the end of this file).
+
+Licence
+-------
+  GNU Lesser General Public License, version 3 or later (LGPL-3.0-or-later). The build is configured
+  with --enable-version3 (several libraries in it need that: OpenCORE, libaribb24 and GMP) and with
+  neither --enable-gpl nor --enable-nonfree, so no GPL-only or non-redistributable part is in it.
+  Running "ffmpeg -L" prints the same: "either version 3 of the License, or (at your option) any
+  later version".
+
+Files in this folder:
+  COPYING.LGPLv3   the GNU Lesser General Public License, version 3 (the licence of these programs)
+  COPYING.GPLv3    the GNU General Public License, version 3, which the LGPL v3 incorporates
+  LICENSE.md       FFmpeg's own statement of which part is under which licence
+  NOTICE.txt       this file
+The texts are exactly the files of the official FFmpeg 9.1 release (ffmpeg-9.1.tar.xz, SHA-256
+1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433, signed with the FFmpeg release key
+FCF986EA15E6E293A5644F10B4322F04D67658D8), and COPYING.LGPLv3 is also the LICENSE.txt inside every
+archive named below.
+
+Corresponding source, and a written offer
+-----------------------------------------
+  You can get the source code of these programs, free of charge:
+  1. FFmpeg, the snapshot that was built:
+     https://github.com/FFmpeg/FFmpeg/commit/b2efecda3dee39d2c66c6600ee2852961a103761
+     or the 9.1 release, without the six later commits: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+     (the GitHub page above lists the six commits as the difference from the tag n9.1).
+  2. The libraries that are linked in: the scripts.d folder of
+     https://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/c749f2e6531ef8ff4b83c5babe7af739d5243aa6
+     names the source repository and the commit of each library and shows how it was built, and
+     its patches folder holds the patches that the build applies.
+  If those places stop working, KEYREC will send you the same source on request: for three years
+  from the day of each KEYREC release that contains these programs, open an issue at
+  https://github.com/CamposCodes/keyrec/issues and ask. This is the written offer of section 6(b) of
+  the GNU General Public License version 3, which the LGPL version 3 incorporates.
+
+Using your own FFmpeg
+---------------------
+  The programs are ordinary files. To run KEYREC with an FFmpeg that you built yourself, replace the
+  files in resources/bin/<platform>-<arch>/ of the installation (they must be named ffmpeg and
+  ffprobe, ffmpeg.exe and ffprobe.exe on Windows). On macOS that breaks the signature of the app, so
+  build KEYREC from source instead.
+
+The exact files
+---------------
+  Release autobuild-2026-11-28-13-45 of https://github.com/FFmpeg-Builds/FFmpeg-Builds. The SHA-256
+  of each archive is the one that the project publishes; scripts/fetch-ffmpeg.mjs checks it, and the
+  size and SHA-256 of every file it takes out, before KEYREC is packaged. (When KEYREC is signed for
+  a release, electron-builder signs the Windows and macOS programs again, so their bytes in a signed
+  release differ from these.)
+
+win32-x64
+  archive        ffmpeg-n9.1-6-gb2efecda3d-win64-lgpl-9.1.zip
+  archive sha256 6c8da3e2eb3cd3f9260c54789a555292b69594e08c8198d0c73d8cbac1e75ee2
+  ffmpeg.exe     138398208 bytes, sha256 6d90ca5d926ad3c1e9c7d86b40ce780ae771342a49d36ea8d3d1087b5ac9663d
+  ffprobe.exe    138182656 bytes, sha256 0c1a4e2439a66cd3daf123435ff6691328ccaa0a11909b0aa7bd802ce378b1fd
+  configuration:
+    --prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config
+    --cross-prefix=x86_64-w64-mingw32- --arch=x86_64 --target-os=mingw32 --enable-version3
+    --disable-debug --disable-w32threads --enable-pthreads --enable-iconv --enable-zlib
+    --enable-libxml2 --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype
+    --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-libvorbis
+    --enable-librav1e --enable-librsvg --disable-libxcb --disable-xlib --disable-libpulse
+    --enable-gmp --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom
+    --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread
+    --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r
+    --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass
+    --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus
+    --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx
+    --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-liboapv
+    --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg
+    --enable-libopenmpt --disable-librubberband --enable-schannel --enable-sdl2 --enable-libsnappy
+    --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d
+    --disable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc
+    --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid
+    --enable-libzimg --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags=
+    --extra-libs=-lgomp --extra-ldflags=-pthread --extra-ldexeflags= --cc=x86_64-w64-mingw32-gcc
+    --cxx=x86_64-w64-mingw32-g++ --ar=x86_64-w64-mingw32-gcc-ar
+    --ranlib=x86_64-w64-mingw32-gcc-ranlib --nm=x86_64-w64-mingw32-gcc-nm --extra-version=20261128
+
+win32-arm64
+  archive        ffmpeg-n9.1-6-gb2efecda3d-winarm64-lgpl-9.1.zip
+  archive sha256 be7ba34600bd1650f7e11fdb6749ce53f3b88350859a2d76b1c3851f6da41287
+  ffmpeg.exe     85872640 bytes, sha256 e850a60c687e17f29cca7e8f6116016689b1e9bbab708daf0f5192d6eb1ee1d3
+  ffprobe.exe    85694464 bytes, sha256 7eaa21ef9ae1e4f60c6f21dcad162bcc7af125b53a3c4b612f0a3a8f73f0d0dd
+  configuration:
+    --prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config
+    --cross-prefix=aarch64-w64-mingw32- --arch=aarch64 --cpu=armv8-a --target-os=mingw32
+    --enable-version3 --disable-debug --disable-w32threads --enable-pthreads --enable-iconv
+    --enable-zlib --enable-libxml2 --enable-fontconfig --enable-libharfbuzz --enable-libfreetype
+    --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-librav1e
+    --enable-librsvg --disable-libxcb --disable-xlib --disable-libpulse --enable-gmp --enable-lzma
+    --disable-liblcevc-dec --enable-libvorbis --enable-opencl --enable-libvmaf --enable-amf
+    --disable-libaom --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread
+    --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r
+    --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass
+    --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus
+    --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --disable-libvpx
+    --enable-libwebp --enable-libzmq --enable-lv2 --disable-libvpl --enable-openal --enable-liboapv
+    --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg
+    --disable-libopenmpt --disable-librubberband --enable-schannel --enable-sdl2 --enable-libsnappy
+    --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --disable-libuavs3d
+    --disable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc
+    --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid
+    --enable-libzimg --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags=
+    --extra-libs= --extra-ldflags=-pthread --extra-ldexeflags= --cc=aarch64-w64-mingw32-clang
+    --cxx=aarch64-w64-mingw32-clang++ --ar=aarch64-w64-mingw32-llvm-ar
+    --ranlib=aarch64-w64-mingw32-llvm-ranlib --nm=aarch64-w64-mingw32-nm --extra-version=20261128
+
+linux-x64
+  archive        ffmpeg-n9.1-6-gb2efecda3d-linux64-lgpl-9.1.tar.xz
+  archive sha256 7f91679d65b5443cf9f2944bebb19a2a386aee8244ee9f5a72d13c8e74508e80
+  ffmpeg         145953296 bytes, sha256 b98ec30cfc5035f29660de366cd0af913ca347e5f17acf0ebc2778de8ea01677
+  ffprobe        145711568 bytes, sha256 ff86521acf65c2e74ef9c08afa0376ad8066b78388c46a029491ae7e7b93aad1
+  configuration:
+    --prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config
+    --cross-prefix=x86_64-ffbuild-linux-gnu- --arch=x86_64 --target-os=linux --enable-version3
+    --disable-debug --enable-iconv --enable-zlib --enable-libxml2 --enable-libsoxr --enable-openssl
+    --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype
+    --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-libvorbis
+    --enable-librav1e --enable-librsvg --enable-libxcb --enable-xlib --enable-libpulse --enable-gmp
+    --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom
+    --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread
+    --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r
+    --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass
+    --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus
+    --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx
+    --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-liboapv
+    --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg
+    --enable-libopenmpt --disable-librubberband --disable-schannel --enable-sdl2 --enable-libsnappy
+    --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --enable-libdrm
+    --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper
+    --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg
+    --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs='-lgomp
+    -ldl' --extra-ldflags=-pthread --extra-ldexeflags= --cc=x86_64-ffbuild-linux-gnu-gcc
+    --cxx=x86_64-ffbuild-linux-gnu-g++ --ar=x86_64-ffbuild-linux-gnu-gcc-ar
+    --ranlib=x86_64-ffbuild-linux-gnu-gcc-ranlib --nm=x86_64-ffbuild-linux-gnu-gcc-nm
+    --extra-version=20261128
+
+linux-arm64
+  archive        ffmpeg-n9.1-6-gb2efecda3d-linuxarm64-lgpl-9.1.tar.xz
+  archive sha256 8e9d939a9519e451495f83197a1c65ac7c374299fbe99849fb6a3bd8f27d9a55
+  ffmpeg         121894384 bytes, sha256 86d29c3a5c8b5c4526ad7938a94c77aed740e9f96726029468d90bcf22d407f9
+  ffprobe        121697520 bytes, sha256 50ff8ae63dcf753fb27995c290a0e7d763bcd8b75472c8e84054bdc591d4085f
+  configuration:
+    --prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config
+    --cross-prefix=aarch64-ffbuild-linux-gnu- --arch=aarch64 --cpu=armv8-a --target-os=linux
+    --enable-version3 --disable-debug --enable-iconv --enable-zlib --enable-libxml2 --enable-libsoxr
+    --enable-openssl --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype
+    --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-libvorbis
+    --enable-librav1e --enable-librsvg --enable-libxcb --enable-xlib --enable-libpulse --enable-gmp
+    --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom
+    --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread
+    --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r
+    --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass
+    --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus
+    --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx
+    --enable-libwebp --enable-libzmq --enable-lv2 --disable-libvpl --enable-openal --enable-liboapv
+    --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg
+    --enable-libopenmpt --disable-librubberband --disable-schannel --enable-sdl2 --enable-libsnappy
+    --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --enable-libdrm
+    --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper
+    --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg
+    --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs='-lgomp
+    -ldl' --extra-ldflags=-pthread --extra-ldexeflags= --cc=aarch64-ffbuild-linux-gnu-gcc
+    --cxx=aarch64-ffbuild-linux-gnu-g++ --ar=aarch64-ffbuild-linux-gnu-gcc-ar
+    --ranlib=aarch64-ffbuild-linux-gnu-gcc-ranlib --nm=aarch64-ffbuild-linux-gnu-gcc-nm
+    --extra-version=20261128
+
+Libraries linked in
+-------------------
+  The programs link these libraries and system interfaces statically (the --enable-* flags of the
+  configuration lines above), each under its own licence. Their licences are permissive ones (BSD,
+  MIT, ISC, Apache-2.0), MPL-2.0 and LGPL ones; none of them is GPL-only, because the configure
+  script of FFmpeg refuses a GPL-only library unless --enable-gpl is given.
+  In all four builds: amf, chromaprint, ffnvcodec, fontconfig, gmp, iconv, lcms2, libaribb24,
+  libaribcaption, libass, libbluray, libcurl, libdav1d, libfreetype, libfribidi, libgme,
+  libharfbuzz, libjxl, libkvazaar, libmp3lame, liboapv, libopencore-amrnb, libopencore-amrwb,
+  libopenh264, libopenjpeg, libopus, libplacebo, librav1e, librist, librsvg, libsnappy, libsoxr,
+  libsrt, libssh, libsvtav1, libtheora, libtwolame, libvmaf, libvorbis, libvvenc, libwebp, libxml2,
+  libzimg, libzmq, lv2, lzma, openal, opencl, sdl2, vaapi, vapoursynth, vulkan, zlib.
+  libaom: win32-x64, linux-x64, linux-arm64
+  libdrm: linux-x64, linux-arm64
+  liblcevc-dec: win32-x64, linux-x64, linux-arm64
+  libopenmpt: win32-x64, linux-x64, linux-arm64
+  libpulse: linux-x64, linux-arm64
+  libuavs3d: win32-x64, linux-x64, linux-arm64
+  libvpl: win32-x64, linux-x64
+  libvpx: win32-x64, linux-x64, linux-arm64
+  libxcb: linux-x64, linux-arm64
+  openssl: linux-x64, linux-arm64
+  schannel: win32-x64, win32-arm64
+  xlib: linux-x64, linux-arm64
+
+Patents
+-------
+  This notice grants no patent licence. Video and audio formats can be covered by patents in some
+  countries. The OpenH264 library is compiled into these programs; the patent licence that Cisco
+  offers for it covers only the OpenH264 binaries that Cisco itself distributes.
+
+macOS
+-----
+  No LGPL build of FFmpeg for macOS is available to download, so the macOS version of KEYREC will
+  carry one that is built from the official source release
+  (https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz) with --disable-gpl --disable-nonfree. When that
+  build exists, its exact configuration and checksums are added to resources/ffmpeg/VERSION.json and
+  listed here, and the source offer above covers it: the source is the release tarball named above,
+  unmodified.

@@ -10,8 +10,9 @@
 #  - No dependency cache. Every run installs from the registry and re-verifies it, and no cache
 #    can carry state from one run to the next. Do not enable one in release.yml either.
 #
-# The two jobs are independent on purpose: a new advisory turns "audit" red without hiding the
-# lint, test and build results of "verify".
+# The three jobs are independent on purpose: a new advisory turns "audit" red without hiding the
+# lint, test and build results of "verify", and a packaging problem ("package") shows up next to a
+# green "verify" instead of behind it.
 
 name: CI
 
@@ -132,7 +133,25 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # The tests of ARCH-13 run a real Electron (a utility process exists only inside it). On Linux
+      # it needs a display, which they get from xvfb-run when DISPLAY is not set.
+      - name: Install xvfb (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb
+
+      # .npmrc sets ignore-scripts and the electron package has had no postinstall since Electron 42,
+      # so `npm ci` leaves the Electron binary out. This does the checksum-verified download that
+      # Electron's own first run would do.
+      - name: Download the Electron binary
+        run: node node_modules/electron/install.js
+
+      # KEYREC_REQUIRE_ELECTRON=1 turns "the Electron binary or a display is missing" from a skipped
+      # test into a failed one, so a green run here really ran the real-Electron tests.
       - name: Unit tests with coverage
+        env:
+          KEYREC_REQUIRE_ELECTRON: "1"
         run: npm test
 
       # Plain node:test, no packages and no network: the whisper-cli build tooling and
@@ -153,6 +172,138 @@ jobs:
           else
             echo "::notice title=check:i18n skipped::No i18n files yet (PKG-03 pending). The step becomes mandatory once scripts/check-i18n.ts or locales/ exists."
           fi
+
+  # Builds the unsigned package of each OS (electron-builder.yml) and checks what came out: the
+  # contents against the configuration (scripts/verify-package.ts), the Electron fuses of every
+  # unpacked app (build/afterPack-fuses.ts, the "release" profile), and that the packaged ffmpeg
+  # runs and is the pinned LGPL build. It never signs, notarizes or publishes anything, and it does
+  # not keep the packages: a signed release is the job of release.yml (ARCH-17).
+  package:
+    name: Package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ffmpeg_args    what `npm run fetch:ffmpeg` installs (CAP-02). Both CPUs on Windows and
+          #                Linux, so that all four archives of the pin are downloaded and checked,
+          #                although `npm run dist` builds this machine's CPU only. macOS has no LGPL
+          #                build to fetch yet (CAP-15), which --allow-missing turns into a warning.
+          # resources      the resources folder of the app that `npm run dist` leaves in dist/
+          # allow_missing  the groups of verify-package.ts that may be absent: whisper-cli has no
+          #                committed binaries yet (TRX-04), and macOS has no ffmpeg.
+          # smoke_args     more options for the run of the packaged ffmpeg
+          - os: ubuntu-latest
+            ffmpeg_args: --target linux-x64 --target linux-arm64
+            resources: dist/linux-unpacked/resources
+            allow_missing: whisper
+            smoke_args: ""
+          - os: windows-latest
+            ffmpeg_args: --target win32-x64 --target win32-arm64
+            resources: dist/win-unpacked/resources
+            allow_missing: whisper
+            smoke_args: ""
+          - os: macos-latest
+            ffmpeg_args: --allow-missing
+            resources: dist/mac-arm64/KEYREC.app/Contents/Resources
+            allow_missing: ffmpeg,whisper
+            smoke_args: --allow-missing
+    steps:
+      - name: Disable CRLF conversion (Windows)
+        if: runner.os == 'Windows'
+        # fetch:ffmpeg compares the licence texts in licenses/ffmpeg with the SHA-256 of the pin, so
+        # they have to be checked out byte for byte. Must run before the checkout.
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Confirm npm verifies TLS and uses the official registry
+        run: |
+          strict_ssl="$(npm config get strict-ssl)"
+          registry="$(npm config get registry)"
+          echo "node $(node --version), npm $(npm --version)"
+          echo "registry=${registry} strict-ssl=${strict_ssl} NODE_TLS_REJECT_UNAUTHORIZED=${NODE_TLS_REJECT_UNAUTHORIZED:-unset}"
+          if [ "${strict_ssl}" != "true" ] || [ "${NODE_TLS_REJECT_UNAUTHORIZED:-1}" = "0" ]; then
+            echo "::error::TLS verification is disabled, so what npm installs cannot be trusted."
+            exit 1
+          fi
+          if [ "${registry}" != "https://registry.npmjs.org/" ]; then
+            echo "::error::Unexpected npm registry: ${registry}"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # electron-builder builds the rpm target with rpmbuild, which the rpm package provides.
+      - name: Install rpm (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends rpm
+
+      # The archives are checked against resources/ffmpeg/VERSION.json before a byte of them is read
+      # as an archive, and again file by file once extracted.
+      - name: Fetch the pinned ffmpeg
+        env:
+          FFMPEG_ARGS: ${{ matrix.ffmpeg_args }}
+        run: |
+          read -r -a args <<< "${FFMPEG_ARGS}"
+          npm run fetch:ffmpeg -- "${args[@]}"
+
+      # No certificate and no identity, so every signing and notarizing step is skipped. Nothing is
+      # published: --publish never also keeps electron-builder from reaching for a token.
+      - name: Package (unsigned)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm run dist -- --publish never
+
+      - name: Check the package contents
+        env:
+          ALLOW_MISSING: ${{ matrix.allow_missing }}
+        run: npm run verify:package -- --allow-missing "${ALLOW_MISSING}"
+
+      # Every unpacked app that electron-builder left, against the locked "release" profile of
+      # docs/plan/01 section 4. KEYREC_FUSE_PROFILE is never set in this workflow.
+      - name: Check the Electron fuses
+        run: |
+          checked=0
+          for app in \
+            dist/win-unpacked/KEYREC.exe dist/win-arm64-unpacked/KEYREC.exe \
+            dist/linux-unpacked/keyrec dist/linux-arm64-unpacked/keyrec \
+            dist/mac/KEYREC.app dist/mac-arm64/KEYREC.app; do
+            if [ -e "${app}" ]; then
+              node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON build/afterPack-fuses.ts --check "${app}" --profile release
+              checked=$((checked + 1))
+            fi
+          done
+          if [ "${checked}" -eq 0 ]; then
+            echo "::error::No unpacked app in dist/ to check the fuses of."
+            exit 1
+          fi
+          echo "Checked the fuses of ${checked} app(s)."
+
+      # The binaries that ship, not the ones that were fetched: -version, the pinned version and
+      # configure line, and no --enable-gpl or --enable-nonfree. It runs this machine's own CPU only.
+      - name: Run the packaged ffmpeg and ffprobe
+        env:
+          RESOURCES: ${{ matrix.resources }}
+          SMOKE_ARGS: ${{ matrix.smoke_args }}
+        run: |
+          read -r -a extra <<< "${SMOKE_ARGS}"
+          npm run fetch:ffmpeg -- --smoke --out "${RESOURCES}/bin" "${extra[@]}"
 
   audit:
     name: Audit (advisories, pins, lockfile)

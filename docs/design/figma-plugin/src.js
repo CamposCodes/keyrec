@@ -1,5 +1,9 @@
-// KEYREC Sync: brings the Figma file in line with the KEYREC artifact (DESIGN_SPEC v1.2).
-// TOKENS and SPRITES are injected above by build.py. Safe to re-run: every step is idempotent.
+// KEYREC Sync: brings the Figma file in line with the KEYREC artifact (design system v17, DESIGN_SPEC v1.4).
+// TOKENS, SPRITES (keycaps) and HW_SPRITES (pin and crista knob frames) are injected above by build.py.
+// Steps: a) fonts, keycaps, b) toast/menu, c) legacy screen fixes, d) prototype, e) cover/tokens,
+//        f) controls (PinSwitch + Knob, replaces Toggle), g) screens v1.4 (Idle, Sources, Done, Settings).
+// Safe to re-run: every step is idempotent, old layers are hidden (never deleted), Ctrl+Z undoes a run.
+// NOT executed in Figma yet (written without access to the file): run it on a duplicate first.
 
 const LOG = [];
 const log = (s) => { LOG.push(s); figma.ui.postMessage({ log: LOG.join('\n') }); };
@@ -80,7 +84,7 @@ async function stepFonts() {
     await loadFont(st.fontName);
     st.fontName = to;
     if (/timer/i.test(st.name)) st.letterSpacing = { unit: 'PERCENT', value: -3 };
-    if (/keycap/i.test(st.name)) { st.fontName = { family: 'Sora', style: st.fontSize >= 14 && false ? 'Regular' : 'Light' }; st.letterSpacing = { unit: 'PERCENT', value: 10 }; st.textCase = 'LOWER'; }
+    if (/keycap/i.test(st.name)) { st.fontName = { family: 'Sora', style: 'Light' }; st.letterSpacing = { unit: 'PERCENT', value: 10 }; st.textCase = 'LOWER'; }
     styles++;
   }
   const texts = figma.root.findAllWithCriteria({ types: ['TEXT'] });
@@ -302,8 +306,15 @@ async function stepMenu() {
 }
 
 // ---------- screens ----------
-function screensPage() {
-  return figma.root.children.find((p) => /screens|telas|02/i.test(p.name)) || figma.root.children[2];
+// Screens pages: "Screens"/"Telas" by name (spec 7.1 has one per theme: 03 Screens-Light, 04 Screens-Dark); else the old fallback.
+function screensPages() {
+  const m = figma.root.children.filter((p) => /screens|telas/i.test(p.name));
+  return m.length ? m : [figma.root.children.find((p) => /02/.test(p.name)) || figma.root.children[2]];
+}
+function screensPage() { return screensPages()[0]; }
+function screensPageFor(theme) {
+  const all = screensPages();
+  return all.find((p) => (theme === 'dark' ? /dark|escuro/i : /light|claro/i).test(p.name)) || all[0];
 }
 async function stepScreens() {
   const page = screensPage();
@@ -311,6 +322,7 @@ async function stepScreens() {
   let n = 0, txt = 0;
   for (const f of page.children) {
     if (f.type !== 'FRAME' && f.type !== 'COMPONENT') continue;
+    if (!f.visible || f.getPluginData('kr') === 'v14') continue; // hidden legacy or v1.4 frames: not touched
     const theme = /dark|escuro/i.test(f.name) || (f.y > 0 && f.name.includes('·D')) ? 'dark' : null;
     if (f.layoutMode && f.layoutMode !== 'NONE' && !/settings|configura/i.test(f.name)) {
       if (f.layoutMode === 'VERTICAL') f.primaryAxisSizingMode = 'AUTO'; else f.counterAxisSizingMode = 'AUTO';
@@ -325,7 +337,7 @@ async function stepScreens() {
     }
     n++;
   }
-  log(`c) Telas: ${n} quadros em auto-altura (exceto Settings), raio 18, ${txt} textos destravados`);
+  log(`c) Telas (antigas visíveis): ${n} quadros em auto-altura (exceto Settings), raio 18, ${txt} textos destravados`);
 }
 
 // ---------- prototype ----------
@@ -334,9 +346,15 @@ function lum(f) {
   return p ? 0.2126 * p.color.r + 0.7152 * p.color.g + 0.0722 * p.color.b : 1;
 }
 async function stepProto() {
-  const page = screensPage();
-  await page.loadAsync();
-  const frames = page.children.filter((f) => (f.type === 'FRAME') && /^\s*\d{2}/.test(f.name));
+  const pages = screensPages();
+  let links = 0;
+  const names = [];
+  for (const page of pages) { await page.loadAsync(); const r = await protoPage(page); links += r.links; names.push(...r.names); }
+  log(`d) Protótipo: ${links} ligações (clique avança, smart animate 200ms, ease-out forte), fluxos ${names.join(' e ')}`);
+}
+async function protoPage(page) {
+  const numOf = (f) => parseInt((/(\d{2})/.exec(f.name) || [0, '99'])[1], 10);
+  const frames = page.children.filter((f) => f.type === 'FRAME' && f.visible && /^\s*(Screen\/(Light|Dark)\/)?\d{2}/.test(f.name));
   const groups = { light: [], dark: [] };
   for (const f of frames) {
     const dark = /dark|escuro/i.test(f.name) || lum(f) < 0.35;
@@ -346,7 +364,7 @@ async function stepProto() {
   const starts = [];
   let links = 0;
   for (const [k, list] of Object.entries(groups)) {
-    list.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }) || a.x - b.x);
+    list.sort((a, b) => numOf(a) - numOf(b) || a.x - b.x);
     for (let i = 0; i < list.length; i++) {
       const next = list[(i + 1) % list.length];
       if (next === list[i]) continue;
@@ -359,7 +377,7 @@ async function stepProto() {
     if (list[0]) starts.push({ nodeId: list[0].id, name: k === 'light' ? 'KEYREC — Claro' : 'KEYREC — Escuro' });
   }
   page.flowStartingPoints = starts;
-  log(`d) Protótipo: ${links} ligações (clique avança, smart animate 200ms, ease-out forte), fluxos ${starts.map((s) => s.name).join(' e ')}`);
+  return { links, names: starts.map((s) => s.name) };
 }
 
 // ---------- cover & tokens ----------
@@ -394,7 +412,7 @@ async function stepCover() {
   const wm = findSet('Wordmark');
   if (wm) { const i = wm.defaultVariant.createInstance(); cover.appendChild(i); i.rescale(3); }
   text(cover, 'KEYREC — Design System & Pop-up', 44, 'SemiBold', '#1C1C1E').letterSpacing = { unit: 'PERCENT', value: -2 };
-  text(cover, 'v1.2 · Sora + DM Mono · teclas renderizadas · Studio Grey e Night Board', 16, 'Regular', '#5E5E63');
+  text(cover, 'v1.4 · Sora + DM Mono · teclas renderizadas · pino serrilhado e knob de crista · Studio Grey e Night Board', 16, 'Regular', '#5E5E63');
   text(cover, 'Fonte de verdade: artefato do design system, DESIGN_SPEC.md e tokens.json', 12, 'Regular', '#5E5E63', 'DM Mono');
 
   // Tokens
@@ -483,11 +501,496 @@ async function stepCover() {
       text(card, name, 10, 'Regular', '#5E5E63', 'DM Mono');
     }
   }
-  log('e) Capa e quadro de tokens criados na página de capa (cores claro/escuro, primitivas, tipografia, espaço, raios, sprites)');
+  {
+    const sec = stack(board, 'VERTICAL', 16, 'hardware');
+    text(sec, 'Hardware (v1.4): PinSwitch e Knob de crista', 18, 'Medium');
+    const row = stack(sec, 'HORIZONTAL', 24, 'sprites'); row.counterAxisAlignItems = 'MAX';
+    const tile = (parent, sprite, size, dark, label) => {
+      const card = stack(parent, 'VERTICAL', 8, label); card.counterAxisAlignItems = 'CENTER';
+      const t = figma.createFrame(); t.name = 'tile'; t.resize(size + 40, size + 40); t.cornerRadius = 12; t.clipsContent = false;
+      t.fills = solid(dark ? '#161618' : '#ECEBE8'); card.appendChild(t);
+      const k = sprite.startsWith('nk') ? 1.28 : 1;
+      hwRect(t, label, sprite, 20 - (size * (k - 1)) / 2, 20 - (size * (k - 1)) / 2, size * k, size * k,
+        sprite.startsWith('nk') ? (dark ? [shadow('rgba(255,255,255,0.42)', 0, 0, 0.6), shadow('rgba(0,0,0,0.55)', 0, 4, 5)] : [shadow('rgba(0,0,0,0.32)', 0, 4, 4)]) : [shadow('rgba(0,0,0,0.3)', 0, 3, 3)]);
+      text(card, label, 10, 'Regular', '#5E5E63', 'DM Mono');
+    };
+    const pins = stack(row, 'HORIZONTAL', 12, 'pins');
+    for (const [t, d] of [['w', false], ['d', true]]) for (const f of [0, 4]) tile(pins, `pin-${t}-${f}`, TOKENS.size.pinSm, d, `pin-${t}-${f} (${f ? 'on' : 'off'}, ${d ? 'escuro' : 'claro'})`);
+    const knobs = stack(row, 'HORIZONTAL', 12, 'knobs');
+    for (const d of [false, true]) for (const f of [8, 15, 22]) tile(knobs, 'nk-crista-' + f, TOKENS.size.knob, d, `nk-crista-${f} (${-150 + 10 * f}°)`);
+    const lines = [
+      `size.pinSm ${TOKENS.size.pinSm} (caixa 24x28) · size.pinMd ${TOKENS.size.pinMd} (caixa 40x52) · pino: 5 frames por tema, 30 ms cada, flick 10 px`,
+      `size.knob ${TOKENS.size.knob} (Settings) · size.knobLg ${TOKENS.size.knobLg} (Export) · caixa = tamanho + 56 de altura · size.idleHeight ${TOKENS.size.idleHeight}`,
+      `knob: 31 frames, de ${HW['knob/angleStart']}° a ${-HW['knob/angleStart']}° em passos de ${HW['knob/angleStep']}° · 3 valores = ${HW['knob/sweep3']}°, 4 valores = ${HW['knob/sweep4']}°`,
+      `knob: ${HW['knob/dragPerDetent'].value}px por detent · mola ${HW['knob/springPeriod'].value} ms · elástico ${HW['knob/rubberBand']}`,
+      `sombra do knob (claro): ${HW['knob/shadowLight']}`, `sombra do knob (escuro, com brilho fino): ${HW['knob/shadowDark']}`, `sombra do pino: ${HW['pin/shadow']}`,
+    ];
+    for (const l of lines) text(sec, l, 11, 'Regular', '#5E5E63', 'DM Mono');
+  }
+  log('e) Capa (v1.4) e quadro de tokens criados na página de capa (cores claro/escuro, primitivas, tipografia, espaço, raios, sprites, hardware: pino e knob)');
+}
+
+// ---------- hardware controls: PinSwitch + Knob (spec v1.4, 3.5 and 3.10) ----------
+const HW = TOKENS.hardware;
+const HWIMG = {};
+function hwFill(name) {
+  if (!HWIMG[name]) HWIMG[name] = figma.createImage(figma.base64Decode(HW_SPRITES[name])).hash;
+  return [{ type: 'IMAGE', scaleMode: 'FILL', imageHash: HWIMG[name] }];
+}
+function hwRect(parent, name, sprite, x, y, w, h, fx) {
+  const r = figma.createRectangle();
+  r.name = name; r.resize(w, h); r.fills = hwFill(sprite); r.effects = fx || [];
+  parent.appendChild(r); r.x = x; r.y = y;
+  return r;
+}
+function clearNode(n) { for (const c of [...n.children]) c.remove(); }
+function pageOf(n) { let p = n; while (p && p.type !== 'PAGE') p = p.parent; return p; }
+
+// Pin: layout box 24x28 (sm) / 40x52 (md); the sprite (44 / 64) hangs out by the negative margins (-10,-8) / (-12,-6).
+const PIN = { sm: { w: 24, h: 28, s: TOKENS.size.pinSm, x: -10, y: -8 }, md: { w: 40, h: 52, s: TOKENS.size.pinMd, x: -12, y: -6 } };
+const pinName = (on, size, theme, dis) => `On=${on}, Size=${size}, Theme=${theme}, Disabled=${dis}`;
+function pinSpecs() {
+  const out = [];
+  ['light', 'dark'].forEach((theme, ti) => ['sm', 'md'].forEach((size, si) => [true, false].forEach((on, oi) => [false, true].forEach((dis, di) => {
+    const g = PIN[size];
+    out.push({
+      name: pinName(on, size, theme, dis), w: g.w, h: g.h, col: si * 2 + oi, row: ti * 2 + di,
+      build(c) {
+        hwRect(c, 'pin', `pin-${theme === 'dark' ? 'd' : 'w'}-${on ? 4 : 0}`, g.x, g.y, g.s, g.s, [shadow('rgba(0,0,0,0.3)', 0, 3, 3)]);
+        c.opacity = dis ? 0.4 : 1;
+      },
+    });
+  }))));
+  return out;
+}
+
+// Knob: box = (160|170) x (size+56); dial centre at 54% of the height; 3px dots + labels at the detents.
+const KNOB_FRAMES = { 3: [8, 15, 22], 4: [5, 12, 18, 25] };
+const knobName = (n, i, size, theme) => `Values=${n}, Value=${i}, Size=${size}, Theme=${theme}`;
+const KNOB_LABELS = { 3: ['Auto', 'Light', 'Dark'], 4: ['TXT', 'SRT', 'VTT', 'MD'] };
+function knobAngle(n, i) {
+  const sw = n === 4 ? HW['knob/sweep4'] : HW['knob/sweep3'];
+  return -sw / 2 + (sw * i) / (n - 1);
+}
+function knobBox(size) { return { W: size === 56 ? 170 : 160, H: size + 56 }; }
+function placeKnobLabel(t, size, ang) {
+  const { W, H } = knobBox(size);
+  const R = size / 2 + 11, rad = (ang * Math.PI) / 180, s = Math.sin(rad), c = Math.cos(rad);
+  const ax = s < -0.3 ? 1 : s > 0.3 ? 0 : 0.5, ay = c > 0.5 ? 0.92 : 0.5;
+  t.x = Math.round((W / 2 + R * s - t.width * ax) * 10) / 10;
+  t.y = Math.round((H * 0.54 - R * c - t.height * ay) * 10) / 10;
+}
+function knobSpecs() {
+  const out = [];
+  ['light', 'dark'].forEach((theme, ti) => [52, 56].forEach((size, si) => [3, 4].forEach((n, ni) => {
+    for (let i = 0; i < n; i++) {
+      const { W, H } = knobBox(size);
+      out.push({
+        name: knobName(n, i, size, theme), w: W, h: H, col: i, row: ni * 4 + ti * 2 + si,
+        build(c) {
+          const cx = W / 2, cy = H * 0.54, R = size / 2 + 7;
+          for (let k = 0; k < n; k++) {
+            const a = knobAngle(n, k), rad = (a * Math.PI) / 180;
+            const dot = figma.createEllipse(); dot.name = 'tick-' + k; dot.resize(3, 3);
+            dot.fills = solid(T(theme, 'text/secondary'), 0.55);
+            c.appendChild(dot); dot.x = cx + R * Math.sin(rad) - 1.5; dot.y = cy - R * Math.cos(rad) - 1.5;
+            const t = figma.createText(); t.name = 'lab-' + k;
+            t.fontName = { family: 'Sora', style: k === i ? 'SemiBold' : 'Regular' };
+            t.characters = KNOB_LABELS[n][k]; t.fontSize = 11; t.lineHeight = { unit: 'PIXELS', value: 13 };
+            t.fills = solid(T(theme, k === i ? 'text/primary' : 'text/secondary'));
+            t.textAutoResize = 'WIDTH_AND_HEIGHT';
+            c.appendChild(t); placeKnobLabel(t, size, a);
+          }
+          const d = size * 1.28; // sprite is the dial + 14% on each side
+          const fx = theme === 'dark'
+            ? [shadow('rgba(255,255,255,0.42)', 0, 0, 0.6), shadow('rgba(0,0,0,0.55)', 0, 4, 5)]
+            : [shadow('rgba(0,0,0,0.32)', 0, 4, 4)];
+          hwRect(c, 'dial', 'nk-crista-' + KNOB_FRAMES[n][i], cx - d / 2, cy - d / 2, d, d, fx);
+        },
+      });
+    }
+  })));
+  return out;
+}
+
+// Creates the component set, or updates its variants in place (instances in the file stay linked).
+function upsertSet(name, specs, where) {
+  let set = findSet(name);
+  const cw = Math.max(...specs.map((s) => s.w)) + 56, ch = Math.max(...specs.map((s) => s.h)) + 56;
+  const fresh = [];
+  let made = 0, kept = 0;
+  for (const sp of specs) {
+    let comp = set && set.children.find((c) => c.type === 'COMPONENT' && c.name === sp.name);
+    if (comp) { kept++; clearNode(comp); }
+    else {
+      comp = figma.createComponent(); comp.name = sp.name; made++;
+      where.page.appendChild(comp);
+      if (set) set.appendChild(comp); else fresh.push(comp);
+      comp.x = sp.col * cw; comp.y = sp.row * ch;
+    }
+    comp.fills = []; comp.strokes = []; comp.effects = []; comp.clipsContent = false;
+    comp.resize(sp.w, sp.h);
+    sp.build(comp);
+  }
+  if (!set) {
+    set = figma.combineAsVariants(fresh, where.page);
+    set.name = name; set.fills = [];
+    set.x = where.x; set.y = where.y;
+  }
+  set.setPluginData('kr', 'v14');
+  return { set, made, kept };
+}
+async function stepControls() {
+  const old = findSet('Toggle');
+  let page, x, y;
+  if (old) { page = pageOf(old); x = old.x; y = old.y; }
+  else {
+    page = figma.root.children.find((p) => /component|02/i.test(p.name)) || figma.root.children[1];
+    await page.loadAsync();
+    const sets = page.children.filter((c) => c.getPluginData('kr') !== 'v14');
+    x = sets.length ? Math.max(...sets.map((c) => c.x + c.width)) + 120 : 0; y = 0;
+  }
+  const pin = upsertSet('PinSwitch', pinSpecs(), { page, x, y });
+  const knob = upsertSet('Knob', knobSpecs(), { page, x: pin.set.x + pin.set.width + 120, y: pin.set.y });
+  if (old && old.visible) old.visible = false;
+  log(`f) Controles: PinSwitch (${pin.made} novas, ${pin.kept} atualizadas; pino serrilhado on/off x claro/escuro x sm/md x disabled, sprites pin-w/d-0 e 4) e Knob de crista (${knob.made} novas, ${knob.kept} atualizadas; 3 ou 4 valores x 52/56 x tema; frames 5, 8, 12, 15, 18, 22 e 25 de 31, varredura -150..150 em passos de 10 graus, brilho fino na borda no escuro); Toggle antigo ${old ? 'ocultado, não apagado' : 'não encontrado'}`);
+}
+
+// ---------- screens v1.4: Idle, Sources, Done, Settings ----------
+function tx(parent, s, theme, o) {
+  o = o || {};
+  const t = figma.createText();
+  t.fontName = { family: o.family || 'Sora', style: o.style || 'Light' };
+  t.characters = String(s);
+  t.fontSize = o.size || 13;
+  t.lineHeight = { unit: 'PIXELS', value: o.lh || Math.round((o.size || 13) * 1.4) };
+  t.fills = solid(o.fill || T(theme, o.tone || 'text/primary'));
+  if (o.ls != null) t.letterSpacing = { unit: 'PIXELS', value: o.ls };
+  if (o.upper) t.textCase = 'UPPER';
+  if (o.lower) t.textCase = 'LOWER';
+  parent.appendChild(t);
+  if (o.grow) { t.layoutGrow = 1; t.textAutoResize = 'HEIGHT'; } else t.textAutoResize = 'WIDTH_AND_HEIGHT';
+  return t;
+}
+const sectionLabel = (p, theme, s) => tx(p, s, theme, { size: 10, lh: 12, style: 'Medium', ls: 1.4, upper: true, tone: 'text/secondary' });
+function box(parent, dir, gap, name, o) {
+  o = o || {};
+  const f = figma.createFrame();
+  f.name = name; f.fills = []; f.clipsContent = false;
+  f.layoutMode = dir; f.itemSpacing = gap;
+  f.primaryAxisSizingMode = 'AUTO'; f.counterAxisSizingMode = 'AUTO';
+  if (o.align) f.counterAxisAlignItems = o.align;
+  if (o.main) f.primaryAxisAlignItems = o.main;
+  parent.appendChild(f);
+  if (o.fill) f.layoutAlign = 'STRETCH';
+  if (o.grow) f.layoutGrow = 1;
+  return f;
+}
+function fixed(f, w, h) {
+  f.primaryAxisSizingMode = 'FIXED'; f.counterAxisSizingMode = 'FIXED';
+  f.resize(w, h);
+}
+const spacer = (p) => { const s = box(p, 'HORIZONTAL', 0, 'spacer'); s.layoutGrow = 1; return s; };
+function vec(parent, data, color, weight) {
+  const v = figma.createVector();
+  v.vectorPaths = [{ windingRule: 'NONE', data }];
+  v.fills = []; v.strokes = solid(color); v.strokeWeight = weight || 1.75; v.strokeCap = 'ROUND'; v.strokeJoin = 'ROUND';
+  parent.appendChild(v);
+  return v;
+}
+function icon(parent, kind, theme, tone) {
+  const col = kind === 'back' ? T(theme, 'focus') : T(theme, tone || 'text/secondary');
+  const b = box(parent, 'HORIZONTAL', 0, 'icon-' + kind, { align: 'CENTER', main: 'CENTER' });
+  const D = { close: 'M 0 0 L 10 10 M 10 0 L 0 10', back: 'M 6 0 L 0 6 L 6 12', down: 'M 0 0 L 4 4 L 8 0', check: 'M 0 5 L 4 9 L 12 0' };
+  if (kind === 'gear') {
+    fixed(b, 28, 28); b.cornerRadius = 6;
+    const r = figma.createEllipse(); r.resize(14, 14); r.fills = []; r.strokes = solid(col); r.strokeWeight = 1.75; b.appendChild(r);
+    const h = figma.createEllipse(); h.resize(4, 4); h.fills = solid(col); b.appendChild(h); h.layoutPositioning = 'ABSOLUTE'; h.x = 12; h.y = 12;
+  } else if (kind === 'close') { fixed(b, 28, 28); b.cornerRadius = 6; vec(b, D.close, col); }
+  else { fixed(b, kind === 'back' ? 14 : 12, kind === 'back' ? 16 : 12); vec(b, D[kind], col, kind === 'check' ? 2 : 1.75); }
+  return b;
+}
+const CAP_SIZE = { sm: 32, md: 40, lg: 56, wide: 40 };
+// Keycap drawn from the same rendered 3-part sprite as the Keycap component (buildCap), not an instance.
+function cap(parent, label, theme, o) {
+  o = o || {};
+  const size = o.size || 'wide';
+  const h = CAP_SIZE[size];
+  const sprite = ['red', 'blue', 'orange', 'green', 'amber'].includes(o.color) ? o.color : (theme === 'dark' ? 'dark' : 'white');
+  const holder = figma.createFrame();
+  holder.name = 'key ' + label; holder.fills = []; holder.clipsContent = false;
+  parent.appendChild(holder);
+  const t = figma.createText();
+  t.fontName = { family: 'Sora', style: size === 'lg' ? 'Regular' : 'Light' };
+  t.characters = label; t.fontSize = size === 'lg' ? 14 : size === 'sm' ? 10 : 11;
+  t.letterSpacing = { unit: 'PERCENT', value: 10 }; t.textCase = 'LOWER';
+  t.fills = solid(INK[sprite]); t.textAutoResize = 'WIDTH_AND_HEIGHT';
+  const w = size === 'wide' ? Math.max(64, Math.ceil(t.width) + 28) : h;
+  holder.resize(w, h);
+  buildCap(holder, sprite, w, h, o.led === 'on' ? 'pressed' : 'rest', theme);
+  holder.appendChild(t);
+  t.x = Math.round((w - t.width) / 2); t.y = Math.round((h - t.height) / 2 - h * 0.04);
+  if (o.led) {
+    const d = figma.createEllipse(); d.name = 'led'; d.resize(4, 4);
+    d.fills = solid(o.led === 'rec' ? '#FFC2BB' : T(theme, 'success'));
+    d.effects = [shadow(o.led === 'rec' ? '#FF2D20' : T(theme, 'success'), 0, 0, 4)];
+    holder.appendChild(d); d.x = w * 0.8 - 2; d.y = h * 0.14;
+  }
+  return holder;
+}
+function pinInst(parent, on, size, theme) {
+  const set = findSet('PinSwitch');
+  const comp = set && set.children.find((c) => c.name === pinName(on, size, theme, false));
+  if (!comp) throw new Error('PinSwitch ausente; rode o passo f)');
+  const i = comp.createInstance(); i.name = 'PinSwitch'; parent.appendChild(i);
+  return i;
+}
+function knobInst(parent, labels, index, size, theme) {
+  const n = labels.length;
+  const set = findSet('Knob');
+  const comp = set && set.children.find((c) => c.name === knobName(n, index, size, theme));
+  if (!comp) throw new Error('Knob ausente; rode o passo f)');
+  const inst = comp.createInstance(); inst.name = 'Knob'; parent.appendChild(inst);
+  labels.forEach((s, k) => {
+    const t = inst.findOne((x) => x.name === 'lab-' + k);
+    if (t && t.characters !== s) { t.characters = s; placeKnobLabel(t, size, knobAngle(n, k)); }
+  });
+  return inst;
+}
+function meter(parent, lit, theme) {
+  const m = box(parent, 'HORIZONTAL', 2, 'LevelMeter', { align: 'MAX' });
+  fixed(m, 38, 16);
+  for (let i = 0; i < 8; i++) {
+    const b = figma.createRectangle(); b.name = 'bar'; b.resize(3, 16); b.cornerRadius = 1.5;
+    b.fills = i < lit ? solid(T(theme, 'success')) : [...solid(T(theme, 'surface/sunken')), ...solid(T(theme, 'border/hairline'))];
+    m.appendChild(b);
+  }
+  return m;
+}
+function wordmark(parent, theme) {
+  const wm = findSet('Wordmark');
+  const comp = wm && wm.children.find((c) => c.type === 'COMPONENT' && themeOf(c) === theme && /true/.test(propsText(c)));
+  if (comp) { const i = comp.createInstance(); parent.appendChild(i); return i; }
+  const col = box(parent, 'VERTICAL', 0, 'Wordmark');
+  const row = box(col, 'HORIZONTAL', 4, 'caps');
+  'KEYREC'.split('').forEach((ch, k) => cap(row, ch, theme, { size: 'sm', color: k === 3 ? 'blue' : k === 5 ? 'red' : null, led: k === 5 ? 'rec' : null }));
+  tx(col, 'Transcription & Recording', theme, { size: 10, lh: 12, style: 'Medium', ls: 2.4, upper: true, tone: 'text/secondary' });
+  return col;
+}
+const SHADOW_POPUP = {
+  light: [shadow('rgba(0,0,0,0.12)', 0, 0, 0, 0.5), shadow('rgba(0,0,0,0.18)', 0, 12, 32, 0), shadow('rgba(0,0,0,0.08)', 0, 2, 6, 0)],
+  dark: [shadow('rgba(255,255,255,0.10)', 0, 0, 0, 0.5), shadow('rgba(0,0,0,0.6)', 0, 16, 40, 0)],
+};
+// Presentation frame 600x700 (bg canvas) holding one Popup at its spec size (spec 7.4).
+function popup(theme, name, h, gap, at) {
+  const pres = figma.createFrame();
+  pres.name = name; pres.resize(600, Math.max(700, h + 120)); pres.clipsContent = true;
+  pres.fills = solid(T(theme, 'bg/canvas')); pres.setPluginData('kr', 'v14');
+  const p = figma.createFrame();
+  p.name = 'Popup';
+  p.layoutMode = 'VERTICAL'; p.primaryAxisSizingMode = 'FIXED'; p.counterAxisSizingMode = 'FIXED';
+  p.itemSpacing = gap; p.paddingTop = p.paddingBottom = p.paddingLeft = p.paddingRight = TOKENS.space['6'];
+  p.resize(TOKENS.size.popupWidth, h);
+  p.cornerRadius = TOKENS.radius.popup; p.clipsContent = true;
+  p.fills = solid(T(theme, 'surface/popupSolid'));
+  p.effects = SHADOW_POPUP[theme];
+  pres.appendChild(p); p.x = (600 - TOKENS.size.popupWidth) / 2; p.y = Math.round((pres.height - h) / 2);
+  screensPageFor(theme).appendChild(pres); pres.x = at.x; pres.y = at.y;
+  return p;
+}
+function header(p, theme) {
+  const h = box(p, 'HORIZONTAL', 12, 'Header', { fill: true, align: 'CENTER' });
+  fixed(h, 328, TOKENS.size.headerHeight); h.layoutAlign = 'STRETCH';
+  return h;
+}
+function backHeader(p, theme, title) {
+  const h = header(p, theme);
+  const b = box(h, 'HORIZONTAL', 2, 'Back', { align: 'CENTER' });
+  icon(b, 'back', theme);
+  tx(b, 'Back', theme, { size: 13, tone: 'focus' });
+  tx(h, title, theme, { size: 15, lh: 20, style: 'Medium' });
+  return h;
+}
+const section = (p, theme, name, gap) => box(p, 'VERTICAL', gap == null ? 6 : gap, name, { fill: true });
+const frameName = (theme, s) => `Screen/${theme === 'dark' ? 'Dark' : 'Light'}/${s}`;
+
+function buildIdle(theme, at) {
+  const p = popup(theme, frameName(theme, '01 Idle'), TOKENS.size.idleHeight, 8, at);
+  const h = header(p, theme); h.primaryAxisAlignItems = 'SPACE_BETWEEN';
+  wordmark(h, theme);
+  const ic = box(h, 'HORIZONTAL', 4, 'actions'); icon(ic, 'gear', theme); icon(ic, 'close', theme);
+  const src = section(p, theme, 'sources', 6);
+  const sum = box(src, 'HORIZONTAL', 6, 'source-summary', { fill: true, align: 'CENTER' });
+  tx(sum, 'Screen · Display 1', theme, { size: 13, style: 'Medium', grow: true });
+  icon(sum, 'down', theme);
+  [['Mic', 'MacBook Pro Mic', 6], ['Sys', 'System Audio', 3]].forEach(([lab, dev, lit]) => {
+    const r = box(src, 'HORIZONTAL', 8, 'row-' + lab.toLowerCase(), { fill: true, align: 'CENTER' });
+    pinInst(r, true, 'sm', theme);
+    const l = tx(r, lab, theme, { size: 10, lh: 12, style: 'Medium', ls: 1.4, upper: true, tone: 'text/secondary' });
+    l.textAutoResize = 'NONE'; l.resize(28, 12);
+    tx(r, dev, theme, { size: 13, tone: 'text/secondary', grow: true });
+    meter(r, lit, theme);
+  });
+  const rec = box(p, 'HORIZONTAL', 12, 'rec', { fill: true, align: 'CENTER' });
+  cap(rec, 'rec', theme, { size: 'lg', color: 'red' });
+  tx(rec, 'Start recording', theme, { size: 15, lh: 20, style: 'Medium', grow: true });
+  tx(rec, '⌘⇧R', theme, { size: 12, lh: 18, family: 'DM Mono', style: 'Regular', tone: 'text/tertiary' });
+  return p;
+}
+function buildSources(theme, at) {
+  const p = popup(theme, frameName(theme, '02 Sources'), 400, 8, at);
+  backHeader(p, theme, 'Sources');
+  const sec = section(p, theme, 'capture', 6);
+  sectionLabel(sec, theme, 'Capture');
+  const row = box(sec, 'HORIZONTAL', 8, 'caps');
+  cap(row, 'SCREEN', theme, { led: 'on' }); cap(row, 'WINDOW', theme); cap(row, 'REGION', theme);
+  const th = box(sec, 'HORIZONTAL', 8, 'thumbnails');
+  ['Display 1', 'Display 2'].forEach((d, k) => {
+    const c = box(th, 'VERTICAL', 4, d);
+    const r = figma.createRectangle(); r.name = 'thumb'; r.resize(148, 64); r.cornerRadius = TOKENS.radius.sm;
+    r.fills = [...solid(T(theme, 'surface/popupSolid')), ...solid(T(theme, 'surface/sunken')), ...solid(T(theme, 'border/hairline'), 0.6)];
+    if (k === 0) { r.strokes = solid(T(theme, 'focus')); r.strokeWeight = 2; r.strokeAlign = 'OUTSIDE'; }
+    c.appendChild(r);
+    tx(c, d, theme, { size: 11, tone: k === 0 ? 'text/primary' : 'text/secondary', style: 'Regular' });
+  });
+  const ch = box(p, 'HORIZONTAL', 10, 'channels', { fill: true, align: 'MIN' });
+  ch.paddingTop = 2;
+  [['Mic', 'MacBook Pro Mic', 6], ['System', 'System Audio', 3]].forEach(([lab, dev, lit]) => {
+    const u = box(ch, 'VERTICAL', 6, 'channel-' + lab.toLowerCase(), { align: 'CENTER', grow: true });
+    tx(u, lab, theme, { size: 10, lh: 12, style: 'Medium', ls: 1.6, upper: true, tone: 'text/secondary' });
+    pinInst(u, true, 'md', theme);
+    meter(u, lit, theme);
+    const s = box(u, 'HORIZONTAL', 2, 'device', { align: 'CENTER' });
+    tx(s, dev, theme, { size: 11, lh: 14, style: 'Regular', tone: 'text/secondary' });
+    icon(s, 'down', theme);
+  });
+  spacer(p);
+  const d = box(p, 'HORIZONTAL', 0, 'done', { fill: true, main: 'MAX' });
+  cap(d, 'DONE', theme);
+  return p;
+}
+function buildDone(theme, at) {
+  const p = popup(theme, frameName(theme, '07 Done'), 480, 8, at);
+  const h = header(p, theme); h.primaryAxisAlignItems = 'SPACE_BETWEEN';
+  const l = box(h, 'HORIZONTAL', 6, 'status', { align: 'CENTER' });
+  icon(l, 'check', theme, 'success');
+  tx(l, 'Ready', theme, { size: 15, lh: 20, style: 'Medium' });
+  tx(l, '12:47 · 1,842 words', theme, { size: 11, lh: 14, style: 'Regular', tone: 'text/secondary' });
+  const ic = box(h, 'HORIZONTAL', 4, 'actions'); icon(ic, 'gear', theme); icon(ic, 'close', theme);
+  const well = box(p, 'VERTICAL', 6, 'TranscriptView', { fill: true });
+  fixed(well, 328, 150); well.layoutAlign = 'STRETCH';
+  well.paddingTop = well.paddingBottom = well.paddingLeft = well.paddingRight = TOKENS.space['5'];
+  well.cornerRadius = TOKENS.radius.sm; well.clipsContent = true;
+  well.fills = [...solid(T(theme, 'surface/popupSolid')), ...solid(T(theme, 'surface/sunken'))];
+  const se = box(well, 'HORIZONTAL', 6, 'search', { fill: true, align: 'CENTER' });
+  fixed(se, 304, 28); se.layoutAlign = 'STRETCH';
+  se.paddingLeft = se.paddingRight = TOKENS.space['4']; se.cornerRadius = TOKENS.radius.sm; se.fills = solid(T(theme, 'surface/raised'));
+  tx(se, 'Search transcript', theme, { size: 13, tone: 'text/tertiary' });
+  [['00:00:02', 'Bom dia a todos, vamos começar pela revisão do roadmap.', 0], ['00:00:09', 'O primeiro ponto é o lançamento do app de gravação.', 1],
+    ['00:00:21', 'A transcrição roda local com o whisper, nada sai da máquina.', 0], ['00:00:34', 'Precisamos fechar o design do pop-up até sexta.', 0]].forEach(([ts, s, act]) => {
+    const r = box(well, 'HORIZONTAL', 12, 'segment', { fill: true });
+    r.paddingTop = r.paddingBottom = 2; r.paddingLeft = r.paddingRight = 4; r.cornerRadius = TOKENS.radius.xs;
+    if (act) r.fills = solid('#2F6BFF', 0.08);
+    const t = tx(r, ts, theme, { size: 12, lh: 20, family: 'DM Mono', style: 'Regular', tone: 'text/tertiary' });
+    t.textAutoResize = 'NONE'; t.resize(64, 20);
+    tx(r, s, theme, { size: 13, lh: 20, grow: true });
+  });
+  const ex = section(p, theme, 'export', 2);
+  sectionLabel(ex, theme, 'Export');
+  const kw = box(ex, 'HORIZONTAL', 0, 'knob-row', { fill: true, main: 'CENTER' });
+  knobInst(kw, ['TXT', 'SRT', 'VTT', 'MD'], 0, TOKENS.size.knobLg, theme);
+  const caps = box(p, 'HORIZONTAL', 8, 'actions-row', { fill: true, main: 'CENTER', align: 'MAX' });
+  cap(caps, 'SAVE', theme); cap(caps, 'COPY', theme, { color: 'orange' }); cap(caps, 'NEW REC', theme, { color: 'red' });
+  spacer(p);
+  const lk = box(p, 'HORIZONTAL', 16, 'links', { fill: true, main: 'CENTER' });
+  tx(lk, 'Open video', theme, { size: 13, tone: 'focus' }); tx(lk, 'Show in folder', theme, { size: 13, tone: 'focus' });
+  return p;
+}
+function buildSettings(theme, at) {
+  const p = popup(theme, frameName(theme, '08 Settings'), 520, 12, at);
+  p.overflowDirection = 'VERTICAL_SCROLLING';
+  backHeader(p, theme, 'Settings');
+  const row = (par, name) => box(par, 'HORIZONTAL', 8, name, { fill: true, align: 'CENTER' });
+  const model = section(p, theme, 'model', 0);
+  sectionLabel(model, theme, 'Model');
+  [['tiny', '75 MB', 'fastest', 'ok', 0], ['base', '142 MB', 'balanced', 'ok', 1], ['small', '466 MB', 'better', 'get', 0], ['medium', '1.5 GB', 'best', 'progress', 0], ['large-v3', '2.9 GB', 'max', 'get', 0]].forEach(([n, sz, d, st, on]) => {
+    const r = row(model, 'ModelRow ' + n);
+    fixed(r, 328, 32); r.layoutAlign = 'STRETCH';
+    const rad = figma.createEllipse(); rad.name = 'radio'; rad.resize(14, 14); rad.fills = [];
+    rad.strokes = solid(T(theme, on ? 'focus' : 'text/tertiary')); rad.strokeWeight = on ? 4 : 1.5; rad.strokeAlign = 'INSIDE'; r.appendChild(rad);
+    const a = tx(r, n, theme, { size: 13, style: 'Medium' }); a.textAutoResize = 'NONE'; a.resize(72, 18);
+    const b = tx(r, sz, theme, { size: 12, lh: 16, family: 'DM Mono', style: 'Regular', tone: 'text/secondary' }); b.textAutoResize = 'NONE'; b.resize(60, 16);
+    tx(r, d, theme, { size: 11, lh: 14, style: 'Regular', tone: 'text/tertiary', grow: true });
+    if (st === 'ok') icon(r, 'check', theme, 'success');
+    else if (st === 'get') cap(r, 'GET', theme, { size: 'sm' });
+    else {
+      const w = box(r, 'HORIZONTAL', 0, 'ProgressBar'); fixed(w, 48, 4); w.clipsContent = true; w.cornerRadius = 999;
+      w.fills = [...solid(T(theme, 'surface/sunken')), ...solid(T(theme, 'border/hairline'))];
+      const f = figma.createRectangle(); f.name = 'fill'; f.resize(Math.round(48 * 0.61), 4); f.fills = solid(T(theme, 'focus')); w.appendChild(f);
+    }
+  });
+  const lang = row(p, 'language');
+  sectionLabel(lang, theme, 'Language').layoutGrow = 1;
+  const sel = box(lang, 'HORIZONTAL', 6, 'Select', { align: 'CENTER' });
+  fixed(sel, 160, 28);
+  sel.paddingLeft = sel.paddingRight = 8; sel.cornerRadius = TOKENS.radius.sm; sel.fills = solid(T(theme, 'surface/sunken'));
+  tx(sel, 'Auto-detect', theme, { size: 13, grow: true }); icon(sel, 'down', theme);
+  const tr = row(p, 'translate'); fixed(tr, 328, 28); tr.layoutAlign = 'STRETCH';
+  tx(tr, 'Translate to English', theme, { size: 13, grow: true });
+  pinInst(tr, false, 'sm', theme);
+  const hk = section(p, theme, 'hotkeys', 6);
+  sectionLabel(hk, theme, 'Hotkeys');
+  [['Start / Stop', 'R'], ['Pause / Resume', 'P'], ['Marker', 'M']].forEach(([n, k]) => {
+    const r = row(hk, 'hotkey ' + n);
+    tx(r, n, theme, { size: 13, grow: true });
+    const c = box(r, 'HORIZONTAL', 4, 'KeyCombo');
+    ['⌘', '⇧', k].forEach((s) => cap(c, s, theme, { size: 'sm' }));
+  });
+  const out = section(p, theme, 'output', 6);
+  sectionLabel(out, theme, 'Output');
+  const orow = row(out, 'folder');
+  tx(orow, '~/Movies/KEYREC', theme, { size: 12, lh: 18, family: 'DM Mono', style: 'Regular', tone: 'text/secondary', grow: true });
+  cap(orow, 'CHANGE', theme);
+  const gen = section(p, theme, 'general', 6);
+  sectionLabel(gen, theme, 'General');
+  ['Launch at login', 'Hide pop-up in capture'].forEach((n) => {
+    const r = row(gen, n); fixed(r, 328, 28); r.layoutAlign = 'STRETCH';
+    tx(r, n, theme, { size: 13, grow: true });
+    pinInst(r, true, 'sm', theme);
+  });
+  const ks = box(gen, 'HORIZONTAL', 10, 'knobs', { fill: true, align: 'MIN' });
+  [['Countdown', ['off', '3 s', '5 s', '10 s'], 1], ['Theme', ['Auto', 'Light', 'Dark'], 0]].forEach(([n, labs, idx]) => {
+    const u = box(ks, 'VERTICAL', 6, 'unit-' + n.toLowerCase(), { align: 'CENTER', grow: true });
+    tx(u, n, theme, { size: 10, lh: 12, style: 'Medium', ls: 1.6, upper: true, tone: 'text/secondary' });
+    knobInst(u, labs, idx, TOKENS.size.knob, theme);
+  });
+  return p;
+}
+const NEW_SCREENS = [['01', buildIdle], ['02', buildSources], ['07', buildDone], ['08', buildSettings]];
+const SCREEN_RE = /^\s*(?:Screen\/(?:Light|Dark)\/)?(\d{2}b?)\b/;
+function isDarkFrame(f) { return /dark|escuro/i.test(f.name) || lum(f) < 0.35; }
+async function stepScreens14() {
+  for (const pg of screensPages()) await pg.loadAsync();
+  if (!findSet('PinSwitch') || !findSet('Knob')) await stepControls();
+  for (const pg of screensPages()) for (const c of [...pg.children]) if (c.getPluginData('kr') === 'v14') c.remove();
+  let made = 0, hid = 0;
+  for (const theme of ['light', 'dark']) {
+    const page = screensPageFor(theme);
+    const legacy = page.children.filter((f) => (f.type === 'FRAME' || f.type === 'COMPONENT') && SCREEN_RE.test(f.name));
+    const bottom = page.children.length ? Math.max(...page.children.map((c) => c.y + c.height)) : 0;
+    NEW_SCREENS.forEach(([num, build], k) => {
+      const olds = legacy.filter((f) => SCREEN_RE.exec(f.name)[1] === num && (isDarkFrame(f) ? 'dark' : 'light') === theme);
+      const o = olds[0];
+      const at = o ? { x: o.x + o.width / 2 - 300, y: o.y + o.height / 2 - Math.max(700, o.height) / 2 } : { x: k * 680, y: bottom + 120 };
+      for (const f of olds) if (f.visible) { f.visible = false; hid++; }
+      build(theme, at); made++;
+    });
+  }
+  log(`g) Telas v1.4: ${made} telas novas (Idle 360x236, Sources 360x400, Done 360x480, Settings 360x520 com rolagem, claro e escuro) em quadros 600x700; ${hid} quadros antigos ocultados, não apagados; Countdown, Gravando, Pausado, Processando e Permissões ficam como estavam`);
 }
 
 // ---------- run ----------
-figma.showUI(__html__, { width: 320, height: 380 });
+figma.showUI(__html__, { width: 340, height: 440 });
 figma.ui.onmessage = async (msg) => {
   if (msg.type !== 'run') return;
   const o = msg.opts;
@@ -497,7 +1000,7 @@ figma.ui.onmessage = async (msg) => {
   } catch (e) {
     return log('Erro ao carregar fontes Sora/DM Mono: ' + e.message);
   }
-  const steps = [['fonts', stepFonts], ['caps', stepCaps], ['toastmenu', stepToast], ['toastmenu', stepMenu], ['screens', stepScreens], ['proto', stepProto], ['cover', stepCover]];
+  const steps = [['fonts', stepFonts], ['caps', stepCaps], ['toastmenu', stepToast], ['toastmenu', stepMenu], ['controls', stepControls], ['screens', stepScreens], ['screens14', stepScreens14], ['proto', stepProto], ['cover', stepCover]];
   for (const [k, fn] of steps) {
     if (!o[k]) continue;
     try { await fn(); } catch (e) { log(`ERRO em ${fn.name}: ${e.message}`); }

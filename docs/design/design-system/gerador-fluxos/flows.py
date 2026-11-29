@@ -45,9 +45,9 @@ def flow_abrir():
     b += step('2', 'Primeira tela: 01 Idle',
               ['O pop-up fica ancorado sob o ícone, com 8 px de folga (no Windows, acima da barra de tarefas).',
                'Se você arrastar a janela pelo cabeçalho, a posição é lembrada por monitor.'],
-              dock(menubar(), idle()), 'Barra de menus + 01 · Idle · 360×220')
+              dock(menubar(), idle()), 'Barra de menus + 01 · Idle · 360×236')
     b += go('daqui você escolhe o próximo passo')
-    b += step('3', 'A partir do Idle', ['Onde clicar na tela inicial. Os interruptores MIC e SYS também funcionam aqui.'],
+    b += step('3', 'A partir do Idle', ['Onde clicar na tela inicial. Os pinos MIC e SYS (chaves liga e desliga) também funcionam aqui.'],
               idle({'rec': 'A', 'source': 'B', 'settings': 'C', 'close': 'D'}), '01 · Idle',
               items=[('A', 'REC: começa a gravar (Fluxo 5)'), ('B', 'linha da fonte: tela, janela ou região (Fluxo 4)'),
                      ('C', f'{GEAR}: configurações (Fluxo 3)'), ('D', '✕: esconde o pop-up')],
@@ -127,7 +127,7 @@ def flow_configurar():
     b += go('agora o idioma')
     b += step('4', 'Idioma e tradução', ['<b>Language</b> começa em Auto-detect; abra para fixar um idioma.'],
               settings({'language': '4', 'translate': 'A'}, medium='get') + nd('Lista de idiomas aberta', 'O seletor existe; a lista e a busca de idiomas não.', 'DESIGN_SPEC §4.8 · plano 03 §4.1'),
-              '08 · Settings · idioma', items=[('A', 'Translate to English: traduz a transcrição')])
+              '08 · Settings · idioma', items=[('A', 'Translate to English: pino liga e desliga a tradução')])
     b += back('parte 2: atalhos, saída, opções gerais e Back')
     b += src_line('DESIGN_SPEC §4.8, §5 · protótipo, modo Live · plano 03 §3.2, §4 · plano 04 §2.3.')
     return b, ''
@@ -158,9 +158,9 @@ def flow_opcoes():
     b += step('8', 'Opções gerais', ['Ligue, desligue ou escolha.'],
               settings({'launch': 'A', 'theme': 'B', 'countdown': 'C', 'hide': 'D'}, view='bottom', medium='get'),
               '08 · Settings · rolado',
-              items=[('A', 'Launch at login: abre junto com o sistema'), ('B', 'Theme: System, Light ou Dark'),
-                     ('C', 'Countdown: segundos antes de gravar'), ('D', 'Hide pop-up in capture: pop-up fora do vídeo')],
-              alt='Lista de Countdown não desenhada. Os planos citam 0, 3, 5 e 10 s (02) ou 0 a 10 s (04).')
+              items=[('A', 'Launch at login: abre junto com o sistema'), ('B', 'Theme: knob Auto, Light ou Dark'),
+                     ('C', 'Countdown: knob off, 3, 5 ou 10 s'), ('D', 'Hide pop-up in capture: pop-up fora do vídeo')],
+              alt='Os knobs giram com arrasto, setas ou clique no valor. Os valores do Countdown seguem o plano 02 (0, 3, 5 e 10 s).')
     b += go('não há botão Salvar: já está valendo')
     b += step('9', 'Back para concluir', ['Clique em <b>Back</b>, no topo.'],
               settings({'back': '9'}, small='ok', medium='get'), '08 · Settings',
@@ -208,9 +208,9 @@ def flow_fontes():
     b += go('com o tipo escolhido, confira o áudio na mesma tela')
     b += step('3', 'Confira o áudio', ['O medidor mostra o nível ao vivo. Desligada, a fonte fica com o medidor apagado.'],
               sources({'amic_dev': 'A', 'amic': 'B', 'asys': 'C'}), '02 · Sources · áudio',
-              items=[('A', '▾ troca o dispositivo (lista não desenhada)'), ('B', 'liga ou desliga o microfone'),
-                     ('C', 'liga ou desliga o áudio do sistema')],
-              alt='Sem suporte a áudio do sistema, o interruptor fica desativado com uma explicação (plano 02 §8). A explicação não está desenhada.')
+              items=[('A', '▾ troca o dispositivo (lista não desenhada)'), ('B', 'pino: liga ou desliga o microfone'),
+                     ('C', 'pino: liga ou desliga o áudio do sistema')],
+              alt='Sem suporte a áudio do sistema, o pino fica desativado com uma explicação (plano 02 §8). A explicação não está desenhada.')
     b += go('confirme')
     b += step('4', 'DONE ou Back', ['Os dois voltam para o Idle.'], sources({'done': '4', 'back': '4'}), '02 · Sources')
     b += go('volta ao 01 Idle')
@@ -312,12 +312,12 @@ def flow_transcrever():
               done({'search': 'A', 'seg2': 'B', 'export': 'C', 'copy': 'D', 'open': 'E', 'folder': 'F', 'settings': 'G',
                     'close': 'H', 'newrec': '5'}), '07 · Concluído · 360×480',
               items=[('A', 'buscar na transcrição'), ('B', 'trecho: leva àquele ponto do vídeo (player não desenhado)'),
-                     ('C', 'exportar TXT, SRT, VTT ou MD'), ('D', 'copiar o texto'), ('E', 'abrir o vídeo'),
+                     ('C', 'SAVE salva no formato do knob (TXT, SRT, VTT ou MD)'), ('D', 'copiar o texto'), ('E', 'abrir o vídeo'),
                      ('F', 'mostrar na pasta'), ('G', 'Settings'), ('H', 'esconder'), ('5', 'NEW REC (passo 5)')])
 
     search = step('A', 'Buscar', ['Digite no campo: ficam só os trechos com o termo, com ele destacado.'],
                   done(search='lançamento'), '07 · Concluído · busca')
-    export = step('C', 'Exportar', ['Salva direto na pasta de saída e mostra o aviso, com um atalho <b>Show</b>.'],
+    export = step('C', 'Exportar', ['Gire o knob de formato e aperte <b>SAVE</b>: salva na pasta de saída e mostra o aviso, com um atalho <b>Show</b>.'],
                   toast('success', 'Saved as SRT', 'meeting-2026-11-27.srt', 'Show'), 'Aviso (some em 4 s)',
                   alt='O que o Show abre não está definido.')
     copy = step('D', 'Copiar', ['A transcrição vai para a área de transferência.'],
@@ -371,10 +371,10 @@ def flow_erros():
     b += step('E4', 'Download de modelo cancelado', ['<b>✕</b> interrompe o download e a linha volta a mostrar <b>GET</b>.'],
               models + arrow_svg(28) + after, 'Detalhe de 08 Settings')
     b += '<div style="height:22px"></div>'
-    nosys = (f'<div class="popup" style="gap:6px"><div style="display:flex;align-items:center;gap:8px"><span class="kr-label" style="width:28px">Sys</span>'
-             f'{meter(0, muted=True)}<span style="flex:1;color:var(--text-secondary)">System Audio</span>{toggle(False, True)}</div></div>')
-    b += step('E5', 'Áudio do sistema indisponível', ['O interruptor fica desativado quando o sistema não permite capturar o áudio.'],
-              nosys + nd('Explicação ao lado do interruptor', 'O plano pede uma explicação; ela não foi desenhada.', 'plano 02 §8'),
+    nosys = (f'<div class="popup" style="gap:6px"><div style="display:flex;align-items:center;gap:8px">{toggle(False, True, "Sys")}<span class="kr-label" style="width:28px">Sys</span>'
+             f'{meter(0, muted=True)}<span style="flex:1;color:var(--text-secondary)">System Audio</span></div></div>')
+    b += step('E5', 'Áudio do sistema indisponível', ['O pino fica desativado quando o sistema não permite capturar o áudio.'],
+              nosys + nd('Explicação ao lado do pino', 'O plano pede uma explicação; ela não foi desenhada.', 'plano 02 §8'),
               'Detalhe de 01 Idle')
 
     b += sec('Não desenhado (comportamento previsto nos planos)')
@@ -400,7 +400,7 @@ def flow_erros():
     body = ''.join(f'<tr><th scope="row">{a}</th><td>{c}</td><td class="s">{s}</td></tr>' for a, c, s in rows)
     b += ('<table class="fx-table"><thead><tr><th>Situação</th><th>O que deve acontecer</th><th>Plano</th></tr></thead>'
           f'<tbody>{body}</tbody></table>')
-    b += src_line('DESIGN_SPEC §3.7, §4.8, §4.9 · protótipo (modo Canvas e Live) · design system Toast e Toggle · planos 02, 03 e 04.')
+    b += src_line('DESIGN_SPEC §3.7, §4.8, §4.9 · protótipo (modo Canvas e Live) · design system Toast e PinSwitch · planos 02, 03 e 04.')
     css = ('.fx-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px;line-height:16px}'
            '.fx-table th,.fx-table td{text-align:left;vertical-align:top;padding:7px 10px 7px 0;border-bottom:1px solid var(--fx-edge)}'
            '.fx-table thead th{font:500 10px/12px var(--font-ui);letter-spacing:1.4px;text-transform:uppercase;color:var(--fx-ink2)}'

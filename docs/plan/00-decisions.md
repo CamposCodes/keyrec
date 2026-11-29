@@ -26,3 +26,8 @@
 - Links externos: só github.com por enquanto
 - Commits/PRs: SEM co-autoria do Claude (sem Co-Authored-By / Claude-Session / "Generated with Claude Code")
 - Fontes: Sora + DM Mono (spec v1.2, opção C)
+
+## Pending/assumed (2026-11-28)
+- FFmpeg license: ASSUMED accept LGPL-3.0+ (BtbN lgpl builds, run as separate process). Re-pin to 9.1 in CAP-02 if LGPL builds exist.
+- macOS whisper binaries signing: decide in ARCH-17.
+- Linux v1: SEM áudio do sistema (opção desabilitada com explicação; reason linux-loopback-disabled). Não ligar PulseaudioLoopbackForScreenShare.

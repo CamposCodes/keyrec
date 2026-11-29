@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "general": {
+    "language": "fr",
+    "theme": "dark",
+    "launchAtLogin": "yes",
+    "countdownSec": 7,
+    "volume": 11
+  },
+  "capture": {
+    "micEnabled": false
+  },
+  "transcription": {
+    "model": "Tiny",
+    "language": "pt-BR",
+    "translate": true,
+    "modelsDir": "models"
+  },
+  "hotkeys": {
+    "startStop": "CommandOrControl+Alt+R",
+    "pause": "nonsense",
+    "marker": "CommandOrControl+Alt+R"
+  },
+  "storage": {
+    "outputDir": "/home/ana/KEYREC",
+    "retentionDays": 0
+  },
+  "window": {
+    "positions": {
+      "1": { "x": 10, "y": 20 },
+      "2": { "x": "left", "y": 5 },
+      "3": { "x": 7 }
+    }
+  },
+  "updates": {
+    "channel": "beta"
+  },
+  "futureGroup": {
+    "flag": true
+  }
+}

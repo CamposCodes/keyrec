@@ -46,3 +46,5 @@ Files created or changed; each criterion with its evidence; deviations; DEP-AMEN
 - Running Playwright locally: pass `--output=<scratch>/<TASK-ID>/pw` and set `PLAYWRIGHT_HTML_REPORT=<scratch>/<TASK-ID>/report`.
 - Do not write the words `eval` or `new Function` even in comments in renderer code (ARCH-08 build scan greps the bundle).
 - UI text: use the i18n rules in CHANGE-REQUESTS.md ("From PKG-03"): own locales/{en,pt-BR}/<ns>.json, useT().
+- The repo is now a git repo (main). Do NOT commit, push, branch or stash. Leave changes in the working tree.
+- Read docs/plan/CHANGE-REQUESTS.md for notes addressed to your task ID before starting.

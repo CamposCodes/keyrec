@@ -1,3 +1,3 @@
 # ScreenDone
 
-07 Done, 360×480. Header with a success check, duration and word count; a 260px TranscriptView; EXPORT caps (TXT, SRT, VTT, MD save straight to the output folder) and an orange COPY; text links to the video and folder; a red NEW REC cap.
+07 Done, 360×480 ("Knob de formato"). Header with a success check, duration and word count; a 150px TranscriptView; EXPORT: a crista Knob picks TXT, SRT, VTT or MD, then one row of caps: SAVE (writes that format to the output folder), an orange COPY and the red NEW REC. Text links to the video and folder sit at the bottom.

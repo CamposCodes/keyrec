@@ -119,6 +119,9 @@ function makePackage(target: PackageTarget, asarFiles: string[] = []): Fixture {
   put(join(resources, 'bin', key, `ffmpeg${exe}`))
   put(join(resources, 'whisper', key, `whisper-cli${exe}`))
   put(join(resources, 'models', 'models.json'), '{}')
+  for (const name of ['NOTICE.txt', 'COPYING.LGPLv3']) {
+    put(join(resources, 'licenses', 'ffmpeg', name), 'the licence text')
+  }
 
   if (target.platform === 'win32') put(join(appRoot, 'KEYREC.exe'))
   if (target.platform === 'linux') put(join(appRoot, 'keyrec'))
@@ -134,6 +137,7 @@ function makePackage(target: PackageTarget, asarFiles: string[] = []): Fixture {
     )
     for (const lproj of ['en.lproj', 'pt_BR.lproj']) {
       put(join(resources, lproj, 'x'))
+      put(join(resources, lproj, 'InfoPlist.strings'), '"NSMicrophoneUsageDescription" = "x";')
       put(join(appRoot, 'Frameworks', 'Electron Framework.framework', 'Resources', lproj, 'x'))
     }
   } else {
@@ -331,6 +335,55 @@ describe('verifyPackage', () => {
       'Info.plist has NSAudioCaptureUsageDescription',
     ])
   })
+
+  it('fails when a translated macOS permission prompt did not reach the bundle', () => {
+    const mac = makePackage({ platform: 'darwin', arch: 'arm64' })
+    rmSync(join(mac.resources, 'pt_BR.lproj', 'InfoPlist.strings'))
+    expect(failures(mac)).toEqual(['Resources/pt_BR.lproj/InfoPlist.strings exists'])
+
+    rmSync(join(mac.resources, 'en.lproj', 'InfoPlist.strings'))
+    expect(failures(mac)).toEqual([
+      'Resources/en.lproj/InfoPlist.strings exists',
+      'Resources/pt_BR.lproj/InfoPlist.strings exists',
+    ])
+
+    // An empty file prompts with nothing: it is as good as missing.
+    put(join(mac.resources, 'en.lproj', 'InfoPlist.strings'), '')
+    put(join(mac.resources, 'pt_BR.lproj', 'InfoPlist.strings'), '"k" = "v";')
+    expect(failures(mac)).toEqual(['Resources/en.lproj/InfoPlist.strings exists'])
+  })
+
+  it('wants no InfoPlist.strings outside macOS', () => {
+    for (const platform of ['win32', 'linux'] as const) {
+      const fixture = makePackage({ platform, arch: 'x64' })
+      expect(verifyPackage({ dir: fixture.dir }).checks.map((item) => item.name)).not.toContain(
+        'Resources/en.lproj/InfoPlist.strings exists',
+      )
+    }
+  })
+
+  it.each([
+    { platform: 'win32', arch: 'x64' },
+    { platform: 'linux', arch: 'arm64' },
+    { platform: 'darwin', arch: 'arm64' },
+  ] as const)(
+    'fails when the ffmpeg licence texts are missing from a $platform package, whatever is allowed to be missing',
+    (target) => {
+      const fixture = makePackage(target)
+      rmSync(join(fixture.resources, 'licenses', 'ffmpeg', 'NOTICE.txt'))
+      expect(failures(fixture)).toEqual(['resources/licenses/ffmpeg/NOTICE.txt exists'])
+      // --allow-missing is for binaries that were not fetched. The texts are in the repository.
+      expect(failures(fixture, ['ffmpeg', 'whisper', 'models'])).toEqual([
+        'resources/licenses/ffmpeg/NOTICE.txt exists',
+      ])
+
+      rmSync(join(fixture.resources, 'licenses'), { recursive: true })
+      expect(failures(fixture)).toEqual([
+        'resources/licenses/ffmpeg/NOTICE.txt exists',
+        'resources/licenses/ffmpeg/COPYING.LGPLv3 exists',
+      ])
+    },
+  )
 
   it('reports a folder whose platform it cannot tell', () => {
     expect(() => verifyPackage({ dir: join(tmpdir(), 'somewhere-else') })).toThrow(

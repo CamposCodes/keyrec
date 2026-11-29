@@ -1,4 +1,6 @@
-# KEYREC Design Spec v1.3
+# KEYREC Design Spec v1.4
+
+> **v1.4 (2026-11-28):** hardware controls. On/off is now the knurled **PinSwitch** (3.5) and a choice of 3 or 4 values is the **crista Knob** (3.10); the pill Toggle is gone. Idle keeps its compact rows with small pins and grows to **360×236** (4.1). Sources keeps the capture caps and shows audio as two channel columns (4.2). Settings keeps its order with pins on the right and two knobs (Countdown, Theme) at the end (4.8). Done picks the export format with a knob, then SAVE, COPY, NEW REC (4.7). Countdown is unchanged.
 
 > **v1.3 (2026-11-27):** no REC dot. While recording the whole red cap lights up and breathes; it sits at the left of the pill and stops the recording. Paused keeps the timer and meter, with the light off (3.1, 4.4, 4.5). Tray icon: under review.
 
@@ -126,7 +128,7 @@ All fonts are free under the SIL OFL and are bundled locally, with no CDN at run
 | `radius.keycapLg` | 12px | 56px keycaps |
 | `radius.md` | 10px | Toast, menu |
 | `radius.popup` | 18px | Window |
-| `radius.pill` | 999px | Recording pill, toggle |
+| `radius.pill` | 999px | Recording pill |
 
 ### 2.7 Elevation and keycap shadows (exact CSS)
 
@@ -210,7 +212,7 @@ box-shadow:
 | Token | Value | Use |
 |---|---|---|
 | `duration.instant` | 80ms | Press down |
-| `duration.fast` | 140ms | Hover, toggles |
+| `duration.fast` | 140ms | Hover |
 | `duration.base` | 220ms | Panel and content swaps |
 | `duration.slow` | 360ms | Window resize morph |
 | `duration.pulse` | 1600ms | REC dot loop |
@@ -272,13 +274,14 @@ Rules:
 
 ### 3.4 Source picker (`SourcePicker`)
 - **Row 1, "CAPTURE":** a segmented row of three `wide` neutral keycaps: `SCREEN`, `WINDOW`, `REGION`. The selected cap uses the `active` state (latched down with an LED).
-- **Row 2, "AUDIO":** two `SourceRow`s (`MIC`, `SYSTEM`). Each row is 36px tall and contains: icon, device name (`body`, truncated), a `▾` menu trigger, a `LevelMeter` (sm), and a `Toggle`.
-- **Thumbnail grid (WINDOW or SCREEN with several options):** 2 columns, 148×84 thumbnails, `radius.sm`. Selected = 2px `focus` outline plus a 2px offset.
+- **Audio:** two channel columns side by side (`SourceRow`, one each for `MIC` and `SYSTEM`): the tracked label, an md `PinSwitch`, a `LevelMeter` (sm) and the device name (11px, truncated) with its `▾` menu trigger. The Idle summary shows the same inputs as compact rows.
+- **Thumbnail grid (WINDOW or SCREEN with several options):** 2 columns, 148×64 thumbnails, `radius.sm`. Selected = 2px `focus` outline plus a 2px offset.
 
-### 3.5 Toggle (`Toggle`)
-- 32×18 pill. The thumb is a 14px mini keycap: neutral face with a 1px wall.
-- Off track: `surface.sunken`. On track: `success` (in the recording context, use `green` cap color `#9BE15D`).
-- Thumb slide: 140ms `easing.spring`.
+### 3.5 Pin switch (`PinSwitch`)
+- A knurled aluminium pin tilting in a PBT base, path-traced: five frames per theme (`keycaps/hw/pin-w-0..4.webp` on the light base, `pin-d-0..4.webp` on the dark base). Frame 0 = off, lying well down; frame 4 = on, standing and leaning up. No LED beside it.
+- Sizes: `size.pinSm` 44 (Idle rows, Settings rows) and `size.pinMd` 64 (Sources channels). The sprite has transparent padding, so negative margins (−8/−10 and −6/−12) trim the layout box to about 24×28 and 40×52.
+- Click toggles and animates through the frames, 30ms each. A vertical flick of 10px sets the state directly (up = on, down = off). Space / Enter toggles instantly with no animation. Reduced motion: instant.
+- `<button role="switch" aria-checked aria-label>`. Focus: 2px `focus` ring inset 6px. Disabled: opacity .4. Contact shadow `drop-shadow(0 3px 3px rgba(0,0,0,.3))`.
 
 ### 3.6 Menu (`Menu`)
 - `surface.raised` with vibrancy, `radius.md`, `shadow.menu`, 4px padding, minimum width 180.
@@ -309,25 +312,33 @@ Rules:
 
 ---
 
+### 3.10 Knob (`Knob`)
+- The crista knob: a fin (chicken-head) knob in dark PBT with a light line on top. Path-traced every 10° from −150° to +150° (`keycaps/hw/nk-crista-0..30.webp`, generator `keycaps/hw4.py`), packed as one sprite sheet. The body itself turns: the two nearest frames are cross-faded.
+- Used for a choice of 3 or 4 fixed values: Countdown (off · 3 · 5 · 10 s), Theme (Auto · Light · Dark), Export format (TXT · SRT · VTT · MD). 3 values sweep 140°, 4 values 200°.
+- Sizes: `size.knob` 52 (Settings) and `size.knobLg` 56 (Done). The control box is size + 56 tall to hold the detent dots (3px, 55% opacity) and the value labels (Sora 11px, `text-secondary`; the current one 600 in `text-primary`).
+- Drag 1:1 with pointer capture: 36px of travel per detent, right or up turns clockwise. Past the ends the value rubber-bands (`o·0.55 / (1 + 0.55·|o|)`). On release the velocity is projected to a detent and a critically damped spring (period 0.3s) settles there; grabbing it mid-flight takes over from the current angle. A click without drag steps to the next value; a click on a label goes to it. Press: `scale(.97)`, 120ms.
+- Arrow keys, Home and End change the value instantly, with no animation. Reduced motion: every change is instant.
+- `role="slider"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext` (the label). Focus ring 2px `focus`, offset 8px.
+- Shadow (`shadow.knob`): light `drop-shadow(0 4px 4px rgba(0,0,0,.32))`; dark adds a thin rim light `drop-shadow(0 0 .6px rgba(255,255,255,.42))` before `drop-shadow(0 4px 5px rgba(0,0,0,.55))`, so the dark body separates from the dark panel.
+
 ## 4. Screens and states
 
 The pop-up width is fixed at **360px** for every panel state. Height varies, and the window morphs between heights. Recording states use the compact **pill** form. All heights include the 16px padding.
 
-### 4.1 Idle (360×220)
+### 4.1 Idle (360×236)
 ```
 ╭──────────────────────────────────────────╮
-│ [K][E][Y][R][E][C]              ⚙   ✕   │ header 40, drag region
+│ [K][E][Y][R][E][C]              ⚙   ✕   │ header, drag region
 │ TRANSCRIPTION & RECORDING                │
-│──────────────────────────────────────────│
 │  SCREEN · Display 1          ▾           │ source summary (click → 4.2)
-│  MIC  ▮▮▮▮▮▯▯▯  MacBook Mic    ●on       │
-│  SYS  ▮▮▯▯▯▯▯▯  System Audio   ●on       │
-│                                          │
+│  ⫽ MIC  MacBook Pro Mic      ▮▮▮▮▮▯▯▯    │ sm PinSwitch, label, device, meter
+│  ⫽ SYS  System Audio         ▮▮▯▯▯▯▯▯    │
 │   ┌─────┐                                │
-│   │ REC•│   Start recording    ⌘⇧R       │ lg red-rec cap + label + key hint
+│   │ rec │   Start recording    ⌘⇧R       │ lg red-rec cap + label + key hint
 │   └─────┘                                │
 ╰──────────────────────────────────────────╯
 ```
+Compact rows ("Linhas compactas"): today's layout with a small pin switch at the left of each audio row instead of the toggle at the right. **Height note:** the pins need 28px rows, so Idle is 236 tall (was 220). The Electron window height for Idle changes to match; Countdown keeps its own 220 frame.
 
 ### 4.2 Source selection (360×400)
 ```
@@ -336,18 +347,19 @@ The pop-up width is fixed at **360px** for every panel state. Height varies, and
 │ CAPTURE                                  │
 │ [ SCREEN ]•  [ WINDOW ]   [ REGION ]     │ wide caps, SCREEN active
 │ ┌────────────┐ ┌────────────┐            │
-│ │ Display 1  │ │ Display 2  │            │ thumbnails 148×84
+│ │ Display 1  │ │ Display 2  │            │ thumbnails 148×64
 │ └────────────┘ └────────────┘            │
-│ AUDIO                                    │
-│ 🎙 MacBook Pro Mic   ▾  ▮▮▮▮▯▯  (●──)     │
-│ 🔊 System Audio      ▾  ▮▮▯▯▯▯  (●──)     │
-│                                          │
+│        MIC                SYSTEM         │ two channel columns
+│         ⫽                   ⫽            │ md PinSwitch
+│     ▮▮▮▮▮▮▯▯▯           ▮▮▮▯▯▯▯▯▯        │ LevelMeter
+│  MacBook Pro Mic ▾     System Audio ▾    │ device + menu
 │                         [ DONE ]         │ wide neutral cap
 ╰──────────────────────────────────────────╯
 ```
+"Teclas e canais": the three capture caps stay because they decide in one click; Mic and System become two channel columns.
 REGION: the pop-up hides and a full-screen crosshair overlay appears. The selection box has a 1px white border with a 0.5 black outer line. The size readout is a mono chip in the top-left. Enter confirms and Esc cancels.
 
-### 4.3 Countdown (360×220, same frame as Idle)
+### 4.3 Countdown (360×220, unchanged; the window shrinks 16px from Idle)
 ```
 ╭──────────────────────────────────────────╮
 │                                          │
@@ -401,18 +413,17 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
 ╭──────────────────────────────────────────╮
 │ ✓ Ready · 12:47 · 1,842 words     ⚙  ✕   │
 │ ┌──────────────────────────────────────┐ │
-│ │ 🔍 Search transcript                 │ │
+│ │ 🔍 Search transcript                 │ │ TranscriptView, 150px tall
 │ │ 00:00:02  Bom dia a todos, vamos…    │ │
-│ │ 00:00:09  O primeiro ponto é…        │ │ TranscriptView, 260px tall
-│ │ 00:00:21  …                          │ │
 │ └──────────────────────────────────────┘ │
 │ EXPORT                                   │
-│ [TXT] [SRT] [VTT] [MD]   [ COPY ]        │ md caps (wide), COPY = orange
-│ ▶ Open video     📁 Show in folder       │ text buttons
-│                         [ NEW REC• ]     │ wide red-rec
+│            SRT   VTT                     │
+│        TXT  (knob)  MD                   │ crista Knob, size 56
+│   [ SAVE ] [ COPY ] [ NEW REC ]          │ neutral · orange · red-rec
+│     ▶ Open video     📁 Show in folder   │ text buttons
 ╰──────────────────────────────────────────╯
 ```
-Export caps save straight to the output folder and show a success toast with "Show". Copy shows a toast saying "Copied 1,842 words".
+"Knob de formato": turn the knob to pick the format, then SAVE writes it straight to the output folder and shows a success toast with "Show" (one step more than the old row of format caps). Copy shows a toast saying "Copied 1,842 words".
 
 ### 4.8 Settings (360×520, scrolls)
 ```
@@ -425,7 +436,7 @@ Export caps save straight to the output folder and show a success toast with "Sh
 │ ○ medium 1.5 GB    best        ▬▬▬░ 61%  │ download progress, cancel ✕
 │ ○ large-v3 2.9 GB  max         [GET]     │
 │ LANGUAGE   [ Auto-detect          ▾ ]    │
-│ ☐ Translate to English                   │
+│ Translate to English               ⫽     │ sm PinSwitch
 │ HOTKEYS                                  │
 │ Start/Stop     [⌘][⇧][R]                 │
 │ Pause/Resume   [⌘][⇧][P]                 │
@@ -434,11 +445,13 @@ Export caps save straight to the output folder and show a success toast with "Sh
 │ ~/Movies/KEYREC              [ CHANGE ]  │
 │ Format [MP4 ▾]  Quality [High ▾]         │
 │ GENERAL                                  │
-│ Launch at login  (●──)  Theme [System▾]  │
-│ Countdown (3s ▾)  Hide pop-up in capture (●──)│
+│ Launch at login                    ⫽     │ sm PinSwitch at right
+│ Hide pop-up in capture             ⫽     │
+│     COUNTDOWN           THEME            │
+│  off (knob) 10 s    Auto (knob) Dark     │ two crista Knobs, size 52
 ╰──────────────────────────────────────────╯
 ```
-Model rows are 32px tall. `[GET]` is an `sm` wide neutral cap. A downloaded model shows a ✓ in `success`. Hotkey conflicts show a `warning` caption under the row.
+"Lista com hardware": today's order in rows; switches are pins at the right; Countdown and Theme are knobs side by side at the end. Model rows are 32px tall. `[GET]` is an `sm` wide neutral cap. A downloaded model shows a ✓ in `success`. Hotkey conflicts show a `warning` caption under the row.
 
 ### 4.9 First-run permissions (macOS) (360×440)
 ```
@@ -551,7 +564,8 @@ Name every component `Category/Name`. Variant properties are Title Case and valu
 | `LevelMeter` | `Size`=sm,lg · `Level`=0,25,50,75,100 · `Muted`=false,true | Auto layout horizontal, gap 2. 12 bar rectangles, 3 wide. |
 | `SourceRow` | `Type`=mic,system · `State`=on,off | Auto layout horizontal, fill width, height 36, gap 8, center. |
 | `SegmentedSource` | `Selected`=screen,window,region | Auto layout horizontal, gap 8, 3 Keycap/wide instances. |
-| `Toggle` | `On`=true,false · `Disabled`=false,true | 32×18 frame, thumb absolute. |
+| `PinSwitch` | `On`=true,false · `Size`=sm,md · `Disabled`=false,true | Image fill from the pin frames (w/d per theme). |
+| `Knob` | `Values`=3,4 · `Value`=0..3 · `Size`=52,56 | Image fill from the crista frame nearest the detent angle; labels around. |
 | `Menu` | none (items via slot) | Auto layout vertical, padding 4, gap 0, width 200. Child `MenuItem` set `State`=default,hover,disabled · `Shortcut`=bool. |
 | `Toast` | `Tone`=info,success,warning,danger | Auto layout horizontal, width 280, padding 12, gap 10. |
 | `TranscriptSegment` | `State`=default,active,lowconf | Auto layout horizontal, gap 12, timestamp fixed 64 width. |
@@ -566,7 +580,7 @@ Name every component `Category/Name`. Variant properties are Title Case and valu
 Frame names use the form `Screen/<Theme>/<NN State>`, e.g. `Screen/Light/01 Idle`, `/02 Sources`, `/02b Region Overlay` (1440×900), `/03 Countdown`, `/04 Recording`, `/05 Paused`, `/06 Processing`, `/07 Done`, `/08 Settings`, `/09 Permissions`. Each is a `Popup` instance at the exact dimensions in section 4, centered in a 600×700 presentation frame (the pill sits in a 600×200 frame). Every element is an instance; there are no detached layers.
 
 ### 7.5 Auto-layout rules
-- Every container uses auto layout. No absolute positioning except `Dish`, `LED`, the REC dot glow and the Toggle thumb.
+- Every container uses auto layout. No absolute positioning except `Dish`, `LED`, the REC dot glow, the Knob labels and detent dots.
 - Panel children use `Fill container` width. Keycaps hug.
 - Section labels sit 8px above their content (wrap each in a `Section` frame with vertical layout and gap 8).
 - Spacing values must be token variables, never raw numbers.

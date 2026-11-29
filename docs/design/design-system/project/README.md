@@ -46,11 +46,21 @@ Text at 11px and under stays at weight 400 or more. Both fonts are OFL and bundl
 
 ## Space, radius, elevation
 
-4pt scale (`space-0` … `space-10`). Pop-up padding and section gap `space-6` (16), keycap gap `space-4` (8), header 40. Radii: `radius-popup` 18 for the window, `radius-md` for menus and toasts, `radius-sm` for inputs, `radius-pill` for the recording pill and toggle; keycaps use 24% of their size. Elevation: `shadow-popup`, `shadow-menu`, `shadow-well` and the three `shadow-cap-*` states.
+4pt scale (`space-0` … `space-10`). Pop-up padding and section gap `space-6` (16), keycap gap `space-4` (8), header 40. Radii: `radius-popup` 18 for the window, `radius-md` for menus and toasts, `radius-sm` for inputs, `radius-pill` for the recording pill; keycaps use 24% of their size. Elevation: `shadow-popup`, `shadow-menu`, `shadow-well` and the three `shadow-cap-*` states.
 
 ## Motion
 
-`duration-instant` 80ms press · `duration-fast` 140ms hover/toggle · `duration-base` 220ms content swap · `duration-release` 200ms spring release · `duration-slow` 360ms window morph · `duration-pulse` 1600ms record light. Reduced motion: springs become 120ms linear, the record light stops breathing, the window resizes instantly.
+`duration-instant` 80ms press · `duration-fast` 140ms hover · `duration-base` 220ms content swap · `duration-release` 200ms spring release · `duration-slow` 360ms window morph · `duration-pulse` 1600ms record light. Reduced motion: springs become 120ms linear, the record light stops breathing, the window resizes instantly.
+
+## Hardware controls
+
+Besides keycaps, two more pieces of the same keyboard: the **crista Knob** (fin knob in dark PBT, light line on top) for a choice of 3 or 4 values, and the **PinSwitch** (knurled aluminium pin tilting in a PBT base) for on/off. Both are path-traced sprites (`docs/design/keycaps/hw/`), embedded in `components/bundle.css`.
+
+- Where: Idle rows (sm pins for MIC and SYS) · Sources channel columns (md pins) · Settings (pins for Translate, Launch at login, Hide pop-up in capture; knobs for Countdown and Theme) · Done (format knob before SAVE, COPY, NEW REC). Countdown itself stays a keycap with the number.
+- Knob: drag 1:1 with pointer capture, momentum projected to a detent, rubber-band past the ends, critically damped spring that can be interrupted; arrows, Home and End are instant; click a label to go there.
+- Pin: click animates through five frames (30ms each), a vertical flick sets it (up = on), Space is instant. No LED beside it.
+- Reduced motion makes both instant. Dark theme adds a thin rim light around knobs.
+- Sizes: knob 52 (Settings) and 56 (Export); pin sm 44 and md 64 (`size-*` tokens).
 
 ## Iconography
 
@@ -58,7 +68,7 @@ Lucide (ISC) at 16px with a 1.75 stroke, colored `text-secondary` by default and
 
 ## Accessibility
 
-Focus ring on every control: a 2px `focus` outline, offset 3px on caps and 2px on icon buttons and toggles. Reduced transparency makes the pop-up and pill solid; increased contrast adds 30% borders. Every cap is a `<button>` with an `aria-label`; toggles are `role="switch"`; meters `role="meter"`; the timer `role="timer"` with state changes announced in a polite live region. Hit targets at least 28×28.8
+Focus ring on every control: a 2px `focus` outline, offset 3px on caps, 2px on icon buttons, 8px around knobs and inset 6px on pin switches. Reduced transparency makes the pop-up and pill solid; increased contrast adds 30% borders. Every cap is a `<button>` with an `aria-label`; pin switches are `role="switch"`, knobs `role="slider"` with `aria-valuetext`; meters `role="meter"`; the timer `role="timer"` with state changes announced in a polite live region. Hit targets at least 28×28.8
 
 ---
 
