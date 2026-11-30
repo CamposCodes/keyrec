@@ -2,9 +2,13 @@
 
 **Transcription & Recording.** A floating pop-up for Windows, macOS and Linux that records the screen and audio, then transcribes locally with whisper.cpp. Nothing leaves the computer.
 
-The identity is a row of sculpted mechanical keycaps spelling K E Y R E C: matte grained PBT caps, a translucent blue-glass R and a red C with a glowing dot. The caps are path-traced studio renders seen from above. Two themes follow the OS: **Studio Grey** (light) and **Night Board** (dark).
+The identity is a row of sculpted mechanical keycaps spelling K E Y R E C: matte grained PBT caps with only the C colored: red, with an LED that shows the app state (off at rest, on while the app is open, blinking while recording). Brand rules: `docs/design/MARCA.md`. The caps are path-traced studio renders seen from above. Two themes follow the OS: **Studio Grey** (light) and **Night Board** (dark).
 
 Sources: `docs/design/DESIGN_SPEC.md` v1.0, `docs/design/tokens.json` (wins on conflict) and the Figma file *KEYREC — Design System & Pop-up*. The keycaps were redone after the spec to match the user's photo references (source: `docs/design/keycaps/`).
+
+## Jornada
+
+As telas na ordem em que o usuário as encontra, uma por cartão no grupo **Jornada** em Components (20 cartões): Jornada01Bandeja (ícone, primeiro contato; não há login), 02 Menu do ícone, 03 Permissões, 04 Modelo na primeira execução, 05 Idle, 06 Avisos no Idle, 07 Sources, 08 Região, 09 Contagem, 10 Gravando, 11 Descartar, 12 Avisos na gravação, 13 Pausado, 14 Transcrevendo, 15 Concluído, 16 Concluído sem transcrição, 17 Settings, 18 Listas, atalhos e downloads, 19 Biblioteca e 20 Sobre. A seção **Jornada** traz a tabela e as decisões pendentes.
 
 ## Mapa de fluxo
 
@@ -97,7 +101,7 @@ Every path named below is under `project/` in this design system: read `project/
 **Components** (`api/components/<Comp>.md`, 37; 9 of them showcase pages)
 
 - **Fluxos**: `Fluxo0Mapa` (showcase page) — Mapa geral dos sete processos do KEYREC, com miniaturas das telas reais ligadas por setas · `Fluxo1Abrir` (showcase page) — Como abrir o KEYREC pela bandeja ou atalho, qual tela vem primeiro e os pontos de clique do 01 Idle · `Fluxo2PrimeiraVez` (showcase page) — Primeira execução no macOS: liberar Screen Recording e Microphone, reabrir e continuar · `Fluxo3Configurar` (showcase page) — Configuração, parte 1 de 2: como abrir 08 Settings, escolher e baixar o modelo e o idioma · `Fluxo3Opcoes` (showcase page) — Configuração, parte 2 de 2: trocar atalhos, pasta e formato de saída, opções gerais e concluir com Back · `Fluxo4Fontes` (showcase page) — Como escolher o que gravar (tela, janela ou região) e as fontes de áudio, a partir do 01 Idle · `Fluxo5Gravar` (showcase page) — O processo de gravação: abrir o pop-up, clicar em REC, contagem, pílula, pausa, marcador, mudo, descartar e parar · `Fluxo6Transcrever` (showcase page) — Depois de parar: salvar o vídeo, extrair o áudio, transcrever e o que fazer na tela 07 Concluído · `Fluxo7Erros` (showcase page) — Erros e exceções: o que está desenhado vira tela; o restante está listado como não desenhado
-- **Brand**: `Icon` — Lucide (ISC) icons at 16px, stroke 1.75, round caps and joins · `TrayIcon` — 16×16 menu-bar icon: a keycap outline with a C. macOS uses the monochrome template image (alpha only, the OS tints it) · `Wordmark` — The six sm keycaps K E Y R E C with a 4px gap: R is blue-glass, C is red-rec with its dot
+- **Brand**: `Icon` — Lucide (ISC) icons at 16px, stroke 1.75, round caps and joins · `TrayIcon` — 16×16 tray icon: a small c keycap, white when closed, red with the LED on when open, red with the LED blinking while recording · `Wordmark` — The six sm keycaps K E Y R E C with a 4px gap: R is blue-glass, C is red-rec with its dot
 - **Controls**: `IconButton` — 28×28, flat, radius-sm; hover fills surface-sunken · `ProgressBar` — 4px tall, radius-pill, track surface-sunken, fill info · `Toggle` — 32×18 pill with a 14px mini-keycap thumb
 - **Settings**: `KeyCombo` — Shows a shortcut as a row of sm neutral caps with a 4px gap · `ModelRow` — 32px row for a whisper model: radio, name, size in mono, a one-word speed note, and a trailing slot that shows the state: installed ✓ in success, a GET sm cap,…
 - **Keycaps**: `Keycap` — The physical keycap is the brand: every primary action is one

@@ -69,14 +69,24 @@ function mapFont(f) {
   return null;
 }
 async function loadTargets() {
-  for (const s of Object.values(SORA)) await figma.loadFontAsync({ family: 'Sora', style: s });
-  for (const s of Object.values(MONO)) await figma.loadFontAsync({ family: 'DM Mono', style: s });
+  for (const [family, styles] of [['Sora', SORA], ['DM Mono', MONO]]) {
+    for (const s of Object.values(styles)) {
+      try { await figma.loadFontAsync({ family, style: s }); }
+      catch (e) { throw new Error(family + ' ' + s + ' indisponível (' + (e && e.message ? e.message : String(e)) + ')'); }
+    }
+  }
 }
 const loaded = new Set();
 async function loadFont(f) {
   const k = f.family + '|' + f.style;
   if (loaded.has(k)) return true;
-  try { await figma.loadFontAsync(f); loaded.add(k); return true; } catch (e) { return false; }
+  // limite de 4s: fonte antiga ausente não pode travar o plugin
+  const espera = new Promise((resolve) => setTimeout(() => resolve('timeout'), 4000));
+  try {
+    const r = await Promise.race([figma.loadFontAsync(f).then(() => 'ok'), espera]);
+    loaded.add(k); // marca mesmo com timeout, para não tentar de novo a cada texto
+    return r === 'ok';
+  } catch (e) { loaded.add(k); return false; }
 }
 
 async function stepFonts() {
@@ -91,7 +101,10 @@ async function stepFonts() {
     styles++;
   }
   const texts = figma.root.findAllWithCriteria({ types: ['TEXT'] });
+  log(`a) ${texts.length} textos para verificar…`);
+  let visto = 0;
   for (const t of texts) {
+    if (++visto % 200 === 0) { log(`a) …${visto}/${texts.length}`); await new Promise((r) => setTimeout(r, 0)); }
     if (t.hasMissingFont) { skipped++; continue; }
     const segs = t.getStyledTextSegments(['fontName']);
     let changed = false;
@@ -580,7 +593,13 @@ function placeKnobLabel(t, size, ang) {
   const { W, H } = knobBox(size);
   const R = size / 2 + 11, rad = (ang * Math.PI) / 180, s = Math.sin(rad), c = Math.cos(rad);
   const ax = s < -0.3 ? 1 : s > 0.3 ? 0 : 0.5, ay = c > 0.5 ? 0.92 : 0.5;
-  t.x = Math.round((W / 2 + R * s - t.width * ax) * 10) / 10;
+  // Caixa de largura fixa com alinhamento no lado do ponto de ancoragem: trocar o texto
+  // numa instância não exige mover o nó (x/y não podem ser sobrescritos em instâncias).
+  const BOX = 40;
+  t.textAutoResize = 'HEIGHT';
+  t.resize(BOX, t.height);
+  t.textAlignHorizontal = ax === 1 ? 'RIGHT' : ax === 0 ? 'LEFT' : 'CENTER';
+  t.x = Math.round((W / 2 + R * s - BOX * ax) * 10) / 10;
   t.y = Math.round((H * 0.54 - R * c - t.height * ay) * 10) / 10;
 }
 function knobSpecs() {
@@ -756,7 +775,7 @@ function knobInst(parent, labels, index, size, theme) {
   const inst = comp.createInstance(); inst.name = 'Knob'; parent.appendChild(inst);
   labels.forEach((s, k) => {
     const t = inst.findOne((x) => x.name === 'lab-' + k);
-    if (t && t.characters !== s) { t.characters = s; placeKnobLabel(t, size, knobAngle(n, k)); }
+    if (t && t.characters !== s) t.characters = s; // posição já vem do componente (caixa alinhada)
   });
   return inst;
 }
@@ -911,7 +930,7 @@ function buildDone(theme, at) {
 }
 function buildSettings(theme, at) {
   const p = popup(theme, frameName(theme, '08 Settings'), 520, 12, at);
-  p.overflowDirection = 'VERTICAL_SCROLLING';
+  p.overflowDirection = 'VERTICAL';
   backHeader(p, theme, 'Settings');
   const row = (par, name) => box(par, 'HORIZONTAL', 8, name, { fill: true, align: 'CENTER' });
   const model = section(p, theme, 'model', 0);
@@ -1006,7 +1025,8 @@ figma.ui.onmessage = async (msg) => {
   const steps = [['fonts', stepFonts], ['caps', stepCaps], ['toastmenu', stepToast], ['toastmenu', stepMenu], ['controls', stepControls], ['screens', stepScreens], ['screens14', stepScreens14], ['proto', stepProto], ['cover', stepCover]];
   for (const [k, fn] of steps) {
     if (!o[k]) continue;
-    try { await fn(); } catch (e) { log(`ERRO em ${fn.name}: ${e.message}`); }
+    log(`→ ${fn.name}…`);
+    try { await fn(); } catch (e) { log(`ERRO em ${fn.name}: ${e && e.message ? e.message : String(e)}`); }
   }
   log('Concluído. Ctrl+Z desfaz em blocos; confira as páginas.');
   figma.notify('KEYREC Sync concluído');

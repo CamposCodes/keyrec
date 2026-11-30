@@ -1,7 +1,7 @@
 """Content of the flow cards (pt-BR). Behaviour comes from DESIGN_SPEC v1.2, the prototype's Live
 mode and docs/plan; anything none of them draws is marked "Não desenhado"."""
 from kit import UNDO, arrow_svg, back, card, fork, go, head, nd, note, shot, side_step, sources as src_line, step
-from screens import (countdown, done, ic, idle, kc, menu, menubar, permissions, pill, processing, region,
+from screens import (countdown, discard_confirm, done, ic, idle, kc, menu, menubar, permissions, pill, processing, region,
                      settings, sources, toast, tray_svg, toggle, meter, hit, _keys, _model)
 
 K = lambda t: f'<span class="fx-k">{t}</span>'  # keyboard text inside running copy
@@ -45,7 +45,7 @@ def flow_abrir():
     b += step('2', 'Primeira tela: 01 Idle',
               ['O pop-up fica ancorado sob o ícone, com 8 px de folga (no Windows, acima da barra de tarefas).',
                'Se você arrastar a janela pelo cabeçalho, a posição é lembrada por monitor.'],
-              dock(menubar(), idle()), 'Barra de menus + 01 · Idle · 360×236')
+              dock(menubar(state='open'), idle()), 'Barra de menus + 01 · Idle · 360×236')
     b += go('daqui você escolhe o próximo passo')
     b += step('3', 'A partir do Idle', ['Onde clicar na tela inicial. Os pinos MIC e SYS (chaves liga e desliga) também funcionam aqui.'],
               idle({'rec': 'A', 'source': 'B', 'settings': 'C', 'close': 'D'}), '01 · Idle',
@@ -232,7 +232,7 @@ def flow_gravar():
     b += go('o pop-up abre sob o ícone, já em 01 Idle')
     b += step('2', 'Clique em REC',
               ['A primeira tela é <b>01 Idle</b>. Confira a fonte e o áudio no resumo (para trocar, Fluxo 4) e clique na tecla vermelha.'],
-              dock(menubar(), idle({'rec': '2'})), 'Barra de menus + 01 · Idle',
+              dock(menubar(state='open'), idle({'rec': '2'})), 'Barra de menus + 01 · Idle',
               alt=f'Sem abrir o pop-up: {K("⌘⇧R")} ({K("Ctrl+Shift+R")}) ou menu do ícone › Start/Stop.')
     b += go('começa a contagem 3 · 2 · 1')
     b += step('3', 'Contagem regressiva', ['Cada número é uma tecla que afunda uma vez por segundo. Não precisa clicar.'],
@@ -252,13 +252,13 @@ def flow_gravar():
                   'Settings fica bloqueado enquanto grava ou pausa.')
 
     pause = step('A', 'Clique em II: pausado',
-                 [f'<b>05 Pausado</b>: o ponto vira ❚❚ âmbar e o tempo pisca. Clique no <b>▶</b> verde (ou {K("⌘⇧P")}) para retomar.',
+                 [f'<b>05 Pausado</b>: a luz do ■ apaga, o tempo pisca e o medidor fica vazio. Clique no <b>▶</b> (ou {K("⌘⇧P")}) para retomar.',
                   'O ■ também para direto daqui.'],
                  pill({'resume': 'A'}, paused=True), '05 · Pausado · 248×48')
     pause += back('▶ volta ao passo 4')
 
     more = step('C', 'Clique em ⋯', ['O menu abre logo abaixo da pílula.'],
-                pill({'more': 'C'}) + menu({'mutemic': 'C1', 'mutesys': 'C1', 'marker': 'C2', 'discard': 'C3'}),
+                pill({'more': 'C'}, menu_open=True) + menu({'mutemic': 'C1', 'mutesys': 'C1', 'marker': 'C2', 'discard': 'C3'}),
                 'Pílula + menu',
                 items=[('C1', 'Mute mic ou Mute system'), ('C2', f'Add marker ({K("⌘⇧M")})'), ('C3', 'Discard')],
                 alt=f'{K("Esc")} fecha o menu (protótipo).')
@@ -272,9 +272,9 @@ def flow_gravar():
                  toast('info', 'Marker added', 'at 12:47'), 'Aviso (some em 4 s)')
     more += back('C1 e C2: a gravação segue (passo 4)')
     more += '<div style="height:20px"></div>'
-    more += step('C3', 'Descartar', ['Volta ao <b>01 Idle</b> sem salvar nada.'],
-                 idle() + toast('warning', 'Recording discarded', 'Nothing was saved'), '01 · Idle + aviso',
-                 alt='Não há pedido de confirmação desenhado.')
+    more += step('C3', 'Descartar', ['Uma pergunta logo abaixo da pílula confirma. DISCARD volta ao <b>01 Idle</b> sem salvar nada.'],
+                 discard_confirm() + idle() + toast('warning', 'Recording discarded', 'Nothing was saved'), 'Confirmação + 01 · Idle + aviso',
+                 alt='KEEP ou Esc mantém a gravação (Jornada11Descartar).')
     more += back('C3 volta ao passo 2')
     b += fork('Durante a gravação', [('Pausar e retomar', pause), ('Menu ⋯', more)])
 

@@ -1,4 +1,6 @@
-# KEYREC Design Spec v1.4
+# KEYREC Design Spec v1.5
+
+> **v1.5 (2026-11-30):** brand closed (`docs/design/MARCA.md` wins on brand questions). Only the **c** is colored: K E Y R E are neutral caps, the blue-glass R left the Wordmark (the blue-glass cap stays as a UI variant, e.g. Relaunch). The LED of the c shows the app state: off when the mark stands alone or the app is closed, on inside the open pop-up, blinking (1600 ms) while recording. The panel header uses the compact Wordmark (20 px caps, no tagline); the tagline stays on Permissions, the first-run model screen, the opening film and marketing. Tray icon: a small c keycap, white when closed, red with the LED on when open, red with the LED blinking while recording. App icon: the red c with its LED on Night Board. The screen-by-screen journey (20 screens) lives in the design system group Jornada.
 
 > **v1.4 (2026-11-28):** hardware controls. On/off is now the knurled **PinSwitch** (3.5) and a choice of 3 or 4 values is the **crista Knob** (3.10); the pill Toggle is gone. Idle keeps its compact rows with small pins and grows to **360×236** (4.1). Sources keeps the capture caps and shows audio as two channel columns (4.2). Settings keeps its order with pins on the right and two knobs (Countdown, Theme) at the end (4.8). Done picks the export format with a knob, then SAVE, COPY, NEW REC (4.7). Countdown is unchanged.
 
@@ -308,7 +310,7 @@ Rules:
 - **`IconButton`:** 28×28, flat, `radius.sm`. Hover: `surface.sunken`.
 - **`Select`:** 28px tall, `radius.sm`, `surface.sunken`, chevron on the right.
 - **`KeyComboField`:** shows the combo as a row of `sm` neutral keycaps (e.g. `⌘` `⇧` `R`). On click it says "Press keys…" with a blinking caret.
-- **`Wordmark`:** the 6 `sm` keycaps K E Y R E C with a 4px gap. R is `blue-glass` and C is `red-rec` with its dot. The tagline sits below in `type.label` with +0.24em tracking, using `text.secondary`.
+- **`Wordmark`:** 6 keycaps K E Y R E C. K E Y R E are `neutral`, C is `red-rec` with its LED (off · on · blinking, per MARCA.md). Full form: `sm` caps, 4px gap, tagline below in `type.label` with +0.24em tracking, `text.secondary`. Compact form (panel header): 20px caps, 3px gap, no tagline.
 
 ---
 
@@ -492,8 +494,7 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
   - The pill defaults to top-center, 12px below the menu bar.
 - **Drag regions:** the header (40px) and the pill background use `-webkit-app-region: drag`. All interactive elements use `no-drag`.
 - **Tray / menu bar:**
-  - 16×16 template icon: a monochrome keycap outline with a "C" (macOS template image; Windows uses a colored 16/32px ICO).
-  - While recording: a red dot plus the elapsed time shown as the macOS tray title.
+  - 16×16 colored icon, the same on every OS: a small c keycap. Closed (pop-up hidden): white cap, LED off. Open: red cap, LED on. Recording: red cap, LED blinking (1600 ms; reduced motion keeps it on), plus the elapsed time as the macOS tray title. Transcribing: white cap with a turning arc (at most 4 fps). Ship PNG/ICO at 16, 32 and 48 px; no template image.
   - Left click toggles the pop-up. Right click opens a menu: Start/Stop, Pause, Open last transcript, Settings, Quit.
 - **Global hotkeys (defaults, configurable):**
   - Start/Stop `CmdOrCtrl+Shift+R`
@@ -573,7 +574,7 @@ Name every component `Category/Name`. Variant properties are Title Case and valu
 | `ProgressBar` | `Mode`=determinate,indeterminate · `Value`=0,25,50,75,100 | Height 4, fill width. |
 | `ModelRow` | `Status`=available,downloading,installed,selected | Auto layout horizontal, height 32, fill width, space-between. |
 | `KeyCombo` | `Keys`=2,3 · `Recording`=false,true | Auto layout horizontal, gap 4, Keycap/sm instances. |
-| `Wordmark` | `Theme`=light,dark · `Tagline`=true,false | Auto layout vertical, gap 6. Row of 6 Keycap/sm (R=blue-glass, C=red-rec), gap 4. Tagline uses the Label style with tracking 24%. |
+| `Wordmark` | `Theme`=light,dark · `Tagline`=true,false | Auto layout vertical, gap 6. Row of 6 Keycap/sm (all neutral except C=red-rec with its LED), gap 4; variant `Compact`=true uses 20px caps, gap 3, no tagline. Tagline uses the Label style with tracking 24%. |
 | `Popup` | `Form`=panel,pill · `Theme`=light,dark | Root with auto layout vertical, padding 16, gap 16, radius 18 (pill: 999, padding 8/12, horizontal, gap 10), Theme popup fill + background blur + Surface effect style. Child `Header` is horizontal, height 40, space-between. |
 
 ### 7.4 Screen frames

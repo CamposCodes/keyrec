@@ -45,12 +45,13 @@ body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:
 .mi.dis{color:var(--text-tertiary)}
 .sep{height:1px;margin:var(--space-2) 0;background:var(--border-hairline)}
 .toast{position:relative;width:280px;box-sizing:border-box;display:flex;gap:10px;align-items:flex-start;padding:var(--space-5) var(--space-5) var(--space-5) calc(var(--space-5) + 4px);border-radius:var(--radius-md);background:var(--surface-raised);box-shadow:var(--shadow-menu);overflow:hidden}
-.toast::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--tone);opacity:.9}
+.toast::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--tone);opacity:.9}
 .toast .ic{color:var(--tone);margin-top:1px}
 .toast b{display:block;font-weight:500;line-height:18px}
 .toast p{margin:2px 0 0;font-size:11px;line-height:14px;color:var(--text-secondary)}
 .toast a{color:var(--focus);text-decoration:none;font-weight:500}
 .well{padding:var(--space-5);border-radius:var(--radius-sm);background:var(--surface-sunken);box-shadow:var(--shadow-well);display:flex;flex-direction:column;gap:var(--space-3)}
+.well>*{flex-shrink:0}
 .search{display:flex;align-items:center;gap:var(--space-3);height:28px;padding:0 var(--space-4);border-radius:var(--radius-sm);background:var(--surface-raised);color:var(--text-tertiary)}
 .seg{display:grid;grid-template-columns:64px 1fr;gap:var(--space-5);padding:2px 4px;border-radius:var(--radius-xs);font:300 13px/20px var(--font-ui)}
 .seg time{font:400 12px/20px var(--font-mono);color:var(--text-tertiary)}
@@ -90,7 +91,8 @@ body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:
 .pill{gap:6px;padding:0 6px 0 12px}
 .pill>*{flex:none}
 .pill>span[style*="flex:1"]{flex:1 1 0;min-width:0}
-.pill .iconbtn{width:24px}
+.pill .iconbtn{width:28px}
+.iconbtn[aria-expanded="true"]{background:var(--surface-sunken);color:var(--text-primary)}
 .pill .meter{width:38px;overflow:hidden}
 .pill .meter b{flex:none;width:3px}
 .pill .meter b:nth-child(n+9){display:none}
@@ -118,7 +120,7 @@ body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:
 @media (hover:hover) and (pointer:fine){.kc:hover:not(:disabled){transform:translateY(-1px);filter:drop-shadow(0 5px 4px rgba(0,0,0,.3)) drop-shadow(0 0 10px var(--glow))}}
 .kc:active:not(:disabled),.kc.is-pressed,.kc[aria-pressed="true"]{transform:translateY(2px);filter:brightness(.93) drop-shadow(0 1px 1px rgba(0,0,0,.35)) drop-shadow(0 0 5px var(--glow));transition-duration:90ms;transition-timing-function:cubic-bezier(0.23,1,0.32,1)}
 .kc:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:calc(var(--h)*.24)}
-.kc:disabled{opacity:.45;filter:saturate(.35);cursor:default}
+.kc:disabled{opacity:.55;filter:saturate(.45);cursor:default}
 .kc .led{position:absolute;z-index:2;top:14%;right:20%;width:4px;height:4px;border-radius:50%;background:var(--meter-low);box-shadow:0 0 4px var(--meter-low)}
 .kc.red .led{width:5px;height:5px;background:radial-gradient(circle at 45% 40%,#fff 0 30%,#ffc2bb 65%,#ff6a5c);box-shadow:0 0 5px #fff,0 0 9px #ff2d20}
 .pill .kc.sm{--h:30px}
@@ -164,3 +166,11 @@ button{font-family:var(--font-ui)}
 .hw-eng{font:500 10px/12px var(--font-ui);letter-spacing:.16em;text-transform:uppercase;color:var(--text-secondary);text-align:center}
 .hw-sub{font-size:11px;line-height:14px;color:var(--text-secondary);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hw-ch{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;justify-items:center;align-items:start}
+/* ==== MARCA (docs/design/MARCA.md): só o c é colorido; LED apagado (marca parada), aceso (app aberto), piscando (gravando); cabeçalho compacto de 20 px sem tagline ==== */
+.wordmark.compact .caps{gap:3px}
+.wordmark.compact .kc.sm{--h:20px;font-size:8px;font-weight:400}
+.wordmark.compact .kc.red .led{top:12%;right:16%;width:3px;height:3px;box-shadow:0 0 3px #fff,0 0 6px #ff2d20}
+.wordmark .led-blink .led{animation:kr-led-blink var(--duration-pulse) ease-in-out infinite}
+@keyframes kr-led-blink{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.wordmark .led-blink .led{animation:none}}
+.appicon .kc.red .led{display:block}.appicon .kc,.appicon .kc:hover{transform:none}
