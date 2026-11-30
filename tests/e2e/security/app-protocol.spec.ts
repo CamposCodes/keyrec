@@ -1,18 +1,12 @@
-import {
-  _electron as electron,
-  expect,
-  test as base,
-  type ElectronApplication,
-  type Page,
-} from '@playwright/test'
+import type { ElectronApplication, Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { CONTENT_SECURITY_POLICY } from '../../../src/main/security/csp'
+import { expect, sharedAppTest as base } from '../fixtures/app'
+import { appDir } from '../fixtures/build'
 
 // ARCH-08 end to end: rows SEC-01 (local content only), SEC-07 (CSP) and SEC-17 (custom protocol
 // instead of file://) of docs/plan/05-test-strategy.md section 4.4, run against the BUILT app
@@ -29,7 +23,6 @@ import { CONTENT_SECURITY_POLICY } from '../../../src/main/security/csp'
 // renderer's request but lets the test read every response header (a page cannot read them
 // cross-origin).
 
-const appDir = resolve(__dirname, '..', '..', '..')
 // The origin the built app has to serve from, written out on purpose: this spec is the independent
 // check of it. A Playwright spec cannot import `APP_ORIGIN` from src/main/security/protocol.ts,
 // because Playwright compiles specs to CommonJS, where that file's `import.meta.env` is a syntax
@@ -40,66 +33,16 @@ const EXPECTED_ORIGIN = 'app://keyrec'
 const PIXEL_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 
-interface WorkerFixtures {
-  /** One launch for the whole file: no test changes anything that outlives it. */
-  app: ElectronApplication
-  /** Everything the main process has printed since the first test that asked for it. */
-  mainOutput: () => string
-}
-
 interface TestFixtures {
   /** A hidden window of this test, showing the app's index page over app://. */
   appPage: Page
 }
 
-const test = base.extend<TestFixtures, WorkerFixtures>({
-  app: [
-    // Playwright wants a destructuring pattern as the first parameter, even an empty one.
-    // eslint-disable-next-line no-empty-pattern
-    async ({}, use) => {
-      assertBuilt()
-      // A profile of its own: no clash with another Electron run on the machine, and none with
-      // the developer's own settings.
-      const userDataDir = await mkdtemp(join(tmpdir(), 'keyrec-e2e-app-protocol-'))
-      const app = await electron.launch({
-        args: [appDir, `--user-data-dir=${userDataDir}`],
-        cwd: appDir,
-        env: launchEnv(),
-        // See playwright.config.ts: false keeps Playwright's `--no-sandbox` on Linux.
-        chromiumSandbox: process.env.KEYREC_E2E_SANDBOX === '1',
-      })
-      try {
-        // An Electron app quits when its last window closes. These tests open and close windows
-        // of their own, and the app's own window may not be open yet when the first test starts
-        // (it opens one once it is ready). One hidden, empty window stays for the whole run.
-        await app.evaluate(async ({ app: electronApp, BrowserWindow }) => {
-          await electronApp.whenReady()
-          new BrowserWindow({
-            show: false,
-            webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
-          })
-        })
-        await use(app)
-      } finally {
-        await app.close()
-        await rm(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
-      }
-    },
-    { scope: 'worker', timeout: 120_000 },
-  ],
-
-  mainOutput: [
-    async ({ app }, use) => {
-      const chunks: string[] = []
-      const child = app.process()
-      for (const stream of [child.stdout, child.stderr]) {
-        stream?.on('data', (chunk: Buffer | string) => chunks.push(chunk.toString()))
-      }
-      await use(() => chunks.join(''))
-    },
-    { scope: 'worker' },
-  ],
-
+// `sharedAppTest` (tests/e2e/fixtures/app.ts) launches the app once for the file, on a profile of
+// its own and without the test seams, and keeps it running when a test closes the last window: these
+// tests open and close windows of their own. It also gives `app` and `mainOutput`, everything that
+// the main process has printed so far.
+const test = base.extend<TestFixtures>({
   appPage: async ({ app }, use) => {
     const { page, close } = await openWindow(app, `${EXPECTED_ORIGIN}/index.html`)
     try {
@@ -109,30 +52,6 @@ const test = base.extend<TestFixtures, WorkerFixtures>({
     }
   },
 })
-
-// Electron reports a missing main script with a modal error dialog, which would hang a CI run
-// until the launch timeout. Fail early with the fix instead.
-function assertBuilt(): void {
-  const { main } = JSON.parse(readFileSync(join(appDir, 'package.json'), 'utf8')) as {
-    main: string
-  }
-  if (!existsSync(join(appDir, main))) {
-    throw new Error(
-      `${main} does not exist, so there is no app to launch. Run "npm run build:test" first, or use "npm run e2e", which builds before it tests.`,
-    )
-  }
-}
-
-// Our environment minus ELECTRON_RUN_AS_NODE, which turns the Electron binary into plain Node.
-// Same as tests/e2e/launch.spec.ts, until TEST-03 moves the fixtures into tests/e2e/fixtures.
-function launchEnv(): Record<string, string> {
-  const env: Record<string, string> = {}
-  for (const [name, value] of Object.entries(process.env)) {
-    if (value !== undefined && name.toUpperCase() !== 'ELECTRON_RUN_AS_NODE') env[name] = value
-  }
-  env.ELECTRON_ENABLE_LOGGING = '1'
-  return env
-}
 
 /**
  * Opens a hidden, sandboxed window without a preload on `url`, as a feature window would, and

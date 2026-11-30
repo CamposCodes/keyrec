@@ -1,0 +1,727 @@
+import { posix, win32 } from 'node:path'
+import { KeyrecError } from '../../shared/errors'
+
+// What FfmpegService (service.ts, CAP-07) asks ffmpeg to do, as data and as functions of data: the four
+// jobs, the argument list of each, and the readers for what ffmpeg prints. Nothing here starts a
+// process, touches a file or imports Electron, so every line is unit-tested without a binary
+// (jobs.test.ts) and the same functions serve the real programs and the stub of tests/fixtures/bin.
+//
+// The four jobs (docs/plan/02-capture.md sections 1 and 5, docs/plan/03-transcription.md section 3):
+//
+//   remux      a finished recording (`video.part.webm`, which MediaRecorder wrote with no duration and no
+//              index) into a WebM that has both: `-c copy`, so nothing is re-encoded and it takes seconds.
+//   recover    the same, for a file that a crash cut short: `-fflags +genpts+discardcorrupt` makes
+//              ffmpeg keep what it can read. A cut file is not an error; the job says `truncated`. A file
+//              with nothing readable in it is: ffmpeg would write an empty file and exit with 0.
+//   wav16k     the audio track as 16 kHz mono signed 16-bit PCM in a WAV file: what whisper.cpp reads
+//              (TRX-06, absorbed here). `track` picks one of the audio streams of the input.
+//   exportMp4  an H.264 + AAC MP4 for sharing, by the best encoder the machine has (see below).
+//
+// Rules that every command line follows (docs/plan/CHANGE-REQUESTS.md, "From CAP-02" and "From TEST-04"):
+//
+//   - Absolute paths only. The program runs in its own folder (locate.ts explains why), so a relative
+//     path would mean a file there, and a path that does not start with `/` or a drive could be taken
+//     for an option. `planJobPaths` refuses everything else.
+//   - The input format is forced (`-f matroska,webm`) and the only protocol allowed is `file`
+//     (`-protocol_whitelist file`): ffmpeg opens the files that KEYREC wrote and nothing else, whatever
+//     those files say they are. The whitelist is an input option, so it stands before `-i`.
+//   - `-y` always. The output is a temporary name that a failed earlier run may have left behind.
+//   - The output is `<output>.tmp` with an explicit `-f`, and the service renames it when ffmpeg is done:
+//     the final name never holds half a file. Its extension picks the muxer (`.webm`, `.mkv`, `.wav`, `.mp4`).
+//   - `-nostdin -nostats -hide_banner` and `-progress pipe:1`: no console, no stats line, the
+//     key=value blocks of `-progress` on stdout for `ProgressParser`, the log on stderr for `StderrDigest`.
+//   - Only options that tests/fixtures/bin/ffmpeg-stub.mjs knows how to read: the stub tells the job
+//     from the output (`-f`) and from `-fflags` (`recover` has genpts or discardcorrupt, `remux` has
+//     no `-fflags` at all), and tells a hardware encoder from `-c:v`.
+//
+// H.264. The LGPL build has libopenh264 linked in, but Cisco's patent licence covers only the binary
+// that Cisco ships, so the encoders of the operating system come first (the finding is in
+// docs/plan/deps-audit.md section 8.3, point 2): `h264_mf` on Windows, `h264_videotoolbox` on macOS,
+// `h264_vaapi` on Linux, and `libopenh264` last, and only when `softwareFallback` allows it. Which of
+// them the binary has comes from `ffmpeg -encoders` (`parseEncoderList`); whether one works on this
+// machine only a run can say, so the service tries them in order (`planMp4Encoders`).
+//
+// `h264_mf` is two attempts. Without `-hw_encoding true` Media Foundation uses Microsoft's own software
+// encoder, never the GPU's, so the first attempt asks for the hardware one and the second takes the
+// software one. Both are given NV12: a hardware MFT refuses yuv420p ("format negotiation failed", seen
+// with the Intel Quick Sync MFT of a laptop of this project), and the software one takes either.
+//
+// This file stays free of Electron imports and of syntax that Node's type stripping rejects (no enums,
+// no parameter properties), so scripts and tests can load it as plain Node.
+
+export const FFMPEG_JOBS = ['remux', 'recover', 'wav16k', 'exportMp4'] as const
+
+export type FfmpegJobKind = (typeof FFMPEG_JOBS)[number]
+
+/** The demuxer names that `-f` takes for an input, by the short name that callers use. */
+export const INPUT_FORMATS = {
+  webm: 'matroska,webm',
+  wav: 'wav',
+  mp4: 'mov,mp4,m4a,3gp,3g2,mj2',
+} as const
+
+export type InputFormat = keyof typeof INPUT_FORMATS
+
+export const DEFAULT_INPUT_FORMAT: InputFormat = 'webm'
+
+export function isInputFormat(value: unknown): value is InputFormat {
+  return typeof value === 'string' && Object.hasOwn(INPUT_FORMATS, value)
+}
+
+/** The only protocol that ffmpeg may open. A comma separated list in ffmpeg's own syntax. */
+export const PROTOCOL_WHITELIST = 'file'
+
+/** What whisper.cpp reads. */
+export const WAV_SAMPLE_RATE = 16_000
+
+/** Written in front of the `-i` of a recovery: keep what is readable, make up the missing timestamps. */
+export const RECOVER_INPUT_FLAGS = '+genpts+discardcorrupt'
+
+/** Where the audio streams are numbered from: `0:a:<track>` is the track-th audio stream of the input. */
+export const MAX_AUDIO_TRACK = 31
+
+// ---------------------------------------------------------------------------------------------
+// Paths
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Whether `path` names one file for certain, wherever the process runs: `/...` on POSIX, `C:\...` or
+ * `\\server\share` on Windows. Not `\dir` (the current drive of a folder we do not control), not `C:dir`,
+ * not the `\\.\` device namespace (pipes and devices), and not a name with a NUL.
+ */
+export function isFullyQualified(path: string, platform: string): boolean {
+  if (path === '' || path.includes('\0')) return false
+  if (platform === 'win32') {
+    if (/^[\\/]{2}\.[\\/]/.test(path)) return false
+    return /^(?:[A-Za-z]:[\\/]|[\\/]{2}[^\\/])/.test(path)
+  }
+  return path.startsWith('/')
+}
+
+/** The muxer for each extension an output may have, by job. */
+const OUTPUT_CONTAINERS: Readonly<Record<FfmpegJobKind, Readonly<Record<string, string>>>> = {
+  remux: { '.webm': 'webm', '.mkv': 'matroska' },
+  recover: { '.webm': 'webm', '.mkv': 'matroska' },
+  wav16k: { '.wav': 'wav' },
+  exportMp4: { '.mp4': 'mp4' },
+}
+
+export interface JobPaths {
+  readonly input: string
+  /** Where the job is asked to put the result. */
+  readonly output: string
+  /** What ffmpeg writes to; renamed to `output` when it succeeds. */
+  readonly tmp: string
+  /** The `-f` of the output. */
+  readonly container: string
+}
+
+function samePath(a: string, b: string, platform: string): boolean {
+  if (platform === 'win32') return win32.resolve(a).toLowerCase() === win32.resolve(b).toLowerCase()
+  return posix.resolve(a) === posix.resolve(b)
+}
+
+function extensionOf(path: string, platform: string): string {
+  const name = (platform === 'win32' ? win32 : posix).basename(path)
+  const dot = name.lastIndexOf('.')
+  return dot <= 0 ? '' : name.slice(dot).toLowerCase()
+}
+
+/**
+ * Checks the two paths of a job and works out its temporary name and muxer. Throws a
+ * `STO_E_PATH_INVALID` KeyrecError for a path that is not absolute, for an output with an extension
+ * the job does not write, and for an input and an output that are the same file.
+ */
+export function planJobPaths(
+  job: FfmpegJobKind,
+  input: string,
+  output: string,
+  platform: string,
+): JobPaths {
+  if (!isFullyQualified(input, platform)) {
+    throw new KeyrecError(
+      'STO_E_PATH_INVALID',
+      `The input of the ${job} job is not an absolute path`,
+    )
+  }
+  if (!isFullyQualified(output, platform)) {
+    throw new KeyrecError(
+      'STO_E_PATH_INVALID',
+      `The output of the ${job} job is not an absolute path`,
+    )
+  }
+  const allowed = OUTPUT_CONTAINERS[job]
+  const extension = extensionOf(output, platform)
+  const container = Object.hasOwn(allowed, extension) ? allowed[extension] : undefined
+  if (container === undefined) {
+    throw new KeyrecError(
+      'STO_E_PATH_INVALID',
+      `The ${job} job writes ${Object.keys(allowed).join(' or ')} files, not "${extension}"`,
+    )
+  }
+  const tmp = `${output}.tmp`
+  if (samePath(input, output, platform) || samePath(input, tmp, platform)) {
+    throw new KeyrecError('STO_E_PATH_INVALID', `The ${job} job cannot write over its own input`)
+  }
+  return { input, output, tmp, container }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Command lines
+// ---------------------------------------------------------------------------------------------
+
+/** In front of every job: no console, no banner, no stats line, overwrite, `file` is the only protocol. */
+const COMMON_FLAGS: readonly string[] = [
+  '-hide_banner',
+  '-nostdin',
+  '-nostats',
+  '-y',
+  '-protocol_whitelist',
+  PROTOCOL_WHITELIST,
+]
+
+export interface CommandPlan {
+  readonly input: string
+  /** What ffmpeg writes to (`JobPaths.tmp`). */
+  readonly tmp: string
+  /** The `-f` of the output (`JobPaths.container`). */
+  readonly container: string
+  readonly inputFormat: InputFormat
+}
+
+function readInput(plan: CommandPlan, before: readonly string[] = []): string[] {
+  return [...before, '-f', INPUT_FORMATS[plan.inputFormat], '-i', plan.input]
+}
+
+function writeOutput(plan: CommandPlan): string[] {
+  return ['-progress', 'pipe:1', '-f', plan.container, plan.tmp]
+}
+
+/** Every video and audio stream, nothing else: a recording has no subtitles or data, and a file that has is not ours. */
+const COPY_AV: readonly string[] = ['-map', '0:v?', '-map', '0:a?', '-c', 'copy']
+
+export function remuxArgs(plan: CommandPlan): string[] {
+  return [...COMMON_FLAGS, ...readInput(plan), ...COPY_AV, ...writeOutput(plan)]
+}
+
+export function recoverArgs(plan: CommandPlan): string[] {
+  return [
+    ...COMMON_FLAGS,
+    ...readInput(plan, ['-fflags', RECOVER_INPUT_FLAGS]),
+    ...COPY_AV,
+    ...writeOutput(plan),
+  ]
+}
+
+export interface Wav16kPlan extends CommandPlan {
+  /** The audio stream to read, counted among the audio streams of the input from 0. */
+  readonly track: number
+}
+
+/**
+ * `-map_metadata -1` and `+bitexact` leave out the LIST chunk that ffmpeg would write: the header is the
+ * 44 bytes of the canonical format, which every reader takes.
+ */
+export function wav16kArgs(plan: Wav16kPlan): string[] {
+  return [
+    ...COMMON_FLAGS,
+    ...readInput(plan),
+    '-map',
+    `0:a:${plan.track}`,
+    '-ac',
+    '1',
+    '-ar',
+    String(WAV_SAMPLE_RATE),
+    '-c:a',
+    'pcm_s16le',
+    '-map_metadata',
+    '-1',
+    '-fflags',
+    '+bitexact',
+    ...writeOutput(plan),
+  ]
+}
+
+// --- H.264 -----------------------------------------------------------------------------------
+
+/** The H.264 encoders that exportMp4 knows how to drive. */
+export const MP4_ENCODERS = ['h264_mf', 'h264_videotoolbox', 'h264_vaapi', 'libopenh264'] as const
+
+export type Mp4Encoder = (typeof MP4_ENCODERS)[number]
+
+export function isMp4Encoder(value: unknown): value is Mp4Encoder {
+  return typeof value === 'string' && (MP4_ENCODERS as readonly string[]).includes(value)
+}
+
+/** The encoder that the operating system provides, by `process.platform`. */
+const OS_ENCODERS: Readonly<Record<string, Mp4Encoder>> = {
+  win32: 'h264_mf',
+  darwin: 'h264_videotoolbox',
+  linux: 'h264_vaapi',
+}
+
+/** One thing to try. `h264_mf` has two: Media Foundation's hardware encoder, then its software one. */
+export interface EncoderAttempt {
+  readonly encoder: Mp4Encoder
+  /** Whether this attempt asks for the machine's hardware encoder. `libopenh264` never does. */
+  readonly hardware: boolean
+}
+
+export interface EncoderPlanInput {
+  /** The names `ffmpeg -encoders` lists (`parseEncoderList`). */
+  readonly available: ReadonlySet<string>
+  /** `process.platform`. */
+  readonly platform: string
+  /** `auto`: the encoder of the OS, then libopenh264. Otherwise only this one. */
+  readonly requested: Mp4Encoder | 'auto'
+  /** May `auto` end with libopenh264? An explicit `requested` is always honoured. */
+  readonly softwareFallback: boolean
+  /** A VA-API render node (`/dev/dri/renderD128`). Without one `h264_vaapi` is not tried. */
+  readonly vaapiDevice: string | undefined
+}
+
+/** What to try, in order. Empty when this ffmpeg has none of the encoders that fit. */
+export function planMp4Encoders(input: EncoderPlanInput): EncoderAttempt[] {
+  const { available, platform, requested, softwareFallback, vaapiDevice } = input
+  const candidates: Mp4Encoder[] = []
+  if (requested === 'auto') {
+    const own = OS_ENCODERS[platform]
+    if (own !== undefined) candidates.push(own)
+    if (softwareFallback) candidates.push('libopenh264')
+  } else {
+    candidates.push(requested)
+  }
+
+  const attempts: EncoderAttempt[] = []
+  for (const encoder of candidates) {
+    if (!available.has(encoder)) continue
+    if (encoder === 'h264_vaapi' && vaapiDevice === undefined) continue
+    if (encoder === 'h264_mf') {
+      attempts.push({ encoder, hardware: true }, { encoder, hardware: false })
+    } else {
+      attempts.push({ encoder, hardware: encoder !== 'libopenh264' })
+    }
+  }
+  return attempts
+}
+
+/**
+ * The VA-API render nodes among the names in a `/dev/dri` folder, as paths and in order: the first one
+ * is the GPU that `h264_vaapi` opens (`renderD128` is the first GPU, `renderD129` the second).
+ */
+export function renderNodesIn(folder: string, names: readonly string[]): string[] {
+  return names
+    .filter((name) => /^renderD\d+$/.test(name))
+    .sort((a, b) => Number(a.slice('renderD'.length)) - Number(b.slice('renderD'.length)))
+    .map((name) => `${folder}/${name}`)
+}
+
+/**
+ * The encoder names in the output of `ffmpeg -hide_banner -encoders`: the lines after the `------`
+ * rule, whose first column is six flag characters (`V....D libopenh264  OpenH264 ...`).
+ */
+export function parseEncoderList(text: string): Set<string> {
+  const names = new Set<string>()
+  let listing = false
+  for (const line of text.split(/\r?\n/)) {
+    if (!listing) {
+      if (/^\s*-{3,}\s*$/.test(line)) listing = true
+      continue
+    }
+    const match = /^\s*[VAS][.FSXBD]{5}\s+(\S+)/.exec(line)
+    if (match?.[1] !== undefined && match[1] !== '=') names.add(match[1])
+  }
+  return names
+}
+
+export const MP4_QUALITIES = ['high', 'medium', 'low'] as const
+
+export type Mp4Quality = (typeof MP4_QUALITIES)[number]
+
+/** Targets in kbit/s. Screen content is mostly still, so these are generous for it and modest for video. */
+export const MP4_QUALITY_SETTINGS: Readonly<
+  Record<Mp4Quality, { readonly videoKbps: number; readonly audioKbps: number }>
+> = {
+  high: { videoKbps: 8_000, audioKbps: 128 },
+  medium: { videoKbps: 4_000, audioKbps: 96 },
+  low: { videoKbps: 2_000, audioKbps: 64 },
+}
+
+export const DEFAULT_MP4_FPS = 30
+
+export interface Mp4Plan extends CommandPlan {
+  readonly attempt: EncoderAttempt
+  readonly videoKbps: number
+  readonly audioKbps: number
+  readonly fps: number
+  /** Needed by `h264_vaapi`. */
+  readonly vaapiDevice?: string | undefined
+}
+
+/** H.264 in 4:2:0 needs even sides, and a window of an odd size is a real input. */
+const EVEN_SIDES = 'scale=trunc(iw/2)*2:trunc(ih/2)*2'
+
+/** The options of one encoder. Where they differ: the pixel format that the encoder can take. */
+function encoderArgs(plan: Mp4Plan): string[] {
+  const { encoder, hardware } = plan.attempt
+  const rate = ['-b:v', `${plan.videoKbps}k`]
+  switch (encoder) {
+    case 'h264_mf':
+      // Hardware MFTs take NV12 and refuse yuv420p ("format negotiation failed"); the software one takes both.
+      return [
+        '-c:v',
+        encoder,
+        ...rate,
+        '-pix_fmt',
+        'nv12',
+        ...(hardware ? ['-hw_encoding', 'true'] : []),
+      ]
+    case 'h264_videotoolbox':
+      // `allow_sw`: a Mac without the media engine (a virtual machine) still gets an encoder.
+      return ['-c:v', encoder, ...rate, '-allow_sw', '1', '-pix_fmt', 'yuv420p']
+    case 'h264_vaapi':
+      // The frames go to the GPU in the filter graph, so no `-pix_fmt` here.
+      return ['-c:v', encoder, ...rate]
+    case 'libopenh264':
+      return ['-c:v', encoder, ...rate, '-pix_fmt', 'yuv420p']
+  }
+}
+
+export function exportMp4Args(plan: Mp4Plan): string[] {
+  const vaapi = plan.attempt.encoder === 'h264_vaapi'
+  if (vaapi && plan.vaapiDevice === undefined) {
+    throw new KeyrecError('CAP_E_FFMPEG_FAILED', 'h264_vaapi needs a VA-API render node')
+  }
+  const filters = vaapi ? `${EVEN_SIDES},format=nv12,hwupload` : EVEN_SIDES
+  return [
+    ...COMMON_FLAGS,
+    ...(vaapi && plan.vaapiDevice !== undefined ? ['-vaapi_device', plan.vaapiDevice] : []),
+    ...readInput(plan),
+    '-map',
+    '0:v:0',
+    '-map',
+    '0:a:0?',
+    '-vf',
+    filters,
+    // A constant frame rate: MediaRecorder's timestamps are in milliseconds and a variable rate
+    // reaches the encoder as "1000 fps".
+    '-r',
+    String(plan.fps),
+    '-g',
+    String(plan.fps * 2),
+    ...encoderArgs(plan),
+    '-c:a',
+    'aac',
+    '-b:a',
+    `${plan.audioKbps}k`,
+    '-movflags',
+    '+faststart',
+    ...writeOutput(plan),
+  ]
+}
+
+/** `-hide_banner -encoders`: the list that `parseEncoderList` reads. */
+export const ENCODERS_ARGS: readonly string[] = ['-hide_banner', '-nostdin', '-encoders']
+
+// ---------------------------------------------------------------------------------------------
+// What ffmpeg says: progress
+// ---------------------------------------------------------------------------------------------
+
+export interface FfmpegProgress {
+  /** Media time written so far, in ms. */
+  readonly outTimeMs: number
+  /**
+   * How much is done, 0 to 1: the media time against the length of the input where that is known (the
+   * banner of ffmpeg or `durationHintMs`), the bytes written against the bytes read for a job that copies,
+   * otherwise `null`. It stays under 1 until ffmpeg says `progress=end`.
+   */
+  readonly fraction: number | null
+  /** Bytes written so far. */
+  readonly bytes: number | null
+  /** Speed against real time: 2 is twice as fast as playing it. */
+  readonly speed: number | null
+  readonly frame: number | null
+  /** `progress=end`: the last block. */
+  readonly done: boolean
+}
+
+export interface ProgressContext {
+  /** The length of the input in ms, read at every block because the banner can come after the first. */
+  readonly durationMs: () => number | null
+  /** The size of the input, for a job that copies: its output grows to about the same size. */
+  readonly inputBytes: number | null
+}
+
+function numberOf(text: string | undefined): number | undefined {
+  if (text === undefined) return undefined
+  const trimmed = text.trim()
+  if (trimmed === '' || trimmed === 'N/A') return undefined
+  const value = Number(trimmed)
+  return Number.isFinite(value) ? value : undefined
+}
+
+/** `00:00:03.000000` as microseconds. */
+function clockMicroseconds(text: string | undefined): number | undefined {
+  const match = /^(\d+):(\d{2}):(\d{2})(?:\.(\d+))?$/.exec((text ?? '').trim())
+  if (match === null) return undefined
+  const [, hours = '0', minutes = '0', seconds = '0', fraction = ''] = match
+  const micro = Number(fraction.padEnd(6, '0').slice(0, 6))
+  return ((Number(hours) * 60 + Number(minutes)) * 60 + Number(seconds)) * 1_000_000 + micro
+}
+
+/**
+ * Reads the `-progress` stream: blocks of `key=value` lines, each ended by `progress=continue` or
+ * `progress=end`. Feed it text as it arrives, in any pieces (a line may be split between two calls and
+ * the line ends may be `\n` or `\r\n`); it returns the blocks that the text completed.
+ */
+/** A line of `-progress` is a key and a number. Text that never ends a line is not kept whole. */
+const PROGRESS_PENDING_LIMIT = 64 * 1024
+
+export class ProgressParser {
+  private readonly context: ProgressContext
+  private pending = ''
+  private fields = new Map<string, string>()
+  private lastOutTimeMs = 0
+
+  constructor(context: ProgressContext) {
+    this.context = context
+  }
+
+  push(text: string): FfmpegProgress[] {
+    const blocks: FfmpegProgress[] = []
+    this.pending += text
+    const lines = this.pending.split(/\r\n|\n|\r/)
+    this.pending = (lines.pop() ?? '').slice(-PROGRESS_PENDING_LIMIT)
+    for (const line of lines) {
+      const equals = line.indexOf('=')
+      if (equals <= 0) continue
+      const key = line.slice(0, equals).trim()
+      this.fields.set(key, line.slice(equals + 1).trim())
+      if (key === 'progress') {
+        blocks.push(this.block())
+        this.fields = new Map()
+      }
+    }
+    return blocks
+  }
+
+  private block(): FfmpegProgress {
+    const fields = this.fields
+    const microseconds =
+      numberOf(fields.get('out_time_us')) ??
+      // Before ffmpeg 7 `out_time_ms` held microseconds too, and it still does.
+      numberOf(fields.get('out_time_ms')) ??
+      clockMicroseconds(fields.get('out_time'))
+    if (microseconds !== undefined)
+      this.lastOutTimeMs = Math.max(0, Math.round(microseconds / 1000))
+    const outTimeMs = this.lastOutTimeMs
+    const bytes = numberOf(fields.get('total_size')) ?? null
+    const done = fields.get('progress') === 'end'
+    const speedText = fields.get('speed')?.replace(/x$/, '')
+
+    const length = this.context.durationMs()
+    let fraction: number | null = null
+    if (done) {
+      fraction = 1
+    } else if (length !== null && length > 0) {
+      fraction = Math.min(0.99, outTimeMs / length)
+    } else if (bytes !== null && this.context.inputBytes !== null && this.context.inputBytes > 0) {
+      fraction = Math.min(0.99, bytes / this.context.inputBytes)
+    }
+    return {
+      outTimeMs,
+      fraction,
+      bytes,
+      speed: numberOf(speedText) ?? null,
+      frame: numberOf(fields.get('frame')) ?? null,
+      done,
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// What ffmpeg says: the log on stderr
+// ---------------------------------------------------------------------------------------------
+
+/** How many lines of stderr are kept for an error message, and how long each may be. */
+export const STDERR_TAIL_LINES = 40
+const STDERR_LINE_LIMIT = 400
+
+/**
+ * Reads stderr as it arrives. It keeps the last lines for an error message, and takes three facts from
+ * the rest: the length of the input (`Duration: 00:00:03.01` of the first input block, absent for a file
+ * that MediaRecorder wrote), whether the input was cut short (`File ended prematurely`), and whether
+ * ffmpeg wrote a file that holds nothing (`Output file is empty, nothing was encoded`). That last one is
+ * what it says when the input has its header and tracks but not one frame, and it exits with 0 all the same.
+ */
+export class StderrDigest {
+  readonly tail: string[] = []
+  inputDurationMs: number | null = null
+  inputEndedPrematurely = false
+  outputEmpty = false
+  private pending = ''
+
+  push(text: string): void {
+    this.pending += text
+    const lines = this.pending.split(/\r\n|\n|\r/)
+    // A line that never ends is not worth keeping whole.
+    this.pending = (lines.pop() ?? '').slice(-STDERR_LINE_LIMIT)
+    for (const line of lines) this.read(line)
+  }
+
+  /** Call when the process has ended: the last line may have had no line end. */
+  end(): void {
+    if (this.pending !== '') this.read(this.pending)
+    this.pending = ''
+  }
+
+  private read(raw: string): void {
+    const line = raw.trim()
+    if (line === '') return
+    if (this.inputDurationMs === null) {
+      const duration = /^Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/.exec(line)
+      if (duration !== null) {
+        const [, hours = '0', minutes = '0', seconds = '0'] = duration
+        this.inputDurationMs = Math.round(
+          ((Number(hours) * 60 + Number(minutes)) * 60 + Number(seconds)) * 1000,
+        )
+      }
+    }
+    if (/File ended prematurely/i.test(line)) this.inputEndedPrematurely = true
+    if (/Output file is empty, nothing was encoded/i.test(line)) this.outputEmpty = true
+    this.tail.push(line.length > STDERR_LINE_LIMIT ? `${line.slice(0, STDERR_LINE_LIMIT)}…` : line)
+    if (this.tail.length > STDERR_TAIL_LINES) this.tail.shift()
+  }
+}
+
+const ERROR_LINE =
+  /error|fail|invalid|unknown|cannot|can't|could not|unable|not found|no such|matches no streams|denied|no space|not enough|does not contain|not supported|unsupported|only vp8/i
+
+/** `[in#0 @ 0000020000000000] Error opening input: ...`: the part in brackets says nothing to a person. */
+const LOG_PREFIX = /^(?:\[[^\]]*@\s*[0-9a-fA-F]+\]\s*)+/
+
+/**
+ * The lines that only say that something above them went wrong: ffmpeg ends a failure with a few of
+ * these, and the reason is in the lines before them.
+ */
+const WRAPPER_LINE =
+  /^(?:Error opening (?:input|output) files?\b|Error parsing options for\b|Conversion failed|Task finished with error|Terminating thread with error|Nothing was written into output file)/i
+
+/** How far back from the end of the log the cause of a failure is looked for, and how many lines are quoted. */
+const SUMMARY_WINDOW = 15
+const SUMMARY_LINES = 3
+
+/**
+ * The lines of the log that say what went wrong, for the message of an error. A failure in ffmpeg is a
+ * cascade: the first line is the cause and the last one the place where it stopped (`Error opening input:
+ * End of file`). So of the lines at the end of the log that look like errors, less the ones that only wrap
+ * the others (`Conversion failed!`), the first ones are quoted and the last one; three at most. Without
+ * such a line the last two lines are quoted.
+ */
+export function summarizeFailure(tail: readonly string[]): string {
+  const window = tail.slice(-SUMMARY_WINDOW).map((line) => line.replace(LOG_PREFIX, ''))
+  const errors = window.filter((line) => ERROR_LINE.test(line))
+  const causes = errors.filter((line) => !WRAPPER_LINE.test(line))
+  let chosen: string[]
+  if (causes.length > SUMMARY_LINES) {
+    chosen = [...causes.slice(0, SUMMARY_LINES - 1), causes[causes.length - 1] ?? '']
+  } else if (causes.length > 0) {
+    chosen = causes
+  } else {
+    chosen = (errors.length > 0 ? errors : window).slice(-2)
+  }
+  return chosen.join(' | ')
+}
+
+/**
+ * An exit code as a person reads it. ffmpeg exits with a negative error number, which Windows reports as
+ * an unsigned 32-bit number (`4294967274` for `-22`).
+ */
+export function exitCodeText(code: number | null): string {
+  if (code === null) return 'no exit code'
+  return String(code > 0x7fffffff ? code - 0x1_0000_0000 : code)
+}
+
+const INPUT_PROBLEM =
+  /error opening input|invalid data found when processing input|matches no streams|does not contain any stream|no such file or directory/i
+
+/**
+ * Whether the log blames the input. Another encoder cannot fix that, so exportMp4 does not try one
+ * after it.
+ */
+export function blamesInput(tail: readonly string[]): boolean {
+  return tail.some((line) => INPUT_PROBLEM.test(line))
+}
+
+/** Whether the log says that the disk is full. */
+export function reportsFullDisk(tail: readonly string[]): boolean {
+  return tail.some((line) =>
+    /no space left on device|not enough space on the disk|disk full/i.test(line),
+  )
+}
+
+// ---------------------------------------------------------------------------------------------
+// WAV
+// ---------------------------------------------------------------------------------------------
+
+export interface WavHeader {
+  /** 1 is PCM. */
+  readonly format: number
+  readonly channels: number
+  readonly sampleRate: number
+  readonly bitsPerSample: number
+  /** Bytes of audio, as far as the file goes: a size that promises more than the file has is cut to it. */
+  readonly dataBytes: number
+}
+
+/**
+ * Reads the format and the length of a RIFF/WAVE file from its first bytes (4 KiB are plenty), walking
+ * the chunks, so a header with a LIST chunk in front of the data reads as well as the canonical 44
+ * bytes. `fileBytes` is the size of the whole file. Undefined when it is not a WAV file.
+ */
+export function readWavHeader(head: Uint8Array, fileBytes: number): WavHeader | undefined {
+  const view = new DataView(head.buffer, head.byteOffset, head.byteLength)
+  const tag = (at: number): string =>
+    String.fromCharCode(
+      view.getUint8(at),
+      view.getUint8(at + 1),
+      view.getUint8(at + 2),
+      view.getUint8(at + 3),
+    )
+  if (head.byteLength < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return undefined
+
+  let format: Omit<WavHeader, 'dataBytes'> | undefined
+  for (let at = 12; at + 8 <= head.byteLength;) {
+    const id = tag(at)
+    const size = view.getUint32(at + 4, true)
+    if (id === 'fmt ' && at + 24 <= head.byteLength) {
+      format = {
+        format: view.getUint16(at + 8, true),
+        channels: view.getUint16(at + 10, true),
+        sampleRate: view.getUint32(at + 12, true),
+        bitsPerSample: view.getUint16(at + 22, true),
+      }
+    } else if (id === 'data') {
+      if (format === undefined) return undefined
+      return { ...format, dataBytes: Math.min(size, Math.max(0, fileBytes - (at + 8))) }
+    }
+    at += 8 + size + (size % 2)
+  }
+  return undefined
+}
+
+/** 16 kHz, one channel, signed 16-bit PCM: the one input whisper.cpp is given. */
+export function isWav16kMono(header: WavHeader | undefined): boolean {
+  return (
+    header !== undefined &&
+    header.format === 1 &&
+    header.channels === 1 &&
+    header.sampleRate === WAV_SAMPLE_RATE &&
+    header.bitsPerSample === 16
+  )
+}
+
+/** The length of a 16 kHz mono 16-bit WAV in ms, from the bytes of its audio. */
+export function wav16kDurationMs(dataBytes: number): number {
+  return Math.round((dataBytes / (WAV_SAMPLE_RATE * 2)) * 1000)
+}

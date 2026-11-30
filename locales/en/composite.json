@@ -1,0 +1,36 @@
+{
+  "select": {
+    "placeholder": "Select…"
+  },
+  "transcript": {
+    "label": "Transcript",
+    "search": "Search transcript",
+    "empty": "No speech was detected.",
+    "noMatches": "No matches for “{query}”.",
+    "matches": "{count} segment matches | {count} segments match",
+    "speaker": {
+      "me": "Me",
+      "others": "Others"
+    }
+  },
+  "sources": {
+    "capture": "Capture",
+    "audio": "Audio",
+    "screens": "Screens",
+    "windows": "Windows",
+    "noScreens": "No screens found.",
+    "noWindows": "No windows found.",
+    "portal": "The desktop will ask which screen to share when recording starts.",
+    "mic": "Mic",
+    "system": "System",
+    "micName": "Microphone",
+    "systemName": "System audio",
+    "micDevices": "Microphone devices",
+    "systemDevices": "System audio devices",
+    "level": "{channel} level",
+    "deviceButton": "{channel}: {device}",
+    "noDevice": "No device",
+    "clipping": "Clipping",
+    "noSignal": "No signal"
+  }
+}

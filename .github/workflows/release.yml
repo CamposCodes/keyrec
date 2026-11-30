@@ -1,0 +1,745 @@
+# KEYREC release. Task ARCH-17 (absorbs PKG-05); this file is owned by ARCH-17 only (docs/plan/
+# BACKLOG.md, rule 5). The checks run through scripts/verify-signatures.ts, whose header lists them.
+#
+# WHAT IT DOES
+#   A tag v<version> (the version in package.json, on main, with a green ci.yml) builds the app on
+#   Windows, macOS and Linux for x64 and arm64, signs it, notarizes it, attests it, and leaves a DRAFT
+#   GitHub release for a human to publish. A draft is invisible to users and to electron-updater, so
+#   publishing it is the last gate. A manual run (workflow_dispatch, from main or a tag) is a DRY RUN:
+#   the same pipeline, which signs whatever secrets exist and publishes nothing. Nothing here has ever
+#   run, because no certificate exists yet (docs/plan/00-decisions.md: signing is for the release phase).
+#
+#   preflight   mode, tag and version, main, CI status, commit trailers, whisper signing plan
+#   whisper     whisper-build.yml, with sign=true once its secrets exist: whisper-cli for 6 targets,
+#               signed once, here
+#   build x3    per OS: ffmpeg, whisper-cli, bundle, electron-builder (sign, notarize), then every check
+#   finalize    SBOM, SHA256SUMS, GPG, verification, attestations
+#   publish     the draft release (a tag only)
+#
+# FIRST RUN. Run it by hand from main (Actions > Release > Run workflow) with allow_missing_ffmpeg
+# ticked until CAP-15 has pinned a macOS ffmpeg: it builds, checks and uploads UNSIGNED packages, which
+# shows that the pipeline works before a certificate exists. Then add the secrets below and run it
+# again: the same run signs, notarizes and attests. A tag (v0.1.0, with 0.1.0 in package.json) is the
+# release itself, and it ends in a draft that nobody can see until it is published.
+#
+# GATING. Every signing step is gated by the secrets that exist, and the decision is made by
+# `verify-signatures.ts plan <stage>`, not in YAML. A dry run without secrets builds unsigned
+# packages and says so in the job summary. A tag build never goes out unsigned: a missing or half-set
+# secret fails the stage at its first step, and electron-builder runs with
+# -c.forceCodeSigning=true, which turns a certificate that does not work into an error. A group of
+# secrets that is half set fails a dry run too, because that is a mistake and not a choice.
+#
+# SECRETS AND VARIABLES (Settings > Secrets and variables > Actions)
+#   Environment `release` (create it: deployment branches and tags = main and v*, so that no other ref
+#   can reach the secrets; required reviewers are optional, and ask once for the build jobs and once
+#   for finalize). The build jobs and finalize use it.
+#     Windows, Azure Trusted Signing (preferred): secrets AZURE_TENANT_ID, AZURE_CLIENT_ID,
+#       AZURE_CLIENT_SECRET; variables AZURE_TS_ENDPOINT, AZURE_TS_ACCOUNT, AZURE_TS_PROFILE and
+#       AZURE_TS_PUBLISHER (the publisher name, as the certificate has it)
+#     Windows, certificate file: WIN_CSC_LINK (base64 of the .pfx) and WIN_CSC_KEY_PASSWORD
+#     macOS: CSC_LINK (base64 of the Developer ID Application .p12) and CSC_KEY_PASSWORD, and for
+#       notarytool either APPLE_API_KEY_P8 (the text of the .p8 key), APPLE_API_KEY_ID and
+#       APPLE_API_ISSUER, or APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID
+#     Linux: GPG_PRIVATE_KEY (armored), GPG_PASSPHRASE if it has one, and the variable
+#       GPG_KEY_FINGERPRINT (the 40 digits, which the signatures must come from)
+#   Repository secrets, because whisper-build.yml is a reusable workflow and a reusable workflow
+#   cannot read the environment secrets of its caller: WHISPER_SIGN_PFX_BASE64 and
+#   WHISPER_SIGN_PFX_PASSWORD (Windows), WHISPER_SIGN_IDENTITY, WHISPER_SIGN_P12_BASE64 and
+#   WHISPER_SIGN_P12_PASSWORD (macOS). They are the same certificates as above, under these names;
+#   WHISPER_SIGN_IDENTITY is the full name, for example "Developer ID Application: Name (TEAMID)".
+#   Also set a tag ruleset for v* (only maintainers may create them).
+#
+# DECISION: macOS whisper-cli signing (it was open in docs/plan/00-decisions.md, "Pending/assumed")
+#   whisper-cli and its libraries stay in `mac.signIgnore` of electron-builder.yml, and they are
+#   signed ONCE, by the whisper-build job above (Developer ID Application, hardened runtime, secure
+#   timestamp, the same Team ID as the app), before they reach the bundle. Reasons:
+#     - Notarization refuses a bundle with an unsigned Mach-O file in it, wherever it sits. The
+#       whisper build signs them, so the notary service finds them signed.
+#     - The binaries are checked at start-up against the SHA-256 values of MANIFEST.json (TRX-07),
+#       which the whisper build writes after it signs. If electron-builder signed them again the
+#       bytes would change and every start would fail with TRX_E_BINARY_CHECKSUM. The post-pack guard
+#       below (`fetch-whisper.mjs --check` on the packaged folder) fails the release first.
+#     - electron-builder still signs everything else, ffmpeg and the native module included
+#       (mac.signIgnore must never cover resources/bin), and seals the whisper files in the signature
+#       of the app as resources.
+#   `verify-signatures.ts macos` proves the result on the .app, the .zip and the .dmg: every Mach-O
+#   file under Contents/Resources has the Team ID of the app, the hardened runtime and a secure
+#   timestamp, then spctl and stapler check the notarization. The one thing that cannot be checked
+#   without a certificate is that notarytool accepts the whisper binaries; the first dry run with
+#   secrets is the test (CAP-13 repeats it by hand on a real Mac).
+#   Windows follows the same rule (win.signExts excludes whisper-cli and its DLLs).
+#   CHANGE REQUEST to TRX-04: whisper-build.yml signs with a PFX and a P12 only, through ONE sign switch.
+#   With Azure Trusted Signing on Windows (no PFX exists there) it needs an Azure step and one switch
+#   per platform; until then a release needs the PFX secrets above, and the preflight says so.
+#
+# WHAT THE BUILD CHECKS, in this order, per OS (a failure stops the job)
+#   npm ci and `npm audit signatures`; fetch:ffmpeg; fetch-whisper from the whisper job of this run;
+#   `npm run build` with no secret in its environment, then the seam scan of out/; electron-builder
+#   (the only step that holds signing secrets), with --publish never and
+#   -c.publish.provider=github -c.publish.owner=CamposCodes -c.publish.repo=keyrec, so that
+#   resources/app-update.yml and latest*.yml are written for the one update feed (PKG-06);
+#   verify:package; the release fuse profile of every unpacked app (build/afterPack-fuses.ts --check
+#   --profile release, after signing); fetch-whisper --check on the packaged folder; the guards (no
+#   `.invalid` placeholder, no test seam or stub contract in app.asar, the update feed, latest*.yml);
+#   the packaged ffmpeg; then signtool, or codesign, spctl and stapler.
+#   Linux has no OS signature: finalize signs the packages and SHA256SUMS with GPG.
+#
+# SUPPLY CHAIN, as in ci.yml: third-party actions pinned by full commit SHA ("# vX.Y.Z" is what
+# Dependabot reads), workflow permissions empty and each job asks for what it needs, no cache of
+# any kind, no pull_request trigger, checkout without persisted credentials, and secrets only in the
+# env of the one step that needs them (`npm ci` and `npm run build`, which run third-party code,
+# see none). Variable values reach shell scripts through env, never through ${{ }} in a script.
+#
+# LATER. PKG-06 adds the Ed25519 signature of latest-linux.yml as a step of `finalize`, before
+# SHA256SUMS is written, with its own secret (file a change request to ARCH-17).
+#
+# Commit messages and release notes carry no Claude co-author trailer (docs/plan/00-decisions.md,
+# 2026-11-28): the preflight scans the commits and `notes` scans the page, and a hit fails the run.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      allow_missing_ffmpeg:
+        description: Dry run only. Build the macOS packages without ffmpeg, which has no LGPL build for macOS until CAP-15 pins one. A tag never builds without it.
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  # A release in flight is never cancelled half way.
+  cancel-in-progress: false
+
+env:
+  # Same Node as ci.yml: the version embedded in the pinned Electron. Bump it together with ci.yml.
+  NODE_VERSION: 24.22.3
+  # Where the app updates from (docs/plan/00-decisions.md, 2026-11-28). Also in
+  # scripts/verify-signatures.shared.ts, which refuses to release from anywhere else.
+  RELEASE_OWNER: CamposCodes
+  RELEASE_REPO: keyrec
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  preflight:
+    name: Preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      version: ${{ steps.plan.outputs.version }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      attest: ${{ steps.plan.outputs.attest }}
+      whisper_sign: ${{ steps.plan.outputs.whisper_sign }}
+    steps:
+      - name: Check out (the whole history)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The tag has to be an ancestor of main, and the commits to release start at the previous tag.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Plan the release (mode, version, whisper-cli signing)
+        id: plan
+        env:
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+          WHISPER_SIGN_PFX_BASE64: ${{ secrets.WHISPER_SIGN_PFX_BASE64 }}
+          WHISPER_SIGN_PFX_PASSWORD: ${{ secrets.WHISPER_SIGN_PFX_PASSWORD }}
+          WHISPER_SIGN_IDENTITY: ${{ secrets.WHISPER_SIGN_IDENTITY }}
+          WHISPER_SIGN_P12_BASE64: ${{ secrets.WHISPER_SIGN_P12_BASE64 }}
+          WHISPER_SIGN_P12_PASSWORD: ${{ secrets.WHISPER_SIGN_P12_PASSWORD }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts plan preflight
+
+      - name: The tagged commit is on main
+        if: steps.plan.outputs.mode == 'release'
+        run: |
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "::error::The tagged commit ${GITHUB_SHA} is not on main. Release from main."
+            exit 1
+          fi
+
+      - name: ci.yml passed for this commit
+        if: steps.plan.outputs.mode == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed="$(gh run list --repo "${GITHUB_REPOSITORY}" --workflow ci.yml --commit "${GITHUB_SHA}" --status success --json databaseId --jq length)"
+          if [ "${passed:-0}" -lt 1 ]; then
+            echo "::error::ci.yml has no successful run for ${GITHUB_SHA}. Wait for it, or fix it, before releasing."
+            exit 1
+          fi
+
+      - name: No Claude co-author trailer in the commits to release
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts trailers
+
+  # whisper-cli, built from the pinned whisper.cpp commit and signed once. The macOS decision is in
+  # the header. The caller has to grant what the called workflow asks for anywhere in it, even in a
+  # job that is skipped here (its release job, which needs a release_tag): a called workflow cannot
+  # ask for more than its caller allows, and GitHub checks that before it runs anything.
+  whisper:
+    name: whisper-cli
+    needs: preflight
+    uses: ./.github/workflows/whisper-build.yml
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    with:
+      sign: ${{ needs.preflight.outputs.whisper_sign == 'true' }}
+      release_tag: ""
+      attest: false
+    secrets:
+      WHISPER_SIGN_PFX_BASE64: ${{ secrets.WHISPER_SIGN_PFX_BASE64 }}
+      WHISPER_SIGN_PFX_PASSWORD: ${{ secrets.WHISPER_SIGN_PFX_PASSWORD }}
+      WHISPER_SIGN_IDENTITY: ${{ secrets.WHISPER_SIGN_IDENTITY }}
+      WHISPER_SIGN_P12_BASE64: ${{ secrets.WHISPER_SIGN_P12_BASE64 }}
+      WHISPER_SIGN_P12_PASSWORD: ${{ secrets.WHISPER_SIGN_P12_PASSWORD }}
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: [preflight, whisper]
+    runs-on: ${{ matrix.runner }}
+    environment: release
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # os               picks the steps below that belong to one OS
+          # ffmpeg_args      what `npm run fetch:ffmpeg` installs: both CPUs (macOS has no pinned build
+          #                  yet, CAP-15, so a tag fails there until a maintainer pins it)
+          # whisper_args     the whisper-cli folders to install from the whisper job
+          # host_resources   resources/ of the unpacked app that this runner can execute (its own CPU)
+          # update_info      the update metadata that electron-builder must have written
+          # packages         one unpacked app per line: <folder>|<executable>|<resources, inside it>|<target>
+          # artifact_paths   what the release keeps (the unpacked apps and the debug files stay here)
+          - name: Windows
+            os: windows
+            runner: windows-2022
+            ffmpeg_args: --target win32-x64 --target win32-arm64
+            whisper_args: --target win32-x64 --target win32-arm64
+            host_resources: dist/win-unpacked/resources
+            update_info: latest.yml
+            packages: |
+              dist/win-unpacked|KEYREC.exe|resources|win32-x64
+              dist/win-arm64-unpacked|KEYREC.exe|resources|win32-arm64
+            artifact_paths: |
+              dist/KEYREC-*-win-*-setup.exe
+              dist/KEYREC-*-win-*-setup.exe.blockmap
+              dist/latest*.yml
+          - name: macOS
+            os: macos
+            runner: macos-15
+            ffmpeg_args: --target darwin-arm64 --target darwin-x64
+            whisper_args: --target darwin-arm64 --target darwin-x64
+            host_resources: dist/mac-arm64/KEYREC.app/Contents/Resources
+            update_info: latest-mac.yml
+            packages: |
+              dist/mac|KEYREC.app|KEYREC.app/Contents/Resources|darwin-x64
+              dist/mac-arm64|KEYREC.app|KEYREC.app/Contents/Resources|darwin-arm64
+            artifact_paths: |
+              dist/KEYREC-*-mac-*.dmg
+              dist/KEYREC-*-mac-*.dmg.blockmap
+              dist/KEYREC-*-mac-*.zip
+              dist/KEYREC-*-mac-*.zip.blockmap
+              dist/latest*.yml
+          - name: Linux
+            os: linux
+            runner: ubuntu-24.04
+            ffmpeg_args: --target linux-x64 --target linux-arm64
+            whisper_args: --target linux-x64 --target linux-arm64
+            host_resources: dist/linux-unpacked/resources
+            update_info: latest-linux.yml
+            packages: |
+              dist/linux-unpacked|keyrec|resources|linux-x64
+              dist/linux-arm64-unpacked|keyrec|resources|linux-arm64
+            artifact_paths: |
+              dist/KEYREC-*-linux-*.AppImage
+              dist/KEYREC-*-linux-*.AppImage.blockmap
+              dist/keyrec_*.deb
+              dist/keyrec-*.rpm
+              dist/latest*.yml
+    env:
+      RELEASE_MODE: ${{ needs.preflight.outputs.mode }}
+      WHISPER_SIGNED: ${{ needs.preflight.outputs.whisper_sign }}
+      RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
+      ALLOW_MISSING_FFMPEG: ${{ inputs.allow_missing_ffmpeg == true }}
+    steps:
+      - name: Disable CRLF conversion (Windows)
+        if: matrix.os == 'windows'
+        # fetch:ffmpeg compares the licence texts in licenses/ffmpeg with the SHA-256 of the pin, so
+        # they have to be checked out byte for byte. Must run before the checkout.
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      # The plan comes first, so that a missing or half-set secret fails the job in a minute, not after
+      # the build. These steps run only scripts/verify-signatures.ts, which imports nothing but Node.
+      - name: Plan the signing (Windows)
+        id: plan_windows
+        if: matrix.os == 'windows'
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TS_ENDPOINT: ${{ vars.AZURE_TS_ENDPOINT }}
+          AZURE_TS_ACCOUNT: ${{ vars.AZURE_TS_ACCOUNT }}
+          AZURE_TS_PROFILE: ${{ vars.AZURE_TS_PROFILE }}
+          AZURE_TS_PUBLISHER: ${{ vars.AZURE_TS_PUBLISHER }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts plan windows
+
+      - name: Plan the signing and notarization (macOS)
+        id: plan_macos
+        if: matrix.os == 'macos'
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts plan macos
+
+      - name: Confirm npm verifies TLS and uses the official registry
+        run: |
+          strict_ssl="$(npm config get strict-ssl)"
+          registry="$(npm config get registry)"
+          echo "node $(node --version), npm $(npm --version)"
+          echo "registry=${registry} strict-ssl=${strict_ssl} NODE_TLS_REJECT_UNAUTHORIZED=${NODE_TLS_REJECT_UNAUTHORIZED:-unset}"
+          if [ "${strict_ssl}" != "true" ] || [ "${NODE_TLS_REJECT_UNAUTHORIZED:-1}" = "0" ]; then
+            echo "::error::TLS verification is disabled, so what npm installs cannot be trusted."
+            exit 1
+          fi
+          if [ "${registry}" != "https://registry.npmjs.org/" ]; then
+            echo "::error::Unexpected npm registry: ${registry}"
+            exit 1
+          fi
+
+      # `npm ci` and `npm run build` run third-party code and see no signing secret. The secrets are in
+      # the env of the plan steps above (our own script) and of the one step that runs electron-builder.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Verify registry signatures and provenance
+        run: npm audit signatures
+
+      # electron-builder builds the rpm target with rpmbuild, which the rpm package provides.
+      - name: Install rpm (Linux)
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends rpm
+
+      # The archives are checked against resources/ffmpeg/VERSION.json before a byte of them is read as
+      # an archive, and again file by file once extracted. A tag has no --allow-missing: macOS fails
+      # here until CAP-15 has pinned an LGPL build.
+      - name: Fetch the pinned ffmpeg
+        env:
+          FFMPEG_ARGS: ${{ matrix.ffmpeg_args }}
+        run: |
+          read -r -a args <<< "${FFMPEG_ARGS}"
+          if [ "${ALLOW_MISSING_FFMPEG}" = "true" ]; then args+=(--allow-missing); fi
+          npm run fetch:ffmpeg -- "${args[@]}"
+
+      # The binaries of this very run, signed once by the whisper job (see the header). Every archive
+      # and every file in it is checked against the binaries.json of that run, and the whisper.cpp
+      # commit against resources/whisper/VERSION.json. The manifest becomes resources/whisper/
+      # binaries.json, so that the copy that ships describes the binaries that ship.
+      - name: Download whisper-cli (signed by the whisper job)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: whisper-cli-release
+          path: ${{ runner.temp }}/whisper-release
+
+      - name: Install whisper-cli
+        env:
+          WHISPER_ARGS: ${{ matrix.whisper_args }}
+          WHISPER_DIR: ${{ runner.temp }}/whisper-release
+        run: |
+          read -r -a args <<< "${WHISPER_ARGS}"
+          cp "${WHISPER_DIR}/binaries.json" resources/whisper/binaries.json
+          node scripts/fetch-whisper.mjs --manifest resources/whisper/binaries.json --source "${WHISPER_DIR}" "${args[@]}"
+
+      - name: Build the application
+        run: npm run build
+
+      - name: Guard the bundle and the configuration (test seams, placeholders)
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts guards --bundle out --config package.json --config electron-builder.yml
+
+      # From here on a secret is in the environment of one step only, the one that signs. The flags
+      # after --publish never put the update feed (github, CamposCodes/keyrec) into the package and into
+      # latest*.yml without a publish block in electron-builder.yml, which every unsigned build would
+      # trip over. --publish never also stops electron-builder from publishing on a tag by itself.
+      - name: Package and sign (Windows)
+        if: matrix.os == 'windows'
+        env:
+          KEYREC_SIGN: ${{ steps.plan_windows.outputs.sign }}
+          KEYREC_SIGN_METHOD: ${{ steps.plan_windows.outputs.method }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TS_ENDPOINT: ${{ vars.AZURE_TS_ENDPOINT }}
+          AZURE_TS_ACCOUNT: ${{ vars.AZURE_TS_ACCOUNT }}
+          AZURE_TS_PROFILE: ${{ vars.AZURE_TS_PROFILE }}
+          AZURE_TS_PUBLISHER: ${{ vars.AZURE_TS_PUBLISHER }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          args=(--win --x64 --arm64 --publish never
+            "-c.publish.provider=github" "-c.publish.owner=${RELEASE_OWNER}" "-c.publish.repo=${RELEASE_REPO}")
+          if [ "${KEYREC_SIGN}" = "true" ]; then
+            args+=("-c.forceCodeSigning=true")
+            if [ "${KEYREC_SIGN_METHOD}" = "azure" ]; then
+              args+=("-c.win.azureSignOptions.endpoint=${AZURE_TS_ENDPOINT}"
+                "-c.win.azureSignOptions.codeSigningAccountName=${AZURE_TS_ACCOUNT}"
+                "-c.win.azureSignOptions.certificateProfileName=${AZURE_TS_PROFILE}"
+                "-c.win.azureSignOptions.publisherName=${AZURE_TS_PUBLISHER}")
+            fi
+          fi
+          npx --no-install electron-builder "${args[@]}"
+
+      - name: Package, sign and notarize (macOS)
+        if: matrix.os == 'macos'
+        env:
+          KEYREC_SIGN: ${{ steps.plan_macos.outputs.sign }}
+          KEYREC_NOTARY: ${{ steps.plan_macos.outputs.notary }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          args=(--mac --x64 --arm64 --publish never
+            "-c.publish.provider=github" "-c.publish.owner=${RELEASE_OWNER}" "-c.publish.repo=${RELEASE_REPO}")
+          if [ "${KEYREC_SIGN}" = "true" ]; then
+            args+=("-c.forceCodeSigning=true")
+            # electron-builder notarizes by itself when it finds one complete set of credentials, and
+            # reads the Apple ID set first. The API key wants the PATH of the .p8 file.
+            if [ "${KEYREC_NOTARY}" = "api-key" ]; then
+              key_file="${RUNNER_TEMP}/AuthKey_${APPLE_API_KEY_ID}.p8"
+              (umask 077 && printf '%s' "${APPLE_API_KEY_P8}" > "${key_file}")
+              trap 'rm -f "${key_file}"' EXIT
+              export APPLE_API_KEY="${key_file}"
+              unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
+            fi
+          else
+            # An unsigned dry run: no identity is looked for and nothing is notarized.
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
+          unset APPLE_API_KEY_P8
+          npx --no-install electron-builder "${args[@]}"
+
+      - name: Package (Linux)
+        if: matrix.os == 'linux'
+        run: |
+          npx --no-install electron-builder --linux --x64 --arm64 --publish never \
+            "-c.publish.provider=github" "-c.publish.owner=${RELEASE_OWNER}" "-c.publish.repo=${RELEASE_REPO}"
+
+      - name: Check the package contents
+        run: |
+          args=()
+          if [ "${ALLOW_MISSING_FFMPEG}" = "true" ]; then args+=(--allow-missing ffmpeg); fi
+          npm run verify:package -- "${args[@]}"
+
+      # The locked "release" profile of docs/plan/01 section 4, read from the final output, after
+      # signing. KEYREC_FUSE_PROFILE is never set in this workflow.
+      - name: Check the Electron fuses (release profile)
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          checked=0
+          while IFS='|' read -r dir executable _resources _target; do
+            [ -n "${dir}" ] || continue
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON build/afterPack-fuses.ts --check "${dir}/${executable}" --profile release
+            checked=$((checked + 1))
+          done <<< "${PACKAGES}"
+          if [ "${checked}" -lt 1 ]; then
+            echo "::error::No unpacked app to check the fuses of."
+            exit 1
+          fi
+          echo "Checked the fuses of ${checked} app(s)."
+
+      # The post-pack guard of the signing contract: what shipped is what the whisper job signed.
+      # electron-builder signing or rewriting any of these files fails this check.
+      - name: Check whisper-cli against its checksums after packaging
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          while IFS='|' read -r dir _executable resources target; do
+            [ -n "${dir}" ] || continue
+            node scripts/fetch-whisper.mjs --check --target "${target}" --out "${dir}/${resources}/whisper"
+          done <<< "${PACKAGES}"
+
+      - name: Guard the packages (test seams, placeholders, update feed, whisper signing record)
+        env:
+          PACKAGES: ${{ matrix.packages }}
+          UPDATE_INFO: ${{ matrix.update_info }}
+        run: |
+          args=()
+          while IFS='|' read -r dir _rest; do
+            [ -n "${dir}" ] && args+=(--package "${dir}")
+          done <<< "${PACKAGES}"
+          for name in ${UPDATE_INFO}; do args+=(--update-info "${name}"); done
+          if [ "${WHISPER_SIGNED}" = "true" ]; then args+=(--whisper-signed); fi
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts guards "${args[@]}" --dist dist --version "${RELEASE_VERSION}"
+
+      # The binaries that ship, not the ones that were fetched. It runs this machine's own CPU only.
+      - name: Run the packaged ffmpeg
+        env:
+          RESOURCES: ${{ matrix.host_resources }}
+        run: |
+          args=()
+          if [ "${ALLOW_MISSING_FFMPEG}" = "true" ]; then args+=(--allow-missing); fi
+          npm run fetch:ffmpeg -- --smoke --out "${RESOURCES}/bin" "${args[@]}"
+
+      - name: Verify the Windows signatures (signtool verify /pa)
+        if: matrix.os == 'windows' && steps.plan_windows.outputs.sign == 'true'
+        env:
+          PUBLISHER: ${{ vars.AZURE_TS_PUBLISHER }}
+        run: |
+          args=(--app dist/win-unpacked --app dist/win-arm64-unpacked)
+          for installer in dist/KEYREC-*-win-*-setup.exe; do args+=(--installer "${installer}"); done
+          if [ "${WHISPER_SIGNED}" = "true" ]; then args+=(--whisper-signed); fi
+          if [ -n "${PUBLISHER}" ]; then args+=(--publisher "${PUBLISHER}"); fi
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts windows "${args[@]}"
+
+      - name: Verify the macOS signatures and notarization (codesign, spctl, stapler)
+        if: matrix.os == 'macos' && steps.plan_macos.outputs.sign == 'true'
+        env:
+          KEYREC_NOTARY: ${{ steps.plan_macos.outputs.notary }}
+        run: |
+          shopt -s nullglob
+          args=(--app dist/mac/KEYREC.app --app dist/mac-arm64/KEYREC.app)
+          for zip in dist/KEYREC-*-mac-*.zip; do args+=(--zip "${zip}"); done
+          for dmg in dist/KEYREC-*-mac-*.dmg; do args+=(--dmg "${dmg}"); done
+          if [ "${KEYREC_NOTARY}" != "none" ]; then args+=(--notarized); fi
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts macos "${args[@]}"
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-${{ matrix.os }}
+          path: ${{ matrix.artifact_paths }}
+          if-no-files-found: error
+          retention-days: 14
+          # The packages are compressed already.
+          compression-level: 0
+
+  # Everything that needs all three builds: SBOM, checksums, GPG, the check of the signatures, the
+  # attestations. It does not build anything and has no write access to the repository.
+  finalize:
+    name: Checksums, SBOM, GPG and attestations
+    needs: [preflight, build]
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    outputs:
+      fingerprint: ${{ steps.gpg.outputs.fingerprint }}
+    env:
+      RELEASE_MODE: ${{ needs.preflight.outputs.mode }}
+      RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Plan the GPG signing
+        id: plan
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          GPG_KEY_FINGERPRINT: ${{ vars.GPG_KEY_FINGERPRINT }}
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts plan finalize
+
+      - name: Download the builds
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: build-*
+          path: ${{ runner.temp }}/builds
+
+      - name: Gather the release files
+        run: |
+          mkdir release
+          for file in "${RUNNER_TEMP}"/builds/*/*; do
+            name="$(basename "${file}")"
+            if [ -e "release/${name}" ]; then
+              echo "::error::${name} comes from two builds."
+              exit 1
+            fi
+            cp "${file}" "release/${name}"
+          done
+          ls -l release
+
+      # npm lists the npm packages (Electron among them, which stands for Chromium and Node, and
+      # everything Vite bundles); the two programs that ship beside the app are added from their pins.
+      - name: Software bill of materials (CycloneDX)
+        run: |
+          npm sbom --sbom-format cyclonedx --sbom-type application --package-lock-only > "${RUNNER_TEMP}/npm.cdx.json"
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts sbom --in "${RUNNER_TEMP}/npm.cdx.json" --out "release/KEYREC-${RELEASE_VERSION}-sbom.cdx.json"
+
+      - name: Write SHA256SUMS
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts checksums --dir release --write
+
+      # GATED by the plan. The key lives in this job and in no other. Each package and SHA256SUMS
+      # get a detached, armored signature, and the public key goes into the release.
+      - name: Sign the Linux packages and SHA256SUMS with GPG
+        id: gpg
+        if: steps.plan.outputs.gpg == 'true'
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          EXPECTED_FINGERPRINT: ${{ steps.plan.outputs.expected_fingerprint }}
+        run: |
+          export GNUPGHOME="${RUNNER_TEMP}/gnupg"
+          mkdir -m 700 "${GNUPGHOME}"
+          echo "allow-loopback-pinentry" > "${GNUPGHOME}/gpg-agent.conf"
+          printf '%s\n' "${GPG_PRIVATE_KEY}" | gpg --batch --import
+          fingerprint="$(gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr:/ { print $10; exit }')"
+          if [ -n "${EXPECTED_FINGERPRINT}" ] && [ "${fingerprint}" != "${EXPECTED_FINGERPRINT}" ]; then
+            echo "::error::The GPG key that was imported is ${fingerprint}, not the expected ${EXPECTED_FINGERPRINT}."
+            exit 1
+          fi
+          echo "fingerprint=${fingerprint}" >> "${GITHUB_OUTPUT}"
+          gpg --batch --armor --export "${fingerprint}" > release/keyrec-release-key.asc
+          shopt -s nullglob
+          for file in release/*.AppImage release/*.deb release/*.rpm release/SHA256SUMS; do
+            printf '%s\n' "${GPG_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --armor --detach-sign --local-user "${fingerprint}" --output "${file}.asc" "${file}"
+          done
+          gpgconf --kill gpg-agent
+
+      - name: Verify the checksums and the GPG signatures
+        env:
+          RELEASE_FINGERPRINT: ${{ steps.gpg.outputs.fingerprint }}
+        run: |
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts checksums --dir release
+          if [ -n "${RELEASE_FINGERPRINT}" ]; then
+            node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts linux --dir release --key release/keyrec-release-key.asc --fingerprint "${RELEASE_FINGERPRINT}"
+          fi
+
+      # Provenance and the SBOM of every file in SHA256SUMS. Needs a public repository; the plan
+      # leaves it off for a private one.
+      - name: Attest the build provenance
+        if: needs.preflight.outputs.attest == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: ${{ github.workspace }}/release/SHA256SUMS
+
+      - name: Attest the software bill of materials
+        if: needs.preflight.outputs.attest == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: ${{ github.workspace }}/release/SHA256SUMS
+          sbom-path: ${{ github.workspace }}/release/KEYREC-${{ needs.preflight.outputs.version }}-sbom.cdx.json
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  # A tag only. It creates a DRAFT (or fills the draft of an earlier try) and never touches a release
+  # that is published. A human publishes the draft, which is also when electron-updater sees it.
+  publish:
+    name: Draft the GitHub release
+    needs: [preflight, finalize]
+    if: needs.preflight.outputs.mode == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
+      RELEASE_PRERELEASE: ${{ needs.preflight.outputs.prerelease }}
+      RELEASE_FINGERPRINT: ${{ needs.finalize.outputs.fingerprint }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out (the whole history, for the list of changes)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Download the release files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: release
+
+      - name: Write the release notes (no Claude co-author trailer)
+        run: |
+          args=(--dir release --version "${RELEASE_VERSION}" --repository "${GITHUB_REPOSITORY}" --out "${RUNNER_TEMP}/notes.md")
+          if [ -n "${RELEASE_FINGERPRINT}" ]; then args+=(--fingerprint "${RELEASE_FINGERPRINT}"); fi
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts notes "${args[@]}"
+
+      - name: Create the draft release
+        run: |
+          args=(--repo "${GITHUB_REPOSITORY}" --title "KEYREC ${RELEASE_VERSION}" --notes-file "${RUNNER_TEMP}/notes.md")
+          if [ "${RELEASE_PRERELEASE}" = "true" ]; then args+=(--prerelease); fi
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+            if [ "$(gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --json isDraft --jq .isDraft)" != "true" ]; then
+              echo "::error::${GITHUB_REF_NAME} is already published. A published release is never changed."
+              exit 1
+            fi
+            gh release upload "${GITHUB_REF_NAME}" release/* --repo "${GITHUB_REPOSITORY}" --clobber
+            gh release edit "${GITHUB_REF_NAME}" "${args[@]}"
+          else
+            gh release create "${GITHUB_REF_NAME}" release/* "${args[@]}" --draft --verify-tag
+          fi

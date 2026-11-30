@@ -1,0 +1,18 @@
+{
+  "title": "Select a region",
+  "frameTitle": "Recording area",
+  "label": "Region selection",
+  "frameLabel": "Recording area",
+  "hint": {
+    "drag": "Drag to select",
+    "enterKey": "Enter",
+    "confirm": "confirm",
+    "escKey": "Esc",
+    "cancel": "cancel"
+  },
+  "announce": {
+    "start": "Region selection. Drag to select an area, or use the arrow keys to move the box and Alt with the arrow keys to resize it. Press Enter to confirm, or Escape to cancel.",
+    "size": "{width} by {height} pixels",
+    "tooSmall": "Too small. The area must be at least {min} by {min} pixels."
+  }
+}

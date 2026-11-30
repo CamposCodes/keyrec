@@ -1,0 +1,18 @@
+{
+  "title": "Selecionar uma região",
+  "frameTitle": "Área de gravação",
+  "label": "Seleção de região",
+  "frameLabel": "Área de gravação",
+  "hint": {
+    "drag": "Arraste para selecionar",
+    "enterKey": "Enter",
+    "confirm": "confirmar",
+    "escKey": "Esc",
+    "cancel": "cancelar"
+  },
+  "announce": {
+    "start": "Seleção de região. Arraste para selecionar uma área, ou use as setas para mover a caixa e Alt com as setas para redimensioná-la. Pressione Enter para confirmar ou Esc para cancelar.",
+    "size": "{width} por {height} pixels",
+    "tooSmall": "Muito pequena. A área precisa ter pelo menos {min} por {min} pixels."
+  }
+}

@@ -1,0 +1,258 @@
+/*
+ * The region overlay page (CAP-08): the selection over the live screen (or over a still frame under
+ * Wayland), and the thin frame that is drawn around the region while it is recorded. DESIGN_SPEC 4.2:
+ * a full-screen crosshair, a selection box with a 1px white border and a 0.5px black outer line, a mono
+ * size chip in the top-left, and a hint. The prototype (docs/design/prototype/index.html, ".region")
+ * is the reference for every number below.
+ *
+ * tokens.css and global.css are loaded before this file (src/overlay/main.ts). They give the fonts, the
+ * transparent page background and the `sr-only` class.
+ */
+
+/*
+ * The palette of the overlay. These are the colours of a drawing over arbitrary content, so they do
+ * not change with the theme: white and black lines are what can be seen on both a light and a dark
+ * screen. tokens.css has no entries for them yet, and the one place that holds a colour literal for
+ * the overlay is this block (src/overlay/overlay.test.ts keeps it so). A change request asks for them
+ * to move into tokens.css.
+ */
+:root {
+  --region-line: var(--text-on-color);
+  --region-outline: rgba(0, 0, 0, 0.7);
+  --region-scrim: rgba(0, 0, 0, 0.18);
+  --region-dim: rgba(0, 0, 0, 0.34);
+  --region-crosshair: rgba(255, 255, 255, 0.55);
+  --region-chip-surface: rgba(20, 20, 22, 0.82);
+  --region-hint-surface: rgba(20, 20, 22, 0.78);
+  --region-letterbox: #000000;
+  --region-handle-size: 7px;
+}
+
+/* ==========================================================================================
+   The page
+   ========================================================================================== */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+.kr-region {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  cursor: crosshair;
+  outline: none;
+  color: var(--text-on-color);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  /* A drawing over the screen, and not text on a surface: the colours of the lines are the point, and
+     the forced-colors palette would turn them into the colours of the system. */
+  forced-color-adjust: none;
+  animation: keyrec-fade-in var(--duration-fade) linear both;
+}
+
+/* A still frame has an opaque window, and the bars around a picture of another shape are black. */
+.kr-region--still {
+  background: var(--region-letterbox);
+}
+
+.kr-region--move {
+  cursor: move;
+}
+
+.kr-region--ns {
+  cursor: ns-resize;
+}
+
+.kr-region--ew {
+  cursor: ew-resize;
+}
+
+.kr-region--nwse {
+  cursor: nwse-resize;
+}
+
+.kr-region--nesw {
+  cursor: nesw-resize;
+}
+
+/* ==========================================================================================
+   The selection
+   ========================================================================================== */
+.kr-region__still {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* The whole screen, a little darker, so that it is clear that it is waiting for a choice. */
+.kr-region__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--region-scrim);
+  pointer-events: none;
+}
+
+/* The crosshair: one line across the screen each way through the pointer. */
+.kr-region__line {
+  position: absolute;
+  background: var(--region-crosshair);
+  pointer-events: none;
+}
+
+.kr-region__line--h {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.kr-region__line--v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+/* 1px white line, a 0.5px black one outside it, and the rest of the screen dimmed beyond. */
+.kr-region__box {
+  position: absolute;
+  border: 1px solid var(--region-line);
+  box-shadow:
+    0 0 0 0.5px var(--region-outline),
+    0 0 0 9999px var(--region-dim);
+  pointer-events: none;
+}
+
+.kr-region__handle {
+  position: absolute;
+  inline-size: var(--region-handle-size);
+  block-size: var(--region-handle-size);
+  background: var(--region-line);
+  box-shadow: 0 0 0 0.5px var(--region-outline);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.kr-region__handle--nw {
+  left: 0;
+  top: 0;
+}
+
+.kr-region__handle--n {
+  left: 50%;
+  top: 0;
+}
+
+.kr-region__handle--ne {
+  left: 100%;
+  top: 0;
+}
+
+.kr-region__handle--e {
+  left: 100%;
+  top: 50%;
+}
+
+.kr-region__handle--se {
+  left: 100%;
+  top: 100%;
+}
+
+.kr-region__handle--s {
+  left: 50%;
+  top: 100%;
+}
+
+.kr-region__handle--sw {
+  left: 0;
+  top: 100%;
+}
+
+.kr-region__handle--w {
+  left: 0;
+  top: 50%;
+}
+
+/* The size in pixels of what is recorded, in DM Mono, above the top-left corner of the box. */
+.kr-region__chip {
+  position: absolute;
+  left: 0;
+  top: -26px;
+  padding: 3px 7px;
+  border-radius: var(--radius-xs);
+  background: var(--region-chip-surface);
+  color: var(--text-on-color);
+  font: 500 11px/14px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* No room above the box: the chip goes inside it, and keeps to the right edge if it is at the right. */
+.kr-region__chip--inside {
+  top: 6px;
+  left: 6px;
+}
+
+.kr-region__chip--end {
+  left: auto;
+  right: 0;
+}
+
+.kr-region__chip--inside.kr-region__chip--end {
+  right: 6px;
+}
+
+/* A box that is too small to record: Enter does nothing, and the chip says so by its colour. */
+.kr-region__chip--invalid {
+  color: var(--warning);
+}
+
+.kr-region__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--region-hint-surface);
+  color: var(--text-on-color);
+  font: 500 12px/16px var(--font-ui);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.kr-region__key {
+  font: inherit;
+  font-weight: 700;
+}
+
+/* ==========================================================================================
+   The frame around a recording
+   ========================================================================================== */
+.kr-region--frame {
+  cursor: default;
+  pointer-events: none;
+}
+
+/* The box is drawn OUTSIDE the recorded region, with room to spare (frameOutline in
+   src/shared/capture/region.ts): the video is cropped to the region, so the line is not in it. */
+.kr-region__frame {
+  position: absolute;
+  border: 1px solid var(--region-line);
+  box-shadow:
+    0 0 0 0.5px var(--region-outline),
+    inset 0 0 0 0.5px var(--region-outline);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kr-region {
+    animation: none;
+  }
+}

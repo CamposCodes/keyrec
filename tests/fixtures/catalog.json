@@ -252,6 +252,168 @@
       "sha256": "07ffb71105b413013b60b186543144566195bc79e3c848f0273f2a830eacbb3d",
       "source": "Hand-written for KEYREC (STO-01)",
       "license": "MIT (this repository)"
+    },
+    "transcription/pt-BR.transcript.json": {
+      "committed": true,
+      "text": true,
+      "description": "A short Brazilian Portuguese meeting as a Transcript (TRX-08): two speakers, word times on most segments, diacritics, a long sentence cut at a comma, a URL longer than a line, characters that SRT, VTT and Markdown treat as markup, a pause of more than 2 s and a segment of no length. The input of the pt-BR goldens.",
+      "bytes": 6924,
+      "sha256": "1b995e31e754fd74376b812cfda23df4ef14a3aea5edccebd086badaf47f2ce3",
+      "source": "Hand-written for KEYREC (TRX-08)",
+      "license": "MIT (this repository)"
+    },
+    "transcription/pt-BR.srt": {
+      "committed": true,
+      "text": true,
+      "description": "The SubRip (.srt) export of transcription/pt-BR.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 1300,
+      "sha256": "1b6dc5046b4b49c3286e63aa25799d06b62fe4887d734fabc651c7dac846d5bf",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/pt-BR.vtt": {
+      "committed": true,
+      "text": true,
+      "description": "The WebVTT (.vtt) export of transcription/pt-BR.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 1393,
+      "sha256": "dbe54794b4175edb04f251bd281e74c541fa7a47a08a9a0f23e6b3ed9795bd02",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/pt-BR.txt": {
+      "committed": true,
+      "text": true,
+      "description": "The plain text (.txt) export of transcription/pt-BR.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 773,
+      "sha256": "d8b867c72e55b36074d47a99afac23fec0563536350ae2afdfad41342ed527cb",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/pt-BR.md": {
+      "committed": true,
+      "text": true,
+      "description": "The Markdown (.md) export of transcription/pt-BR.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 1020,
+      "sha256": "8848d4c6a2360805f8d58af9fcef40cb011634f04e8ef3a48ab395908b22b537",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/en.transcript.json": {
+      "committed": true,
+      "text": true,
+      "description": "The English translation of a Portuguese call as a Transcript (TRX-08): translated, no speakers, no word times, long sentences that are cut by length, a pause of more than 2 s and a segment of no length. The input of the en goldens.",
+      "bytes": 1063,
+      "sha256": "8d8de777181c22a9e613c2f867646db6b3a595ab38d401414c5c1c110039c307",
+      "source": "Hand-written for KEYREC (TRX-08)",
+      "license": "MIT (this repository)"
+    },
+    "transcription/en.srt": {
+      "committed": true,
+      "text": true,
+      "description": "The SubRip (.srt) export of transcription/en.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 773,
+      "sha256": "3f5ab797d1e3d42ee226bfb19f3c51718a97f7c4275cc8d618d055d7e6916da2",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/en.vtt": {
+      "committed": true,
+      "text": true,
+      "description": "The WebVTT (.vtt) export of transcription/en.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 766,
+      "sha256": "9c257584987006dbac92138bee45c365656671341dc747601c8b926de110a99d",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/en.txt": {
+      "committed": true,
+      "text": true,
+      "description": "The plain text (.txt) export of transcription/en.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 444,
+      "sha256": "40c95f80d17df3fe9580c09be5e74e676cc032630e2880c40b3c3a172fac9c89",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/en.md": {
+      "committed": true,
+      "text": true,
+      "description": "The Markdown (.md) export of transcription/en.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 640,
+      "sha256": "6b07ceebb4754a6ce9de976d22ff60f7c41d38a1085882d5f415bcb0bb6dfc06",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/long-300.transcript.json": {
+      "committed": true,
+      "text": true,
+      "description": "300 segments of a long Brazilian Portuguese meeting as a Transcript (TRX-08): two speakers, word times on 60% of the segments, pauses of 2 s and more, a silence of 40 minutes that takes the timeline past one hour, and a segment of no length. The input of the long-300 goldens.",
+      "bytes": 183383,
+      "sha256": "f4f2fbd66a7bd24a4001a05e72254b2ff600116b1b470e689dcbde5136c3fb3e",
+      "source": "Generated for KEYREC (TRX-08) by a deterministic script with a fixed seed, from sentences written for it. The script is not kept: the file is the fixture.",
+      "license": "MIT (this repository)"
+    },
+    "transcription/long-300.srt": {
+      "committed": true,
+      "text": true,
+      "description": "The SubRip (.srt) export of transcription/long-300.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 35747,
+      "sha256": "a44ae380f5d98f34e9f0af9f1c885c78ba232424d7c3af8601a2e67784fc224b",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/long-300.vtt": {
+      "committed": true,
+      "text": true,
+      "description": "The WebVTT (.vtt) export of transcription/long-300.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 38294,
+      "sha256": "f1ed1b80258901ca3b66ec3b84a4db8110dd991b7fcd7c9a53ac2585c59bc9be",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/long-300.txt": {
+      "committed": true,
+      "text": true,
+      "description": "The plain text (.txt) export of transcription/long-300.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 23383,
+      "sha256": "154c4ed2dead879e1798d3ae521569a84e141f9acbe2e7b39ad4a529542c0b47",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/long-300.md": {
+      "committed": true,
+      "text": true,
+      "description": "The Markdown (.md) export of transcription/long-300.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 23874,
+      "sha256": "df82119f225e9927049efae3cbf2cf08a8e05ffdbb1ec360e107850de7131150",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/empty.transcript.json": {
+      "committed": true,
+      "text": true,
+      "description": "A Transcript with no segments (TRX-08): a recording in which no speech was found. The input of the empty goldens.",
+      "bytes": 224,
+      "sha256": "1ff12ba7e0fe2b7cbf398ab5e864954b32b1f11bc170626833a0274981ef6749",
+      "source": "Hand-written for KEYREC (TRX-08)",
+      "license": "MIT (this repository)"
+    },
+    "transcription/empty.vtt": {
+      "committed": true,
+      "text": true,
+      "description": "The WebVTT (.vtt) export of transcription/empty.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 8,
+      "sha256": "8eb5aec53542eaedb7502b22fb677161abba1e265b1338f1af1369a1f689837c",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
+    },
+    "transcription/empty.md": {
+      "committed": true,
+      "text": true,
+      "description": "The Markdown (.md) export of transcription/empty.transcript.json (TRX-08), compared byte for byte by src/shared/transcription/export/golden.test.ts. Reviewed by hand: change it only with the exporter.",
+      "bytes": 117,
+      "sha256": "67e3a5ad2ea7942031e5879fa8846deda9769ad11a2ca9c57821eb21428efc50",
+      "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
+      "license": "MIT (this repository)"
     }
   }
 }

@@ -71,10 +71,6 @@ const NOT_MEASURED = [
 export const PLACEHOLDER_EXCLUDES: Readonly<
   Record<string, { marker: string; replacedBy: string }>
 > = {
-  'src/main/modules/scaffold-window.ts': {
-    marker: 'Placeholder window (ARCH-02)',
-    replacedBy: 'the pop-up module (UI-05)',
-  },
   'src/renderer/App.vue': {
     marker: 'Empty shell (ARCH-02)',
     replacedBy: 'the view host (UI-02)',

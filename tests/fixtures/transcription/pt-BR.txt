@@ -1,0 +1,13 @@
+Eu: Olá, esta é uma gravação de teste do que elec.
+
+Outros: A transcrição automática precisa lidar com a pontuação, como coração, ação, informação e emoção. Também falamos de café, avô e pôr do sol.
+
+Eu: Obrigado pela atenção. Vamos revisar o orçamento de R$ 1.000,00 até sexta-feira. Está combinado?
+
+Eu: Antes disso, preciso confirmar a verba com o financeiro, porque ela ainda não foi aprovada pela diretoria.
+
+Outros: Combinado! Eu falo com ele hoje. Perfeito. Também envio o link do relatório: https://exemplo.com.br/relatorios/2026/novembro/resumo-final-da-reuniao-de-produto
+
+Eu: Se a margem ficar < 5% & o prazo passar de 30 dias, me avisem --> combinado? O arquivo se chama relatorio_final_v2.xlsx e tem *muitas* abas.
+
+Outros: Tchau.

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "recordingId": "9b1f3c2d-4a5e-4f60-8a7b-3c4d5e6f7081",
+  "model": "small",
+  "language": "pt",
+  "detectedLanguageProb": 0.87,
+  "translated": true,
+  "durationMs": 37000,
+  "createdAt": "2026-11-28T09:15:00.000Z",
+  "segments": [
+    {"id":0,"startMs":0,"endMs":3200,"text":"Good morning, everyone. Let's get started."},
+    {"id":1,"startMs":3200,"endMs":11800,"text":"The first item on the agenda is the product launch, which we moved from March to the end of April."},
+    {"id":2,"startMs":12000,"endMs":14500,"text":"Any questions so far?"},
+    {"id":3,"startMs":17000,"endMs":23500,"text":"Yes, one question about the budget: do we have approval for the extra 15% in marketing spend?"},
+    {"id":4,"startMs":23500,"endMs":27000,"text":"Not yet, but it's on Monday's agenda & I'll confirm by Tuesday <3."},
+    {"id":5,"startMs":27000,"endMs":27000,"text":"Thanks."},
+    {"id":6,"startMs":31000,"endMs":36500,"text":"Perfect. Then let's move on to the next point, which is about the new onboarding flow and how we measure it."}
+  ]
+}

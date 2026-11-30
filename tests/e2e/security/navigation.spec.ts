@@ -1,15 +1,5 @@
-import {
-  _electron as electron,
-  expect,
-  test as base,
-  type ElectronApplication,
-  type JSHandle,
-  type Page,
-} from '@playwright/test'
-import { existsSync, readFileSync } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import type { ElectronApplication, JSHandle, Page } from '@playwright/test'
+import { expect, sharedAppTest as base } from '../fixtures/app'
 
 // ARCH-09 end to end: rows SEC-11 to SEC-14 of docs/plan/05-test-strategy.md section 4.4, run
 // against the BUILT app (package.json "main" is out/main/index.js, written by `npm run build:test`;
@@ -22,8 +12,6 @@ import { join, resolve } from 'node:path'
 // for that record with `expect.poll` and never sleeps. Nothing leaves the machine: the URLs are
 // reserved example hosts that the guards must refuse, and `shell.openExternal` is replaced by a
 // recorder, so even an allowed link opens no browser.
-
-const appDir = resolve(__dirname, '..', '..', '..')
 
 /** What the probe records in the main process. Plain data, so a test can read it as a whole. */
 interface MainProbe {
@@ -42,8 +30,6 @@ interface MainProbe {
 }
 
 interface WorkerFixtures {
-  /** One launch for the whole file: no test changes anything that outlives it. */
-  app: ElectronApplication
   probe: JSHandle<MainProbe>
 }
 
@@ -57,32 +43,10 @@ interface TestFixtures {
   plainPage: Page
 }
 
+// `sharedAppTest` (tests/e2e/fixtures/app.ts) launches the app once for the file, on a profile of
+// its own and without the test seams (this spec puts its own recorder on `shell.openExternal`), and
+// keeps it running when a test closes the last window.
 const test = base.extend<TestFixtures, WorkerFixtures>({
-  app: [
-    // Playwright wants a destructuring pattern as the first parameter, even an empty one.
-    // eslint-disable-next-line no-empty-pattern
-    async ({}, use) => {
-      assertBuilt()
-      // A profile of its own: no clash with another Electron run on the machine, and none with
-      // the developer's own settings.
-      const userDataDir = await mkdtemp(join(tmpdir(), 'keyrec-e2e-navigation-'))
-      const app = await electron.launch({
-        args: [appDir, `--user-data-dir=${userDataDir}`],
-        cwd: appDir,
-        env: launchEnv(),
-        // See playwright.config.ts: false keeps Playwright's `--no-sandbox` on Linux.
-        chromiumSandbox: process.env.KEYREC_E2E_SANDBOX === '1',
-      })
-      try {
-        await use(app)
-      } finally {
-        await app.close()
-        await rm(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
-      }
-    },
-    { scope: 'worker', timeout: 120_000 },
-  ],
-
   probe: [
     async ({ app }, use) => {
       await use(await installProbe(app))
@@ -107,30 +71,6 @@ const test = base.extend<TestFixtures, WorkerFixtures>({
     }
   },
 })
-
-// Electron reports a missing main script with a modal error dialog, which would hang a CI run
-// until the launch timeout. Fail early with the fix instead.
-function assertBuilt(): void {
-  const { main } = JSON.parse(readFileSync(join(appDir, 'package.json'), 'utf8')) as {
-    main: string
-  }
-  if (!existsSync(join(appDir, main))) {
-    throw new Error(
-      `${main} does not exist, so there is no app to launch. Run "npm run build:test" first, or use "npm run e2e", which builds before it tests.`,
-    )
-  }
-}
-
-// Our environment minus ELECTRON_RUN_AS_NODE, which turns the Electron binary into plain Node.
-// Same as tests/e2e/launch.spec.ts, until TEST-03 moves the fixtures into tests/e2e/fixtures.
-function launchEnv(): Record<string, string> {
-  const env: Record<string, string> = {}
-  for (const [name, value] of Object.entries(process.env)) {
-    if (value !== undefined && name.toUpperCase() !== 'ELECTRON_RUN_AS_NODE') env[name] = value
-  }
-  env.ELECTRON_ENABLE_LOGGING = '1'
-  return env
-}
 
 /**
  * Starts recording in the main process. It watches every webContents, the ones that exist and the

@@ -1,0 +1,205 @@
+# KEYREC packaged-app E2E (task ARCH-19). This file is owned by ARCH-19 only (docs/plan/BACKLOG.md,
+# rule 5). ci.yml (ARCH-05) builds and checks the package but never starts it, and e2e.yml (TEST-06)
+# drives the app of the checkout in test mode. This workflow starts the PACKAGE, on each OS:
+#
+#   1. packages the app, unsigned and unpacked, with the e2e fuse profile, into dist-e2e/;
+#   2. checks the fuses of that build against the e2e profile (build/afterPack-fuses.ts --check);
+#   3. runs `playwright test --project=packaged`: tests/e2e/packaged/launch.spec.ts (ARCH-19: launch,
+#      the production bundle, the bridge, the layout, a utility process from the asar, a tampered
+#      asar) and, later, the installed-build smoke of PKG-08 next to it. The specs use the fixtures
+#      of TEST-03 and no test seams: this is the production bundle.
+#
+# THE E2E FUSE PROFILE. Playwright starts Electron with `--inspect=0` and waits for the debugger, and
+# the release profile of build/afterPack-fuses.ts turns that flag off, so a release build cannot be
+# driven. KEYREC_FUSE_PROFILE=e2e keeps that one fuse on and locks every other one, ASAR integrity
+# included (which is what the tampered-asar test needs). That build must never reach a user:
+#   - it is made here and nowhere else, into dist-e2e/, and it is never uploaded or published;
+#   - the job does not run for a tag, and the hook of the profile refuses a tag as well
+#     (GITHUB_REF_TYPE=tag) and refuses forceCodeSigning, which is how a release is built;
+#   - `--check --profile release` fails on the inspector fuse. The `package` job of ci.yml runs it
+#     on every unpacked app it makes, and release.yml (ARCH-17) is to run it on every artifact.
+#
+# Rules every workflow in this repository follows (see ci.yml):
+#  - Third-party actions are pinned by full commit SHA, with the "# vX.Y.Z" comment that Dependabot
+#    reads. To resolve a pin: gh api repos/<owner>/<repo>/commits/<tag> --jq .sha
+#  - Workflow-level permissions are empty. The job grants itself what it needs.
+#  - No secrets and no pull_request_target, so a fork PR runs with a read-only token.
+#  - No dependency cache.
+#
+# What is left out on purpose. ffmpeg and whisper-cli are not fetched: the launch smoke does not
+# record or transcribe, and the app logs that ffmpeg is missing and carries on. The `package` job of
+# ci.yml checks that they are in the package. PKG-08 adds the fetch when it records.
+#
+# Not seen yet: macOS and Linux. The workflow and the spec were run on Windows only (the legs below
+# follow the notes of docs/plan/CHANGE-REQUESTS.md "From ARCH-15" and "From ARCH-16"). A first run on
+# the other two may need a touch: the macOS keychain prompt of the EnableCookieEncryption fuse (an
+# unsigned CI runner), and the arm64 signature after the fuses were flipped.
+
+name: Packaged E2E
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push to a PR cancels the superseded run. Runs on main always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Exact Node version embedded in the pinned Electron, as in ci.yml. Bump it together with electron.
+  NODE_VERSION: 24.22.3
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  packaged:
+    name: Packaged launch (${{ matrix.os }})
+    # A tag is a release, and the e2e build must never be made for one.
+    if: ${{ github.ref_type != 'tag' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # executable   where electron-builder leaves the app, relative to the checkout (output folder
+          #              dist-e2e). electron-builder names the macOS folder after the CPU that it built
+          #              for (mac-arm64, or mac on Intel), so it is a glob that has to match one file.
+          # build_flags  more options for electron-builder. An arm64 macOS build does not start unless
+          #              it is signed, and electron-builder 26 signs nothing without an identity, so
+          #              this asks for an ad hoc signature (identity "-"). The hardened runtime stays
+          #              off: with it on, an ad hoc build needs the disable-library-validation
+          #              entitlement to load Electron's own frameworks.
+          # adhoc_sign   electron-builder skips signing on a pull request unless
+          #              CSC_FOR_PULL_REQUEST is true. The warning that goes with it is about
+          #              certificates, and an ad hoc signature has none.
+          - os: ubuntu-latest
+            executable: dist-e2e/linux-unpacked/keyrec
+            build_flags: ""
+            adhoc_sign: "false"
+          - os: windows-latest
+            executable: dist-e2e/win-unpacked/KEYREC.exe
+            build_flags: ""
+            adhoc_sign: "false"
+          - os: macos-latest
+            executable: dist-e2e/mac*/KEYREC.app/Contents/MacOS/KEYREC
+            build_flags: "-c.mac.identity=- -c.mac.hardenedRuntime=false"
+            adhoc_sign: "true"
+    steps:
+      - name: Disable CRLF conversion (Windows)
+        if: runner.os == 'Windows'
+        # The E2E global setup checks the committed fixtures against their hashes, byte for byte.
+        # Must run before the checkout.
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Confirm npm verifies TLS and uses the official registry
+        run: |
+          strict_ssl="$(npm config get strict-ssl)"
+          registry="$(npm config get registry)"
+          echo "node $(node --version), npm $(npm --version)"
+          echo "registry=${registry} strict-ssl=${strict_ssl} NODE_TLS_REJECT_UNAUTHORIZED=${NODE_TLS_REJECT_UNAUTHORIZED:-unset}"
+          if [ "${strict_ssl}" != "true" ] || [ "${NODE_TLS_REJECT_UNAUTHORIZED:-1}" = "0" ]; then
+            echo "::error::TLS verification is disabled, so what npm installs cannot be trusted."
+            exit 1
+          fi
+          if [ "${registry}" != "https://registry.npmjs.org/" ]; then
+            echo "::error::Unexpected npm registry: ${registry}"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # The packaged Electron needs a display, which an X server in memory gives it.
+      - name: Install xvfb (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb
+
+      # `npm run dist` builds the production bundle first (no test seams), then electron-builder. --dir
+      # stops at the unpacked app: no installer, no archive. Nothing is signed or published
+      # (--publish never keeps electron-builder from reaching for a token).
+      - name: Package the e2e build (unsigned, fuse profile e2e)
+        env:
+          KEYREC_FUSE_PROFILE: e2e
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          CSC_FOR_PULL_REQUEST: ${{ matrix.adhoc_sign }}
+          BUILD_FLAGS: ${{ matrix.build_flags }}
+        run: |
+          read -r -a extra <<< "${BUILD_FLAGS}"
+          npm run dist -- --dir -c.directories.output=dist-e2e --publish never "${extra[@]}"
+
+      # The fixtures start the app with the working directory of the test, so a relative path would be
+      # looked up there: the variable is absolute. Exactly one match, or the build is not what this
+      # workflow thinks it is.
+      - name: Locate the executable
+        env:
+          PATTERN: ${{ matrix.executable }}
+        run: |
+          shopt -s nullglob
+          # shellcheck disable=SC2206
+          matches=(${PATTERN})
+          if [ "${#matches[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one file for ${PATTERN}, found ${#matches[@]}: ${matches[*]:-nothing}"
+            ls -la dist-e2e || true
+            exit 1
+          fi
+          executable="$(node -p "require('node:path').resolve(process.argv[1])" "${matches[0]}")"
+          echo "KEYREC_E2E_EXECUTABLE=${executable}" >> "${GITHUB_ENV}"
+          echo "Executable: ${executable}"
+
+      - name: Check the fuses of the build (profile e2e)
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON build/afterPack-fuses.ts --check "${KEYREC_E2E_EXECUTABLE}" --profile e2e
+
+      # KEYREC_E2E_EXECUTABLE is what makes the `packaged` project of playwright.config.ts exist.
+      # KEYREC_E2E_SANDBOX stays unset: Playwright then starts Electron with --no-sandbox on Linux,
+      # which a runner without a setuid sandbox helper needs. Windows and macOS stay sandboxed.
+      - name: Run the packaged specs
+        run: |
+          if [ "${RUNNER_OS}" = "Linux" ]; then
+            xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" npx playwright test --project=packaged
+          else
+            npx playwright test --project=packaged
+          fi
+
+      # A packaged macOS app logs to ~/Library/Logs, outside the profile that a failed test keeps.
+      - name: Collect the app logs (macOS)
+        if: ${{ failure() && runner.os == 'macOS' }}
+        run: |
+          mkdir -p e2e-app-logs
+          cp -R "${HOME}/Library/Logs/KEYREC/." e2e-app-logs/ || true
+
+      # What a failed test keeps: the screenshot, the traces, the console output of the app and a copy
+      # of its profile (settings, library, logs), in test-results/.
+      - name: Upload the results of a failed run
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packaged-e2e-${{ matrix.os }}
+          path: |
+            test-results/
+            playwright-report/
+            e2e-app-logs/
+          if-no-files-found: ignore
+          retention-days: 7

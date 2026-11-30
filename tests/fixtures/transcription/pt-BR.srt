@@ -1,0 +1,73 @@
+1
+00:00:00,000 --> 00:00:04,620
+Eu: Olá, esta é uma gravação
+de teste do que elec.
+
+2
+00:00:04,620 --> 00:00:09,839
+Outros: A transcrição automática
+precisa lidar com a pontuação,
+
+3
+00:00:09,839 --> 00:00:13,640
+como coração, ação, informação e emoção.
+
+4
+00:00:13,640 --> 00:00:18,040
+Também falamos de café, avô e pôr do sol.
+
+5
+00:00:18,040 --> 00:00:19,760
+Eu: Obrigado pela atenção.
+
+6
+00:00:19,760 --> 00:00:24,380
+Vamos revisar o orçamento de R$ 1.000,00
+até sexta-feira. Está combinado?
+
+7
+00:00:27,000 --> 00:00:30,409
+Antes disso, preciso confirmar
+a verba com o financeiro,
+
+8
+00:00:30,409 --> 00:00:33,400
+porque ela ainda não foi
+aprovada pela diretoria.
+
+9
+00:00:33,400 --> 00:00:36,000
+Outros: Combinado! Eu falo com ele hoje.
+
+10
+00:00:36,000 --> 00:00:37,500
+Perfeito.
+
+11
+00:00:38,000 --> 00:00:41,143
+Também envio o link do relatório:
+https://exemplo.com.br/relatorios/2026/
+
+12
+00:00:41,143 --> 00:00:43,000
+novembro/resumo-final-da-reuniao-de-
+produto
+
+13
+00:00:46,000 --> 00:00:48,394
+Eu: Se a margem ficar < 5% & o prazo
+
+14
+00:00:48,394 --> 00:00:51,500
+passar de 30 dias, me
+avisem --> combinado?
+
+15
+00:00:51,500 --> 00:00:56,000
+O arquivo se chama relatorio_final_v2.xlsx
+e tem *muitas* abas.
+
+16
+00:00:56,000 --> 00:00:56,500
+Outros: Tchau.
+

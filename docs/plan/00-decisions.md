@@ -31,3 +31,4 @@
 - FFmpeg license: ASSUMED accept LGPL-3.0+ (BtbN lgpl builds, run as separate process). Re-pin to 9.1 in CAP-02 if LGPL builds exist.
 - macOS whisper binaries signing: decide in ARCH-17.
 - Linux v1: SEM áudio do sistema (opção desabilitada com explicação; reason linux-loopback-disabled). Não ligar PulseaudioLoopbackForScreenShare.
+- MP4 export: libopenh264 fallback DESLIGADO (softwareFallback:false default). Sem encoder de hardware → MP4 indisponível com explicação; WebM ok.

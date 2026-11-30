@@ -1,0 +1,36 @@
+{
+  "select": {
+    "placeholder": "Selecionar…"
+  },
+  "transcript": {
+    "label": "Transcrição",
+    "search": "Pesquisar na transcrição",
+    "empty": "Nenhuma fala foi detectada.",
+    "noMatches": "Nada encontrado para “{query}”.",
+    "matches": "{count} trecho corresponde | {count} trechos correspondem",
+    "speaker": {
+      "me": "Eu",
+      "others": "Outros"
+    }
+  },
+  "sources": {
+    "capture": "Captura",
+    "audio": "Áudio",
+    "screens": "Telas",
+    "windows": "Janelas",
+    "noScreens": "Nenhuma tela encontrada.",
+    "noWindows": "Nenhuma janela encontrada.",
+    "portal": "O sistema vai perguntar qual tela compartilhar quando a gravação começar.",
+    "mic": "Mic",
+    "system": "Sistema",
+    "micName": "Microfone",
+    "systemName": "Áudio do sistema",
+    "micDevices": "Dispositivos de microfone",
+    "systemDevices": "Dispositivos de áudio do sistema",
+    "level": "Nível: {channel}",
+    "deviceButton": "{channel}: {device}",
+    "noDevice": "Nenhum dispositivo",
+    "clipping": "Saturando",
+    "noSignal": "Sem sinal"
+  }
+}

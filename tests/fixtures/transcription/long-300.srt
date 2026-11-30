@@ -1,0 +1,1834 @@
+1
+00:00:00,000 --> 00:00:03,329
+Outros: Eu conversei com o
+time de engenharia ontem,
+
+2
+00:00:03,329 --> 00:00:07,764
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+3
+00:00:07,764 --> 00:00:12,330
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+4
+00:00:12,330 --> 00:00:13,299
+Eu: Bom dia a todos.
+
+5
+00:00:17,372 --> 00:00:22,098
+A primeira coisa que eu queria falar
+é sobre o planejamento do trimestre.
+
+6
+00:00:22,098 --> 00:00:25,111
+Outros: O custo total
+ficou em R$ 12.500,00,
+
+7
+00:00:25,111 --> 00:00:27,879
+bem abaixo do que a gente previa.
+
+8
+00:00:27,879 --> 00:00:33,824
+Eu: Na última reunião nós combinamos de
+revisar o orçamento até a sexta-feira.
+
+9
+00:00:33,824 --> 00:00:40,508
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+10
+00:00:40,508 --> 00:00:42,833
+Perfeito, obrigado pela atenção.
+
+11
+00:00:48,571 --> 00:00:53,646
+Outros: Também falamos de café, avô
+e pôr do sol, mas isso não tem nada a
+
+12
+00:00:53,646 --> 00:00:59,499
+ver com a pauta, então vamos voltar ao
+assunto principal da reunião de hoje.
+
+13
+00:01:03,503 --> 00:01:05,983
+Alguém tem alguma dúvida até aqui?
+
+14
+00:01:05,983 --> 00:01:06,883
+Sim.
+
+15
+00:01:06,883 --> 00:01:11,206
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+16
+00:01:11,206 --> 00:01:14,890
+Eu: Eu conversei com o
+time de engenharia ontem,
+
+17
+00:01:14,890 --> 00:01:19,967
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+18
+00:01:19,967 --> 00:01:25,125
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+19
+00:01:25,125 --> 00:01:27,584
+Outros: Perfeito, obrigado pela atenção.
+
+20
+00:01:27,584 --> 00:01:28,484
+Sim.
+
+21
+00:01:28,484 --> 00:01:30,208
+Certo, então fechamos assim.
+
+22
+00:01:30,208 --> 00:01:32,670
+Eu: Perfeito, obrigado pela atenção.
+
+23
+00:01:32,670 --> 00:01:33,705
+Bom dia a todos.
+
+24
+00:01:33,705 --> 00:01:38,060
+A nova versão do aplicativo já está
+disponível para os testes internos.
+
+25
+00:01:38,060 --> 00:01:41,917
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+26
+00:01:41,917 --> 00:01:44,702
+Pode compartilhar a tela, por favor?
+
+27
+00:01:44,702 --> 00:01:47,108
+Vamos começar pela agenda de hoje.
+
+28
+00:01:47,108 --> 00:01:53,294
+Também falamos de café, avô e pôr do sol,
+mas isso não tem nada a ver com a pauta,
+
+29
+00:01:53,294 --> 00:01:57,765
+então vamos voltar ao assunto
+principal da reunião de hoje.
+
+30
+00:01:57,765 --> 00:01:58,825
+Bom dia a todos.
+
+31
+00:01:58,825 --> 00:02:00,086
+Entendi, faz sentido.
+
+32
+00:02:00,086 --> 00:02:04,228
+Outros: Se a conta for a < b & c >
+d, então a regra vale --> combinado?
+
+33
+00:02:04,228 --> 00:02:08,010
+Meu e-mail é ana.souza@exemplo.com.br,
+podem mandar o material lá.
+
+34
+00:02:08,562 --> 00:02:13,615
+Então, pessoal, a ideia é que cada
+equipe apresente os resultados do mês,
+
+35
+00:02:13,615 --> 00:02:19,353
+os principais problemas que encontrou e o
+que precisa de apoio para o próximo ciclo.
+
+36
+00:02:19,353 --> 00:02:22,660
+Hum, deixa eu pensar um pouco sobre isso.
+
+37
+00:02:22,660 --> 00:02:27,468
+Na última reunião nós combinamos de
+revisar o orçamento até a sexta-feira.
+
+38
+00:02:27,971 --> 00:02:32,798
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+39
+00:02:33,741 --> 00:02:36,621
+Pode compartilhar a tela, por favor?
+
+40
+00:02:36,621 --> 00:02:38,291
+Certo, então fechamos assim.
+
+41
+00:02:38,291 --> 00:02:43,477
+Eu: Meu e-mail é ana.souza@exemplo.com.br,
+podem mandar o material lá.
+
+42
+00:02:43,477 --> 00:02:46,342
+Vamos começar pela agenda de hoje.
+
+43
+00:02:51,412 --> 00:02:57,203
+Na última reunião nós combinamos de
+revisar o orçamento até a sexta-feira.
+
+44
+00:02:57,203 --> 00:02:58,103
+Outros: Ok.
+
+45
+00:02:59,607 --> 00:03:05,232
+Eu: Eu acho que o prazo é apertado,
+mas ainda dá para entregar com calma.
+
+46
+00:03:05,232 --> 00:03:07,986
+Vamos começar pela agenda de hoje.
+
+47
+00:03:07,986 --> 00:03:11,307
+Outros: São 14h30 de quinta-feira,
+dia 28, e o prazo termina às 18h.
+
+48
+00:03:11,307 --> 00:03:16,959
+Na última reunião nós combinamos de
+revisar o orçamento até a sexta-feira.
+
+49
+00:03:16,959 --> 00:03:21,652
+Eu: Se a conta for a < b & c > d,
+então a regra vale --> combinado?
+
+50
+00:03:21,652 --> 00:03:24,185
+Vamos começar pela agenda de hoje.
+
+51
+00:03:24,185 --> 00:03:28,960
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+52
+00:03:28,960 --> 00:03:30,615
+Outros: Certo, então fechamos assim.
+
+53
+00:03:32,219 --> 00:03:37,317
+Ótimo! Então está tudo certo: ação,
+coração, informação e atenção.
+
+54
+00:03:37,317 --> 00:03:42,270
+Eu: Eu acho que o prazo é apertado,
+mas ainda dá para entregar com calma.
+
+55
+00:03:42,270 --> 00:03:43,170
+Ok.
+
+56
+00:03:43,170 --> 00:03:48,014
+O relatório está em
+https://exemplo.com.br/relatorios/2026/
+
+57
+00:03:48,014 --> 00:03:51,637
+novembro/resumo-final-da-reuniao-de-
+produto e
+
+58
+00:03:51,637 --> 00:03:55,358
+pode ser baixado por
+qualquer pessoa do time.
+
+59
+00:03:55,358 --> 00:04:00,051
+Outros: O relatório está em
+https://exemplo.com.br/relatorios/2026/
+
+60
+00:04:00,051 --> 00:04:03,558
+novembro/resumo-final-da-reuniao-de-
+produto e
+
+61
+00:04:03,558 --> 00:04:07,162
+pode ser baixado por
+qualquer pessoa do time.
+
+62
+00:04:11,062 --> 00:04:12,919
+Certo, então fechamos assim.
+
+63
+00:04:12,919 --> 00:04:15,316
+Eu: Não, isso ainda não foi aprovado.
+
+64
+00:04:15,316 --> 00:04:20,353
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+65
+00:04:20,353 --> 00:04:22,969
+Eu conversei com o time
+de engenharia ontem,
+
+66
+00:04:22,969 --> 00:04:26,422
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+67
+00:04:26,422 --> 00:04:29,991
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+68
+00:04:29,991 --> 00:04:33,128
+Hum, deixa eu pensar um pouco sobre isso.
+
+69
+00:04:35,878 --> 00:04:40,320
+A transcrição automática precisa
+lidar com a pontuação, como coração,
+
+70
+00:04:40,320 --> 00:04:45,015
+ação, informação e emoção, e também
+com nomes próprios, números e siglas.
+
+71
+00:04:50,283 --> 00:04:53,870
+O relatório está em
+https://exemplo.com.br/relatorios/2026/
+
+72
+00:04:53,870 --> 00:04:56,532
+novembro/resumo-final-da-reuniao-de-
+produto e
+
+73
+00:04:56,532 --> 00:04:59,282
+pode ser baixado por
+qualquer pessoa do time.
+
+74
+00:05:03,856 --> 00:05:04,756
+Outros: Ok.
+
+75
+00:05:04,756 --> 00:05:08,111
+Eu conversei com o time
+de engenharia ontem,
+
+76
+00:05:08,111 --> 00:05:12,734
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+77
+00:05:12,734 --> 00:05:17,431
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+78
+00:05:22,189 --> 00:05:27,031
+A primeira coisa que eu queria falar
+é sobre o planejamento do trimestre.
+
+79
+00:05:27,031 --> 00:05:31,897
+A nova versão do aplicativo já está
+disponível para os testes internos.
+
+80
+00:05:31,897 --> 00:05:33,743
+Não, isso ainda não foi aprovado.
+
+81
+00:05:33,743 --> 00:05:38,866
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+82
+00:05:38,866 --> 00:05:43,960
+Então, pessoal, a ideia é que cada
+equipe apresente os resultados do mês,
+
+83
+00:05:43,960 --> 00:05:49,745
+os principais problemas que encontrou e o
+que precisa de apoio para o próximo ciclo.
+
+84
+00:05:49,745 --> 00:05:52,902
+Hum, deixa eu pensar um pouco sobre isso.
+
+85
+00:05:52,902 --> 00:05:55,342
+Não, isso ainda não foi aprovado.
+
+86
+00:05:55,342 --> 00:05:58,264
+Hum, deixa eu pensar um pouco sobre isso.
+
+87
+00:05:58,264 --> 00:06:04,402
+A primeira coisa que eu queria falar
+é sobre o planejamento do trimestre.
+
+88
+00:06:04,402 --> 00:06:06,799
+Vamos começar pela agenda de hoje.
+
+89
+00:06:06,799 --> 00:06:11,138
+A nova versão do aplicativo já está
+disponível para os testes internos.
+
+90
+00:06:11,461 --> 00:06:14,854
+Hum, deixa eu pensar um pouco sobre isso.
+
+91
+00:06:14,854 --> 00:06:15,754
+Eu: Ok.
+
+92
+00:06:16,210 --> 00:06:19,700
+O arquivo se chama relatorio_final_v2.xlsx
+
+93
+00:06:19,700 --> 00:06:23,272
+e tem *muitas* abas,
+então abram com calma.
+
+94
+00:06:23,272 --> 00:06:24,389
+Bom dia a todos.
+
+95
+00:06:24,389 --> 00:06:30,078
+Outros: A transcrição automática precisa
+lidar com a pontuação, como coração,
+
+96
+00:06:30,078 --> 00:06:36,093
+ação, informação e emoção, e também
+com nomes próprios, números e siglas.
+
+97
+00:06:36,093 --> 00:06:38,481
+Pode compartilhar a tela, por favor?
+
+98
+00:06:39,677 --> 00:06:44,436
+Depois do almoço eu envio o resumo com
+os próximos passos para todo mundo.
+
+99
+00:06:44,436 --> 00:06:45,662
+Bom dia a todos.
+
+100
+00:06:46,335 --> 00:06:50,878
+Eu acho que o prazo é apertado, mas
+ainda dá para entregar com calma.
+
+101
+00:06:50,878 --> 00:06:51,858
+Bom dia a todos.
+
+102
+00:06:51,858 --> 00:06:56,893
+Na última reunião nós combinamos de
+revisar o orçamento até a sexta-feira.
+
+103
+00:07:00,260 --> 00:07:02,787
+Eu: Precisamos melhorar
+o tempo de resposta
+
+104
+00:07:02,787 --> 00:07:05,445
+do suporte, que hoje está em quatro horas.
+
+105
+00:07:05,445 --> 00:07:09,505
+A primeira coisa que eu queria falar
+é sobre o planejamento do trimestre.
+
+106
+00:07:09,505 --> 00:07:15,182
+Então, pessoal, a ideia é que cada
+equipe apresente os resultados do mês,
+
+107
+00:07:15,182 --> 00:07:21,636
+os principais problemas que encontrou e o
+que precisa de apoio para o próximo ciclo.
+
+108
+00:07:21,636 --> 00:07:22,603
+Bom dia a todos.
+
+109
+00:07:24,114 --> 00:07:26,730
+Eu conversei com o time
+de engenharia ontem,
+
+110
+00:07:26,730 --> 00:07:30,183
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+111
+00:07:30,183 --> 00:07:33,752
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+112
+00:07:33,752 --> 00:07:38,860
+Se a conta for a < b & c > d,
+então a regra vale --> combinado?
+
+113
+00:07:38,860 --> 00:07:41,275
+Pode compartilhar a tela, por favor?
+
+114
+00:07:42,566 --> 00:07:48,793
+Outros: Na última reunião nós combinamos
+de revisar o orçamento até a sexta-feira.
+
+115
+00:07:48,793 --> 00:07:52,729
+Eu: Meu e-mail é ana.souza@exemplo.com.br,
+podem mandar o material lá.
+
+116
+00:07:52,729 --> 00:07:57,890
+Meu e-mail é ana.souza@exemplo.com.br,
+podem mandar o material lá.
+
+117
+00:07:58,350 --> 00:08:01,318
+Eu conversei com o time
+de engenharia ontem,
+
+118
+00:08:01,318 --> 00:08:05,256
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+119
+00:08:05,256 --> 00:08:09,318
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+120
+00:08:09,318 --> 00:08:14,617
+Se a conta for a < b & c > d,
+então a regra vale --> combinado?
+
+121
+00:08:15,993 --> 00:08:21,094
+A nova versão do aplicativo já está
+disponível para os testes internos.
+
+122
+00:08:22,201 --> 00:08:26,184
+Outros: O cliente pediu mais uma semana
+para validar o contrato com o jurídico.
+
+123
+00:08:30,249 --> 00:08:33,112
+Alguém tem alguma dúvida até aqui?
+
+124
+00:08:33,112 --> 00:08:38,221
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+125
+00:08:39,619 --> 00:08:41,896
+Pode compartilhar a tela, por favor?
+
+126
+00:08:41,896 --> 00:08:44,341
+Hum, deixa eu pensar um pouco sobre isso.
+
+127
+00:08:44,341 --> 00:08:47,898
+Se a conta for a < b & c > d,
+então a regra vale --> combinado?
+
+128
+00:08:47,898 --> 00:08:49,981
+Eu: Vamos começar pela agenda de hoje.
+
+129
+00:08:53,039 --> 00:08:56,884
+São 14h30 de quinta-feira, dia
+28, e o prazo termina às 18h.
+
+130
+00:08:56,884 --> 00:08:59,468
+Hum, deixa eu pensar um pouco sobre isso.
+
+131
+00:09:01,938 --> 00:09:06,847
+São 14h30 de quinta-feira, dia
+28, e o prazo termina às 18h.
+
+132
+00:09:06,847 --> 00:09:08,965
+Não, isso ainda não foi aprovado.
+
+133
+00:09:08,965 --> 00:09:12,487
+O arquivo se chama relatorio_final_v2.xlsx
+
+134
+00:09:12,487 --> 00:09:16,039
+e tem *muitas* abas,
+então abram com calma.
+
+135
+00:09:16,039 --> 00:09:18,318
+Outros: Certo, então fechamos assim.
+
+136
+00:09:18,318 --> 00:09:23,370
+Eu: Se a margem ficar abaixo de
+5% e o prazo passar de 30 dias,
+
+137
+00:09:23,370 --> 00:09:29,279
+a gente avisa o cliente antes de
+fechar, para não ter surpresa depois.
+
+138
+00:09:29,279 --> 00:09:32,428
+Hum, deixa eu pensar um pouco sobre isso.
+
+139
+00:09:32,428 --> 00:09:36,591
+A nova versão do aplicativo já está
+disponível para os testes internos.
+
+140
+00:09:41,785 --> 00:09:46,489
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+141
+00:09:46,489 --> 00:09:50,640
+São 14h30 de quinta-feira, dia
+28, e o prazo termina às 18h.
+
+142
+00:09:50,640 --> 00:09:54,945
+Depois do almoço eu envio o resumo com
+os próximos passos para todo mundo.
+
+143
+00:09:54,945 --> 00:09:57,370
+Vamos começar pela agenda de hoje.
+
+144
+00:09:57,370 --> 00:09:59,800
+Não, isso ainda não foi aprovado.
+
+145
+00:09:59,800 --> 00:10:04,647
+Se a margem ficar abaixo de 5%
+e o prazo passar de 30 dias,
+
+146
+00:10:04,647 --> 00:10:10,313
+a gente avisa o cliente antes de
+fechar, para não ter surpresa depois.
+
+147
+00:10:10,313 --> 00:10:12,989
+Vamos começar pela agenda de hoje.
+
+148
+00:10:17,585 --> 00:10:22,772
+Outros: Ótimo! Então está tudo certo:
+ação, coração, informação e atenção.
+
+149
+00:10:22,772 --> 00:10:28,261
+Eu: A primeira coisa que eu queria falar
+é sobre o planejamento do trimestre.
+
+150
+00:10:28,261 --> 00:10:34,702
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+151
+00:10:34,702 --> 00:10:39,892
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+152
+00:50:39,892 --> 00:50:45,614
+Outros: A transcrição automática precisa
+lidar com a pontuação, como coração,
+
+153
+00:50:45,614 --> 00:50:51,607
+ação, informação e emoção, e também
+com nomes próprios, números e siglas.
+
+154
+00:50:51,607 --> 00:50:56,628
+Eu: O cliente pediu mais uma semana
+para validar o contrato com o jurídico.
+
+155
+00:50:57,794 --> 00:50:59,338
+Entendi, faz sentido.
+
+156
+00:51:00,635 --> 00:51:03,292
+Pode compartilhar a tela, por favor?
+
+157
+00:51:03,292 --> 00:51:05,893
+Não, isso ainda não foi aprovado.
+
+158
+00:51:05,893 --> 00:51:07,542
+Certo, então fechamos assim.
+
+159
+00:51:08,980 --> 00:51:13,296
+Outros: Eu acho que o prazo é apertado,
+mas ainda dá para entregar com calma.
+
+160
+00:51:17,516 --> 00:51:20,561
+Pode compartilhar a tela, por favor?
+
+161
+00:51:23,566 --> 00:51:28,439
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+162
+00:51:29,706 --> 00:51:34,060
+Na última reunião nós combinamos de
+revisar o orçamento até a sexta-feira.
+
+163
+00:51:34,060 --> 00:51:38,088
+O relatório está em
+https://exemplo.com.br/relatorios/2026/
+
+164
+00:51:38,088 --> 00:51:41,171
+novembro/resumo-final-da-reuniao-de-
+produto e
+
+165
+00:51:41,171 --> 00:51:44,287
+pode ser baixado por
+qualquer pessoa do time.
+
+166
+00:51:44,287 --> 00:51:45,187
+Ok.
+
+167
+00:51:45,897 --> 00:51:48,032
+Certo, então fechamos assim.
+
+168
+00:51:48,801 --> 00:51:53,119
+O relatório está em
+https://exemplo.com.br/relatorios/2026/
+
+169
+00:51:53,119 --> 00:51:56,341
+novembro/resumo-final-da-reuniao-de-
+produto e
+
+170
+00:51:56,341 --> 00:51:59,656
+pode ser baixado por
+qualquer pessoa do time.
+
+171
+00:51:59,656 --> 00:52:04,715
+Eu: O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+172
+00:52:04,715 --> 00:52:09,783
+Outros: Eu acho que o prazo é apertado,
+mas ainda dá para entregar com calma.
+
+173
+00:52:09,783 --> 00:52:12,037
+Alguém tem alguma dúvida até aqui?
+
+174
+00:52:12,037 --> 00:52:17,018
+Na última reunião nós combinamos de
+revisar o orçamento até a sexta-feira.
+
+175
+00:52:17,018 --> 00:52:19,067
+Pode compartilhar a tela, por favor?
+
+176
+00:52:19,067 --> 00:52:20,573
+Entendi, faz sentido.
+
+177
+00:52:26,544 --> 00:52:28,338
+Certo, então fechamos assim.
+
+178
+00:52:32,207 --> 00:52:37,434
+Ótimo! Então está tudo certo: ação,
+coração, informação e atenção.
+
+179
+00:52:37,434 --> 00:52:42,694
+O cliente pediu mais uma semana para
+validar o contrato com o jurídico.
+
+180
+00:52:42,694 --> 00:52:46,790
+A nova versão do aplicativo já está
+disponível para os testes internos.
+
+181
+00:52:46,790 --> 00:52:49,561
+Eu: Alguém tem alguma dúvida até aqui?
+
+182
+00:52:49,561 --> 00:52:51,822
+Vamos começar pela agenda de hoje.
+
+183
+00:52:51,822 --> 00:52:57,162
+Meu e-mail é ana.souza@exemplo.com.br,
+podem mandar o material lá.
+
+184
+00:52:57,870 --> 00:53:02,614
+A primeira coisa que eu queria falar
+é sobre o planejamento do trimestre.
+
+185
+00:53:02,614 --> 00:53:06,281
+Outros: Se a margem ficar abaixo
+de 5% e o prazo passar de 30 dias,
+
+186
+00:53:06,281 --> 00:53:10,620
+a gente avisa o cliente antes de
+fechar, para não ter surpresa depois.
+
+187
+00:53:10,620 --> 00:53:16,148
+Eu: O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+188
+00:53:16,148 --> 00:53:16,648
+Outros: Eu acho que o prazo é apertado,
+mas ainda dá para entregar com calma.
+
+189
+00:53:16,148 --> 00:53:19,870
+Se a margem ficar abaixo de 5%
+e o prazo passar de 30 dias,
+
+190
+00:53:19,870 --> 00:53:24,275
+a gente avisa o cliente antes de
+fechar, para não ter surpresa depois.
+
+191
+00:53:24,275 --> 00:53:25,175
+Eu: Ok.
+
+192
+00:53:25,175 --> 00:53:31,221
+A primeira coisa que eu queria falar
+é sobre o planejamento do trimestre.
+
+193
+00:53:31,221 --> 00:53:35,531
+A nova versão do aplicativo já está
+disponível para os testes internos.
+
+194
+00:53:35,531 --> 00:53:40,070
+Meu e-mail é ana.souza@exemplo.com.br,
+podem mandar o material lá.
+
+195
+00:53:40,070 --> 00:53:42,009
+Vamos começar pela agenda de hoje.
+
+196
+00:53:43,185 --> 00:53:48,383
+Ótimo! Então está tudo certo: ação,
+coração, informação e atenção.
+
+197
+00:53:48,383 --> 00:53:54,060
+Então, pessoal, a ideia é que cada
+equipe apresente os resultados do mês,
+
+198
+00:53:54,060 --> 00:54:00,515
+os principais problemas que encontrou e o
+que precisa de apoio para o próximo ciclo.
+
+199
+00:54:00,515 --> 00:54:04,593
+Se a conta for a < b & c > d,
+então a regra vale --> combinado?
+
+200
+00:54:04,593 --> 00:54:07,230
+O arquivo se chama relatorio_final_v2.xlsx
+
+201
+00:54:07,230 --> 00:54:09,876
+e tem *muitas* abas,
+então abram com calma.
+
+202
+00:54:09,876 --> 00:54:14,531
+Outros: Então, pessoal, a ideia é que cada
+equipe apresente os resultados do mês,
+
+203
+00:54:14,531 --> 00:54:19,877
+os principais problemas que encontrou e o
+que precisa de apoio para o próximo ciclo.
+
+204
+00:54:19,877 --> 00:54:23,421
+Se a conta for a < b & c > d,
+então a regra vale --> combinado?
+
+205
+00:54:23,421 --> 00:54:24,540
+Eu: Bom dia a todos.
+
+206
+00:54:25,552 --> 00:54:28,761
+O arquivo se chama relatorio_final_v2.xlsx
+
+207
+00:54:28,761 --> 00:54:32,045
+e tem *muitas* abas,
+então abram com calma.
+
+208
+00:54:32,045 --> 00:54:38,032
+Outros: A nova versão do aplicativo já
+está disponível para os testes internos.
+
+209
+00:54:38,802 --> 00:54:43,115
+Depois do almoço eu envio o resumo com
+os próximos passos para todo mundo.
+
+210
+00:54:43,115 --> 00:54:45,499
+Eu: Precisamos melhorar
+o tempo de resposta
+
+211
+00:54:45,499 --> 00:54:48,062
+do suporte, que hoje está em quatro horas.
+
+212
+00:54:48,062 --> 00:54:50,581
+Vamos começar pela agenda de hoje.
+
+213
+00:54:50,581 --> 00:54:51,481
+Outros: Ok.
+
+214
+00:54:51,481 --> 00:54:56,215
+Eu: O relatório está em
+https://exemplo.com.br/relatorios/2026/
+
+215
+00:54:56,215 --> 00:54:59,755
+novembro/resumo-final-da-reuniao-de-
+produto e
+
+216
+00:54:59,755 --> 00:55:03,391
+pode ser baixado por
+qualquer pessoa do time.
+
+217
+00:55:03,391 --> 00:55:10,330
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+218
+00:55:10,330 --> 00:55:12,759
+Hum, deixa eu pensar um pouco sobre isso.
+
+219
+00:55:12,759 --> 00:55:15,474
+Outros: Não, isso ainda não foi aprovado.
+
+220
+00:55:15,474 --> 00:55:21,180
+O cliente pediu mais uma semana para
+validar o contrato com o jurídico.
+
+221
+00:55:21,180 --> 00:55:23,905
+Alguém tem alguma dúvida até aqui?
+
+222
+00:55:29,335 --> 00:55:32,531
+Eu: O arquivo se chama
+relatorio_final_v2.xlsx
+
+223
+00:55:32,531 --> 00:55:35,801
+e tem *muitas* abas,
+então abram com calma.
+
+224
+00:55:35,801 --> 00:55:38,791
+Outros: Pode compartilhar
+a tela, por favor?
+
+225
+00:55:38,791 --> 00:55:42,444
+O relatório está em
+https://exemplo.com.br/relatorios/2026/
+
+226
+00:55:42,444 --> 00:55:45,156
+novembro/resumo-final-da-reuniao-de-
+produto e
+
+227
+00:55:45,156 --> 00:55:47,957
+pode ser baixado por
+qualquer pessoa do time.
+
+228
+00:55:47,957 --> 00:55:53,791
+Eu: A transcrição automática precisa
+lidar com a pontuação, como coração,
+
+229
+00:55:53,791 --> 00:55:59,903
+ação, informação e emoção, e também
+com nomes próprios, números e siglas.
+
+230
+00:55:59,903 --> 00:56:04,451
+Outros: Ótimo! Então está tudo certo:
+ação, coração, informação e atenção.
+
+231
+00:56:04,451 --> 00:56:08,868
+Eu: A primeira coisa que eu queria falar
+é sobre o planejamento do trimestre.
+
+232
+00:56:14,039 --> 00:56:18,701
+A transcrição automática precisa
+lidar com a pontuação, como coração,
+
+233
+00:56:18,701 --> 00:56:23,630
+ação, informação e emoção, e também
+com nomes próprios, números e siglas.
+
+234
+00:56:24,441 --> 00:56:27,073
+Pode compartilhar a tela, por favor?
+
+235
+00:56:27,073 --> 00:56:28,337
+Bom dia a todos.
+
+236
+00:56:28,337 --> 00:56:30,955
+Outros: Pode compartilhar
+a tela, por favor?
+
+237
+00:56:31,690 --> 00:56:35,553
+A transcrição automática precisa
+lidar com a pontuação, como coração,
+
+238
+00:56:35,553 --> 00:56:39,637
+ação, informação e emoção, e também
+com nomes próprios, números e siglas.
+
+239
+00:56:39,637 --> 00:56:43,938
+Ótimo! Então está tudo certo: ação,
+coração, informação e atenção.
+
+240
+00:56:43,938 --> 00:56:46,264
+Eu: Hum, deixa eu pensar
+um pouco sobre isso.
+
+241
+00:56:46,264 --> 00:56:51,380
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+242
+00:56:51,380 --> 00:56:53,638
+Pode compartilhar a tela, por favor?
+
+243
+00:56:53,638 --> 00:56:57,268
+Outros: Eu conversei com o
+time de engenharia ontem,
+
+244
+00:56:57,268 --> 00:57:02,117
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+245
+00:57:02,117 --> 00:57:07,105
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+246
+00:57:07,105 --> 00:57:13,611
+Também falamos de café, avô e pôr do sol,
+mas isso não tem nada a ver com a pauta,
+
+247
+00:57:13,611 --> 00:57:18,295
+então vamos voltar ao assunto
+principal da reunião de hoje.
+
+248
+00:57:18,295 --> 00:57:20,636
+Pode compartilhar a tela, por favor?
+
+249
+00:57:21,619 --> 00:57:22,519
+Sim.
+
+250
+00:57:22,519 --> 00:57:27,319
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+251
+00:57:30,272 --> 00:57:36,401
+A primeira coisa que eu queria falar
+é sobre o planejamento do trimestre.
+
+252
+00:57:36,401 --> 00:57:40,971
+Na última reunião nós combinamos de
+revisar o orçamento até a sexta-feira.
+
+253
+00:57:41,864 --> 00:57:46,111
+Se a conta for a < b & c > d,
+então a regra vale --> combinado?
+
+254
+00:57:49,595 --> 00:57:51,968
+Alguém tem alguma dúvida até aqui?
+
+255
+00:57:56,992 --> 00:58:01,564
+Eu: Se a margem ficar abaixo de
+5% e o prazo passar de 30 dias,
+
+256
+00:58:01,564 --> 00:58:06,903
+a gente avisa o cliente antes de
+fechar, para não ter surpresa depois.
+
+257
+00:58:06,903 --> 00:58:08,928
+Vamos começar pela agenda de hoje.
+
+258
+00:58:08,928 --> 00:58:12,003
+O arquivo se chama relatorio_final_v2.xlsx
+
+259
+00:58:12,003 --> 00:58:15,097
+e tem *muitas* abas,
+então abram com calma.
+
+260
+00:58:15,097 --> 00:58:19,348
+A primeira coisa que eu queria falar
+é sobre o planejamento do trimestre.
+
+261
+00:58:19,348 --> 00:58:22,251
+Eu conversei com o time
+de engenharia ontem,
+
+262
+00:58:22,251 --> 00:58:26,100
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+263
+00:58:26,100 --> 00:58:30,070
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+264
+00:58:30,070 --> 00:58:32,988
+Hum, deixa eu pensar um pouco sobre isso.
+
+265
+00:58:32,988 --> 00:58:39,314
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+266
+00:58:39,314 --> 00:58:44,478
+A nova versão do aplicativo já está
+disponível para os testes internos.
+
+267
+00:58:44,478 --> 00:58:49,320
+O cliente pediu mais uma semana para
+validar o contrato com o jurídico.
+
+268
+00:58:49,760 --> 00:58:55,605
+Depois do almoço eu envio o resumo com
+os próximos passos para todo mundo.
+
+269
+00:58:55,605 --> 00:58:58,445
+Eu conversei com o time
+de engenharia ontem,
+
+270
+00:58:58,445 --> 00:59:02,206
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+271
+00:59:02,206 --> 00:59:06,088
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+272
+00:59:06,088 --> 00:59:10,484
+Outros: O cliente pediu mais uma semana
+para validar o contrato com o jurídico.
+
+273
+00:59:10,484 --> 00:59:14,495
+Se a conta for a < b & c > d,
+então a regra vale --> combinado?
+
+274
+00:59:14,495 --> 00:59:17,807
+Eu: O arquivo se chama
+relatorio_final_v2.xlsx
+
+275
+00:59:17,807 --> 00:59:21,144
+e tem *muitas* abas,
+então abram com calma.
+
+276
+00:59:21,144 --> 00:59:27,250
+Também falamos de café, avô e pôr do sol,
+mas isso não tem nada a ver com a pauta,
+
+277
+00:59:27,250 --> 00:59:31,664
+então vamos voltar ao assunto
+principal da reunião de hoje.
+
+278
+00:59:31,664 --> 00:59:36,714
+Eu acho que o prazo é apertado, mas
+ainda dá para entregar com calma.
+
+279
+00:59:36,714 --> 00:59:38,027
+Bom dia a todos.
+
+280
+00:59:38,027 --> 00:59:40,300
+Vamos começar pela agenda de hoje.
+
+281
+00:59:40,300 --> 00:59:42,630
+Outros: Meu e-mail é
+ana.souza@exemplo.com.br,
+
+282
+00:59:42,630 --> 00:59:44,284
+podem mandar o material lá.
+
+283
+00:59:44,284 --> 00:59:49,800
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+284
+00:59:49,800 --> 00:59:50,893
+Bom dia a todos.
+
+285
+00:59:50,893 --> 00:59:52,871
+Certo, então fechamos assim.
+
+286
+00:59:52,871 --> 00:59:55,212
+Perfeito, obrigado pela atenção.
+
+287
+00:59:55,212 --> 00:59:56,852
+Entendi, faz sentido.
+
+288
+00:59:57,298 --> 01:00:01,681
+O relatório está em
+https://exemplo.com.br/relatorios/2026/
+
+289
+01:00:01,681 --> 01:00:05,036
+novembro/resumo-final-da-reuniao-de-
+produto e
+
+290
+01:00:05,036 --> 01:00:08,426
+pode ser baixado por
+qualquer pessoa do time.
+
+291
+01:00:08,426 --> 01:00:13,377
+O cliente pediu mais uma semana para
+validar o contrato com o jurídico.
+
+292
+01:00:13,377 --> 01:00:15,589
+Eu: Precisamos melhorar
+o tempo de resposta
+
+293
+01:00:15,589 --> 01:00:17,908
+do suporte, que hoje está em quatro horas.
+
+294
+01:00:19,648 --> 01:00:22,168
+Não, isso ainda não foi aprovado.
+
+295
+01:00:23,340 --> 01:00:24,516
+Entendi, faz sentido.
+
+296
+01:00:24,516 --> 01:00:26,849
+Outros: O custo total
+ficou em R$ 12.500,00,
+
+297
+01:00:26,849 --> 01:00:28,952
+bem abaixo do que a gente previa.
+
+298
+01:00:31,088 --> 01:00:33,762
+Eu: Não, isso ainda não foi aprovado.
+
+299
+01:00:33,762 --> 01:00:40,373
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+300
+01:00:43,507 --> 01:00:46,646
+Outros: Precisamos melhorar
+o tempo de resposta
+
+301
+01:00:46,646 --> 01:00:49,963
+do suporte, que hoje está em quatro horas.
+
+302
+01:00:49,963 --> 01:00:52,511
+Pode compartilhar a tela, por favor?
+
+303
+01:00:52,511 --> 01:00:57,293
+Se a margem ficar abaixo de 5%
+e o prazo passar de 30 dias,
+
+304
+01:00:57,293 --> 01:01:02,881
+a gente avisa o cliente antes de
+fechar, para não ter surpresa depois.
+
+305
+01:01:02,881 --> 01:01:07,370
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+306
+01:01:07,370 --> 01:01:12,405
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+307
+01:01:15,534 --> 01:01:17,343
+Certo, então fechamos assim.
+
+308
+01:01:21,932 --> 01:01:24,131
+Eu: Certo, então fechamos assim.
+
+309
+01:01:25,498 --> 01:01:26,398
+Outros: Ok.
+
+310
+01:01:26,398 --> 01:01:31,460
+Eu: Eu acho que o prazo é apertado,
+mas ainda dá para entregar com calma.
+
+311
+01:01:31,460 --> 01:01:34,657
+Eu conversei com o time
+de engenharia ontem,
+
+312
+01:01:34,657 --> 01:01:39,062
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+313
+01:01:39,062 --> 01:01:43,538
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+314
+01:01:43,538 --> 01:01:44,438
+Sim.
+
+315
+01:01:44,438 --> 01:01:45,338
+Outros: Sim.
+
+316
+01:01:45,338 --> 01:01:52,207
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+317
+01:01:52,207 --> 01:01:54,832
+Pode compartilhar a tela, por favor?
+
+318
+01:01:54,832 --> 01:01:59,484
+Eu: Se a conta for a < b & c > d,
+então a regra vale --> combinado?
+
+319
+01:01:59,484 --> 01:02:01,776
+Outros: Não, isso ainda não foi aprovado.
+
+320
+01:02:06,834 --> 01:02:11,854
+A nova versão do aplicativo já está
+disponível para os testes internos.
+
+321
+01:02:13,961 --> 01:02:17,819
+Eu acho que o prazo é apertado, mas
+ainda dá para entregar com calma.
+
+322
+01:02:22,888 --> 01:02:28,523
+Eu: Eu acho que o prazo é apertado,
+mas ainda dá para entregar com calma.
+
+323
+01:02:28,523 --> 01:02:30,040
+Outros: Entendi, faz sentido.
+
+324
+01:02:30,040 --> 01:02:32,294
+Perfeito, obrigado pela atenção.
+
+325
+01:02:33,001 --> 01:02:37,810
+Então, pessoal, a ideia é que cada
+equipe apresente os resultados do mês,
+
+326
+01:02:37,810 --> 01:02:43,267
+os principais problemas que encontrou e o
+que precisa de apoio para o próximo ciclo.
+
+327
+01:02:45,046 --> 01:02:50,491
+Então, pessoal, a ideia é que cada
+equipe apresente os resultados do mês,
+
+328
+01:02:50,491 --> 01:02:56,680
+os principais problemas que encontrou e o
+que precisa de apoio para o próximo ciclo.
+
+329
+01:02:56,680 --> 01:03:00,756
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+330
+01:03:00,756 --> 01:03:04,757
+São 14h30 de quinta-feira, dia
+28, e o prazo termina às 18h.
+
+331
+01:03:04,757 --> 01:03:06,778
+Certo, então fechamos assim.
+
+332
+01:03:09,400 --> 01:03:13,377
+O custo total ficou em R$ 12.500,00,
+bem abaixo do que a gente previa.
+
+333
+01:03:14,783 --> 01:03:19,204
+Se a conta for a < b & c > d,
+então a regra vale --> combinado?
+
+334
+01:03:19,204 --> 01:03:24,534
+Na última reunião nós combinamos de
+revisar o orçamento até a sexta-feira.
+
+335
+01:03:25,635 --> 01:03:28,266
+Eu: Pode compartilhar a tela, por favor?
+
+336
+01:03:28,266 --> 01:03:30,261
+Certo, então fechamos assim.
+
+337
+01:03:30,261 --> 01:03:32,042
+Outros: Certo, então fechamos assim.
+
+338
+01:03:32,042 --> 01:03:36,625
+A nova versão do aplicativo já está
+disponível para os testes internos.
+
+339
+01:03:36,625 --> 01:03:39,979
+Hum, deixa eu pensar um pouco sobre isso.
+
+340
+01:03:39,979 --> 01:03:42,051
+Eu: Perfeito, obrigado pela atenção.
+
+341
+01:03:42,051 --> 01:03:43,727
+Certo, então fechamos assim.
+
+342
+01:03:43,727 --> 01:03:48,574
+A nova versão do aplicativo já está
+disponível para os testes internos.
+
+343
+01:03:48,574 --> 01:03:53,015
+Outros: Se a margem ficar abaixo
+de 5% e o prazo passar de 30 dias,
+
+344
+01:03:53,015 --> 01:03:58,199
+a gente avisa o cliente antes de
+fechar, para não ter surpresa depois.
+
+345
+01:03:59,559 --> 01:04:05,298
+Eu: Então, pessoal, a ideia é que cada
+equipe apresente os resultados do mês,
+
+346
+01:04:05,298 --> 01:04:11,824
+os principais problemas que encontrou e o
+que precisa de apoio para o próximo ciclo.
+
+347
+01:04:12,855 --> 01:04:15,093
+Vamos começar pela agenda de hoje.
+
+348
+01:04:15,093 --> 01:04:16,999
+Outros: Certo, então fechamos assim.
+
+349
+01:04:16,999 --> 01:04:21,619
+Se a margem ficar abaixo de 5%
+e o prazo passar de 30 dias,
+
+350
+01:04:21,619 --> 01:04:27,015
+a gente avisa o cliente antes de
+fechar, para não ter surpresa depois.
+
+351
+01:04:28,517 --> 01:04:30,109
+Entendi, faz sentido.
+
+352
+01:04:32,919 --> 01:04:35,219
+Não, isso ainda não foi aprovado.
+
+353
+01:04:41,071 --> 01:04:45,182
+Eu: O relatório está em
+https://exemplo.com.br/relatorios/2026/
+
+354
+01:04:45,182 --> 01:04:48,245
+novembro/resumo-final-da-reuniao-de-
+produto e
+
+355
+01:04:48,245 --> 01:04:51,399
+pode ser baixado por
+qualquer pessoa do time.
+
+356
+01:04:51,399 --> 01:04:55,988
+Se a margem ficar abaixo de 5%
+e o prazo passar de 30 dias,
+
+357
+01:04:55,988 --> 01:05:01,418
+a gente avisa o cliente antes de
+fechar, para não ter surpresa depois.
+
+358
+01:05:02,476 --> 01:05:07,751
+Então, pessoal, a ideia é que cada
+equipe apresente os resultados do mês,
+
+359
+01:05:07,751 --> 01:05:13,743
+os principais problemas que encontrou e o
+que precisa de apoio para o próximo ciclo.
+
+360
+01:05:14,178 --> 01:05:19,635
+A primeira coisa que eu queria falar
+é sobre o planejamento do trimestre.
+
+361
+01:05:20,806 --> 01:05:23,367
+Outros: O custo total
+ficou em R$ 12.500,00,
+
+362
+01:05:23,367 --> 01:05:25,720
+bem abaixo do que a gente previa.
+
+363
+01:05:26,314 --> 01:05:31,841
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+364
+01:05:31,841 --> 01:05:37,432
+Eu acho que o prazo é apertado, mas
+ainda dá para entregar com calma.
+
+365
+01:05:42,956 --> 01:05:49,063
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+366
+01:05:49,739 --> 01:05:53,827
+O relatório está em
+https://exemplo.com.br/relatorios/2026/
+
+367
+01:05:53,827 --> 01:05:56,956
+novembro/resumo-final-da-reuniao-de-
+produto e
+
+368
+01:05:56,956 --> 01:06:00,118
+pode ser baixado por
+qualquer pessoa do time.
+
+369
+01:06:02,307 --> 01:06:06,979
+Ótimo! Então está tudo certo: ação,
+coração, informação e atenção.
+
+370
+01:06:06,979 --> 01:06:07,879
+Sim.
+
+371
+01:06:08,489 --> 01:06:12,044
+Eu: Se a conta for a < b & c > d,
+então a regra vale --> combinado?
+
+372
+01:06:12,044 --> 01:06:17,673
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+373
+01:06:17,673 --> 01:06:21,319
+Eu conversei com o time
+de engenharia ontem,
+
+374
+01:06:21,319 --> 01:06:26,190
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+375
+01:06:26,190 --> 01:06:31,200
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+376
+01:06:36,656 --> 01:06:42,784
+Precisamos melhorar o tempo de resposta
+do suporte, que hoje está em quatro horas.
+
+377
+01:06:42,784 --> 01:06:46,890
+Então, pessoal, a ideia é que cada
+equipe apresente os resultados do mês,
+
+378
+01:06:46,890 --> 01:06:51,541
+os principais problemas que encontrou e o
+que precisa de apoio para o próximo ciclo.
+
+379
+01:06:51,541 --> 01:06:55,057
+Eu conversei com o time
+de engenharia ontem,
+
+380
+01:06:55,057 --> 01:06:59,900
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+381
+01:06:59,900 --> 01:07:04,822
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+382
+01:07:04,822 --> 01:07:09,804
+Outros: Então, pessoal, a ideia é que cada
+equipe apresente os resultados do mês,
+
+383
+01:07:09,804 --> 01:07:15,526
+os principais problemas que encontrou e o
+que precisa de apoio para o próximo ciclo.
+
+384
+01:07:19,465 --> 01:07:22,142
+Eu conversei com o time
+de engenharia ontem,
+
+385
+01:07:22,142 --> 01:07:25,830
+e eles disseram que a migração
+do banco de dados pode atrasar
+
+386
+01:07:25,830 --> 01:07:29,577
+duas semanas por causa da
+instabilidade do ambiente de testes.
+
+387
+01:07:29,577 --> 01:07:30,477
+Sim.
+
+388
+01:07:31,365 --> 01:07:37,266
+Eu: Também falamos de café, avô e pôr
+do sol, mas isso não tem nada a ver
+
+389
+01:07:37,266 --> 01:07:43,419
+com a pauta, então vamos voltar ao
+assunto principal da reunião de hoje.
+
+390
+01:07:43,419 --> 01:07:46,898
+Hum, deixa eu pensar um pouco sobre isso.
+
+391
+01:07:46,898 --> 01:07:50,800
+Outros: Ótimo! Então está tudo certo:
+ação, coração, informação e atenção.
+
+392
+01:07:50,800 --> 01:07:53,047
+Alguém tem alguma dúvida até aqui?
+

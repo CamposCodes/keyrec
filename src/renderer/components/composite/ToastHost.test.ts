@@ -1,0 +1,208 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
+import ToastHost from './ToastHost.vue'
+import { TOAST_DURATION_MS } from './types.ts'
+import { MAX_TOASTS, useToasts } from './useToasts.ts'
+
+// UI-12: the list of toasts that views add to (useToasts) and the host that draws it (ToastHost).
+
+const { show, dismiss, clear, toasts } = useToasts()
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  clear()
+})
+
+afterEach(() => {
+  clear()
+  vi.useRealTimers()
+})
+
+describe('useToasts', () => {
+  it('adds a toast with the defaults: info, 4 seconds, no message and no action', () => {
+    show({ title: 'Saved' })
+
+    expect(toasts.value).toEqual([
+      {
+        id: expect.any(Number) as number,
+        tone: 'info',
+        title: 'Saved',
+        message: undefined,
+        actionLabel: undefined,
+        onAction: undefined,
+        duration: TOAST_DURATION_MS,
+      },
+    ])
+  })
+
+  it('keeps what it is given', () => {
+    const onAction = vi.fn()
+
+    show({
+      tone: 'warning',
+      title: 'Hotkey in use',
+      message: '⌘⇧R is taken',
+      actionLabel: 'Change',
+      onAction,
+      duration: 0,
+    })
+
+    expect(toasts.value[0]).toMatchObject({
+      tone: 'warning',
+      title: 'Hotkey in use',
+      message: '⌘⇧R is taken',
+      actionLabel: 'Change',
+      onAction,
+      duration: 0,
+    })
+  })
+
+  it('numbers the toasts, oldest first, and answers the id of the one it added', () => {
+    const first = show({ title: 'One' })
+    const second = show({ title: 'Two' })
+
+    expect(second).toBeGreaterThan(first)
+    expect(toasts.value.map((item) => item.id)).toEqual([first, second])
+    expect(toasts.value.map((item) => item.title)).toEqual(['One', 'Two'])
+  })
+
+  it('shows at most three at once: a new one pushes the oldest out', () => {
+    for (const title of ['One', 'Two', 'Three', 'Four', 'Five']) show({ title })
+
+    expect(MAX_TOASTS).toBe(3)
+    expect(toasts.value.map((item) => item.title)).toEqual(['Three', 'Four', 'Five'])
+  })
+
+  it('removes a toast by id, and ignores an id that is not there', () => {
+    const first = show({ title: 'One' })
+    const second = show({ title: 'Two' })
+
+    dismiss(first)
+    expect(toasts.value.map((item) => item.id)).toEqual([second])
+    const before = toasts.value
+    dismiss(9999)
+    expect(toasts.value).toBe(before)
+  })
+
+  it('removes them all with clear, and leaves an empty list alone', () => {
+    show({ title: 'One' })
+    show({ title: 'Two' })
+
+    clear()
+    expect(toasts.value).toEqual([])
+    const before = toasts.value
+    clear()
+    expect(toasts.value).toBe(before)
+  })
+
+  it('is one list for everyone who asks for it', () => {
+    const other = useToasts()
+
+    show({ title: 'Shared' })
+
+    expect(other.toasts.value).toBe(toasts.value)
+  })
+})
+
+describe('ToastHost', () => {
+  const mountHost = () => mountWithApp(ToastHost, { attachTo: document.body }).wrapper
+  const shown = (host: ReturnType<typeof mountHost>) =>
+    host.findAll('.kr-toast').map((toast) => toast.find('.kr-toast__title').text())
+
+  it('draws nothing while there are no toasts', () => {
+    const host = mountHost()
+
+    expect(host.classes()).toContain('kr-toast-host')
+    expect(shown(host)).toEqual([])
+  })
+
+  it('draws a toast for each one that is added, in order, with its tone, message and action', async () => {
+    const host = mountHost()
+
+    show({ tone: 'success', title: 'Copied 1,842 words', message: 'On the clipboard.' })
+    show({ title: 'Saved', actionLabel: 'Show' })
+    await nextTick()
+
+    expect(shown(host)).toEqual(['Copied 1,842 words', 'Saved'])
+    const [first, second] = host.findAll('.kr-toast')
+    expect(first?.classes()).toContain('kr-toast--success')
+    expect(first?.find('.kr-toast__message').text()).toBe('On the clipboard.')
+    expect(second?.find('.kr-toast__action').text()).toBe('Show')
+  })
+
+  it('takes a toast away after its 4 seconds, and only that one', async () => {
+    const host = mountHost()
+    show({ title: 'Early' })
+    await nextTick()
+    vi.advanceTimersByTime(2000)
+    show({ title: 'Late' })
+    await nextTick()
+
+    vi.advanceTimersByTime(2000)
+    await nextTick()
+
+    expect(shown(host)).toEqual(['Late'])
+    vi.advanceTimersByTime(2000)
+    await nextTick()
+    expect(shown(host)).toEqual([])
+  })
+
+  it('keeps a toast with no time until it is dismissed', async () => {
+    const host = mountHost()
+    const id = show({ title: 'Stays', duration: 0 })
+    await nextTick()
+
+    vi.advanceTimersByTime(10 * 60_000)
+    await nextTick()
+    expect(shown(host)).toEqual(['Stays'])
+
+    dismiss(id)
+    await nextTick()
+    expect(shown(host)).toEqual([])
+  })
+
+  it('runs the action of a toast and takes the toast away', async () => {
+    const host = mountHost()
+    const onAction = vi.fn()
+    show({ title: 'Saved', actionLabel: 'Show', onAction })
+    await nextTick()
+
+    await host.get('.kr-toast__action').trigger('click')
+    await nextTick()
+
+    expect(onAction).toHaveBeenCalledTimes(1)
+    expect(shown(host)).toEqual([])
+  })
+
+  it('takes the toast away on its action even when the toast has no function to run', async () => {
+    const host = mountHost()
+    show({ title: 'Saved', actionLabel: 'Show' })
+    await nextTick()
+
+    await host.get('.kr-toast__action').trigger('click')
+    await nextTick()
+
+    expect(shown(host)).toEqual([])
+  })
+
+  it('shows at most three, which is what the list holds', async () => {
+    const host = mountHost()
+
+    for (const title of ['One', 'Two', 'Three', 'Four']) show({ title, duration: 0 })
+    await nextTick()
+
+    expect(shown(host)).toEqual(['Two', 'Three', 'Four'])
+  })
+
+  it('follows a clear', async () => {
+    const host = mountHost()
+    show({ title: 'One', duration: 0 })
+    await nextTick()
+
+    clear()
+    await nextTick()
+
+    expect(shown(host)).toEqual([])
+  })
+})

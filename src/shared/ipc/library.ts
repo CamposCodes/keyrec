@@ -1,19 +1,27 @@
 import { z } from 'zod'
 import { defineContract, defineSamples } from './core'
 
-// The `library` IPC domain (STO-02): what the renderer may read from the recordings library, the
-// SQLite database that LibraryService (src/main/services/library) keeps. The handlers are
+// The `library` IPC domain (STO-02, and STO-03 for the actions on files): what the renderer may read
+// from the recordings library, the SQLite database that LibraryService (src/main/services/library)
+// keeps, and what it may do with the file of a recording. The handlers are
 // src/main/ipc/handlers/library.ts.
 //
-// Read-only on purpose. Recordings and transcripts are written by main (the capture and the
-// transcription pipelines), never by a page, and an action that touches files (open, reveal, move to
-// the trash) has to go through the path rules of STO-03, so it is not a channel of this domain yet
-// (see the report of STO-02). The text of a transcript is read with `trx.get` (the `trx` domain,
-// from transcript.json, with the words); this domain answers what the library itself knows: the list
-// of recordings, one recording, and the search over the transcripts' text.
+// The reads are `library.list`, `library.get` and `library.search`. Recordings and transcripts are
+// written by main (the capture and the transcription pipelines), never by a page, so there is no
+// channel that writes them. The text of a transcript is read with `trx.get` (the `trx` domain, from
+// transcript.json, with the words); this domain answers what the library itself knows: the list of
+// recordings, one recording, and the search over the transcripts' text.
 //
-// The renderer never gets a file path. A recording is identified by its `id`, shows its `fileName`,
-// and main finds the real path when it has to open something.
+// The actions are `library.open`, `library.reveal` and `library.trash`. They act on the file that the
+// library holds for a recording, through PathsService (src/main/services/paths.ts): that file has to be
+// inside a folder that KEYREC manages, and `library.open` only opens the types of file that KEYREC writes.
+// The failures have a code that the page can show (`decodeIpcError`): `STO_E_FILE_MISSING` (no such
+// recording, or its file is gone), `STO_E_PATH_OUTSIDE_ROOT` (its file is not in a library folder),
+// `STO_E_PATH_INVALID` (not a path that can be used, or not a type of file that is opened) and, for
+// `library.trash`, `STO_E_TRASH_FAILED`.
+//
+// The renderer never gets a file path, and never sends one. A recording is identified by its `id`,
+// shows its `fileName`, and main finds the real path when it has to open something.
 //
 // This file is also the vocabulary of the library (statuses, tracks, limits). The main-process
 // service imports it, so the database and the IPC answer say the same words. It imports zod and
@@ -209,6 +217,12 @@ const searchRequestSchema = z.strictObject({
   offset: z.int().min(0).max(10_000).default(0),
 })
 
+/**
+ * What every channel that acts on one recording takes: its id. Strict, so that a request that carries
+ * a path (`{ id, path }`) is refused and never reaches main with one.
+ */
+const recordingRequestSchema = z.strictObject({ id: recordingIdSchema })
+
 export const contract = defineContract({
   invoke: {
     /** Recordings, newest first, a page at a time. */
@@ -222,7 +236,7 @@ export const contract = defineContract({
     },
     /** One recording, or `null` when there is none (or it was deleted: a deleted one is not there). */
     'library.get': {
-      request: z.strictObject({ id: recordingIdSchema }),
+      request: recordingRequestSchema,
       response: recordingSchema.nullable(),
     },
     /**
@@ -236,8 +250,52 @@ export const contract = defineContract({
         hasMore: z.boolean(),
       }),
     },
+    /**
+     * Opens the file of a recording in the program that the system uses for it (the player).
+     * `opened` is false when the system said that it could not (no program for the type, say). The
+     * other failures reject with a code: see the top of this file.
+     */
+    'library.open': {
+      request: recordingRequestSchema,
+      response: z.strictObject({ opened: z.boolean() }),
+    },
+    /** Shows the file of a recording in the file manager, selected where the system can. */
+    'library.reveal': {
+      request: recordingRequestSchema,
+      response: z.void(),
+    },
+    /**
+     * Moves the files of a recording (the video, the thumbnail and transcript.json) to the OS trash,
+     * where the person can put them back, and takes the recording out of the library: a `library.get`
+     * after it answers `null`. A file that is already gone is not an error, so that a second try after
+     * a failure picks up where the first stopped. Nothing is deleted for good.
+     */
+    'library.trash': {
+      request: recordingRequestSchema,
+      response: z.void(),
+    },
   },
 })
+
+// The requests that no action on a recording accepts: no id, an id that is not one, and a path, which a
+// page never sends (the id is the only way to name a file).
+const NOT_A_RECORDING_REQUEST: readonly [unknown, ...unknown[]] = [
+  undefined,
+  null,
+  {},
+  { id: '' },
+  { id: 7 },
+  { id: '../secrets' },
+  { id: 'C:\\Windows\\notepad.exe' },
+  { id: 'a/b' },
+  { id: '-leading-dash' },
+  { id: 'x'.repeat(LIBRARY_LIMITS.idLength + 1) },
+  { id: 'ok', path: 'C:\\Windows\\notepad.exe' },
+  { id: 'ok', filePath: '/etc/passwd' },
+  { path: '/etc/passwd' },
+  { filePath: '/etc/passwd' },
+  'ok',
+]
 
 // Contract-suite hooks (docs/plan/05 section 6).
 export const samples = defineSamples(contract, {
@@ -310,6 +368,18 @@ export const samples = defineSamples(contract, {
       { query: 'x', offset: -1 },
       { query: 'x', extra: true },
     ],
+  },
+  'library.open': {
+    valid: [{ id: '6f1b2c8e-3d4a-4c5b-9e7f-0a1b2c3d4e5f' }, { id: 'session_2026-11-28' }],
+    invalid: NOT_A_RECORDING_REQUEST,
+  },
+  'library.reveal': {
+    valid: [{ id: '6f1b2c8e-3d4a-4c5b-9e7f-0a1b2c3d4e5f' }, { id: 'rec-001' }],
+    invalid: NOT_A_RECORDING_REQUEST,
+  },
+  'library.trash': {
+    valid: [{ id: '6f1b2c8e-3d4a-4c5b-9e7f-0a1b2c3d4e5f' }, { id: 'rec-001' }],
+    invalid: NOT_A_RECORDING_REQUEST,
   },
 })
 

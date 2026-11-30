@@ -48,3 +48,5 @@ Files created or changed; each criterion with its evidence; deviations; DEP-AMEN
 - UI text: use the i18n rules in CHANGE-REQUESTS.md ("From PKG-03"): own locales/{en,pt-BR}/<ns>.json, useT().
 - The repo is now a git repo (main). Do NOT commit, push, branch or stash. Leave changes in the working tree.
 - Read docs/plan/CHANGE-REQUESTS.md for notes addressed to your task ID before starting.
+- Scratch Electron probes MUST NOT pop dialogs on the user desktop: make sure node_modules resolve (junction) before launching, and run probes headless-ish (show:false), killing them when done. An uncaught main error shows a modal "JavaScript error" dialog to the user.
+- Never launch Electron with inline `-e`/`node -e` scripts (quoting breaks on Windows and pops a modal SyntaxError dialog). Write the probe to a .cjs file in your scratch folder and run that.

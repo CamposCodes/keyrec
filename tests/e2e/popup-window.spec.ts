@@ -1,0 +1,535 @@
+import type { ElectronApplication, Page } from '@playwright/test'
+import { spawn, type ChildProcess } from 'node:child_process'
+import { cpus } from 'node:os'
+import { MOVE_SETTLE_MS } from '../../src/main/windows/popup'
+import { POPUP_LAYOUTS, PILL_TOP_GAP, type PopupState } from '../../src/main/windows/sizes'
+import { expect, test } from './fixtures/app'
+
+// The pop-up window (UI-05) in the real app: its bounds in every state, the top-centre anchor, what
+// blur does, where it remembers to open, the missing application menu, and the load of its page.
+// The unit tests of src/main/windows cover every rule with fakes; this spec shows that Electron does
+// what the fakes assume, on the operating system it runs on.
+//
+// It drives the window through the handle that a test build puts on `globalThis` of the main process
+// (src/main/modules/popup.ts), because the recording machine that drives it for real (CAP-09) and the
+// tray (UI-08) do not exist yet. The numbers are the ones of docs/plan/BACKLOG.md ("Window sizes") via
+// src/main/windows/sizes.ts, which sizes.test.ts holds to the plan. Sizes are the content size of the
+// window, which is what a person sees: on Windows a frameless window with a thick frame reports a
+// `getBounds()` a pixel or two larger than the content.
+//
+// Reduced motion is on (the fixtures set it for the page), but that is the page's media query. The
+// window's own morph follows the operating system's setting, so a state change takes 360 ms here and
+// the specs poll for the end of it.
+//
+// KEYREC_LOAD_TEST=1 also runs the last test, which starts the app on a machine that is kept busy.
+
+/** What the main process says about the window. Plain data. */
+interface WindowInfo {
+  readonly id: number
+  readonly visible: boolean
+  readonly content: Rectangle
+  readonly alwaysOnTop: boolean
+  readonly resizable: boolean
+  readonly destroyed: boolean
+  readonly url: string
+  readonly state: string
+  readonly workArea: Rectangle
+  readonly displayId: number
+}
+
+interface Rectangle {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+/** The part of `window.keyrec` that this spec reads. */
+interface Keyrec {
+  settings: {
+    get(): Promise<{ window: { positions: Record<string, { x: number; y: number }> } }>
+  }
+}
+
+/** The handle of a test build: the window manager of src/main/windows/popup.ts. */
+interface Handle {
+  readonly state: string
+  readonly hidesOnBlur: boolean
+  setHidesOnBlur(enabled: boolean): void
+  setState(state: string): void
+  show(): void
+  hide(): void
+  toggle(): void
+  isVisible(): boolean
+  getWindow(): Electron.BrowserWindow | undefined
+}
+
+const PLATFORM = process.platform
+const WAYLAND = PLATFORM === 'linux' && (process.env.XDG_SESSION_TYPE ?? '').startsWith('wayland')
+
+function windowInfo(app: ElectronApplication): Promise<WindowInfo> {
+  return app.evaluate(({ screen }) => {
+    const handle = Reflect.get(globalThis, '__keyrecTestPopup') as Handle | undefined
+    const win = handle?.getWindow()
+    if (handle === undefined || win === undefined) throw new Error('the pop-up has no window')
+    const content = win.getContentBounds()
+    const display = screen.getDisplayMatching(content)
+    return {
+      id: win.id,
+      visible: win.isVisible(),
+      content,
+      alwaysOnTop: win.isAlwaysOnTop(),
+      resizable: win.isResizable(),
+      destroyed: win.isDestroyed(),
+      url: win.webContents.getURL(),
+      state: handle.state,
+      workArea: display.workArea,
+      displayId: display.id,
+    }
+  })
+}
+
+function setState(app: ElectronApplication, state: PopupState): Promise<void> {
+  return app.evaluate((_electron, next) => {
+    ;(Reflect.get(globalThis, '__keyrecTestPopup') as Handle).setState(next)
+  }, state)
+}
+
+/** The renderer's own `blur` handling is not what is under test: this is the event the OS sends. */
+function loseFocus(app: ElectronApplication): Promise<void> {
+  return app.evaluate(() => {
+    ;(Reflect.get(globalThis, '__keyrecTestPopup') as Handle).getWindow()?.emit('blur')
+  })
+}
+
+/**
+ * A test build does not hide the window on blur, because the E2E runs start several apps at once on one
+ * desktop, and each one that shows its window takes the focus from the others. A test of the blur turns
+ * the hiding on first.
+ */
+function hideOnBlur(app: ElectronApplication, enabled: boolean): Promise<void> {
+  return app.evaluate((_electron, on) => {
+    ;(Reflect.get(globalThis, '__keyrecTestPopup') as Handle).setHidesOnBlur(on)
+  }, enabled)
+}
+
+function call(app: ElectronApplication, method: 'show' | 'hide' | 'toggle'): Promise<void> {
+  return app.evaluate((_electron, name) => {
+    ;(Reflect.get(globalThis, '__keyrecTestPopup') as Handle)[name]()
+  }, method)
+}
+
+/** What a person does: drags the window, which the OS reports as a move. */
+function drag(app: ElectronApplication, to: { x: number; y: number }): Promise<void> {
+  return app.evaluate((_electron, target) => {
+    ;(Reflect.get(globalThis, '__keyrecTestPopup') as Handle)
+      .getWindow()
+      ?.setPosition(target.x, target.y)
+  }, to)
+}
+
+async function waitUntilShown(app: ElectronApplication): Promise<WindowInfo> {
+  await expect
+    .poll(async () => (await windowInfo(app)).visible, { message: 'the pop-up is shown' })
+    .toBe(true)
+  return windowInfo(app)
+}
+
+/** Waits for the end of a morph: the content is within a pixel of `width` × `height`. */
+async function expectSize(
+  app: ElectronApplication,
+  width: number,
+  height: number,
+  label: string,
+): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const { content } = await windowInfo(app)
+        return Math.max(Math.abs(content.width - width), Math.abs(content.height - height))
+      },
+      { message: `the size of ${label} is ${String(width)}×${String(height)} (±1)` },
+    )
+    .toBeLessThanOrEqual(1)
+}
+
+/**
+ * Lets `ms` pass on the clock of the main process, which is the clock of the timers under test. For the
+ * check that something does NOT happen, which needs time to pass: waiting on that clock says that the
+ * timer would have fired, where a sleep in the test process only hopes so.
+ */
+async function letTimePass(app: ElectronApplication, ms: number): Promise<void> {
+  const start = await app.evaluate(() => performance.now())
+  await expect
+    .poll(() => app.evaluate(() => performance.now()), {
+      message: `${String(ms)} ms pass in the main process`,
+      intervals: [50],
+    })
+    .toBeGreaterThanOrEqual(start + ms)
+}
+
+/** The anchor of the window: the middle of its top edge. */
+function anchorOf(info: WindowInfo): { x: number; y: number } {
+  return { x: info.content.x + info.content.width / 2, y: info.content.y }
+}
+
+function readPositions(page: Page): Promise<Record<string, { x: number; y: number }>> {
+  return page.evaluate(async () => {
+    const settings = await (Reflect.get(window, 'keyrec') as Keyrec).settings.get()
+    return settings.window.positions
+  })
+}
+
+/**
+ * Drags the window to the top centre of its work area and waits until the app has saved the place,
+ * which is what makes it the person's: from then on a change of state keeps the anchor.
+ */
+async function placeAtTop(app: ElectronApplication, page: Page): Promise<WindowInfo> {
+  const before = await waitUntilShown(app)
+  const { workArea } = before
+  await drag(app, {
+    x: Math.round(workArea.x + workArea.width / 2 - before.content.width / 2),
+    y: workArea.y + 40,
+  })
+  await expect
+    .poll(async () => Object.keys(await readPositions(page)), {
+      message: 'the place was saved',
+    })
+    .toContain(String(before.displayId))
+  return windowInfo(app)
+}
+
+// =============================================================================================
+
+test.describe('the first window', () => {
+  test('opens the idle pop-up, frameless, on top, inside the work area', async ({ app }) => {
+    const info = await waitUntilShown(app)
+
+    expect(info.state).toBe('idle')
+    await expectSize(app, 360, 236, 'idle')
+    expect(info.resizable).toBe(false)
+    if (!WAYLAND) expect(info.alwaysOnTop).toBe(true)
+
+    // Inside the work area, which keeps it clear of the taskbar and the menu bar.
+    const { content, workArea } = await windowInfo(app)
+    expect(content.x).toBeGreaterThanOrEqual(workArea.x)
+    expect(content.y).toBeGreaterThanOrEqual(workArea.y)
+    expect(content.x + content.width).toBeLessThanOrEqual(workArea.x + workArea.width)
+    expect(content.y + content.height).toBeLessThanOrEqual(workArea.y + workArea.height)
+  })
+
+  test('is the only window: its page is the app page, with the solid material of a test build', async ({
+    app,
+    popup,
+  }) => {
+    const info = await waitUntilShown(app)
+
+    expect(info.url).toMatch(/^app:\/\/keyrec\/index\.html\?material=solid$/)
+    expect(new URL(popup.url()).searchParams.get('material')).toBe('solid')
+    const windows = await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().map((win) => win.webContents.getURL()),
+    )
+    expect(windows.filter((url) => url.includes('index.html'))).toHaveLength(1)
+  })
+
+  test('has no application menu, so reload, DevTools and zoom have no shortcut', async ({
+    app,
+  }) => {
+    await waitUntilShown(app)
+    const roles = await app.evaluate(({ Menu }) => {
+      const menu = Menu.getApplicationMenu()
+      return menu === null
+        ? null
+        : menu.items.map((item) => (item.role ?? item.label).toLowerCase())
+    })
+
+    if (PLATFORM === 'darwin') {
+      // Only the app and Edit menus: the Edit menu is what gives a text field Cmd+C and Cmd+V.
+      expect(roles).toEqual(['appmenu', 'editmenu'])
+    } else {
+      expect(roles).toBeNull()
+    }
+  })
+
+  test('hides instead of closing for a close request, as Alt+F4 and Cmd+W make, and shows again on request', async ({
+    app,
+  }) => {
+    const before = await waitUntilShown(app)
+
+    await app.evaluate(() => {
+      ;(Reflect.get(globalThis, '__keyrecTestPopup') as Handle).getWindow()?.close()
+    })
+
+    await expect.poll(async () => (await windowInfo(app)).visible).toBe(false)
+    const hidden = await windowInfo(app)
+    expect(hidden.destroyed).toBe(false)
+    expect(hidden.id).toBe(before.id)
+
+    await call(app, 'show')
+    await expect.poll(async () => (await windowInfo(app)).visible).toBe(true)
+  })
+
+  // Electron destroys the contents of a page that calls window.close() and sends no close event that
+  // could be cancelled, so the window cannot be kept. The manager makes another, hidden, at once.
+  test('makes a new hidden window when its page closes itself, which nothing can stop, and shows it on request', async ({
+    app,
+    popup,
+  }) => {
+    const before = await waitUntilShown(app)
+
+    // The page goes while it is running the script, so this call may fail on the way out.
+    await popup
+      .evaluate(() => {
+        window.close()
+      })
+      .catch(() => undefined)
+
+    await expect
+      .poll(
+        async () => {
+          const info = await windowInfo(app).catch(() => undefined)
+          return info !== undefined && info.id !== before.id && !info.destroyed && !info.visible
+        },
+        { message: 'a new window is there, hidden' },
+      )
+      .toBe(true)
+
+    await call(app, 'show')
+    await expect.poll(async () => (await windowInfo(app)).visible).toBe(true)
+    expect((await windowInfo(app)).url).toMatch(/^app:\/\/keyrec\/index\.html\?material=solid$/)
+    await expectSize(app, 360, 236, 'idle')
+  })
+})
+
+// =============================================================================================
+
+test.describe('the size of each state', () => {
+  const sized = (
+    Object.entries(POPUP_LAYOUTS) as [PopupState, (typeof POPUP_LAYOUTS)[PopupState]][]
+  )
+    .filter(([, layout]) => layout.visible)
+    .map(([state, layout]) => ({ state, layout }))
+
+  test('is the size of the table in every state, and a morph keeps the top centre', async ({
+    app,
+    popup,
+  }) => {
+    const placed = await placeAtTop(app, popup)
+    const anchor = anchorOf(placed)
+
+    for (const { state, layout } of sized) {
+      await setState(app, state)
+      await expectSize(app, layout.width, layout.height, state)
+
+      const info = await windowInfo(app)
+      expect(info.state).toBe(state)
+      expect(Math.abs(anchorOf(info).x - anchor.x), `${state}: centre`).toBeLessThanOrEqual(1)
+      expect(Math.abs(anchorOf(info).y - anchor.y), `${state}: top`).toBeLessThanOrEqual(1)
+      expect(info.visible, state).toBe(true)
+    }
+  })
+
+  test('stays on top in every state (the levels themselves are in the manual matrix)', async ({
+    app,
+  }) => {
+    test.skip(WAYLAND, 'Wayland has no always-on-top')
+    await waitUntilShown(app)
+    for (const state of ['recording', 'done', 'paused'] as const) {
+      await setState(app, state)
+      expect((await windowInfo(app)).alwaysOnTop, state).toBe(true)
+    }
+  })
+
+  test('hides for the region overlays and comes back with the state that follows', async ({
+    app,
+  }) => {
+    await waitUntilShown(app)
+    await setState(app, 'sourceSelect')
+    await setState(app, 'regionSelect')
+    await expect.poll(async () => (await windowInfo(app)).visible).toBe(false)
+
+    await setState(app, 'sourceSelect')
+    await expect.poll(async () => (await windowInfo(app)).visible).toBe(true)
+    await expectSize(app, 360, 400, 'sourceSelect')
+  })
+
+  test('puts the pill at the top centre, 12px down, when nobody has placed the window', async ({
+    app,
+  }) => {
+    await waitUntilShown(app)
+    await setState(app, 'recording')
+    await expectSize(app, 248, 48, 'recording')
+
+    const info = await windowInfo(app)
+    const { workArea, content } = info
+    expect(
+      Math.abs(content.x + content.width / 2 - (workArea.x + workArea.width / 2)),
+    ).toBeLessThanOrEqual(1)
+    expect(Math.abs(content.y - (workArea.y + PILL_TOP_GAP))).toBeLessThanOrEqual(1)
+  })
+})
+
+// =============================================================================================
+
+test.describe('blur', () => {
+  const hidesOnBlur = (
+    Object.entries(POPUP_LAYOUTS) as [PopupState, (typeof POPUP_LAYOUTS)[PopupState]][]
+  )
+    .filter(([, layout]) => layout.visible)
+    .map(([state, layout]) => ({ state, hides: layout.hideOnBlur }))
+
+  test('is not hidden by the focus going elsewhere in a test build, until a test asks for it', async ({
+    app,
+  }) => {
+    await waitUntilShown(app)
+    expect(
+      await app.evaluate(
+        () => (Reflect.get(globalThis, '__keyrecTestPopup') as Handle).hidesOnBlur,
+      ),
+    ).toBe(false)
+
+    await loseFocus(app)
+    expect((await windowInfo(app)).visible).toBe(true)
+
+    await hideOnBlur(app, true)
+    await loseFocus(app)
+    expect((await windowInfo(app)).visible).toBe(false)
+  })
+
+  test('hides the panels that say so, and never the pill', async ({ app }) => {
+    await waitUntilShown(app)
+    await hideOnBlur(app, true)
+
+    for (const { state, hides } of hidesOnBlur) {
+      await setState(app, state)
+      await expect.poll(async () => (await windowInfo(app)).visible, { message: state }).toBe(true)
+
+      await loseFocus(app)
+
+      expect((await windowInfo(app)).visible, `${state} after blur`).toBe(!hides)
+      // Bring it back for the next state, as a tray click would.
+      if (hides) await call(app, 'show')
+      await expect.poll(async () => (await windowInfo(app)).visible).toBe(true)
+    }
+  })
+
+  test('leaves the pill on screen when the window loses focus while recording', async ({ app }) => {
+    await waitUntilShown(app)
+    await hideOnBlur(app, true)
+    await setState(app, 'recording')
+    await expectSize(app, 248, 48, 'recording')
+
+    await loseFocus(app)
+    await loseFocus(app)
+
+    expect((await windowInfo(app)).visible).toBe(true)
+    await setState(app, 'paused')
+    await loseFocus(app)
+    expect((await windowInfo(app)).visible).toBe(true)
+  })
+})
+
+// =============================================================================================
+
+test.describe('the place that a person gave the window', () => {
+  test('is saved per display, and restored when the app starts again', async ({
+    app,
+    popup,
+    relaunch,
+  }) => {
+    test.skip(WAYLAND, 'Wayland does not let an app place its windows')
+    const placed = await placeAtTop(app, popup)
+    const anchor = anchorOf(placed)
+    const positions = await readPositions(popup)
+    const saved = positions[String(placed.displayId)]
+    expect(saved).toBeDefined()
+    // Relative to the work area of its display, as the middle of the top edge.
+    expect(Math.abs((saved?.x ?? 0) - (anchor.x - placed.workArea.x))).toBeLessThanOrEqual(1)
+    expect(Math.abs((saved?.y ?? 0) - (anchor.y - placed.workArea.y))).toBeLessThanOrEqual(1)
+
+    // The relaunch quits the first app, which only works if the window lets itself close on quit.
+    const second = await relaunch()
+    const reopened = await waitUntilShown(second.app)
+
+    expect(Math.abs(anchorOf(reopened).x - anchor.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(anchorOf(reopened).y - anchor.y)).toBeLessThanOrEqual(1)
+  })
+
+  test('is not saved for the moves that the window makes itself', async ({ app, popup }) => {
+    await waitUntilShown(app)
+    for (const state of ['sourceSelect', 'recording', 'done', 'idle'] as const) {
+      await setState(app, state)
+      await expect.poll(async () => (await windowInfo(app)).state).toBe(state)
+    }
+    // Longer than the time that the window waits before it saves a place.
+    await letTimePass(app, MOVE_SETTLE_MS * 2)
+
+    expect(await readPositions(popup)).toEqual({})
+  })
+
+  test('is pulled back inside the work area when it is off the display', async ({ app, popup }) => {
+    test.skip(WAYLAND, 'Wayland does not let an app place its windows')
+    await waitUntilShown(app)
+    await drag(app, { x: -4_000, y: -4_000 })
+    // The place is saved for the display that the window is nearest to, which need not be the one it
+    // was on: on a machine with two displays it is the other one.
+    await expect
+      .poll(async () => Object.keys(await readPositions(popup)).length, {
+        message: 'the place was saved',
+      })
+      .toBeGreaterThan(0)
+
+    await call(app, 'hide')
+    await call(app, 'show')
+    await expect.poll(async () => (await windowInfo(app)).visible).toBe(true)
+
+    const { content, workArea } = await windowInfo(app)
+    expect(content.x).toBeGreaterThanOrEqual(workArea.x)
+    expect(content.y).toBeGreaterThanOrEqual(workArea.y)
+    expect(content.x + content.width).toBeLessThanOrEqual(workArea.x + workArea.width)
+    expect(content.y + content.height).toBeLessThanOrEqual(workArea.y + workArea.height)
+  })
+})
+
+// =============================================================================================
+
+// A hidden window on a machine that was starved once failed to load and was never shown
+// (docs/plan/CHANGE-REQUESTS.md, "From ARCH-07"). This starts the app while twice as many busy loops as
+// there are cores keep the machine starved, and expects the window to appear. It is slow and it loads
+// the machine, so it runs only when asked for: KEYREC_LOAD_TEST=1 npm run e2e -- popup-window.
+test.describe('under load', () => {
+  test.skip(process.env.KEYREC_LOAD_TEST !== '1', 'set KEYREC_LOAD_TEST=1 to run')
+
+  const burners: ChildProcess[] = []
+  let loadedAt = 0
+
+  // Before the test body, and so before the `app` fixture that the test asks for starts Electron.
+  test.beforeEach(() => {
+    for (let index = 0; index < cpus().length * 2; index += 1) {
+      burners.push(
+        spawn(process.execPath, ['-e', 'for (;;) {}'], { stdio: 'ignore', windowsHide: true }),
+      )
+    }
+    loadedAt = Date.now()
+  })
+
+  test.afterEach(() => {
+    for (const burner of burners.splice(0)) burner.kill()
+  })
+
+  test('shows the pop-up with its page loaded', async ({ app, popup }) => {
+    test.slow()
+    const info = await waitUntilShown(app)
+    // The loop is still running: the app was started, and shown, while the machine was starved.
+    expect(burners.length).toBeGreaterThan(0)
+    expect(burners.every((burner) => burner.exitCode === null)).toBe(true)
+    test.info().annotations.push({
+      type: 'time from the start of the load to a visible window',
+      description: `${String(Date.now() - loadedAt)} ms with ${String(burners.length)} busy loops`,
+    })
+
+    expect(info.url).toContain('index.html')
+    await expect(popup.locator('#app > *').first()).toBeAttached({ timeout: 60_000 })
+    await expectSize(app, 360, 236, 'idle')
+  })
+})

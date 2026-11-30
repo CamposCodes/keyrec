@@ -266,3 +266,69 @@ Agents share scratchpad and have overwritten/deleted each other's probe files. F
 - TEST-04/TEST-01: decouple version.txt recapture from re-pin.
 - NEW TASK NEEDED: macOS ffmpeg LGPL build-from-source CI workflow.
 - HUMAN: mirror 4 archives before 2026-12-11 as CamposCodes/keyrec release + pin.mirrors; accept NOTICE source-offer; re-pin to month-end/9.1.1.
+
+## From TRX-08
+- TRX-10 trx.export: exportTranscript(format, transcript, {speakerLabels, title, timestamps?, nativeEol}); UTF-8 no BOM; atomic via STO-03 .partial+rename; decide 0-byte SRT/TXT for no-speech.
+- TRX-11: locales transcription.json speaker labels (Me/Eu, Others/Outros); decide UI vs transcript language.
+- UI-07: COPY may reuse exportTxt.
+- TEST-01: README row for transcription/; 0-byte fixture impossible; UPDATE_GOLDEN flow.
+- TEST-09/06: reuse parseSrt/parseVtt testkits for nightly real-model validity.
+- TRX-09: one word per whitespace word; fix marker regex in types.test.ts → /^\[_[A-Z]+_\d*\]$/.
+- Tooling: write \u{XXXX} not \uXXXX; Bash collapses \.
+
+## From CAP-05
+- TEST-02 seams/sources.ts translate(): pass null on refusal, not {} (real callback throws for {}).
+- CAP-06/CAP-09: getDisplayMedia refusal/portal cancel/refusalFor = AbortError (not NotAllowedError); decide via lease.mode + permission status.
+- CAP-09: armDisplayMedia({source?, kinds?, systemAudio, webContentsId}); one-shot 10s; Wayland no source (kinds ['screen'] for region); mac15+ region needs our picker source.
+- UI-06: sources.list {thumbnails:false} first then full; picker 'portal' → no grid; thumbs ≤148x84 (crop to 148x64 per spec).
+- TEST-05: fake desktopCapturer / mock src/main/capture/sources.
+- CAP-01: exact `capture` namespace key assertion fragile.
+
+## From CAP-07
+- ACCEPTED (post-W4 integration): drop ffprobe from package — createFfmpegLocator({tools:['ffmpeg']}); electron-builder filter !ffprobe* on resources/bin entries; fetch:ffmpeg --smoke + ci step tolerate missing ffprobe; service default locator ffmpeg-only.
+- Docs 02-capture/deps-audit: h264_mf needs -hw_encoding true + NV12 for GPU; no below-normal priority; ffmpeg exit 0 "Output file is empty" handled; WebM refuses H.264 → .mkv; Windows unsigned exit codes.
+- CAP-09: getFfmpegService(); durationHintMs; .mkv for H.264; wav16k durationMs 0 = nothing to transcribe; stray .tmp cleanup by CAP-12/STO-04.
+- CAP-12: recover returns truncated/durationMs; nothing readable → fail, don't mark recovered.
+- TRX-09/10: wav16k({input,output,track?,signal,onProgress}).
+- TEST-06: nightly real ffmpeg picks service.real.test.ts (KEYREC_FFMPEG_REAL_ROOT).
+- ARCH-18: allowlist src/main/ffmpeg/service.ts for child_process.
+- Hard-kill: Windows ffmpeg child survives app crash (consider Job Object later).
+
+## From TRX-05
+- TRX-10: setModelDownloader(createModelDownloader()) in ready + getManifest(); forward onChanged/onProgress → models.changed/progress; trx.start uses pathOf + TRX_E_MODEL_MISSING; VAD via ensure(manifest.vad,{signal}); dispose order 100.
+- GAP → TRX-10/TEST-02: test-mode models seam/test catalog (real manifest pins HF hashes; fake-tiny fails SHA). FixtureServer ready (tests/e2e/fixtures/server.ts).
+- UI-07/TRX-11 copy: DISK mid-download keeps partial; CHECKSUM deletes; DOWNLOAD resumable; downloading=queued too; cancel → resumable.
+- UI-10/STO-03: modelsDir change moves no files.
+
+## From TEST-03
+- TEST-02: add `locale` to TestConfig patching getPreferredSystemLanguages()/getLocale().
+- UI-05/TEST-02: __keyrecTestPopup into KeyrecTestBridge (typed).
+- UI-05 popup-window.spec: multi-display position test fails (nearest display); remove waitForTimeout.
+- UI-03/UI-03b visual specs: import launchEnv from tests/e2e/fixtures/build.ts.
+- TEST-06: xvfb-run -a; upload test-results/playwright-report; cache y4m keyed on catalog.json.
+- TEST-08: axe.ts extends test from ./app. Docs 05 §5.3/5.5 update fixtures list.
+
+## From UI-03b
+- TEST-06: visual job --update-snapshots for hardware (62 PNGs).
+- UI-10: pt-BR "Automático" overflows 150px knob → use "Auto".
+- UI-01 optional: --knob-press-scale/.97, --knob-press-duration/120ms tokens.
+
+## From UI-05
+- ACCEPTED: ARCH-07 factory webPreferencesFor devTools: !app.isPackaged (+test) — post-W4 integration.
+- UI-02: readWindowMaterial(location.search) → <Surface :material>; never window.close() to hide.
+- GAP → new IPC popup.hide (✕/Esc) → assign UI-06.
+- CAP-09/UI-06: getPopup().setState(state) per machine state.
+- UI-08: getPopup().toggle({trayBounds}) on tray click. UI-09: hotkey/second-instance toggle()/show().
+- UI-10: setLoginItemSettings args ['--hidden'] on Windows.
+- TEST-*: __keyrecTestPopup; setHidesOnBlur(true) before blur tests; KEYREC_LOAD_TEST=1 nightly.
+- UI-04/UI-11: native material OS corner (~8px) vs Surface 18px radius mismatch.
+- CAP-14: macOS SCK ignores setContentProtection → pill may appear in recording.
+- macOS menu = appMenu+editMenu (deviation, for Cmd+C/V/Q).
+
+## From CAP-06
+- ARCH-20: split src/shared/errors.ts (zod schema vs codes/KeyrecError/installRendererErrorForwarding) so renderers avoid zod; then remove src/capture-renderer/errors.ts copy. → post-W4 integration.
+- Docs 02-capture line ~119: AbortError.
+- CAP-09: getCaptureWindow().warmUp(); armDisplayMedia with capture.webContentsId just before prepare; isScreenRefusal(error); stop() complete:false = 5s timeout; A/V file vs sidecar t0 offset 40-60ms unreported → transcript alignment needs it; consider lag detection / process priority.
+- TEST-02/CAP-09: trackEnded@ms/stopTimeout faults not wired (needs recorder fault command).
+- disable-renderer-backgrounding set app-wide in capture-window init.
+- FINDING: video pipeline can lag real time under CPU load (VP9 1564x742@30) → lost tail. Consider lower res/fps or detection (CAP-09/CAP-11).

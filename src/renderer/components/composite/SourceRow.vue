@@ -1,0 +1,328 @@
+<!--
+  SourceRow (UI-12): one audio channel of the source picker: a tracked label (MIC, SYSTEM), the pin
+  switch that turns it on or off, a level meter and the device that it records, with the menu that
+  changes it (DESIGN_SPEC 3.4; the design system's SourceRow). Two of them side by side are the
+  channel columns of Sources (4.2). The same channel is a compact row in Idle (4.1).
+
+  <SourceRow v-model:enabled="mic.on" v-model:device-id="mic.device" label="Mic" name="Microphone"
+             menu-label="Microphone devices" :devices="devices" :reading="mic.reading" />
+
+  label         the tracked label ("Mic"). Written in natural case: the stylesheet makes it capitals
+  name          what the channel is called by assistive technology ("Microphone"): the name of the
+                group and of the switch, and the first word of the device button's name. It should
+                contain the label, so that "click Mic" finds it
+  layout        column (default): label, md pin, meter and device stacked and centered, the box of a
+                column of Sources; row: sm pin, label, device and meter on one 28px line, the compact
+                row of Idle (the device is plain text there: Idle does not change devices)
+  v-model:enabled   the pin: on or off
+  v-model:device-id the device that the channel records, the id of one of `devices`
+  devices       `[{ id, label }]`. With more than one, the device is a button that opens a menu of
+                them (column layout). With one or none it is plain text
+  device-name   the text to show when `device-id` is none of `devices` (the system audio has one
+                device, "System Audio")
+  menu-label    the name of the device menu. Default: `name`
+  reading       what the capture meter says: `{ rms, peak }` in dBFS, or null when it says nothing.
+                The bars follow it, and see useChannelSignal.ts: a clip LED when the peak goes above
+                -1 dBFS, and a "No signal" hint after 5 s below -55 dBFS
+  disabled      the pin cannot be switched
+  unavailable   why the channel cannot be used here, already translated (the system audio on Linux in
+                v1): the pin is off and disabled, and the text takes the place of the hints. The
+                views choose the words, so that the reason of capture.caps can be told in full
+
+  Off means: the pin down, the meter muted, no clip and no hint. The meter is a role="meter" and the
+  clip LED a role="img" named "Clipping" while it is lit.
+-->
+<script setup lang="ts">
+import { computed, ref, toRef, useId } from 'vue'
+import { useT } from '../../i18n'
+import { PinSwitch } from '../hardware'
+import LevelMeter from '../primitives/LevelMeter.vue'
+import Icon from './Icon.vue'
+import Menu from './Menu.vue'
+import type { AudioDevice, AudioReading, MenuEntry } from './types.ts'
+import { useChannelSignal } from './useChannelSignal.ts'
+
+const props = withDefaults(
+  defineProps<{
+    label: string
+    name: string
+    layout?: 'column' | 'row'
+    devices?: readonly AudioDevice[]
+    deviceName?: string
+    menuLabel?: string
+    reading?: AudioReading | null
+    disabled?: boolean
+    unavailable?: string
+  }>(),
+  {
+    layout: 'column',
+    devices: () => [],
+    deviceName: undefined,
+    menuLabel: undefined,
+    reading: null,
+    disabled: false,
+    unavailable: undefined,
+  },
+)
+const enabled = defineModel<boolean>('enabled', { default: false })
+const deviceId = defineModel<string | null>('deviceId', { default: null })
+
+const t = useT()
+const noteId = useId()
+const menuOpen = ref(false)
+
+const isUnavailable = computed(() => props.unavailable !== undefined && props.unavailable !== '')
+const on = computed(() => enabled.value && !isUnavailable.value)
+
+const { level, peak, clipping, noSignal } = useChannelSignal({
+  reading: toRef(props, 'reading'),
+  active: on,
+})
+
+const shownName = computed(
+  () =>
+    props.devices.find((device) => device.id === deviceId.value)?.label ??
+    props.deviceName ??
+    t('composite.sources.noDevice'),
+)
+
+const canChoose = computed(() => props.layout === 'column' && props.devices.length > 1)
+
+const menuItems = computed<MenuEntry[]>(() =>
+  props.devices.map((device) => ({
+    type: 'radio',
+    id: device.id,
+    label: device.label,
+    checked: device.id === deviceId.value,
+  })),
+)
+
+const note = computed(() => {
+  if (isUnavailable.value) return props.unavailable
+  return noSignal.value ? t('composite.sources.noSignal') : undefined
+})
+
+function chooseDevice(id: string): void {
+  deviceId.value = id
+}
+
+function setEnabled(value: boolean): void {
+  enabled.value = value
+}
+</script>
+
+<template>
+  <div class="kr-source-row" :class="`kr-source-row--${layout}`" role="group" :aria-label="name">
+    <span class="kr-source-row__label">{{ label }}</span>
+    <span class="kr-source-row__pin">
+      <PinSwitch
+        :model-value="on"
+        :size="layout === 'column' ? 'md' : 'sm'"
+        :label="name"
+        :disabled="disabled || isUnavailable"
+        :aria-describedby="isUnavailable ? noteId : undefined"
+        @update:model-value="setEnabled"
+      />
+    </span>
+    <span class="kr-source-row__meter">
+      <LevelMeter
+        :level="level"
+        :peak="peak"
+        :muted="!on"
+        :label="t('composite.sources.level', { channel: name })"
+      />
+      <span
+        class="kr-source-row__clip"
+        :class="{ 'is-lit': clipping }"
+        :role="clipping ? 'img' : undefined"
+        :aria-label="clipping ? t('composite.sources.clipping') : undefined"
+        :aria-hidden="clipping ? undefined : 'true'"
+      />
+    </span>
+    <Menu
+      v-if="canChoose"
+      v-model:open="menuOpen"
+      :items="menuItems"
+      :label="menuLabel ?? name"
+      side="top"
+      @select="chooseDevice"
+    >
+      <template #trigger="{ attrs }">
+        <button
+          v-bind="attrs"
+          type="button"
+          class="kr-source-row__device kr-source-row__device--button"
+          :aria-label="t('composite.sources.deviceButton', { channel: name, device: shownName })"
+        >
+          <span class="kr-source-row__device-name">{{ shownName }}</span>
+          <Icon name="chevron-down" :size="12" />
+        </button>
+      </template>
+    </Menu>
+    <span v-else class="kr-source-row__device">
+      <span class="kr-source-row__device-name">{{
+        layout === 'row' && note !== undefined ? note : shownName
+      }}</span>
+    </span>
+    <div
+      v-if="layout === 'column' && note !== undefined"
+      class="kr-source-row__note"
+      aria-hidden="true"
+    >
+      <Icon v-if="!isUnavailable" name="alert" :size="12" />
+      <span>{{ note }}</span>
+    </div>
+    <!-- The same words for assistive technology, in a live region that is always there, so that a
+         hint that appears is announced. It is also what describes the switch when the channel
+         cannot be used. -->
+    <span :id="noteId" class="sr-only" role="status">{{ note ?? '' }}</span>
+  </div>
+</template>
+
+<style>
+/* The column of Sources: label, pin, meter, device, stacked and centered (DESIGN_SPEC 3.4). */
+.kr-source-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+/* The tracked micro label, in the secondary color (DESIGN_SPEC 2.4 type.label, 6). */
+.kr-source-row__label {
+  color: var(--text-secondary);
+  font: var(--type-label);
+  letter-spacing: var(--type-label-tracking);
+  text-align: center;
+  text-transform: var(--type-label-transform);
+}
+
+.kr-source-row__pin {
+  display: inline-flex;
+  flex: none;
+}
+
+/* The meter, with the clip LED just outside its right edge so that the meter stays centered. */
+.kr-source-row__meter {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.kr-source-row__clip {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(100% + var(--space-2));
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  /* Unlit, it is a bar of the track; lit, it is the REC red, which carries meaning. */
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 100px var(--border-hairline);
+  forced-color-adjust: none;
+}
+
+.kr-source-row__clip.is-lit {
+  background: var(--rec);
+  box-shadow: 0 0 4px var(--rec);
+}
+
+/* The device: 11px, the secondary color, cut with an ellipsis (DESIGN_SPEC 3.4). */
+.kr-source-row__device {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-tracking);
+}
+
+.kr-source-row__device-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The button that opens the menu of devices. Its hit area is 28px tall (DESIGN_SPEC 6) while its
+   layout box stays 14px, through the padding and the margin that undoes it. */
+.kr-source-row__device--button {
+  padding: 7px var(--space-3);
+  margin: -7px calc(var(--space-3) * -1);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.kr-source-row__device--button .kr-icon {
+  flex: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kr-source-row__device--button:hover {
+    background: var(--surface-sunken);
+    color: var(--text-primary);
+  }
+}
+
+/* The explanation or the hint under the device. It takes a line only while there is something to say. */
+.kr-source-row__note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  max-inline-size: 100%;
+  margin: 0;
+  color: var(--text-secondary);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-tracking);
+  text-align: center;
+}
+
+.kr-source-row__note .kr-icon {
+  color: var(--warning);
+}
+
+/* The compact row of Idle (DESIGN_SPEC 4.1): sm pin, label, device and meter on a 28px line. The
+   order of the parts changes with CSS only: the pin is the one thing that can take the focus. */
+.kr-source-row--row {
+  flex-direction: row;
+  gap: var(--space-4);
+  block-size: 28px;
+}
+
+.kr-source-row--row .kr-source-row__pin {
+  order: 0;
+}
+
+.kr-source-row--row .kr-source-row__label {
+  order: 1;
+  flex: none;
+  inline-size: 28px;
+  text-align: start;
+}
+
+.kr-source-row--row .kr-source-row__device {
+  order: 2;
+  flex: 1 1 auto;
+}
+
+.kr-source-row--row .kr-source-row__meter {
+  order: 3;
+}
+
+/* In the row the LED sits before the meter, which is at the end of the line. */
+.kr-source-row--row .kr-source-row__clip {
+  inset-inline-start: auto;
+  inset-inline-end: calc(100% + var(--space-2));
+}
+</style>

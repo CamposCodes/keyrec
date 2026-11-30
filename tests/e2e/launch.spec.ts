@@ -1,25 +1,17 @@
-import {
-  _electron as electron,
-  expect,
-  test as base,
-  type ElectronApplication,
-  type Page,
-} from '@playwright/test'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { cp, mkdtemp, rm } from 'node:fs/promises'
+import type { ElectronApplication, Page } from '@playwright/test'
+import { readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { buildRegistry, expectedApiKeys } from '../../src/shared/ipc/core'
+import { expect, test } from './fixtures/app'
+import { repoRoot } from './fixtures/build'
 
-// ARCH-11: the launch smoke test, and the first version of the Electron fixtures. TEST-03 grows
-// them into tests/e2e/fixtures/*.ts under the same names (docs/plan/05-test-strategy.md 5.3).
+// ARCH-11: the launch smoke test. TEST-03 moved the Electron fixtures it started with (`userDataDir`,
+// `app`, `popup`) to tests/e2e/fixtures, where every spec gets them (docs/plan/05-test-strategy.md 5.3).
 //
 // The spec launches the BUILT app: package.json "main" points at out/main/index.js, which
-// `npm run build:test` (or `npm run build`) writes. `npm run e2e` builds first, then runs this.
-// Nothing here talks to the dev server.
-
-const appDir = resolve(__dirname, '..', '..')
+// `npm run build:test` writes. `npm run e2e` builds first, then runs this. Nothing here talks to the
+// dev server. The build has to be a test build, and the fixtures say so if it is not.
 
 // Names that a sandboxed renderer must not see on `window`. The preload exposes `keyrec` and
 // nothing else, so any of these means Node or Electron leaked into the page.
@@ -33,115 +25,6 @@ const FORBIDDEN_GLOBALS = [
   'electron',
   'ipcRenderer',
 ]
-
-interface Fixtures {
-  /** A fresh profile per test. A test that fails keeps a copy in its output folder. */
-  userDataDir: string
-  /** The launched app. It quits when the test ends. */
-  app: ElectronApplication
-  /** The first window the app opens, once its Vue app has mounted. */
-  popup: Page
-}
-
-const test = base.extend<Fixtures>({
-  // Playwright wants a destructuring pattern as the first parameter, even an empty one.
-  // eslint-disable-next-line no-empty-pattern
-  userDataDir: async ({}, use, testInfo) => {
-    // The profile lives in the OS temp folder, not in the test's output folder: Playwright empties
-    // the output folder at the start of every run, which would pull the profile out from under a
-    // test of another run in the same checkout. The app has quit before this fixture tears down,
-    // because `app` depends on it.
-    const dir = await mkdtemp(join(tmpdir(), 'keyrec-e2e-'))
-    try {
-      await use(dir)
-    } finally {
-      if (testInfo.status !== testInfo.expectedStatus) {
-        await cp(dir, testInfo.outputPath('user-data'), { recursive: true }).catch(() => undefined)
-      }
-      // Cleaning up must not fail a test. Windows can hold a file a moment after the app exits.
-      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(
-        () => undefined,
-      )
-    }
-  },
-
-  app: [
-    async ({ userDataDir }, use, testInfo) => {
-      assertBuilt()
-      const app = await electron.launch({
-        // The app directory, so that Electron reads package.json the way `electron .` does. The
-        // user-data switch isolates electron-store, SQLite, logs and the single-instance lock from
-        // every other run and from the developer's own profile.
-        args: [appDir, `--user-data-dir=${userDataDir}`],
-        cwd: appDir,
-        env: launchEnv(),
-        // See playwright.config.ts: false keeps Playwright's `--no-sandbox` on Linux.
-        chromiumSandbox: process.env.KEYREC_E2E_SANDBOX === '1',
-      })
-      const mainOutput = collectOutput(app)
-      try {
-        await use(app)
-      } finally {
-        if (testInfo.status !== testInfo.expectedStatus) {
-          await testInfo.attach('main-process.log', {
-            body: mainOutput(),
-            contentType: 'text/plain',
-          })
-        }
-        // Does nothing when the test has already quit the app.
-        await app.close()
-      }
-    },
-    // Starting and stopping Electron takes seconds, and sometimes tens of seconds on a loaded
-    // Windows machine: the app's own quit sequence is over within half a second, then the
-    // processes take their time to exit. The fixture gets a budget of its own, so that this never
-    // eats into the test's.
-    { timeout: 120_000 },
-  ],
-
-  popup: async ({ app }, use) => {
-    // `firstWindow()` resolves once the window has opened and loaded its page. Waiting for the
-    // app's own markup too starts every test from a mounted Vue app, with the preload run.
-    const page = await app.firstWindow()
-    await page.locator('#app > *').first().waitFor({ state: 'attached' })
-    await use(page)
-  },
-})
-
-// Electron does not exit when the main script is missing. The launch then fails only at its 30 s
-// timeout, with a log that does not say why. Fail early with the fix instead.
-function assertBuilt(): void {
-  const { main } = JSON.parse(readFileSync(join(appDir, 'package.json'), 'utf8')) as {
-    main: string
-  }
-  if (!existsSync(join(appDir, main))) {
-    throw new Error(
-      `${main} does not exist, so there is no app to launch. Run "npm run build:test" first, or use "npm run e2e", which builds before it tests.`,
-    )
-  }
-}
-
-// Our environment minus ELECTRON_RUN_AS_NODE. Some terminals and IDEs set it, and it turns the
-// Electron binary into plain Node, so the app would never start.
-function launchEnv(): Record<string, string> {
-  const env: Record<string, string> = {}
-  for (const [name, value] of Object.entries(process.env)) {
-    if (value !== undefined && name.toUpperCase() !== 'ELECTRON_RUN_AS_NODE') env[name] = value
-  }
-  // Chromium and Electron log to stderr, where collectOutput picks it up.
-  env.ELECTRON_ENABLE_LOGGING = '1'
-  return env
-}
-
-// Everything the main process writes to stdout and stderr, kept for the failure attachment.
-function collectOutput(app: ElectronApplication): () => string {
-  const chunks: string[] = []
-  const child = app.process()
-  for (const stream of [child.stdout, child.stderr]) {
-    stream?.on('data', (chunk: Buffer | string) => chunks.push(chunk.toString()))
-  }
-  return () => chunks.join('')
-}
 
 // Whether the main process has a window for `url` and shows it.
 async function isWindowVisible(app: ElectronApplication, url: string): Promise<boolean> {
@@ -171,7 +54,7 @@ const loadFromHere = createRequire(__filename)
 // `import.meta.glob`, which only Vite has, so this loads the same files by hand, with the same
 // exclusions: index, core, tests and declaration files.
 function contractKeyTree(): Record<string, string> {
-  const dir = join(appDir, 'src', 'shared', 'ipc')
+  const dir = join(repoRoot, 'src', 'shared', 'ipc')
   const contracts: Record<string, unknown> = {}
   for (const file of readdirSync(dir)) {
     if (!file.endsWith('.ts') || /^(?:index|core)\.ts$|\.(?:test|spec|d)\.ts$/u.test(file)) continue

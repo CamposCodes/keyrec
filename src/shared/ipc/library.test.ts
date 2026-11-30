@@ -54,10 +54,74 @@ describe('the library IPC domain', () => {
     expect(checkSamples({ './library.ts': libraryDomain })).toEqual([])
   })
 
-  it('declares three read channels and no event: what the renderer asks, never what it writes', () => {
-    expect([...registry.invoke.keys()]).toEqual(['library.list', 'library.get', 'library.search'])
+  it('declares three reads and three actions on a recording, and no event', () => {
+    expect([...registry.invoke.keys()]).toEqual([
+      'library.list',
+      'library.get',
+      'library.search',
+      'library.open',
+      'library.reveal',
+      'library.trash',
+    ])
     expect([...registry.events.keys()]).toEqual([])
-    expect(expectedApiKeys(registry)).toEqual({ library: ['get', 'list', 'search'] })
+    expect(expectedApiKeys(registry)).toEqual({
+      library: ['get', 'list', 'open', 'reveal', 'search', 'trash'],
+    })
+  })
+})
+
+describe('the actions on the file of a recording (STO-03)', () => {
+  const ACTIONS = ['library.get', 'library.open', 'library.reveal', 'library.trash'] as const
+
+  it.each(ACTIONS)('%s takes a recording id and nothing else', (name) => {
+    const { request } = channel(name)
+
+    expect(request.safeParse({ id: 'rec-001' }).success).toBe(true)
+    expect(request.safeParse({ id: '5eed0000-0000-4000-8000-000000000001' }).success).toBe(true)
+    expect(request.safeParse({}).success).toBe(false)
+    expect(request.safeParse(undefined).success).toBe(false)
+    expect(request.safeParse('rec-001').success).toBe(false)
+  })
+
+  it.each(ACTIONS)('%s refuses a request that carries a path, under any name', (name) => {
+    const { request } = channel(name)
+
+    for (const key of ['path', 'filePath', 'file', 'folder', 'target']) {
+      expect(
+        request.safeParse({ id: 'rec-001', [key]: '/home/user/video.webm' }).success,
+        key,
+      ).toBe(false)
+    }
+    expect(request.safeParse({ path: '/home/user/video.webm' }).success).toBe(false)
+  })
+
+  it.each(ACTIONS)('%s refuses an id that could name a path', (name) => {
+    const { request } = channel(name)
+
+    for (const id of ['../x', '..', 'a/b', 'a\\b', 'C:\\Windows', '/etc/passwd', '.hidden', '']) {
+      expect(request.safeParse({ id }).success, id).toBe(false)
+    }
+  })
+
+  it('answers library.open with whether the system opened it, and nothing else', () => {
+    const { response } = channel('library.open')
+
+    expect(response.safeParse({ opened: true }).success).toBe(true)
+    expect(response.safeParse({ opened: false }).success).toBe(true)
+    expect(response.safeParse({}).success).toBe(false)
+    expect(response.safeParse({ opened: 'yes' }).success).toBe(false)
+    // No path can ride along with the answer.
+    expect(response.safeParse({ opened: true, path: '/home/user/video.webm' }).success).toBe(false)
+    expect(response.safeParse(undefined).success).toBe(false)
+  })
+
+  it.each(['library.reveal', 'library.trash'])('answers %s with nothing', (name) => {
+    const { response } = channel(name)
+
+    expect(response.safeParse(undefined).success).toBe(true)
+    expect(response.safeParse(null).success).toBe(false)
+    expect(response.safeParse({}).success).toBe(false)
+    expect(response.safeParse({ path: '/home/user/video.webm' }).success).toBe(false)
   })
 })
 
