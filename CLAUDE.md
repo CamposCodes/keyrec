@@ -14,3 +14,7 @@
   - Figma, gerado pelo plugin `docs/design/figma-plugin/`.
 - Leia o README de `docs/design/design-system/` antes de mexer no design system.
 - Fontes: Sora na interface e nas legendas das teclas; DM Mono nos números.
+
+## Outros agentes
+
+- `AGENTS.md` espelha estas instruções para Codex e outros agentes. Ao mudar regras aqui, atualize lá.
