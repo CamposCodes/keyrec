@@ -13,7 +13,8 @@ import sys
 import render
 from kit import card, go, head, nd, shot, step, text, sources as src_line
 from screens import (about, countdown, discard_confirm, done, first_model, format_menu, ic, idle, language_menu, library,
-                     menu, menubar, permissions, pill, processing, region, settings, sources, toast, tray_menu)
+                     menu, menubar, permissions, pill, processing, region, settings, shortcut, sources, toast, tray_menu,
+                     welcome_toast)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROJ = ROOT / 'project' / 'components'
@@ -56,6 +57,12 @@ def gap(px=16):
     return f'<div style="height:{px}px"></div>'
 
 
+
+def pill_menu(pill_html, menu_html):
+    """The ⋯ menu opens under the ⋯ button, which now sits at the left of the pill."""
+    return (f'<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:248px">{pill_html}'
+            f'<div style="margin-left:44px">{menu_html}</div></div>')
+
 def tray_dock(bar, menu_html):
     """Menu bar with the tray menu dropping under the icon (right-aligned, as the OS draws it)."""
     return (f'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;width:360px">{bar}'
@@ -73,17 +80,17 @@ def j01_bandeja():
               menubar({'tray': 'A'}) + menubar({'tray': 'A'}, os='win') + menubar({'tray': 'A'}, os='linux'),
               'macOS · Windows · Linux',
               items=[('A', 'clique: mostra ou esconde o pop-up; botão direito: menu (tela 02)')],
-              alt=f'Atalho global {K("⌘⇧K")} ({K("Ctrl+Shift+K")} no Windows e Linux) faz o mesmo. '
+              alt=f'Atalho global {K(shortcut("show", "mac"))} ({K(shortcut("show", "win"))} no Windows e Linux, detectado automaticamente) faz o mesmo. '
                   'No Linux o clique nem sempre chega ao app; lá o menu é o caminho principal.')
     b += states('O ícone mostra o estado')
-    b += step('', 'Pop-up aberto', ['A tecla fica <b>vermelha</b> e o LED acende, como o c do wordmark dentro do app.'],
+    b += step('', 'Pop-up aberto', ['A tecla fica <b>vermelha</b>, <b>sem LED</b>: o LED só existe enquanto algo está sendo gravado. É o mesmo c do wordmark dentro do app.'],
               menubar(state='open'), 'pop-up aberto')
     b += gap()
     b += step('', 'Gravando', ['Tecla vermelha com o LED <b>piscando</b> (1,6 s), mesmo com o pop-up escondido. No macOS o tempo corre ao lado.',
                                'Com movimento reduzido, o LED fica aceso fixo.'],
               menubar(state='recording', time='00:12:47'), 'macOS · gravando')
     b += gap()
-    b += step('', 'Transcrevendo', ['Tecla branca com um arco girando no canto (no máximo 4 quadros por segundo). Some quando a transcrição termina.'],
+    b += step('', 'Transcrevendo', ['Tecla <b>vermelha</b> com um arco de loading girando no lugar do LED (no máximo 4 quadros por segundo). Com movimento reduzido, o arco fica parado. Volta ao vermelho de repouso quando a transcrição termina.'],
               menubar(state='transcribing'), 'transcrevendo',
               alt='Os estados são iguais no macOS, no Windows e no Linux. Regra completa em docs/design/MARCA.md §2 e §3.')
     b += path('Instalação e primeira abertura (fora do app: instalador do sistema).',
@@ -99,12 +106,20 @@ def j02_menu_icone():
              'Botão direito no ícone. O menu é o nativo do sistema; o desenho fixa os itens, os atalhos e o que fica desativado em cada estado.',
              [('Itens:', 'os 5 da spec §5'), ('Visual:', 'nativo do sistema')])
     b += step('', 'Parado',
-              ['Pause fica desativado sem gravação. Na primeira execução, Open last transcript também.'],
+              ['Pause fica desativado sem gravação. Na primeira execução, Open last transcript também.',
+               'O app <b>detecta o sistema operacional sozinho</b> e mostra só os atalhos que funcionam nele: '
+               'no macOS, <b>⌘⇧R</b>; no Windows e no Linux, <b>Ctrl+Shift+R</b> (não existe tecla Win nesses atalhos).'],
               tray_dock(menubar({'tray': 'A'}), tray_menu({'start': 'B', 'last': 'C', 'settings': 'D', 'quit': 'E'})),
               'macOS · menu do ícone',
               items=[('A', 'botão direito no ícone'), ('B', 'Start recording: vai à contagem (09)'),
                      ('C', 'Open last transcript: abre 15 Concluído'), ('D', 'Settings…: abre 17 Settings'),
                      ('E', 'Quit KEYREC: fecha o app')])
+    b += gap()
+    b += step('', 'Parado no Windows e no Linux',
+              ['Mesmos itens, atalhos com Ctrl+Shift. A detecção é automática: não há opção para escolher o sistema.'],
+              tray_dock(menubar(os='win'), tray_menu(os='win')), 'Windows · menu do ícone',
+              alt='No Linux o menu é o mesmo do Windows (atalhos Ctrl+Shift). Os atalhos vêm de uma função única (shortcut em screens.py), '
+                  'usada também no Idle, no Settings, no menu da pílula e na biblioteca vazia.')
     b += states('Durante a gravação')
     b += step('', 'Gravando',
               ['Start vira Stop. Settings fica desativado: a gravação não pode ser perdida por uma troca de ajuste.'],
@@ -113,6 +128,11 @@ def j02_menu_icone():
               items=[('F', 'Stop recording: para e transcreve (14)'), ('G', 'Pause: pausa (13)')],
               alt='O plano 04 §3.2 lista mais itens (recentes, pasta, atualizações, idioma); vale a lista da spec. '
                   'O que Quit faz durante uma gravação não está definido.')
+    b += gap()
+    b += step('', 'Gravando no Windows e no Linux',
+              ['Mesmo menu, com Ctrl+Shift+R para parar e Ctrl+Shift+P para pausar.'],
+              tray_dock(menubar(state='recording', os='win'), tray_menu(state='recording', os='win')),
+              'Windows · menu durante a gravação')
     b += path('<b>01 Bandeja</b>, botão direito.', '<b>09 Contagem</b>, <b>13 Pausado</b>, <b>14 Transcrevendo</b>, '
               '<b>15 Concluído</b> ou <b>17 Settings</b>.')
     b += src_line('DESIGN_SPEC §5 · plano 04 §2.3, §3.2.')
@@ -134,7 +154,7 @@ def j03_permissoes():
               permissions({'relaunch': 'C'}, screen=True, mic=True, foot='relaunch'), '03 · Permissões · reabrir',
               items=[('C', 'Relaunch KEYREC: fecha e abre o app')])
     b += go('o app reabre nesta tela')
-    b += step('', 'Tudo liberado', ['A tecla verde fica ativa.'],
+    b += step('', 'Tudo liberado', ['A tecla CONTINUE (azul, a cor das ações de avanço) fica ativa; desativada, é uma tecla neutra com legenda cinza.'],
               permissions({'continue': 'D'}, screen=True, mic=True, foot='continue'), '03 · Permissões · completo',
               items=[('D', 'CONTINUE: vai para o Idle')])
     b += path('<b>01 Bandeja</b> na primeira abertura; permissão revogada (<b>06</b>).',
@@ -146,19 +166,19 @@ def j03_permissoes():
 # ====================================================================== 04 modelo na primeira execução
 def j04_primeiro_modelo():
     b = head(kicker(4), 'Modelo na primeira execução (Windows e Linux)',
-             'Sem tela de permissões nesses sistemas: a primeira execução pede o modelo de transcrição. É a lista de 17 Settings '
-             'reduzida, com o base recomendado.',
+             'Sem tela de permissões nesses sistemas: a primeira execução pede o modelo de transcrição. Em vez de uma lista, a escolha é o knob crista '
+             '(tiny, base, small), com tamanho e descrição do modelo ao lado e o base recomendado.',
              [('Tamanho:', '360×380 (proposta)'), ('Some ao clicar fora:', 'não')])
     b += step('', 'Escolher e baixar',
-              ['O base vem marcado. CONTINUE baixa o modelo escolhido; o resto da lista fica em Settings.'],
-              first_model({'row_tiny': 'A', 'continue': 'B'}), '04 · Modelo · escolher',
-              items=[('A', 'outro modelo: marca a linha'), ('B', 'CONTINUE: baixa e segue')])
+              ['O knob já está no base (recomendado); a descrição e o tamanho ao lado mudam ao girar. CONTINUE baixa o modelo escolhido; os outros ficam em Settings.'],
+              first_model({'knob': 'A', 'continue': 'B'}), '04 · Modelo · escolher',
+              items=[('A', 'knob: gira entre tiny, base e small'), ('B', 'CONTINUE: baixa e segue')])
     b += states('Estados seguintes')
-    b += step('', 'Baixando', ['A linha mostra o progresso e o ✕ cancela. CONTINUE espera o fim do download.'],
+    b += step('', 'Baixando', ['O knob escurece (não gira durante o download); o painel mostra o progresso e o ✕ cancela. CONTINUE espera o fim.'],
               first_model({'cancel_base': 'C'}, state='dl'), '04 · Modelo · baixando',
               items=[('C', '✕: cancela e volta à escolha')])
     b += gap()
-    b += step('', 'Sem espaço', ['O app confere o espaço antes (tamanho do modelo mais 10%).'],
+    b += step('', 'Sem espaço', ['O app confere o espaço antes (tamanho do modelo mais 10%). O aviso fica no painel; girar o knob para tiny libera o CONTINUE.'],
               first_model(state='nospace'), '04 · Modelo · sem espaço')
     b += path('<b>01 Bandeja</b>, na primeira abertura no Windows e no Linux.',
               '<b>05 Idle</b>, com o aviso “You’re all set”, quando o download termina.')
@@ -173,13 +193,15 @@ def j05_idle():
              'A tela que aparece sempre que o pop-up abre. Mostra o que será gravado e as entradas de áudio; REC grava direto.',
              [('Tamanho:', '360×236'), ('Some ao clicar fora:', 'sim')])
     b += step('', 'O que dá para fazer',
-              ['Os pinos MIC e SYS ligam e desligam cada entrada; o medidor mostra o nível ao vivo.'],
+              ['Em cada entrada, o pino (controle) fica ao lado do medidor (display): liga ou desliga e já mostra o nível ao vivo, no mesmo lugar.'],
               idle({'rec': 'A', 'source': 'B', 'settings': 'C', 'close': 'D', 'mic': 'E'}), '05 · Idle · 360×236',
-              items=[('A', f'REC ({K("⌘⇧R")}): começa a contagem'), ('B', 'linha da fonte: abre Sources'),
+              items=[('A', f'REC ({K("⌘⇧R")} no macOS; {K("Ctrl+Shift+R")} no Windows e Linux): começa a contagem'), ('B', 'linha da fonte: abre Sources'),
                      ('C', f'{GEAR}: Settings'), ('D', '✕: esconde o pop-up'), ('E', 'pinos MIC e SYS')])
     b += states('Primeira vez')
-    b += step('', 'Aviso de boas-vindas', ['Depois das permissões ou do modelo, um aviso confirma que está tudo pronto.'],
-              idle() + toast('success', 'You’re all set', 'Nothing leaves your computer.'), '05 · Idle + aviso')
+    b += step('', 'Aviso de boas-vindas animado',
+              ['Depois das permissões ou do modelo, um aviso confirma que está tudo pronto. As teclas K E Y R E C descem 2 px em sequência (60 ms entre uma e outra, 180 ms cada) e o aviso termina parado em 0,72 s; sem LED, que só existe gravando.',
+               'Com movimento reduzido, as teclas já aparecem paradas. O card mostra o quadro final.'],
+              idle() + welcome_toast(), '05 · Idle + aviso')
     b += path('<b>01 Bandeja</b> ou atalho; <b>03 Permissões</b>; <b>04 Modelo</b>; Back de <b>07 Sources</b> e '
               '<b>17 Settings</b>; esc da contagem; DISCARD (<b>11</b>); NEW REC (<b>15</b>).',
               '<b>07 Sources</b>, <b>09 Contagem</b> (REC) ou <b>17 Settings</b>. Avisos: <b>06</b>.')
@@ -194,20 +216,21 @@ def j06_idle_avisos():
              [('Aviso:', 'Toast 280, some em 4 s'), ('Tons:', 'info · warning · danger')])
     b += step('', 'Gravação interrompida', ['O app fechou no meio de uma gravação. Na abertura seguinte, pergunta se recupera.'],
               idle() + toast('info', 'Recover the last recording?', 'KEYREC closed while recording 08:31.',
-                             ['Recover', 'Discard'], {'action': 'A', 'action2': 'B'}),
-              '05 · Idle + aviso', items=[('A', 'Recover: remonta o vídeo e segue para 14'), ('B', 'Discard: apaga o parcial')])
+                             ['Discard', 'Recover'], {'action': 'B', 'action2': 'A'}, icon='retry', keycaps=True),
+              '05 · Idle + aviso', items=[('A', 'Recover (ação primária, extrema direita): remonta o vídeo e segue para 14'), ('B', 'Discard: apaga o parcial')],
+              alt='Nos avisos com decisão, os botões são teclas (32 px) à direita e a ação primária, azul, vai por último.')
     b += gap()
     b += step('', 'Permissão de tela revogada', ['Um erro de captura encerra a gravação, volta ao Idle e mostra o aviso.'],
-              toast('danger', 'Recording failed', 'Screen permission was revoked.', 'Open permissions', {'action': 'C'}),
+              toast('danger', 'Recording failed', 'Screen permission was revoked.', 'Open permissions', {'action': 'C'}, icon='monitor-off', keycaps=True),
               'Aviso', items=[('C', 'abre 03 Permissões')])
     b += gap()
-    b += step('', 'Microfone indisponível', ['O plano oferece tentar de novo ou gravar sem o microfone.'],
+    b += step('', 'Microfone indisponível', ['O plano oferece tentar de novo ou gravar sem o microfone. O ícone é o microfone cortado, que diz o problema sem ler o texto.'],
               toast('danger', 'Microphone unavailable', 'Check Privacy settings and try again.',
-                    ['Retry', 'Record without mic'], {'action': 'D', 'action2': 'E'}, icon='alert'),
-              'Aviso', items=[('D', 'Retry'), ('E', 'grava só o áudio do sistema')])
+                    ['Record without mic', 'Retry'], {'action': 'E', 'action2': 'D'}, icon='mic-off', keycaps=True),
+              'Aviso', items=[('D', 'Retry (primária)'), ('E', 'grava só o áudio do sistema')])
     b += gap()
     b += step('', 'Áudio do sistema indisponível',
-              ['O pino fica desativado e o motivo ocupa o lugar do nome do dispositivo.'],
+              ['O pino fica desativado e o medidor mostra um corte: barras vazias com um traço diagonal, diferente de “desligado” (só apagado). O motivo ocupa o lugar do nome do dispositivo.'],
               idle(sys_on=False, sys_disabled=True, sys_dev='Needs macOS 13 or later'), '05 · Idle · SYS indisponível',
               alt='No Linux sem suporte: “Not available on this system”.')
     b += gap()
@@ -215,8 +238,8 @@ def j06_idle_avisos():
               ['Ao apertar REC com menos de 2 GB livres (ou uns 10 min de gravação), avisa e grava mesmo assim.'],
               toast('warning', 'Low disk space', 'About 9 min of recording left on this disk.', icon='hard-drive'), 'Aviso')
     b += gap()
-    b += step('', 'Sem espaço para gravar', ['Abaixo de 500 MB, REC fica desativado e o rótulo diz por quê.'],
-              idle(rec_disabled=True, rec_label='Not enough space')
+    b += step('', 'Sem espaço para gravar', ['Abaixo de 500 MB, o app inteiro fica desativado: um véu esbranquiçado (no escuro, escurecido) cobre engrenagem, fonte, entradas, REC e o atalho; os medidores param. O rótulo diz por quê e o ✕ continua ativo para sair.'],
+              idle(rec_disabled=True, rec_label='Not enough space', blocked=True)
               + toast('danger', 'Can’t start recording', 'Less than 500 MB free on this disk.', icon='hard-drive'),
               '05 · Idle · bloqueado')
     b += path('<b>05 Idle</b>, ao abrir ou ao apertar REC; fim de uma gravação com erro (<b>12</b>).',
@@ -228,19 +251,20 @@ def j06_idle_avisos():
 # ====================================================================== 07 sources
 def j07_sources():
     b = head(kicker(7), 'Sources: o que gravar',
-             'Escolhe tela, janela ou região e as entradas de áudio. Não há Salvar: a escolha vale na hora e DONE volta ao Idle.',
+             'Primeiro você escolhe o monitor ou a janela nas miniaturas; depois o modo (tela, janela ou região); por fim as entradas de áudio. Não há Salvar: a escolha vale na hora e DONE volta ao Idle.',
              [('Tamanho:', '360×400'), ('Some ao clicar fora:', 'sim')])
-    b += step('', 'Captura e áudio',
-              ['As três teclas ficam travadas como num teclado: a escolhida desce e acende o LED.'],
-              sources({'screen': 'A', 'thumb1': 'B', 'amic': 'C', 'amic_dev': 'D', 'done': 'E'}), '07 · Sources · 360×400',
-              items=[('A', 'SCREEN · WINDOW · REGION'), ('B', 'miniatura: escolhe o monitor ou a janela'),
+    b += step('', 'Fonte, modo e áudio',
+              ['Ordem de cima para baixo: o que gravar (miniaturas), como recortar (modo) e o áudio. '
+               'As três teclas de modo ficam travadas como num teclado: a escolhida desce e acende o LED.'],
+              sources({'screen': 'B', 'thumb1': 'A', 'amic': 'C', 'amic_dev': 'D', 'done': 'E'}), '07 · Sources · 360×400',
+              items=[('A', 'Displays: miniatura escolhe o monitor (ou a janela, em WINDOW)'), ('B', 'modo: SCREEN · WINDOW · REGION'),
                      ('C', 'pino: liga ou desliga o canal'), ('D', 'nome do dispositivo: abre a lista'),
                      ('E', 'DONE: volta ao Idle')])
     b += states('Outros estados')
     b += step('', 'Lista do microfone', ['O ✓ marca o dispositivo em uso; a troca vale na hora.'],
               sources(dev_menu=True, h={'dev1': 'F'}), '07 · Sources · lista aberta', items=[('F', 'outro microfone')])
     b += gap()
-    b += step('', 'WINDOW', ['As miniaturas passam a ser as janelas abertas, com o título de cada uma.'],
+    b += step('', 'WINDOW', ['O rótulo vira Windows e as miniaturas passam a ser as janelas abertas, com o título de cada uma.'],
               sources(mode='window'), '07 · Sources · janela')
     b += path('Linha da fonte no <b>05 Idle</b>.', '<b>05 Idle</b> (DONE ou Back). Com REGION, <b>08 Região</b>.')
     b += src_line('DESIGN_SPEC §3.4, §4.2 · plano 02 §2.')
@@ -266,10 +290,15 @@ def j08_regiao():
 # ====================================================================== 09 contagem
 def j09_contagem():
     b = head(kicker(9), 'Contagem',
-             'Depois do REC, a tecla grande conta 3, 2, 1 (o padrão; Settings oferece off, 3, 5 ou 10 s). O pop-up encolhe 16 px.',
+             'Depois do REC, a tecla grande conta 3, 2, 1 (o padrão; Settings oferece off, 3, 5 ou 10 s). O pop-up encolhe 16 px. '
+             'Um anel fino em volta da tecla se preenche a cada segundo, a tecla afunda e solta uma onda a cada número, e no último segundo o anel fica vermelho.',
              [('Tamanho:', '360×220'), ('Teclado:', 'esc cancela')])
-    b += step('', 'Prestes a gravar', ['Cada número é a tecla pressionada; esc volta ao Idle sem gravar.'],
-              countdown({'esc': 'A'}), '09 · Contagem · 360×220', items=[('A', 'esc: cancela')])
+    b += step('', 'Prestes a gravar', ['Cada número é a tecla pressionada; o anel mostra o segundo em curso. esc volta ao Idle sem gravar.'],
+              countdown({'esc': 'A'}), '09 · Contagem · 360×220', items=[('A', 'esc: cancela')],
+              alt='A imagem é um quadro parado (anel a dois terços). A animação roda no preview (ScreenCountdown): a cada segundo a tecla afunda 2 px e volta, '
+                  'o número assenta de 1,25 para 1, uma onda sai da tecla e some (1 s) e o anel enche de novo; no último segundo anel e onda '
+                  'ficam vermelhos, anunciando a gravação. O ciclo dura o mesmo que a contagem. '
+                  'Com movimento reduzido nada se move: fica o número e o anel parado.')
     b += path('REC no <b>05 Idle</b>, atalho ou Start recording no menu do ícone (<b>02</b>).',
               '<b>10 Gravando</b> no fim da contagem; <b>05 Idle</b> se cancelar.')
     b += src_line('DESIGN_SPEC §4.3.')
@@ -280,18 +309,18 @@ def j09_contagem():
 def j10_gravando():
     b = head(kicker(10), 'Gravando: a pílula',
              'O pop-up vira uma pílula de 248×48. Não há ponto vermelho: a tecla ■ acesa é a luz de gravação e o botão de parar. '
-             'Só essa luz pulsa. Por padrão a pílula não aparece no vídeo.',
+             'Só essa luz pulsa. Controles principais nas pontas: II à esquerda e ■ à direita, onde o olho termina; o ⋯ logo depois do II, e a leitura (tempo e medidor) no meio. Por padrão a pílula não aparece no vídeo.',
              [('Tamanho:', '248×48'), ('Atalhos:', '⌘⇧R para · ⌘⇧P pausa · ⌘⇧M marca')])
-    b += step('', 'Controles', ['Tempo em DM Mono e um medidor de 8 barras que junta microfone e sistema.'],
+    b += step('', 'Controles', ['Nas pontas, os controles: II (pausa) à esquerda e ■ (parar, a luz de gravação) à direita. No meio, o ⋯ e a leitura: tempo em DM Mono e um medidor de 8 barras que junta microfone e sistema.'],
               pill({'stop': 'A', 'pause': 'B', 'more': 'C'}), '10 · Gravando · 248×48',
-              items=[('A', '■ aceso: para e começa a transcrição'), ('B', 'II: pausa'), ('C', '⋯: menu')])
+              items=[('A', '■ aceso: para e começa a transcrição (canto direito)'), ('B', 'II: pausa'), ('C', '⋯: menu')])
     b += states('Menu ⋯')
     b += step('', 'Mais opções', ['Com o menu aberto o ⋯ fica marcado. Mudo por entrada, marcador e descartar.'],
-              pill(menu_open=True) + menu({'mutemic': 'D', 'marker': 'E', 'discard': 'F'}), '10 · Gravando · menu',
+              pill_menu(pill(menu_open=True), menu({'mutemic': 'D', 'marker': 'E', 'discard': 'F'})), '10 · Gravando · menu',
               items=[('D', 'Mute mic: o item vira “Unmute mic”'), ('E', 'Add marker'), ('F', 'Discard…: pede confirmação (11)')])
     b += gap()
     b += step('', 'Microfone mudo', ['O item troca de nome; o medidor segue com o áudio do sistema.'],
-              pill(menu_open=True) + menu(mute_mic='Unmute mic'), '10 · Gravando · mic mudo',
+              pill_menu(pill(menu_open=True), menu(mute_mic='Unmute mic')), '10 · Gravando · mic mudo',
               alt='A pílula não mostra qual entrada está muda: com 248 px não cabe um ícone a mais. Decisão pendente.')
     b += path('Fim da <b>09 Contagem</b>; ▶ da <b>13 Pausado</b>; KEEP da <b>11 Descartar</b>.',
               '<b>13 Pausado</b>, <b>11 Descartar</b> ou, ao parar, <b>14 Transcrevendo</b>. Avisos: <b>12</b>.')
@@ -355,11 +384,11 @@ def j12_gravando_avisos():
 # ====================================================================== 13 pausado
 def j13_pausado():
     b = head(kicker(13), 'Pausado',
-             'A mesma pílula: a luz da tecla ■ apaga, o tempo pisca a 50% e o medidor fica no lugar, vazio. A tecla ▶ é neutra e retoma.',
+             'A mesma pílula e a mesma ordem: a luz da tecla ■ (à direita) apaga, o tempo pisca a 50% e o medidor fica no lugar, vazio. A tecla ▶ (no lugar do II, à esquerda) é neutra e retoma.',
              [('Tamanho:', '248×48'), ('Leitor de tela:', '“Paused”')])
     b += step('', 'Retomar ou parar', ['A palavra PAUSED não aparece; quem usa leitor de tela ouve “Paused”.'],
               pill({'resume': 'A', 'stop': 'B'}, paused=True), '13 · Pausado · 248×48',
-              items=[('A', '▶: retoma'), ('B', '■ apagado: para e transcreve')],
+              items=[('A', '▶: retoma'), ('B', '■ apagado: para e transcreve (na ponta direita)')],
               alt='Movimento reduzido: a spec §3.2 pede o rótulo PAUSED parado no lugar do tempo piscando, '
                   'mas a §4.5 não reserva lugar para ele na pílula. Decisão pendente.')
     b += states('Pausa automática')
@@ -424,9 +453,9 @@ def j16_concluido_falha():
              'Quando o whisper ou o ffmpeg falham, o vídeo fica salvo e a tela diz o que houve. SAVE e COPY ficam desativados; '
              'NEW REC, o vídeo e a pasta continuam.',
              [('Tamanho:', '360×480'), ('Some ao clicar fora:', 'não')])
-    b += step('', 'Falha na transcrição', ['RETRY transcreve de novo com o mesmo modelo.'],
+    b += step('', 'Falha na transcrição', ['Duas teclas na mesma escala (act, 36 px): USE A SMALLER MODEL (neutra) é a alternativa; RETRY (azul, ação principal) vem por último, como nos avisos com decisão, e transcreve de novo com o mesmo modelo.'],
               done({'retry': 'A', 'smaller': 'B', 'newrec': 'C'}, state='failed'), '16 · Concluído · falha',
-              items=[('A', 'RETRY: volta a 14'), ('B', 'abre a lista de modelos em 17'), ('C', 'NEW REC')])
+              items=[('A', 'RETRY: volta a 14 (azul, primária)'), ('B', 'USE A SMALLER MODEL: abre a lista de modelos em 17 (neutra)'), ('C', 'NEW REC')])
     b += states('Áudio não extraído')
     b += step('', 'ffmpeg falhou', ['Os arquivos parciais ficam guardados para tentar de novo.'],
               done(state='noaudio'), '16 · Concluído · sem áudio')
@@ -560,7 +589,7 @@ def measure(name, html, theme):
     OUT.mkdir(parents=True, exist_ok=True)
     src = OUT / f'{name}-{theme}.probe.html'
     src.write_text(render.page(theme, html, probe=True), encoding='utf-8')
-    dom = render.edge(['--window-size=726,993', '--dump-dom', src.as_uri()], OUT / '_edge-profile').stdout.decode('utf-8', 'replace')
+    dom = render.edge(['--window-size=726,993', '--dump-dom', src.as_uri()], OUT / f'_edge-profile-{__import__("os").getpid()}').stdout.decode('utf-8', 'replace')
     m = re.search(r'<pre id="probe-out"[^>]*>(.*?)</pre>', dom, re.S)
     if not m:
         raise SystemExit(f'{name} {theme}: probe did not run')
@@ -572,7 +601,7 @@ def shoot(name, html, theme, height):
     src = OUT / f'{name}-{theme}.html'
     src.write_text(render.page(theme, html), encoding='utf-8')
     png = OUT / f'{name}-{theme}.png'
-    render.edge([f'--window-size=700,{height}', f'--screenshot={png}', src.as_uri()], OUT / '_edge-profile')
+    render.edge([f'--window-size=700,{height}', f'--screenshot={png}', src.as_uri()], OUT / f'_edge-profile-{__import__("os").getpid()}')
 
 
 def main(names):

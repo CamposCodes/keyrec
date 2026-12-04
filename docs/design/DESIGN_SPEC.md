@@ -1,6 +1,11 @@
-# KEYREC Design Spec v1.5
+# KEYREC Design Spec v1.6
 
-> **v1.5 (2026-11-30):** brand closed (`docs/design/MARCA.md` wins on brand questions). Only the **c** is colored: K E Y R E are neutral caps, the blue-glass R left the Wordmark (the blue-glass cap stays as a UI variant, e.g. Relaunch). The LED of the c shows the app state: off when the mark stands alone or the app is closed, on inside the open pop-up, blinking (1600 ms) while recording. The panel header uses the compact Wordmark (20 px caps, no tagline); the tagline stays on Permissions, the first-run model screen, the opening film and marketing. Tray icon: a small c keycap, white when closed, red with the LED on when open, red with the LED blinking while recording. App icon: the red c with its LED on Night Board. The screen-by-screen journey (20 screens) lives in the design system group Jornada.
+> **v1.6.1 (2026-11-30):** pill order: the main controls sit at the two ends, pause/resume at the far left and the stop cap (the recording light) at the far right; the ⋯ menu follows the pause cap and the readouts (time, meter) fill the middle (4.4, 4.5). Sources: the mode caps use the `act` size (36 px) under a MODE label, after the thumbnails (4.2). The green cap is retired; forward actions use the blue cap. The opening film shows the LED on the c as a brand demonstration only (MARCA.md §6). Final review: the pause legend is drawn as two bars and the paused ■ has no glow (4.4, 4.5); the countdown adds a ripple per beat and a red last second (4.3); the no-space block also veils the shortcut and stops the meters (4.1); decision caps in notices and in Done (failed) put the neutral alternative first and the blue primary last; a disabled orange cap (COPY) looks exactly like the disabled neutral cap next to it (SAVE), not a faded orange.
+
+> **v1.6 (2026-11-30):** (1) **LED rule:** the c has an LED only while something is being recorded. At rest, with the app open or closed, the c is red with no LED; recording blinks it (1600 ms; reduced motion: steady). Tray: closed = white cap, no LED; open = red cap, no LED; recording = red cap, blinking LED; transcribing = red cap with a loading arc in place of the LED. App icon: red c, no LED. (2) **Keycap scale (3.1):** new `act` size (36 px) for footer action caps with long labels (Relaunch KEYREC, CONTINUE, DONE, CANCEL, SAVE, COPY, NEW REC, RESTART TO UPDATE, CHECK NOW); row caps such as ALLOW use `sm`. (3) **CONTINUE and advance actions use the blue cap**; the green cap is retired from the UI. Disabled blue is a neutral cap with a grey legend (3.1).
+
+
+> **v1.5 (2026-11-30):** brand closed (`docs/design/MARCA.md` wins on brand questions). Only the **c** is colored: K E Y R E are neutral caps, the blue-glass R left the Wordmark (the blue-glass cap stays as a UI variant, e.g. Relaunch). (Superseded in v1.6: the LED only exists while recording.)  The panel header uses the compact Wordmark (20 px caps, no tagline); the tagline stays on Permissions, the first-run model screen, the opening film and marketing. Tray icon: a small c keycap, white when closed, red when open, red with the LED blinking while recording (v1.6). App icon: the red c on Night Board. The screen-by-screen journey (20 screens) lives in the design system group Jornada.
 
 > **v1.4 (2026-11-28):** hardware controls. On/off is now the knurled **PinSwitch** (3.5) and a choice of 3 or 4 values is the **crista Knob** (3.10); the pill Toggle is gone. Idle keeps its compact rows with small pins and grows to **360×236** (4.1). Sources keeps the capture caps and shows audio as two channel columns (4.2). Settings keeps its order with pins on the right and two knobs (Countdown, Theme) at the end (4.8). Done picks the export format with a knob, then SAVE, COPY, NEW REC (4.7). Countdown is unchanged.
 
@@ -251,13 +256,16 @@ Rules:
   - `md`: 40×40, radius 9, 4px wall
   - `lg`: 56×56, radius 12, 5px wall (the main REC cap)
   - `wide`: height 40, width set by content (min 64), horizontal padding 14
+  - `act` (v1.6, footer action cap with a long label): **36 px** tall (9 steps of 4 pt), min width 88, horizontal padding 12, legend Sora 11 px / 400, tracking .08em. Used by Relaunch KEYREC, RESTART TO UPDATE, CONTINUE, DONE, CANCEL, SAVE, COPY, NEW REC and CHECK NOW. Reason: at 40 px with the old padding a long legend made a wide, heavy cap that competed with the content; 36 px keeps the 28 px touch target with margin and still reads as more important than `sm`.
+  - Scale in one line: `sm` 32 (shortcut caps and row actions such as ALLOW, GET, KEEP, DISCARD and the decision caps of notices; legend 10 px) · `act` 36 (footer actions such as CONTINUE, RETRY and USE A SMALLER MODEL, and the Sources mode caps since v1.6.1; 11 px) · `md` 40 (toggle caps, 11 px) · `lg` 56 (REC, 14 px). Gap between caps in a footer: 8 px. One primary cap per footer or decision row, at the right edge (last).
 - **Anatomy:**
   - `wall` (the shadow)
   - `face`: inset from the cap edge by 0 at top and 4px at bottom. The face sits above the wall.
   - `dish`
   - `legend`: icon 16px and/or lowercase Sora text
   - `led`: optional 4px dot at top-right
-- **Variants:** `neutral | red-rec | blue-glass | orange | green` (plus `amber` for status-only display).
+- **Variants:** `neutral | red-rec | blue-glass | orange | green` (plus `amber` for status-only display). In v1.6 `green` is retired from the UI: advance actions (CONTINUE, Relaunch KEYREC, RESTART TO UPDATE) use `blue-glass`. Reason: the green read as a success or "on" state, and its disabled form (faded lime) looked like a rendering bug. Blue is already the accent (`info`, focus), so the primary action and the focus ring share one family; only the c stays red.
+- **Blue (advance) states:** rest = blue cap, white legend (about 8:1) · hover = lifts 1 px with a blue glow (pointer devices only) · pressed = sinks 2 px, brightness .93 · disabled = **neutral cap, grey legend** (`#5E5E66` on the light cap, `#A4A4AC` on the dark cap, both above 5:1), no glow, no lift. Disabled is therefore clearly different from rest in shape of color, not only in opacity.
 - **States:** `rest | hover | pressed | active | disabled | focus` (focus is an overlay ring, see section 6).
 - **red-rec special:** no LED dot. While recording the whole cap is lit: `brightness(1.35) saturate(1.4)` plus a strong red halo, breathing over `duration.pulse` (static with reduced motion). Legend `rec` at rest, `■` while lit.
 - **Legends:** keyboard-style abbreviations in lowercase Sora Light, e.g. `rec`, `ii` (pause), `■` (stop), `esc`, `⌘⇧r`. Icons are Lucide (ISC license) at 1.75 stroke.
@@ -310,7 +318,7 @@ Rules:
 - **`IconButton`:** 28×28, flat, `radius.sm`. Hover: `surface.sunken`.
 - **`Select`:** 28px tall, `radius.sm`, `surface.sunken`, chevron on the right.
 - **`KeyComboField`:** shows the combo as a row of `sm` neutral keycaps (e.g. `⌘` `⇧` `R`). On click it says "Press keys…" with a blinking caret.
-- **`Wordmark`:** 6 keycaps K E Y R E C. K E Y R E are `neutral`, C is `red-rec` with its LED (off · on · blinking, per MARCA.md). Full form: `sm` caps, 4px gap, tagline below in `type.label` with +0.24em tracking, `text.secondary`. Compact form (panel header): 20px caps, 3px gap, no tagline.
+- **`Wordmark`:** 6 keycaps K E Y R E C. K E Y R E are `neutral`, C is `red-rec`; its LED exists only while recording (off at rest, blinking while recording, steady with reduced motion; MARCA.md §2, v1.6). `wordmark(tag, led='off'|'blink')`. Full form: `sm` caps, 4px gap, tagline below in `type.label` with +0.24em tracking, `text.secondary`. Compact form (panel header): 20px caps, 3px gap, no tagline.
 
 ---
 
@@ -333,24 +341,25 @@ The pop-up width is fixed at **360px** for every panel state. Height varies, and
 │ [K][E][Y][R][E][C]              ⚙   ✕   │ header, drag region
 │ TRANSCRIPTION & RECORDING                │
 │  SCREEN · Display 1          ▾           │ source summary (click → 4.2)
-│  ⫽ MIC  MacBook Pro Mic      ▮▮▮▮▮▯▯▯    │ sm PinSwitch, label, device, meter
-│  ⫽ SYS  System Audio         ▮▮▯▯▯▯▯▯    │
+│  MIC  MacBook Pro Mic       ⫽ ▮▮▮▮▮▯▯▯   │ label, device, then pin glued to its meter
+│  SYS  System Audio          ⫽ ▮▮▯▯▯▯▯▯   │
 │   ┌─────┐                                │
 │   │ rec │   Start recording    ⌘⇧R       │ lg red-rec cap + label + key hint
 │   └─────┘                                │
 ╰──────────────────────────────────────────╯
 ```
-Compact rows ("Linhas compactas"): today's layout with a small pin switch at the left of each audio row instead of the toggle at the right. **Height note:** the pins need 28px rows, so Idle is 236 tall (was 220). The Electron window height for Idle changes to match; Countdown keeps its own 220 frame.
+Compact rows ("Linhas compactas"): in v1.6 the small pin switch sits right next to its meter (pair [pin][meter] at the right end); the label and the device name stay on the left. Unavailable channel (for example SYS before macOS 13): the meter shows empty bars with a diagonal cut (`.meter.cut`, aria-label "Unavailable"), different from "off" (only dimmed). Not enough disk (<500 MB): a veil in the popup surface colour covers gear, source row, inputs, REC and the shortcut hint (78% surface in light, 80% in dark); the meters stop (empty, nothing is monitored); the label reads "Not enough space" and only ✕ stays active. First run: a "You're all set" toast carries the Wordmark; the keys press 2 px in sequence (60 ms stagger, 180 ms each, 0.72 s total, no LED) and stay still; with `prefers-reduced-motion` it is static. Toasts with decisions align their actions to the right as keycaps (`sm`, 32 px, above the 28 px target); the primary action is last (blue key), secondaries are neutral keys. **Height note:** the pins need 28px rows, so Idle is 236 tall (was 220). The Electron window height for Idle changes to match; Countdown keeps its own 220 frame.
 
 ### 4.2 Source selection (360×400)
 ```
 ╭──────────────────────────────────────────╮
 │ ‹ Back          Sources                  │
-│ CAPTURE                                  │
-│ [ SCREEN ]•  [ WINDOW ]   [ REGION ]     │ wide caps, SCREEN active
+│ DISPLAYS  (WINDOWS in WINDOW mode)       │ label follows the mode
 │ ┌────────────┐ ┌────────────┐            │
-│ │ Display 1  │ │ Display 2  │            │ thumbnails 148×64
+│ │ Display 1  │ │ Display 2  │            │ thumbnails 148×64, first
 │ └────────────┘ └────────────┘            │
+│ MODE                                     │ label
+│ [ SCREEN ]•  [ WINDOW ]   [ REGION ]     │ act mode caps (36 px), SCREEN active
 │        MIC                SYSTEM         │ two channel columns
 │         ⫽                   ⫽            │ md PinSwitch
 │     ▮▮▮▮▮▮▯▯▯           ▮▮▮▯▯▯▯▯▯        │ LevelMeter
@@ -359,42 +368,44 @@ Compact rows ("Linhas compactas"): today's layout with a small pin switch at the
 ╰──────────────────────────────────────────╯
 ```
 "Teclas e canais": the three capture caps stay because they decide in one click; Mic and System become two channel columns.
+Order (v1.6, top to bottom): 1) thumbnails, which choose the monitor or the window; 2) the SCREEN / WINDOW / REGION mode caps; 3) the audio channels; DONE last. The thumbnail label reads Displays (SCREEN, REGION) or Windows (WINDOW). Since v1.6.1 the mode row has its own MODE label and the caps use the `act` size (36 px), which frees the room the label needs inside the 400 px frame.
 REGION: the pop-up hides and a full-screen crosshair overlay appears. The selection box has a 1px white border with a 0.5 black outer line. The size readout is a mono chip in the top-left. Enter confirms and Esc cancels.
 
 ### 4.3 Countdown (360×220, unchanged; the window shrinks 16px from Idle)
 ```
 ╭──────────────────────────────────────────╮
 │                                          │
-│                  ┌───┐                   │
-│                  │ 3 │                   │ lg neutral cap, keycapLg 28px digit
-│                  └───┘                   │
+│                 ╭───╮                    │
+│                 │ 3 │                    │ lg neutral cap, keycapLg 28px digit, inside a 88px ring
+│                 ╰───╯                    │
 │          Recording starts…   ESC cancel  │
 ╰──────────────────────────────────────────╯
 ```
-Each digit is a cap that "presses" once per second. The window hides itself during the last 200ms so it is not captured (unless "Show pop-up in recording" is on).
+Each digit is a cap that "presses" once per second. v1.6 adds a thin progress ring (88px, 2px stroke, `--focus` over a hairline track) around the cap. Per beat (1 s): the cap sinks 2px and returns over 450ms, the digit settles 1.25 → 1 in 100ms, the ring fills from the top clockwise (linear, 1 s) and restarts, and a 2px ripple leaves the cap and fades (scale 1 → 1.45, opacity .45 → 0, 1 s ease-out). In the last second the ring and the ripple turn `--rec-dot` red, announcing the recording. The whole sequence is exactly the countdown length. It is CSS only (`.cd-live` in bundle.css; the preview runs 3-2-1 in a 3 s loop). With `prefers-reduced-motion` nothing moves: the first digit and a static ring (about two thirds full). The ring is decorative (`aria-hidden`); the cap carries `role="timer"` and an `aria-label` ("Recording starts in N"). The window hides itself during the last 200ms so it is not captured (unless "Show pop-up in recording" is on).
 
 ### 4.4 Recording (pill 248×48)
 ```
 ╭──────────────────────────────────────────╮
-│ [■ lit] 00:12:47  ▮▮▮▮▯▯   [II]   ⋯     │
+│ [II] ⋯  00:12:47  ▮▮▮▮▯▯         [■ lit] │
 ╰──────────────────────────────────────────╯
 ```
+- Position rule (v1.6.1): the main controls sit at the two ends, with the focus on the right. `[II]` (or `[▶]`) at the far left, then `⋯` as far left as possible, the readouts (timer, meter) in the middle, and the lit `[■]` (the recording light and the stop button) at the far right, where the eye lands. Stop never moves between recording and paused. The `⋯` menu opens under the `⋯`. The blink/pulse of the lit `[■]` is unchanged.
 - `radius.pill`. There is no REC dot: the `[■]` cap (sm red-rec, 30px) is lit. It is the recording light and the stop button.
 - The timer uses `timerSm`. Both meters are merged into one 8-bar meter (38px wide).
-- `[II]` is an `sm` neutral cap at 30px.
+- `[II]` is an `sm` neutral cap at 30px. Its legend is drawn as two bars (SVG, `currentColor`), not the text "II", because cap legends are lowercased.
 - Padding 0 6 0 12, gap 6, children never shrink, `⋯` button 24px wide.
-- `⋯` opens a menu: Mute mic, Mute system, Add marker (⌘⇧M), Discard.
+- `⋯` opens a menu: Mute mic, Mute system, Add marker (⌘⇧M on macOS, Ctrl+Shift+M on Windows and Linux), Discard.
 - The whole pill is a drag region except the caps, and is excluded from capture with `setContentProtection(true)` by default.
 
 ### 4.5 Paused (pill 248×48)
 ```
 ╭──────────────────────────────────────────╮
-│ [■ off] 00:12:47  ▯▯▯▯▯▯   [▶]    ⋯     │
+│ [▶] ⋯  00:12:47  ▯▯▯▯▯▯          [■ off] │
 ╰──────────────────────────────────────────╯
 ```
-- The light goes off. The timer blinks. The meter stays in place, empty.
+- The light goes off (no glow either, also in dark). The timer blinks. The meter stays in place, empty.
 - The word PAUSED is not shown; screen readers hear "Paused" from the shared `aria-live="polite"` region.
-- The `[▶]` cap is neutral. `[■]` still stops.
+- The `[▶]` cap is neutral and takes the place of `[II]`; `[■]` keeps its position and still stops. Notices that show the pill (card 12, auto-pause) use the same arrangement.
 
 ### 4.6 Processing / Transcribing (360×200)
 ```
@@ -471,10 +482,10 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
 │ │   Needed to record your voice        │ │
 │ └──────────────────────────────────────┘ │
 │ System audio uses ScreenCaptureKit (13+) │ caption tertiary
-│                        [ CONTINUE ]      │ green wide, disabled until both
+│                        [ CONTINUE ]      │ blue `act` cap, disabled until both (neutral cap, grey legend)
 ╰──────────────────────────────────────────╯
 ```
-`ALLOW` opens the System Settings pane, and the app polls the status every 1s. After Screen Recording is granted, macOS needs a relaunch: show "Relaunch KEYREC" (blue-glass cap). On Windows and Linux, skip straight to model choice: a mini version of the 4.8 model list with "base" recommended.
+`ALLOW` opens the System Settings pane, and the app polls the status every 1s. After Screen Recording is granted, macOS needs a relaunch: show "Relaunch KEYREC" (blue-glass cap). On Windows and Linux, skip straight to model choice (v1.6): the list became a crista Knob (tiny · base · small, resting on base, 52 px) in a sunken panel; beside it the model detail (name, size in DM Mono, "Recommended" on base, one-line description). Downloading: the knob dims and stops turning, the panel shows a progress bar with a ✕ to cancel, CONTINUE disabled. Not enough space: the panel warns "Needs N MB. Only M MB free on C:." and the footer suggests turning to tiny. Descriptions for tiny and small are still to be defined.
 
 ---
 
@@ -494,7 +505,7 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
   - The pill defaults to top-center, 12px below the menu bar.
 - **Drag regions:** the header (40px) and the pill background use `-webkit-app-region: drag`. All interactive elements use `no-drag`.
 - **Tray / menu bar:**
-  - 16×16 colored icon, the same on every OS: a small c keycap. Closed (pop-up hidden): white cap, LED off. Open: red cap, LED on. Recording: red cap, LED blinking (1600 ms; reduced motion keeps it on), plus the elapsed time as the macOS tray title. Transcribing: white cap with a turning arc (at most 4 fps). Ship PNG/ICO at 16, 32 and 48 px; no template image.
+  - 16×16 colored icon, the same on every OS: a small c keycap. Closed (pop-up hidden): white cap, no LED. Open: red cap, no LED. Recording: red cap, LED blinking (1600 ms; reduced motion keeps it steady), plus the elapsed time as the macOS tray title. Transcribing: red cap with a loading arc (3/4 ring, 1.6 px stroke, white on a dark-red disc) turning where the LED sits, at most 4 fps; reduced motion: the arc stays still. Ship PNG/ICO at 16, 32 and 48 px; no template image.
   - Left click toggles the pop-up. Right click opens a menu: Start/Stop, Pause, Open last transcript, Settings, Quit.
 - **Global hotkeys (defaults, configurable):**
   - Start/Stop `CmdOrCtrl+Shift+R`

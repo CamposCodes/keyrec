@@ -1,3 +1,3 @@
 # ScreenCountdown
 
-03 Countdown, 360×220. A 56px neutral cap shows 3, 2, 1 and presses once per second; each digit scales 1.25 → 1 over 300ms `ease-spring`. Esc cancels. The window hides for the last 200ms so it is not captured.
+03 Countdown, 360×220. A 56px neutral cap shows 3, 2, 1 inside an 88px progress ring (`.cd`, `.cd-ring`: 2px `--focus` arc over a hairline track). Once per second the cap sinks 2px and returns, the digit settles 1.25 → 1 and the ring fills from the top; the sequence lasts exactly as long as the countdown. Pure CSS: `.cd-live` turns the loop on (the preview runs 3-2-1 in 3 s; the journey card is a still). `prefers-reduced-motion`: nothing moves, first digit plus a static ring. The ring is `aria-hidden`; the cap is `role="timer"`. Esc cancels. The window hides for the last 200ms so it is not captured.

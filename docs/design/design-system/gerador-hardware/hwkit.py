@@ -2,7 +2,7 @@
 
 One source for the design system (bundle.css + previews + flow cards) and the prototype.
 Sprites: docs/design/keycaps/hw (rendered by keycaps/hw4.py). Behaviour copied from
-design-system/gerar-knobs.py (the decision page).
+docs/design/arquivo/decisoes/gerar-knobs.py (the decision page, now archived).
 
 css(dark)      -> stylesheet with the sprites as data URIs; `dark` is the selector of the dark theme root
 JS             -> classic script that defines window.KRhw and wires every live .knob / .pin

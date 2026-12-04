@@ -1,8 +1,8 @@
 """Gera project/assets/Logos/ a partir das regras de docs/design/MARCA.md.
 
 - tray-closed.svg, tray-open.svg, tray-recording.svg, tray-transcribing.svg (o ícone da bandeja)
-- wordmark-{light,dark}.png (completo, com tagline, LED apagado) e wordmark-compact-{light,dark}.png (LED aceso)
-- app-icon-{1024,512,256,128,64,32,16}.png (c vermelho com LED sobre Night Board)
+- wordmark-{light,dark}.png (completo, com tagline) e wordmark-compact-{light,dark}.png (ambos sem LED: repouso)
+- app-icon-{1024,512,256,128,64,32,16}.png (c vermelho SEM LED sobre Night Board)
 PNG com fundo transparente, renderizados no Edge headless com a mesma marcação das telas.
 """
 import pathlib
@@ -37,8 +37,8 @@ def main():
         (LOGOS / f'tray-{k}.svg').write_text(svg, encoding='utf-8', newline='\n')
     pad = '<div style="padding:12px;display:inline-block">{}</div>'
     for th in ('light', 'dark'):
-        shot(f'wordmark-{th}', pad.format(wordmark(tag=True, led='off')), th, 260, 100)
-        shot(f'wordmark-compact-{th}', pad.format(wordmark(led='on')), th, 170, 46)
+        shot(f'wordmark-{th}', pad.format(wordmark(tag=True)), th, 260, 100)
+        shot(f'wordmark-compact-{th}', pad.format(wordmark()), th, 170, 46)
     big = ''.join(f'<span class="kc{" red" if c == "c" else ""}" style="--h:200px;font-size:60px;font-weight:300"><span>{c}</span></span>' for c in 'keyrec')
     for th in ('light', 'dark'):
         shot(f'wordmark-caps-{th}', f'<div style="display:flex;gap:16px;padding:8px">{big}</div>', th, 1312, 228)

@@ -27,11 +27,19 @@ O KEYREC não tem conta nem login: tudo roda no computador. A jornada começa no
 | 19 | Jornada19Biblioteca | lista de gravações, ações e estado vazio | 360×520 |
 | 20 | Jornada20Sobre | versão, canal e atualização pronta | 360×440 |
 
-Diferença para os **Fluxos**: os fluxos contam um processo passo a passo e cruzam telas; a jornada mostra cada tela uma vez, com tudo o que dá para fazer nela. As telas vêm de `gerador-fluxos/screens.py`, as mesmas dos fluxos, e seguem a DESIGN_SPEC v1.4.
+Diferença para os **Fluxos**: os fluxos contam um processo passo a passo e cruzam telas; a jornada mostra cada tela uma vez, com tudo o que dá para fazer nela. As telas vêm de `gerador-fluxos/screens.py`, as mesmas dos fluxos, e seguem a DESIGN_SPEC v1.6.
 
 ## Decisões tomadas nos cartões
 
 - **Pílula (spec 4.4 e 4.5):** sem ponto vermelho; a tecla ■ acesa é a luz de gravação e o botão de parar. Pausado: ■ apagado, tempo piscando a 50%, medidor vazio no lugar e ▶ neutro.
+- **LED (v1.6):** o c só tem LED enquanto grava (pisca). Bandeja: fechado branco sem LED, aberto vermelho sem LED, gravando com LED piscando, transcrevendo vermelho com arco de loading. Ícone do app sem LED.
+- **Escala de teclas:** sm 32 (atalho, tecla de linha, decisões dos avisos), act 36 (ação de rodapé e teclas de modo do Sources), base 40, lg 56 (REC). CONTINUE, Relaunch, RESTART e RETRY usam a tecla azul; a verde foi aposentada; azul desativada vira tecla neutra com legenda cinza; laranja (COPY) desativada fica igual à neutra desativada ao lado (SAVE).
+- **Atalhos por sistema (02):** macOS ⌘⇧R; Windows e Linux Ctrl+Shift+R. A detecção é automática; não existe tecla Win.
+- **Modelo (04):** knob crista tiny · base · small no lugar da lista, com painel de detalhe.
+- **Idle (05, 06):** pino colado ao medidor; aviso de boas-vindas com as teclas descendo em sequência; SYS indisponível com medidor cortado; bloqueio por falta de espaço com véu (também sobre o atalho) e medidores parados; ações dos avisos como teclas à direita, primária azul por último.
+- **Sources (07):** miniaturas primeiro, depois as teclas de modo (act, 36 px) com o rótulo MODE, depois o áudio e DONE.
+- **Contagem (09):** anel de progresso em volta da tecla, onda a cada segundo e anel vermelho no último segundo; o cartão mostra um quadro parado.
+- **Pílula (10, 11, 12, 13):** controles principais nas pontas, foco na direita: [II ou ▶] na ponta esquerda, logo depois o [⋯] (o menu abre sob ele), tempo e medidor no meio, [■] (a luz de gravação) na ponta direita. A pausa é desenhada como duas barras. Pausado, o ■ fica apagado e sem brilho também no escuro. **16:** USE A SMALLER MODEL (tecla neutra) e RETRY azul (primária) por último, ambas em act.
 - **Contagem de teclas:** o limite de 4 teclas por tela conta teclas de ação. O Wordmark (6 teclas) e as KeyCombo de Settings não entram na conta, como a própria spec já desenha no Idle e em Settings. Falta escrever isso no README (Principles 1).
 - **Cores de legenda:** texto que precisa ser lido usa `text-secondary`; o tom (aviso, erro, sucesso) vai no ícone. `text-tertiary` fica para atalhos, carimbos de tempo e placeholders (spec §6).
 - **Permissões não somem no clique fora:** ALLOW abre os Ajustes do Sistema, que tomam o foco. Segue o backlog; a lista de exceções da spec §5 precisa incluir Permissões.

@@ -1,21 +1,30 @@
-# Cópia local do design system KEYREC
+# Design system KEYREC (fonte local)
 
-Artefato publicado (cópia, tipo "Design System", privado): https://claude.ai/artifact/RyqHsvZcas95KTSAwAyWyy, com a v18. O antigo https://claude.ai/artifact/SDPRBkfdYomHnxsKMaM8iD ficou congelado na v17 e não é acessível desta conta.
-Fonte de verdade: esta pasta. Versão vigente: `../versoes/ATUAL.md`.
+Esta pasta é a fonte de verdade do design system, e a versão vigente é a indicada em `../versoes/ATUAL.md`. As regras de marca ficam em `../MARCA.md` e a spec em `../DESIGN_SPEC.md` (v1.6.1).
 
-Cópia salva: versão 17, em 2026-11-28, com as decisões de hardware: knob de crista (Knob), chave de pino serrilhado (PinSwitch), telas Idle, Sources, Settings e Concluído e os cartões de fluxo atualizados; o Toggle saiu. Geradores: `gerador-hardware/` (hwkit.py, apply_ds.py) e `gerador-fluxos/`. Backup do antes: `docs-backup-antes-hardware/`.
-v18 (2026-11-30): marca fechada (`../MARCA.md`), seção **Jornada** com 20 telas (`gerador-fluxos/jornada.py`), cartões de marca Wordmark, TrayIcon e AppIcon (`gerador-fluxos/marca.py`) e logos (`gerador-fluxos/logos.py`). O grupo de assets "Figma" (capturas antigas) ficou só local e saiu do índice. Para republicar: Artifact com `url` acima, `root` = esta pasta, só os arquivos alterados; o índice por último.
-Os arquivos que a própria página gera (`api/`, `manifest.json`, `tokens.css`) não estão copiados.
+Cópia publicada (tipo "Design System", privada): https://claude.ai/artifact/RyqHsvZcas95KTSAwAyWyy. Ela pode estar atrás da fonte local; hoje está na v18, antes dos ajustes da revisão das telas. O artefato antigo `SDPRBkfdYomHnxsKMaM8iD` não é mais usado.
 
 ## O que há aqui
 
-- `project/`: todos os arquivos de conteúdo do artefato (README, tokens, `bundle.css`, componentes, previews, índice) e as imagens em `project/assets/`, com os nomes originais.
-- `comparacao-de-fontes.html`: a página das seis opções de fonte (https://claude.ai/artifact/LQJmqNkhkaUVVKR22uh8zS). A opção escolhida foi a C (Sora + DM Mono).
-- `SHA256.txt`: hashes dos arquivos, para conferir a cópia.
+- `project/`: o conteúdo do design system: README, tokens, `bundle.css`, componentes e previews, as seções Jornada (20 telas na ordem de uso) e Fluxos, o índice e os assets (Logos, Icons).
+- `gerador-fluxos/`: os geradores. Toda tela sai deles; nunca edite um `preview.html` gerado à mão.
+  - `screens.py`: o markup das telas, com as classes do design system.
+  - `jornada.py`: os cartões Jornada. Uso: `python jornada.py [Nome ...]`.
+  - `build.py`, `flows.py`, `mapa.py` e `kit.py`: os cartões Fluxo.
+  - `marca.py` e `logos.py`: os cartões Wordmark, TrayIcon e AppIcon e os arquivos em `assets/Logos/`.
+  - `telas.py`: a página de revisão `../revisao-telas/index.html`, publicada em https://claude.ai/artifact/FB8ncSDb9czDWr87erYiA2.
+  - `render.py`, `sheet.py` e `covers.py`: utilitários para renderizar e conferir.
+- `gerador-hardware/hwkit.py`: o knob crista e a chave de pino (PinSwitch).
+- `out/`, `out-jornada/`, `out-marca/`: as capturas PNG geradas. Ficam fora do git e entram nas versões.
 - Teclas 3D (script e sprites): `../keycaps/`.
+- Histórico de decisões e referências, que **não** servem de referência atual: `../arquivo/`.
 
 ## Como manter em dia
 
-Depois de publicar qualquer mudança no artefato, baixe os arquivos alterados para `project/` e atualize a versão acima.
-
-Para republicar a partir daqui, use a ferramenta Artifact com o URL acima, esta pasta como `root` e os arquivos `project/...` alterados. Leia o artefato antes. As imagens são uploads separados, referenciados por id em `project/design-system.json`.
+1. Edite a fonte (`screens.py`, `bundle.css`, `MARCA.md`, `DESIGN_SPEC.md`).
+2. Rode `python jornada.py`, `python build.py`, `python marca.py`, `python logos.py` e `python telas.py`, sem `-I`, de dentro de `gerador-fluxos/`.
+3. Tire o snapshot: `python ../versionar.py <N> "<nota>"`.
+4. Republique a cópia com a ferramenta Artifact:
+   - `url` = o link acima e `root` = esta pasta;
+   - envie só os arquivos `project/...` alterados, e o índice `project/design-system.json` por último;
+   - as imagens são uploads separados, referenciados por id no índice.

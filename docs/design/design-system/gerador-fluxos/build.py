@@ -58,7 +58,7 @@ def measure(name, html, theme):
     OUT.mkdir(parents=True, exist_ok=True)
     src = OUT / f'{name}-{theme}.probe.html'
     src.write_text(render.page(theme, html, probe=True), encoding='utf-8')
-    dom = render.edge(['--window-size=726,993', '--dump-dom', src.as_uri()], OUT / '_edge-profile').stdout.decode('utf-8', 'replace')
+    dom = render.edge(['--window-size=726,993', '--dump-dom', src.as_uri()], OUT / f'_edge-profile-{__import__("os").getpid()}').stdout.decode('utf-8', 'replace')
     m = re.search(r'<pre id="probe-out"[^>]*>(.*?)</pre>', dom, re.S)
     if not m:
         raise SystemExit(f'{name} {theme}: probe did not run')
@@ -70,7 +70,7 @@ def shoot(name, html, theme, height):
     src = OUT / f'{name}-{theme}.html'
     src.write_text(render.page(theme, html), encoding='utf-8')
     png = OUT / f'{name}-{theme}.png'
-    render.edge([f'--window-size=700,{height}', f'--screenshot={png}', src.as_uri()], OUT / '_edge-profile')
+    render.edge([f'--window-size=700,{height}', f'--screenshot={png}', src.as_uri()], OUT / f'_edge-profile-{__import__("os").getpid()}')
     return png
 
 
