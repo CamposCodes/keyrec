@@ -1,0 +1,233 @@
+# LGPL ffmpeg for macOS (darwin-arm64, darwin-x64). Task CAP-15, package T (docs/plan/ANDAMENTO.md); this
+# file is owned by CAP-15 only (docs/plan/BACKLOG.md, rule 5: ci.yml belongs to ARCH-05, release.yml to ARCH-17).
+#
+# Why this exists: nobody publishes an LGPL ffmpeg for macOS, so resources/ffmpeg/VERSION.json has
+# `strategy: "build-from-source"` for both darwin targets and scripts/fetch-ffmpeg.mjs refuses them. This
+# workflow follows platforms.darwin-*.buildFromSource of that file:
+#   1. download pin.baseTarball, check its SHA-256 (read from the pin) and its GPG signature against the
+#      FFmpeg release key FCF986EA15E6E293A5644F10B4322F04D67658D8 (also printed on ffmpeg.org/download.html);
+#   2. build libdav1d (BSD-2-Clause) static from its release tarball, SHA-256 checked;
+#   3. configure ffmpeg with the line recorded in the pin (no --enable-gpl, no --enable-nonfree, no
+#      --enable-version3, so the result is LGPL v2.1 or later) and --disable-autodetect, so no Homebrew
+#      library of the runner is linked in;
+#   4. check the result (configuration line, `ffmpeg -L`, otool -L shows only system libraries);
+#   5. pack <top>/bin/ffmpeg, <top>/bin/ffprobe and <top>/LICENSE.txt (COPYING.LGPLv3 of the tarball) as
+#      ffmpeg-n<version>-darwin-<arch>-lgpl-<major.minor>.tar.gz, the name fetch-ffmpeg.mjs expects, and write
+#      a pin fragment (asset, bytes, sha256, archiveLayout, binaries, embeddedVersion, configure).
+#
+# HUMAN STEP after a release run: copy each <asset>.pin.json into platforms.darwin-<arch> of
+# resources/ffmpeg/VERSION.json (with the release URL), set strategy to "ci-built", and run
+# `node scripts/fetch-ffmpeg.mjs --target darwin-<arch> --check` on a Mac. Checksums only come from a real run.
+#
+# PLACEHOLDERS (the workflow fails until they are filled): DAV1D_VERSION and DAV1D_SHA256 below. Take the
+# version from https://downloads.videolan.org/pub/videolan/dav1d/ and the SHA-256 from the .sha256 file next
+# to the tarball, and confirm it by downloading. MACOS_MIN must equal the app's minimum macOS (to confirm).
+#
+# No code signing here: electron-builder signs and notarizes the binaries in the app bundle.
+#
+# Rules shared with the other workflows: actions pinned by commit SHA (same pins as whisper-build.yml),
+# empty workflow permissions, each job grants itself what it needs, no dependency cache.
+
+name: ffmpeg-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Create a GitHub release with this tag (for example ffmpeg-9.1-darwin-r1). Empty builds only.
+        type: string
+        default: ""
+  pull_request:
+    paths:
+      - .github/workflows/ffmpeg-build.yml
+      - resources/ffmpeg/VERSION.json
+
+permissions: {}
+
+concurrency:
+  group: ffmpeg-build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: 24.22.3
+  # PLACEHOLDER: fill both from the videolan release (see the header). Never guess them.
+  DAV1D_VERSION: PLACEHOLDER
+  DAV1D_SHA256: PLACEHOLDER
+  # To confirm: the app's minimum macOS (electron-builder mac.minimumSystemVersion).
+  MACOS_MIN: "12.0"
+  FFMPEG_GPG_FINGERPRINT: FCF986EA15E6E293A5644F10B4322F04D67658D8
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: darwin-arm64
+            runner: macos-15
+            arch: arm64
+          - target: darwin-x64
+            runner: macos-15-intel
+            arch: x86_64
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Refuse placeholders
+        run: |
+          for name in DAV1D_VERSION DAV1D_SHA256; do
+            if [ "${!name}" = PLACEHOLDER ]; then echo "::error::$name is a placeholder: fill it (see the header)"; exit 1; fi
+          done
+          [[ "$DAV1D_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::DAV1D_SHA256 is not a SHA-256"; exit 1; }
+
+      - name: Install build tools
+        # Build tools only: --disable-autodetect and PKG_CONFIG_LIBDIR keep Homebrew libraries out of the binary.
+        run: brew install meson ninja nasm pkgconf gnupg
+
+      - name: Download and verify the ffmpeg source (SHA-256 and GPG)
+        run: |
+          url="$(node -p "require('./resources/ffmpeg/VERSION.json').pin.baseTarball.url")"
+          sha="$(node -p "require('./resources/ffmpeg/VERSION.json').pin.baseTarball.sha256")"
+          src="$RUNNER_TEMP/src"; mkdir -p "$src"; cd "$src"
+          curl --fail --location --silent --show-error --retry 3 --output ffmpeg.tar.xz "$url"
+          curl --fail --location --silent --show-error --retry 3 --output ffmpeg.tar.xz.asc "$url.asc"
+          echo "$sha  ffmpeg.tar.xz" | shasum -a 256 --check --strict -
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"; mkdir -m 700 -p "$GNUPGHOME"
+          curl --fail --location --silent --show-error --retry 3 --output key.asc https://ffmpeg.org/ffmpeg-devel.asc
+          gpg --batch --import key.asc
+          gpg --batch --with-colons --fingerprint | grep -q "^fpr:::::::::${FFMPEG_GPG_FINGERPRINT}:" \
+            || { echo "::error::FFmpeg key fingerprint mismatch"; exit 1; }
+          gpg --batch --status-fd 1 --verify ffmpeg.tar.xz.asc ffmpeg.tar.xz | tee status.txt
+          grep -q "^\[GNUPG:\] VALIDSIG ${FFMPEG_GPG_FINGERPRINT} " status.txt \
+            || { echo "::error::no valid signature by $FFMPEG_GPG_FINGERPRINT"; exit 1; }
+          mkdir ffmpeg && tar -xJf ffmpeg.tar.xz -C ffmpeg --strip-components 1
+
+      - name: Build libdav1d (static)
+        run: |
+          src="$RUNNER_TEMP/src"; cd "$src"
+          curl --fail --location --silent --show-error --retry 3 --output dav1d.tar.xz \
+            "https://downloads.videolan.org/pub/videolan/dav1d/${DAV1D_VERSION}/dav1d-${DAV1D_VERSION}.tar.xz"
+          echo "$DAV1D_SHA256  dav1d.tar.xz" | shasum -a 256 --check --strict -
+          mkdir dav1d && tar -xJf dav1d.tar.xz -C dav1d --strip-components 1
+          cd dav1d
+          CFLAGS="-mmacosx-version-min=$MACOS_MIN" LDFLAGS="-mmacosx-version-min=$MACOS_MIN" \
+            meson setup build --buildtype release --default-library static \
+            --prefix "$RUNNER_TEMP/deps" --libdir lib -Denable_tools=false -Denable_tests=false
+          ninja -C build install
+
+      - name: Configure and build ffmpeg
+        env:
+          # Only the dav1d we just built is visible to pkg-config.
+          PKG_CONFIG_LIBDIR: ${{ runner.temp }}/deps/lib/pkgconfig
+        run: |
+          cd "$RUNNER_TEMP/src/ffmpeg"
+          # The line recorded in resources/ffmpeg/VERSION.json (platforms.darwin-*.buildFromSource.configure).
+          ./configure --disable-gpl --disable-nonfree --disable-autodetect --disable-doc --disable-ffplay \
+            --disable-debug --enable-static --disable-shared --enable-videotoolbox --enable-audiotoolbox \
+            --enable-zlib --enable-libdav1d --pkg-config-flags=--static \
+            --extra-cflags="-mmacosx-version-min=$MACOS_MIN" --extra-ldflags="-mmacosx-version-min=$MACOS_MIN"
+          make -j"$(sysctl -n hw.ncpu)"
+
+      - name: Check licence, architecture and linkage
+        run: |
+          cd "$RUNNER_TEMP/src/ffmpeg"
+          for bin in ffmpeg ffprobe; do
+            lipo -archs "$bin" | grep -qx "${{ matrix.arch }}"
+            if otool -L "$bin" | tail -n +2 | grep -Ev '^\s+(/usr/lib/|/System/Library/)'; then
+              echo "::error::$bin links a non-system library"; exit 1
+            fi
+          done
+          ./ffmpeg -hide_banner -version
+          ./ffmpeg -hide_banner -L | grep -q "GNU Lesser General Public License"
+          if ./ffmpeg -hide_banner -version | grep -E -- '--enable-(gpl|nonfree|version3)'; then
+            echo "::error::configure line is not LGPL v2.1+"; exit 1
+          fi
+          ./ffmpeg -hide_banner -decoders | grep -q libdav1d
+
+      - name: Package and write the pin fragment
+        run: |
+          cd "$RUNNER_TEMP/src/ffmpeg"
+          version="$(./ffmpeg -hide_banner -version | sed -n 's/^ffmpeg version \([^ ]*\).*/\1/p')"
+          line="$(./ffmpeg -hide_banner -version | sed -n 's/^configuration: //p')"
+          mm="$(echo "$version" | cut -d. -f1,2)"
+          top="ffmpeg-n${version}-${{ matrix.target }}-lgpl-${mm}"
+          out="$RUNNER_TEMP/dist"; stage="$RUNNER_TEMP/stage"
+          mkdir -p "$out" "$stage/$top/bin"
+          cp ffmpeg ffprobe "$stage/$top/bin/"
+          cp COPYING.LGPLv3 "$stage/$top/LICENSE.txt"
+          # Plain ustar, no AppleDouble files or extended attributes: fetch-ffmpeg.mjs reads it with its own tar reader.
+          (cd "$stage" && COPYFILE_DISABLE=1 tar --format ustar --no-mac-metadata -czf "$out/$top.tar.gz" "$top")
+          VERSION="$version" LINE="$line" TOP="$top" STAGE="$stage" OUT="$out" node --input-type=module -e '
+            import { createHash } from "node:crypto"; import { readFileSync, statSync, writeFileSync } from "node:fs"
+            const { VERSION, LINE, TOP, STAGE, OUT } = process.env
+            const sha = (f) => createHash("sha256").update(readFileSync(f)).digest("hex")
+            const file = (f) => ({ bytes: statSync(f).size, sha256: sha(f) })
+            const asset = `${TOP}.tar.gz`
+            const fragment = {
+              strategy: "ci-built", asset, url: "FILL: https://github.com/<repo>/releases/download/<tag>/" + asset,
+              ...file(`${OUT}/${asset}`),
+              archiveLayout: { topDirectory: TOP, format: "tar.gz", binaries: ["bin/ffmpeg", "bin/ffprobe"],
+                license: "LICENSE.txt", licenseSha256: sha(`${STAGE}/${TOP}/LICENSE.txt`) },
+              binaries: { ffmpeg: file(`${STAGE}/${TOP}/bin/ffmpeg`), ffprobe: file(`${STAGE}/${TOP}/bin/ffprobe`) },
+              embeddedVersion: VERSION,
+              configure: { enableGpl: false, enableNonfree: false, enableVersion3: false,
+                effectiveLicenseFromFlags: "LGPL v2.1 or later", line: LINE },
+            }
+            writeFileSync(`${OUT}/${asset}.pin.json`, JSON.stringify(fragment, null, 2) + "\n")
+          '
+          cat "$out/$top.tar.gz.pin.json"
+
+      - name: Upload the archive and its pin fragment
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ffmpeg-${{ matrix.target }}
+          path: ${{ runner.temp }}/dist/*
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  release:
+    name: Publish release
+    needs: build
+    if: ${{ inputs.release_tag != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: ffmpeg-release
+    permissions:
+      contents: write
+    steps:
+      - name: Download every target
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ffmpeg-darwin-*
+          path: ${{ runner.temp }}/release
+          merge-multiple: true
+
+      - name: Write SHA256SUMS
+        run: cd "$RUNNER_TEMP/release" && sha256sum *.tar.gz > SHA256SUMS && cat SHA256SUMS
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release create "$RELEASE_TAG" "$RUNNER_TEMP"/release/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "ffmpeg LGPL for macOS ($RELEASE_TAG)" \
+            --notes "LGPL v2.1+ ffmpeg built from pin.baseTarball of resources/ffmpeg/VERSION.json (SHA-256 and GPG checked), libdav1d static. Copy each *.pin.json into platforms.darwin-* of the pin with this release's URL and set strategy to ci-built. Source run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
