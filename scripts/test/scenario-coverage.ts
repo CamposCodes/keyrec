@@ -14,10 +14,10 @@ import { join } from 'node:path'
 export function e2eScenarioIds(markdown: string): string[] {
   const ids: string[] = []
   for (const line of markdown.split('\n')) {
-    const cells = line.split('|').map((cell) => cell.trim())
     // cells[0] is the empty string before the first pipe.
-    if (cells.length < 4 || !/^[A-Z0-9]+-\d+$/.test(cells[1])) continue
-    if (cells[3].split(/\s+/).includes('E')) ids.push(cells[1])
+    const [, id = '', , layer = ''] = line.split('|').map((cell) => cell.trim())
+    if (!/^[A-Z0-9]+-\d+$/.test(id)) continue
+    if (layer.split(/\s+/).includes('E')) ids.push(id)
   }
   return ids
 }
