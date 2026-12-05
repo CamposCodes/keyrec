@@ -139,8 +139,9 @@ jobs:
           path: flaky.md
           retention-days: 7
 
+      # Also after a failed run: a failing E2E spec must not throw away the baselines just written.
       - name: Upload the new visual baselines
-        if: ${{ inputs.update-snapshots && runner.os == 'Linux' }}
+        if: ${{ !cancelled() && inputs.update-snapshots && runner.os == 'Linux' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-baselines
