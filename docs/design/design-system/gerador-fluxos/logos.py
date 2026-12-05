@@ -1,18 +1,21 @@
 """Gera project/assets/Logos/ a partir das regras de docs/design/MARCA.md.
 
-- tray-closed.svg, tray-open.svg, tray-recording.svg, tray-transcribing.svg (o ícone da bandeja)
+- tray-closed.svg, tray-open.svg, tray-recording.svg, tray-transcribing.svg (o ícone da bandeja em 16 px,
+  animado, a partir de docs/design/icones/svg)
 - wordmark-{light,dark}.png (completo, com tagline) e wordmark-compact-{light,dark}.png (ambos sem LED: repouso)
-- app-icon-{1024,512,256,128,64,32,16}.png (c vermelho SEM LED sobre Night Board)
-PNG com fundo transparente, renderizados no Edge headless com a mesma marcação das telas.
+- app-icon-{1024,512,256,128,64,32,16}.png (c vermelho SEM LED sobre Night Board): cópias dos PNG que o build
+  gera em build/icons (build/icons/generate-icons.cjs), para o design system mostrar os mesmos pixels do app
+Wordmarks: PNG com fundo transparente, renderizados no Edge headless com a mesma marcação das telas.
 """
 import pathlib
 import re
+import shutil
 
 import render
-from marca import app_icon
 from screens import tray_svg, wordmark
 
 LOGOS = pathlib.Path(__file__).resolve().parent.parent / 'project' / 'assets' / 'Logos'
+BUILD_ICONS = pathlib.Path(__file__).resolve().parents[4] / 'build' / 'icons'
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'out-marca'
 FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600'
          '&family=DM+Mono:wght@300;400;500&display=swap">')
@@ -43,7 +46,9 @@ def main():
     for th in ('light', 'dark'):
         shot(f'wordmark-caps-{th}', f'<div style="display:flex;gap:16px;padding:8px">{big}</div>', th, 1312, 228)
     for px in (1024, 512, 256, 128, 64, 32, 16):
-        shot(f'app-icon-{px}', app_icon(px), 'dark', px, px)
+        src = BUILD_ICONS / ('icon.png' if px == 1024 else f'linux/{px}x{px}.png')
+        shutil.copyfile(src, LOGOS / f'app-icon-{px}.png')
+        print(f'app-icon-{px}', 'copiado de', src.relative_to(BUILD_ICONS.parent.parent))
 
 
 if __name__ == '__main__':

@@ -2,14 +2,14 @@
 
 - Wordmark: só o c colorido; sem LED em repouso, LED piscando só gravando; completo (com tagline) e compacto (20 px).
 - TrayIcon: tecla c nos quatro estados (fechado, aberto, gravando, transcrevendo).
-- AppIcon (novo): c vermelho SEM LED sobre Night Board.
+- AppIcon: c vermelho SEM LED sobre Night Board, do SVG de docs/design/icones.
 - PopupIdle, ScreenPermissions, ScreenProcessing e Cover: troca o wordmark antigo (R azul) pelo novo.
 Idempotente.
 """
 import pathlib
 import re
 
-from screens import tray_svg, wordmark
+from screens import icone_svg, tray_svg, wordmark
 
 C = pathlib.Path(__file__).resolve().parent.parent / 'project' / 'components'
 KC_JS = ("<script>document.querySelectorAll('.kc').forEach(b=>b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')b.classList.add('is-pressed')}));"
@@ -50,44 +50,55 @@ Never recolor the caps, never set it as flat text, never use more than one per s
 
 # ---------------------------------------------------------------- TrayIcon
 big = lambda k: tray_svg(k, 48)
-write('TrayIcon', 'group="Brand" height=150', (
+scales = lambda k: ('<div style="display:flex;align-items:flex-end;gap:6px">'
+                    + ''.join(tray_svg(k, n) for n in (16, 20, 24, 32)) + '</div>')
+write('TrayIcon', 'group="Brand" height=170', (
     '<div class="kr-stage"><div class="kr-row" style="align-items:flex-start;gap:32px">'
-    + col(big('closed') + tray_svg('closed'), 'fechado')
-    + col(big('open') + tray_svg('open'), 'aberto')
-    + col(big('recording') + tray_svg('recording'), 'gravando')
-    + col(big('transcribing') + tray_svg('transcribing'), 'transcrevendo')
+    + col(big('closed') + scales('closed'), 'fechado')
+    + col(big('open') + scales('open'), 'aberto')
+    + col(big('recording') + scales('recording'), 'gravando')
+    + col(big('transcribing') + scales('transcribing'), 'transcrevendo')
     + '</div></div>'), """
 # TrayIcon
 
-16×16 tray icon (macOS menu bar, Windows notification area, Linux panel): a small **c keycap**, the same on every OS. Source of the rule: `docs/design/MARCA.md` §3.
+Tray icon (Windows notification area, macOS menu bar, Linux panel): a small **c keycap**, the same realistic cap as the keycap sprites (lit left wall, shaded right wall, dark front, dished top, rounded lip), the same on every OS. Source of the rule: `docs/design/MARCA.md` §3.
 
 | State | Icon |
 |---|---|
-| closed: app in the background, pop-up hidden | white cap, no LED, hairline edge so it reads on light and dark bars |
+| closed: app in the background, pop-up hidden | white cap, no LED, 1 px edge so it reads on light and dark bars |
 | open: pop-up visible, idle | red cap, no LED |
 | recording | red cap, LED blinking (1600 ms); macOS also shows the elapsed time as the tray title |
-| transcribing | red cap with a loading arc (3/4 ring, 1.6 px stroke) turning where the LED would be, at most 4 fps; reduced motion: the arc stays still |
+| transcribing | red cap with a loading arc (3/4 ring on a wine disc) turning where the LED would be, at most 4 fps; reduced motion: the arc stays still |
 
-Ship it as colored PNG/ICO at 16, 32 and 48 px (no macOS template image: the color carries the state). Reduced motion: the LED stays lit and steady while recording. Markup: `tray_svg(kind)` in `design-system/gerador-fluxos/screens.py`.
+Drawn on the pixel grid at each Windows scale: 16 px (100%), 20 px (125%), 24 px (150%) and 32 px (200%); each scale is its own drawing, not the 16 px one enlarged, and the c is a pixel-aligned arc so it reads at 16 px. Shipped as colored PNG frames (`build/tray/`, `name.png`, `name@1.25x.png`, `name@1.5x.png`, `name@2x.png`); no macOS template image, the color carries the state. Reduced motion: the LED stays lit and steady while recording.
+
+Source: `docs/design/icones/icones.py` writes `docs/design/icones/svg/tray-<state>-<size>.svg`; `build/tray/generate-tray-icons.cjs` renders the frames, and `tray_svg(kind, size)` in `design-system/gerador-fluxos/screens.py` embeds the same files here.
 """)
 
 # ---------------------------------------------------------------- AppIcon
 def app_icon(px):
-    cap = round(px * .66)
-    return (f'<div class="appicon" style="width:{px}px;height:{px}px;border-radius:{round(px * .225)}px;background:#151517;'
-            'display:grid;place-items:center;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12)" data-theme="dark">'
-            f'<span class="kc red" style="--h:{cap}px;font-size:{max(6, round(cap * .3))}px;cursor:default"><span>c</span></span></div>')
+    """O ícone do app no tamanho px, do mesmo SVG que o build rasteriza (docs/design/icones/svg): o
+    desenho no grid de pixels até 32 px, o tamanho óptico médio de 40 a 64 px e o mestre acima."""
+    name = (f'app-icon-{px}.svg' if px in (16, 20, 24, 32)
+            else 'app-icon-medium.svg' if px <= 64 else 'app-icon.svg')
+    return icone_svg(name, px, f'appicon-{px}-')
 
 
 write('AppIcon', 'group="Brand" height=210', (
     '<div class="kr-stage"><div class="kr-row" style="align-items:flex-end;gap:24px">'
-    + ''.join(col(app_icon(p), f'{p} px') for p in (128, 64, 32, 16))
+    + ''.join(col(app_icon(p), f'{p} px') for p in (128, 64, 48, 32, 24, 16))
     + '</div></div>'), """
 # AppIcon
 
-The app icon for the Dock, Start menu, installer and website: the red **c** keycap **without an LED** (the LED only exists while recording), centered on a Night Board square (`#151517`, corner radius 22.5%). Rendered from the red sprite in `docs/design/keycaps/`. Source of the rule: `docs/design/MARCA.md` §4.
+The app icon for the Start menu, taskbar, installer, Dock and website: the red **c** keycap **without an LED** (the LED only exists while recording), centered on a Night Board square (`#151517`, corner radius 22.5%, 0.5 px white edge at 12%). The cap is the realistic red sprite of `docs/design/keycaps/` (`red.webp`, path-traced by `render.py`) redrawn as a vector: lit left wall, shaded right wall, dark front with light spilling from the left, dished top with its X folds, rounded lip and, at the large sizes, the PBT grain. Source of the rule: `docs/design/MARCA.md` §4.
 
-Sizes: 16, 32, 48, 64, 128, 256, 512 and 1024 px (ICO, ICNS and PNG). At 16 and 32 px the legend may be dropped; the red cap carries the mark.
+| Sizes | Drawing |
+|---|---|
+| 96 px and up | master: cap at 66% of the square, Sora 400 c at 30% of the cap |
+| 40 to 64 px | medium optical size: the same cap, c 1.6× larger in Sora 600 |
+| 16, 20, 24 and 32 px | on the pixel grid: cap at 75%, pixel-aligned edges, the c as a thicker arc |
+
+Files: ICO 16, 20, 24, 32, 40, 48, 64, 128, 256 (exe, installer, uninstaller); ICNS; Linux PNG 16 to 512. Source: `docs/design/icones/icones.py` writes the SVGs in `docs/design/icones/svg/`; `build/icons/generate-icons.cjs` renders them, and `app_icon(px)` embeds the same files here.
 """)
 
 # ---------------------------------------------------------------- telas antigas e capa

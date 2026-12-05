@@ -116,6 +116,7 @@ The window resizes through `win.setBounds` with animation on mac (`setBounds(b, 
 
 ### 3.2 Tray / menu bar
 - Use template icons on mac (`iconTemplate.png` @1x/@2x). On Windows use a `.ico` with 16/24/32 sizes, plus light/dark variants chosen from `nativeTheme.shouldUseDarkColors`. Linux uses a PNG and needs AppIndicator (document the `libayatana-appindicator` dependency).
+  - As built (2026-12-05, DESIGN_SPEC tray section): one colored icon for light and dark bars, no template and no theme variants (the white cap has a 1 px edge). Each frame is a PNG at the four Windows scales, 16, 20, 24 and 32 px (`build/tray/`, `name.png`, `@1.25x`, `@1.5x`, `@2x`), loaded as nativeImage representations by `src/main/tray/image.ts`.
 - The icon state shows idle, recording (red dot) or transcribing (spinner frames, at most 4 fps).
 - Menu items: Start/Stop recording (with accelerator hint), Pause, Show KEYREC, Open recordings folder, Recent (5 latest), Settings, Check for updates, Language, Quit.
 - Click behavior: left-click toggles the pop-up near the tray (mac/Win). On Linux, click events are unreliable, so the menu is the primary path.
