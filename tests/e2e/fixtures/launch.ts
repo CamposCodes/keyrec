@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import type { TestConfig } from '../../../src/main/testing/config'
 import type { TestEvent } from '../../../src/main/testing/log'
 import { TEST_CONFIG_VARIABLE, appDir, assertBuilt, launchEnv, localeEnv } from './build'
+import { killTree, track, within } from './processes'
 import { callBridge } from './seams'
 import { keepsTrace, traceMode, tracesAttempt, type TraceOption } from './trace'
 
@@ -41,26 +42,15 @@ const LAUNCH_TIMEOUT_MS = 60_000
 const SEAMS_TIMEOUT_MS = 30_000
 /** How long a quit may take before the process is killed. Its own sequence is over in half a second. */
 const QUIT_TIMEOUT_MS = 60_000
+/** How long saving or dropping the DOM trace may take when the app is being closed. */
+const TRACE_STOP_TIMEOUT_MS = 20_000
+/** How long reading the record of the seams may take when the app is being closed. */
+const EVENTS_TIMEOUT_MS = 10_000
 /** How long to wait for the pop-up window to open and mount. */
 const POPUP_TIMEOUT_MS = 30_000
 
 /** The pop-up page: the app's own origin (src/main/security/protocol.ts) and its index. */
 const POPUP_URL = /^app:\/\/keyrec\/(?:index\.html)?(?:[?#].*)?$/u
-
-/** The promise, or `undefined` after `ms`. The timer does not outlive the promise. */
-async function within<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
-  let timer: NodeJS.Timeout | undefined
-  const timeout = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => {
-      resolve(undefined)
-    }, ms)
-  })
-  try {
-    return await Promise.race([promise, timeout])
-  } finally {
-    clearTimeout(timer)
-  }
-}
 
 export interface RunOptions {
   /** 1 for the first launch of a test, 2 for the first relaunch. Names the files of the launch. */
@@ -146,6 +136,7 @@ export class Run {
     // Everything the main process writes to stdout and stderr, kept for the failure attachment.
     const chunks: string[] = []
     const child = app.process()
+    track(child)
     for (const stream of [child.stdout, child.stderr]) {
       stream?.on('data', (chunk: Buffer | string) => chunks.push(chunk.toString()))
     }
@@ -194,8 +185,11 @@ export class Run {
   async events(): Promise<TestEvent[] | undefined> {
     if (!this.seams || !this.alive) return undefined
     try {
-      return (await this.app.evaluate(callBridge, { seam: '', method: 'events', args: [] })) as
-        TestEvent[] | undefined
+      // A hung app must not hold up the teardown.
+      return (await within(
+        this.app.evaluate(callBridge, { seam: '', method: 'events', args: [] }),
+        EVENTS_TIMEOUT_MS,
+      )) as TestEvent[] | undefined
     } catch {
       return undefined
     }
@@ -228,25 +222,32 @@ export class Run {
    */
   async close(tracePath?: string): Promise<boolean> {
     let saved = false
-    if (this.tracingOn && this.alive && tracePath !== undefined) {
-      try {
-        await this.app.context().tracing.stop({ path: tracePath })
-        saved = true
-      } catch {
-        // The context is gone: the app has crashed or quit.
+    try {
+      if (this.tracingOn && this.alive) {
+        // A trace that cannot be written in time is dropped: the app may be hung.
+        const stop =
+          tracePath === undefined
+            ? this.app.context().tracing.stop()
+            : this.app.context().tracing.stop({ path: tracePath })
+        const stopped = await within(
+          stop.then(
+            () => true,
+            () => false,
+          ),
+          TRACE_STOP_TIMEOUT_MS,
+        )
+        saved = tracePath !== undefined && stopped === true
       }
-    } else if (this.tracingOn && this.alive) {
-      await this.app
-        .context()
-        .tracing.stop()
-        .catch(() => undefined)
+    } catch {
+      // The context is gone: the app has crashed or quit.
     }
     this.tracingOn = false
     await within(
       this.app.close().catch(() => undefined),
       QUIT_TIMEOUT_MS,
     )
-    if (this.alive) this.child.kill('SIGKILL')
+    // The whole tree, in case the quit did not end it: Electron's helpers are processes of their own.
+    killTree(this.child)
     return saved
   }
 }

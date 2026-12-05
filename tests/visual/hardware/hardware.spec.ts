@@ -12,6 +12,7 @@ import { createServer as createNetServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createServer } from 'vite'
+import { closeApp } from '../../e2e/fixtures/processes'
 import {
   angleAt,
   blendAt,
@@ -143,7 +144,8 @@ const test = base.extend<object, { gallery: Gallery }>({
         await gallery.open()
         await use(gallery)
       } finally {
-        await app.close()
+        // Kills the process tree if the quit hangs.
+        await closeApp(app)
         await server.close()
         await rm(cacheDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(
           () => undefined,

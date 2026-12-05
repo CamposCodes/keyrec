@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { launchEnv, repoRoot } from '../e2e/fixtures/build'
+import { closeApp } from '../e2e/fixtures/processes'
 
 // TEST-07: reference images of the design prototype (docs/design/prototype/index.html). Every
 // [data-screen] pop-up of the canvas, in the light and the dark theme, is captured at the exact size
@@ -101,7 +102,8 @@ for (const theme of ['light', 'dark'] as const) {
         expect.soft(same, `${screen}-${theme}.png differs from the reference`).toBe(true)
       }
     } finally {
-      await app.close()
+      // Kills the process tree if the quit hangs.
+      await closeApp(app)
     }
   })
 }

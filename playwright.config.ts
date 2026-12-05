@@ -1,4 +1,5 @@
 import { defineConfig, type ReporterDescription } from '@playwright/test'
+import { randomBytes } from 'node:crypto'
 
 // Playwright configuration for the Electron end-to-end suites. ARCH-11 wrote it and TEST-03 amended it
 // (docs/plan/05-test-strategy.md section 5.5). The fixtures that every spec builds on are in
@@ -54,6 +55,11 @@ import { defineConfig, type ReporterDescription } from '@playwright/test'
 
 const isCI = Boolean(process.env.CI)
 
+// The tag of this run. The runner loads this file first and the workers inherit the variable, so all
+// of them agree on it. The temp folders and the profiles of the run carry it, which lets the global
+// teardown find what the run left behind without touching another run (tests/e2e/fixtures/processes.ts).
+process.env.KEYREC_E2E_RUN ??= randomBytes(4).toString('hex')
+
 // The GitHub reporter turns failures into annotations on the workflow run. The HTML report goes
 // to playwright-report/ and never opens a browser, so a local or CI run cannot hang on it.
 const reporter: ReporterDescription[] = [['list'], ['html', { open: 'never' }]]
@@ -66,6 +72,9 @@ export default defineConfig({
   // Once, before the first test: the fake camera of the E2E runs is a video that is generated on
   // demand (tests/e2e/fixtures/global-setup.ts).
   globalSetup: './tests/e2e/fixtures/global-setup.ts',
+  // Once, after the last worker, also on a failure, a timeout or Ctrl+C: kills any Electron process
+  // that the run left behind and removes its temp folders (tests/e2e/fixtures/global-teardown.ts).
+  globalTeardown: './tests/e2e/fixtures/global-teardown.ts',
 
   projects: [
     {
@@ -105,6 +114,9 @@ export default defineConfig({
   forbidOnly: isCI,
 
   timeout: 60_000,
+  // A local run that hangs ends after an hour. CI jobs have a timeout of their own, and the nightly
+  // run repeats the suite, so CI sets none here. `--global-timeout=<ms>` overrides it.
+  globalTimeout: isCI ? 0 : 60 * 60_000,
   expect: { timeout: 10_000 },
 
   // A passing test leaves nothing behind. A failing one keeps its output folder, which holds the

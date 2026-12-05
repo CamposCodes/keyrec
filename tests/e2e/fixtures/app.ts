@@ -9,6 +9,7 @@ import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { AppSession, Run, findPopup, type TestConfig } from './launch'
+import { runPrefix } from './processes'
 import { createFaults, type Faults } from './faults'
 import { createOsPermissions, type OsPermissions } from './permissions'
 import { createSeams, type Seams } from './seams'
@@ -145,7 +146,7 @@ export const test = base.extend<TestFixtures & TestOptions>({
     // The OS temp folder, not the output folder of the test: Playwright empties that one at the start
     // of every run, which would pull the profile out from under a test of another run in the same
     // checkout. The app has quit before this fixture tears down, because `session` depends on it.
-    const dir = await mkdtemp(join(tmpdir(), 'keyrec-e2e-'))
+    const dir = await mkdtemp(join(tmpdir(), runPrefix()))
     try {
       await use(dir)
     } finally {
@@ -280,7 +281,7 @@ export const sharedAppTest = base.extend<object, SharedFixtures>({
   sharedRun: [
     // eslint-disable-next-line no-empty-pattern
     async ({}, use) => {
-      const workDir = await mkdtemp(join(tmpdir(), 'keyrec-e2e-shared-'))
+      const workDir = await mkdtemp(join(tmpdir(), runPrefix('shared')))
       const userDataDir = join(workDir, 'user-data')
       await mkdir(userDataDir)
       const run = await Run.launch({

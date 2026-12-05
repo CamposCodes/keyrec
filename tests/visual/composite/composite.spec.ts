@@ -15,6 +15,7 @@ import { createServer } from 'vite'
 import { ICON_NAMES, ICONS } from '../../../src/renderer/components/composite/icons'
 import { TOAST_TONES, type ToastTone } from '../../../src/renderer/components/composite/types'
 import { launchEnv, repoRoot } from '../../e2e/fixtures/build'
+import { closeApp } from '../../e2e/fixtures/processes'
 
 // UI-12: the composite components in a real Chromium (docs/plan/05-test-strategy.md sections 4.3, 9,
 // 10): the Icon, the Menu, the Select, the Toast, the TranscriptView and the SourcePicker.
@@ -131,7 +132,8 @@ const test = base.extend<object, { gallery: Gallery }>({
         await gallery.open()
         await use(gallery)
       } finally {
-        await app.close()
+        // Kills the process tree if the quit hangs.
+        await closeApp(app)
         await server.close()
         await rm(cacheDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(
           () => undefined,
