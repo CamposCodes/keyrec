@@ -183,6 +183,9 @@ test.describe('choosing a source', () => {
     expect(await manifests(workDir)).toHaveLength(0)
     // Sources keeps REGION latched and offers REC, which records the area without a new overlay.
     await popup.getByRole('button', { name: 'Record the selected area', exact: true }).click()
+    // Two steps, as in startRecording: the prepare (capture window, streams, crop, frame) and then
+    // the 3 s countdown each get their own wait. The prepare of an area took 9 s on a CI runner.
+    await machine.waitFor('countdown', { timeout: 20_000 })
     await machine.waitFor('recording')
     await popup.getByRole('button', { name: 'Stop', exact: true }).click()
     await machine.waitFor('done')
@@ -260,6 +263,9 @@ test.describe('choosing a source', () => {
 
     // REC in Idle records the area, not the whole screen.
     await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
+    // The prepare and the countdown each get their own wait, as in startRecording. The prepare of
+    // an area took 9 s on a CI runner.
+    await machine.waitFor('countdown', { timeout: 20_000 })
     await machine.waitFor('recording')
     expect((await snapshot(popup)).region).toEqual(kept.region)
     await popup.getByRole('button', { name: 'Stop', exact: true }).click()
@@ -498,21 +504,24 @@ test.describe('recording', () => {
       .poll(warnings, { timeout: 25_000 })
       .toContainEqual(expect.objectContaining({ kind: 'lowDisk' }))
     expect((await snapshot(popup)).state).toBe('recording')
+    // A toast goes after 4 s, so each one is checked whole in one assertion: separate checks can
+    // outlast it on a slow runner.
+    const diskIcon = popup.locator('svg.kr-toast__icon[data-icon="hard-drive"]')
     // The early warning shows under the pill, with the disk (Jornada 12).
-    const early = popup.locator('.kr-toast-host--pill .kr-toast', { hasText: 'Low disk space' })
-    await expect(early).toBeVisible()
-    await expect(early.locator('svg.kr-toast__icon')).toHaveAttribute('data-icon', 'hard-drive')
+    await expect(
+      popup
+        .locator('.kr-toast-host--pill .kr-toast', { hasText: 'Low disk space' })
+        .filter({ has: diskIcon }),
+    ).toBeVisible()
     await faults.add(fault.lowDisk('199MB'))
     // The stop comes with its own toast, which the panel after the pill shows (Jornada 12).
-    await expect(popup.getByText('Recording stopped', { exact: true })).toBeVisible({
-      timeout: 20_000,
-    })
     await expect(
-      popup.getByText('The disk is almost full. What was recorded is saved.'),
-    ).toBeVisible()
-    await expect(
-      popup.locator('.kr-toast', { hasText: 'Recording stopped' }).locator('svg.kr-toast__icon'),
-    ).toHaveAttribute('data-icon', 'hard-drive')
+      popup
+        .locator('.kr-toast')
+        .filter({ has: popup.getByText('Recording stopped', { exact: true }) })
+        .filter({ hasText: 'The disk is almost full. What was recorded is saved.' })
+        .filter({ has: diskIcon }),
+    ).toBeVisible({ timeout: 20_000 })
     expect(await warnings()).toContainEqual({ kind: 'diskFull' })
     await expect
       .poll(async () => (await manifests(workDir))[0]?.data.state, { timeout: 20_000 })
