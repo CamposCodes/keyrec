@@ -541,6 +541,9 @@ describe('durability', () => {
     const written = opDone(fs, isManifestRename)
     await vi.advanceTimersByTimeAsync(5_000)
     await written
+    // The checkpoint goes on after the rename on Linux and macOS: the folder is flushed too, so the
+    // count is taken once it is over.
+    await new Promise<void>((resolve) => setTimeout(resolve, 20))
 
     const settled = fs.journal.length
     await vi.advanceTimersByTimeAsync(20_000)

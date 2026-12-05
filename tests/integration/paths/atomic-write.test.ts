@@ -131,7 +131,10 @@ describe('writeFile on the real file system', () => {
           // A file that is locked for a moment, on Windows, is not a torn read.
           unreadable += 1
         }
-        await new Promise<void>((resolve) => setTimeout(resolve, 2))
+        // A pause between reads leaves the rename a moment: a reader that holds the file open without
+        // a break can outlast the retries of the rename on a slow Windows runner (CI, EPERM), which no
+        // reader of the app does.
+        await new Promise<void>((resolve) => setTimeout(resolve, 15))
       }
     })()
 

@@ -68,11 +68,30 @@ interface Handle {
 const PLATFORM = process.platform
 const WAYLAND = PLATFORM === 'linux' && (process.env.XDG_SESSION_TYPE ?? '').startsWith('wayland')
 
-function windowInfo(app: ElectronApplication): Promise<WindowInfo> {
+/**
+ * The window of the pop-up, once it exists: on a slow machine the app is still reading its folders
+ * when the test starts, and the window comes a moment later.
+ */
+async function windowInfo(app: ElectronApplication): Promise<WindowInfo> {
+  const last: { info: WindowInfo | null } = { info: null }
+  await expect
+    .poll(
+      async () => {
+        last.info = await readWindowInfo(app)
+        return last.info !== null
+      },
+      { message: 'the pop-up has a window', timeout: 15_000 },
+    )
+    .toBe(true)
+  if (last.info === null) throw new Error('the pop-up has no window')
+  return last.info
+}
+
+function readWindowInfo(app: ElectronApplication): Promise<WindowInfo | null> {
   return app.evaluate(({ screen }) => {
     const handle = Reflect.get(globalThis, '__keyrecTestPopup') as Handle | undefined
     const win = handle?.getWindow()
-    if (handle === undefined || win === undefined) throw new Error('the pop-up has no window')
+    if (handle === undefined || win === undefined) return null
     const content = win.getContentBounds()
     const display = screen.getDisplayMatching(content)
     return {
