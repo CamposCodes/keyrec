@@ -3,7 +3,7 @@ import type {} from '../../../src/renderer/types/keyrec'
 import { expect, test } from '../fixtures/axe'
 import { installModel, windowsConfig } from '../transcription/helpers'
 
-// UI-11: the region overlay under axe, the pill menu (fixme, see below), and reduced motion
+// UI-11: the region overlay under axe, the pill menu open, and reduced motion
 // (DESIGN_SPEC 6): with prefers-reduced-motion nothing loops, and what runs is a 120ms cross-fade
 // at most.
 
@@ -34,12 +34,38 @@ for (const theme of ['light', 'dark'] as const) {
   })
 }
 
-test.fixme(
-  'the pill menu (⋯) meets the threshold while open',
-  // Known main gap: the 248x48 pill window does not grow while its menu is open, so the menu is
-  // clipped and cannot be scanned or seen. Needs src/main to resize the pill window.
-  () => undefined,
-)
+for (const theme of ['light', 'dark'] as const) {
+  test.describe(`${theme} pill`, () => {
+    test.use({ colorScheme: theme, testConfig: windowsConfig('ok') })
+
+    test('the pill menu (⋯) meets the threshold while open', async ({
+      app,
+      popup,
+      machine,
+      workDir,
+      checkAccessibility,
+    }) => {
+      await machine.waitFor('idle')
+      await app.evaluate(({ app }, dir) => {
+        app.setPath('videos', dir)
+      }, workDir)
+      await popup.evaluate(() =>
+        window.keyrec.settings.set({
+          general: { countdownSec: 3 },
+          transcription: { enabled: false, model: 'tiny-q5_1' },
+        }),
+      )
+      await popup.getByRole('button', { name: 'Start recording' }).click()
+      await machine.waitFor('recording', { timeout: 20_000 })
+      await popup.getByRole('button', { name: 'More', exact: true }).click()
+      await expect(popup.getByRole('menu')).toBeVisible()
+      await checkAccessibility(popup)
+      await popup.keyboard.press('Escape')
+      await popup.getByRole('button', { name: 'Stop', exact: true }).click()
+      await machine.waitFor('done', { timeout: 30_000 })
+    })
+  })
+}
 
 /** Every animation and transition that runs now, with what reduced motion forbids. */
 function running(page: Page) {
