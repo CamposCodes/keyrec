@@ -162,14 +162,22 @@ test.describe('recording faults', () => {
     // The notice draws Discard and Recover (Jornada 06); Discard sends the partial to the trash.
     await next.popup.locator('.kr-toast__secondary').click()
     // The shell seam records the trash instead of emptying the folder: the partial was asked for.
-    const trashed = (await seams.shell.calls('trashItem')).map((call) => String(call.args[0]))
+    // The toast sends the discard and goes away at once, so the trash is waited for.
     const [only] = await manifests(workDir)
     const session = basename(dirname(only?.path ?? ''))
-    const inSession = trashed.filter((path) => basename(dirname(path)) === session)
-    expect(inSession.map((path) => basename(path))).toEqual(
-      expect.arrayContaining(['video.part.webm', 'manifest.json']),
-    )
-    expect((await next.popup.evaluate(() => window.keyrec.library.list({}))).items).toEqual([])
+    const trashedInSession = async () =>
+      (await seams.shell.calls('trashItem'))
+        .map((call) => String(call.args[0]))
+        .filter((path) => basename(dirname(path)) === session)
+        .map((path) => basename(path))
+    await expect
+      .poll(trashedInSession, { timeout: 15_000 })
+      .toEqual(expect.arrayContaining(['video.part.webm', 'manifest.json']))
+    await expect
+      .poll(async () => (await next.popup.evaluate(() => window.keyrec.library.list({}))).items, {
+        timeout: 15_000,
+      })
+      .toEqual([])
   })
 
   test('FR-07 a corrupt settings file is backed up and defaults load', async ({
