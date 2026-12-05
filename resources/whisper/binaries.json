@@ -1,0 +1,454 @@
+{
+  "schemaVersion": 1,
+  "component": "whisper-cli",
+  "whisperCpp": {
+    "tag": "v1.9.6",
+    "commit": "96ec4d9823e9d0211944172da35f9f29134af990",
+    "tree": "bf31a3c3535eea85fef3bb7e5b4fee55132dc1c3"
+  },
+  "release": {
+    "repository": "CamposCodes/keyrec",
+    "tag": "whisper-v1.9.6-r1",
+    "baseUrl": "https://github.com/CamposCodes/keyrec/releases/download/whisper-v1.9.6-r1/"
+  },
+  "generatedAt": "2026-12-05T12:24:02.510Z",
+  "targets": {
+    "win32-x64": {
+      "archive": "whisper-cli-v1.9.6-win32-x64.tar.gz",
+      "bytes": 18395662,
+      "sha256": "b715038e82fc6af75141d5d6c751c8b7fcd2a2dd403fe7383a18d32954a79103",
+      "entry": "whisper-cli.exe",
+      "backends": {
+        "cpu": [
+          "alderlake",
+          "cannonlake",
+          "cascadelake",
+          "haswell",
+          "icelake",
+          "sandybridge",
+          "skylakex",
+          "sse42",
+          "x64"
+        ],
+        "gpu": [
+          "vulkan"
+        ],
+        "blas": []
+      },
+      "signed": false,
+      "files": [
+        {
+          "path": "LICENSE-whisper.cpp.txt",
+          "bytes": 1078,
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+        },
+        {
+          "path": "ggml-base.dll",
+          "bytes": 898048,
+          "sha256": "6f10f80760772767e39c86622636af6a427a0dd8feef7b55d54d85a082ccd966"
+        },
+        {
+          "path": "ggml-cpu-alderlake.dll",
+          "bytes": 1156096,
+          "sha256": "f3a665846ea543e070c09abefabd7c15f30071120e5e30b56be517df5b3b47d3"
+        },
+        {
+          "path": "ggml-cpu-cannonlake.dll",
+          "bytes": 1202176,
+          "sha256": "4e6eb811d008136bd954637c4f3f737c34c15636ee484f1a535b8215561fb69c"
+        },
+        {
+          "path": "ggml-cpu-cascadelake.dll",
+          "bytes": 1203200,
+          "sha256": "de43c11a87f70bad3e04fdd19f316cf8b6ed8796b43d951ae6d28f164eeef63f"
+        },
+        {
+          "path": "ggml-cpu-haswell.dll",
+          "bytes": 1157120,
+          "sha256": "78d50ab63f4f65ee78a679d1e000a5a6dc86d6f36d62a7cb310b0c0a1f602074"
+        },
+        {
+          "path": "ggml-cpu-icelake.dll",
+          "bytes": 1203200,
+          "sha256": "3566f0a51c62c715f5b6f37f685c42014eae34a6cc4f4a1fa38645c40f38115e"
+        },
+        {
+          "path": "ggml-cpu-sandybridge.dll",
+          "bytes": 1178624,
+          "sha256": "9d5df866ecca81c2557c59161ece7954bd1f69bfa1b2cc62a7ab4526ca31e9f7"
+        },
+        {
+          "path": "ggml-cpu-skylakex.dll",
+          "bytes": 1202176,
+          "sha256": "0fdc5f7cc5c1981886cd808426d3a83544ae18cd2dc948eac7a2145680cf2cb7"
+        },
+        {
+          "path": "ggml-cpu-sse42.dll",
+          "bytes": 1015808,
+          "sha256": "49b7dee365ac81df40d6a1f583c91352afee7fdad7193677fe46c30e72862701"
+        },
+        {
+          "path": "ggml-cpu-x64.dll",
+          "bytes": 1017344,
+          "sha256": "9178b6702aee25b4287931b804b29df1d06d5756037e31ed4a65c7e74d0fd640"
+        },
+        {
+          "path": "ggml-vulkan.dll",
+          "bytes": 42446336,
+          "sha256": "9e016481952ba10d507113c651033fff89d7dd8b1bb2d25fd499a9c3073357d8"
+        },
+        {
+          "path": "ggml.dll",
+          "bytes": 173568,
+          "sha256": "3ca6a998b9f633d38742be624b999219127ea631fb611d170fd162368040f380"
+        },
+        {
+          "path": "whisper-cli.exe",
+          "bytes": 780288,
+          "sha256": "b5a67a94405fa0e6d42770bee7b9e0eb13c8f6700bdc4974283565e8b530f629"
+        },
+        {
+          "path": "whisper.dll",
+          "bytes": 1804288,
+          "sha256": "3c3568cf5d8c0f53fb74571057ec97a1119e71237fa33c2f2dcb69f52243d320"
+        }
+      ]
+    },
+    "win32-arm64": {
+      "archive": "whisper-cli-v1.9.6-win32-arm64.tar.gz",
+      "bytes": 1853122,
+      "sha256": "cf05ba30bbc8ebe735edb7087a8d2b6e4068af197ae9a76db84c796e028f079c",
+      "entry": "whisper-cli.exe",
+      "backends": {
+        "cpu": [
+          "default"
+        ],
+        "gpu": [],
+        "blas": []
+      },
+      "signed": false,
+      "files": [
+        {
+          "path": "LICENSE-whisper.cpp.txt",
+          "bytes": 1078,
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+        },
+        {
+          "path": "ggml-base.dll",
+          "bytes": 882176,
+          "sha256": "7a34b8d9a67fdc92d4a2e44ce1a0f9e49e7624963ac7c23b05466ed1b3c634d1"
+        },
+        {
+          "path": "ggml-cpu.dll",
+          "bytes": 965120,
+          "sha256": "86bcc93e16cb9345c609c9d0f20e4bc28055122b658786086030bbd1447f1df8"
+        },
+        {
+          "path": "ggml.dll",
+          "bytes": 176128,
+          "sha256": "4884e49040231de3d5f735fb965063f2649a8143c289e23490fd32f28d6acfa4"
+        },
+        {
+          "path": "whisper-cli.exe",
+          "bytes": 1007104,
+          "sha256": "c4118a242143bf74cf8371d15d5dbf2b2daf02554c4af2b55f8469df417bf67a"
+        },
+        {
+          "path": "whisper.dll",
+          "bytes": 1033728,
+          "sha256": "eb6ff28e734982e05db37619ad79de1c6e015c26e35dae6c08a5a3dd1a06471b"
+        }
+      ]
+    },
+    "darwin-arm64": {
+      "archive": "whisper-cli-v1.9.6-darwin-arm64.tar.gz",
+      "bytes": 2306541,
+      "sha256": "e4c077b384ff223c58363021f20f5a645707224a845e0f35f2985149f326b688",
+      "entry": "whisper-cli",
+      "backends": {
+        "cpu": [
+          "default"
+        ],
+        "gpu": [
+          "metal"
+        ],
+        "blas": [
+          "accelerate"
+        ]
+      },
+      "signed": false,
+      "files": [
+        {
+          "path": "LICENSE-whisper.cpp.txt",
+          "bytes": 1078,
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+        },
+        {
+          "path": "libggml-base.dylib",
+          "bytes": 792688,
+          "sha256": "037c5a1634cc22739fccf33fa6c93df7c77e04477bd1efc89ebd44346a4be2c6"
+        },
+        {
+          "path": "libggml-blas.dylib",
+          "bytes": 58656,
+          "sha256": "00fd0c8860f2a352f27c3aecb11f04f27aa2ad9ac5caa4bde48d3c13c8ce92f2"
+        },
+        {
+          "path": "libggml-cpu.dylib",
+          "bytes": 870960,
+          "sha256": "202933260c30d174a7c168b4585b9e3307587c17ed901ad2bda9e77fa66e986e"
+        },
+        {
+          "path": "libggml-metal.dylib",
+          "bytes": 5671600,
+          "sha256": "57330d6e4df4b3cfcb293e3df1fa1f8935d30b23e906e827970df1e0bf43a3c2"
+        },
+        {
+          "path": "libggml.dylib",
+          "bytes": 60160,
+          "sha256": "c9e3c701d69da48ccbd5ba7a2372d5f63d7cc35841eb6c5fda929da323b3594e"
+        },
+        {
+          "path": "libwhisper.dylib",
+          "bytes": 428592,
+          "sha256": "554d5028be2f3aa073cf14cf2c5bd46a7e6b2c1ec530ea64212259e4533ab6e8"
+        },
+        {
+          "path": "whisper-cli",
+          "bytes": 827928,
+          "sha256": "b45ec62ad42901d7821e1eb07971b2fe16ad7f4a25fd0485d715d572a524ab42"
+        }
+      ]
+    },
+    "darwin-x64": {
+      "archive": "whisper-cli-v1.9.6-darwin-x64.tar.gz",
+      "bytes": 1437442,
+      "sha256": "7a76bf56d15300d2a53fb296d0461d5d97bca89aa51d1888c7d7275c0d17199c",
+      "entry": "whisper-cli",
+      "backends": {
+        "cpu": [
+          "default"
+        ],
+        "gpu": [],
+        "blas": [
+          "accelerate"
+        ]
+      },
+      "signed": false,
+      "files": [
+        {
+          "path": "LICENSE-whisper.cpp.txt",
+          "bytes": 1078,
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+        },
+        {
+          "path": "libggml-base.dylib",
+          "bytes": 757816,
+          "sha256": "50873a1ee39a12fb4cd9441681da9ccb18052f3e69d20d3e3c1400d6a9173fb1"
+        },
+        {
+          "path": "libggml-blas.dylib",
+          "bytes": 33688,
+          "sha256": "b92e7f67c3e0a5615a50b58a0a2ff4c7b096c3f154f011bf6875510775be8b89"
+        },
+        {
+          "path": "libggml-cpu.dylib",
+          "bytes": 1402376,
+          "sha256": "d37fad7c96f4a07a035d88967e86ec96538053566e5acf8a57b6d560e1c70ac7"
+        },
+        {
+          "path": "libggml.dylib",
+          "bytes": 43152,
+          "sha256": "acdaabe2c1bb65c143d6027e60597d47c6539c9804dc3ff13a1b34782d3ee14e"
+        },
+        {
+          "path": "libwhisper.dylib",
+          "bytes": 428832,
+          "sha256": "0940acdef36dd51b3d58ec4c6881a13d33125534f7521517ea14b23a352b65db"
+        },
+        {
+          "path": "whisper-cli",
+          "bytes": 884872,
+          "sha256": "217b0b01b84f1283a394b15e42e370819ac0dc03eba2d1906995d3270a06b7c1"
+        }
+      ]
+    },
+    "linux-x64": {
+      "archive": "whisper-cli-v1.9.6-linux-x64.tar.gz",
+      "bytes": 20519525,
+      "sha256": "42384731e49ac0ef0754e3caa662dfdc129a69a459aa70efed9001d4acd635f6",
+      "entry": "whisper-cli",
+      "backends": {
+        "cpu": [
+          "alderlake",
+          "cannonlake",
+          "cascadelake",
+          "cooperlake",
+          "haswell",
+          "icelake",
+          "ivybridge",
+          "piledriver",
+          "sandybridge",
+          "sapphirerapids",
+          "skylakex",
+          "sse42",
+          "x64",
+          "zen4"
+        ],
+        "gpu": [
+          "vulkan"
+        ],
+        "blas": []
+      },
+      "signed": false,
+      "files": [
+        {
+          "path": "LICENSE-whisper.cpp.txt",
+          "bytes": 1078,
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+        },
+        {
+          "path": "libggml-base.so",
+          "bytes": 932768,
+          "sha256": "289b63800dfa28ec45670d9aa3144c080f5a11809662db21dc41194676c1a227"
+        },
+        {
+          "path": "libggml-cpu-alderlake.so",
+          "bytes": 1290200,
+          "sha256": "49c9228fb2978d5eb6941150e5e2f39bd04b8086e046d7ca1afddd3233ef5d97"
+        },
+        {
+          "path": "libggml-cpu-cannonlake.so",
+          "bytes": 1372224,
+          "sha256": "757ed0a42dab0104d748e32873a9057f6d25869dd1dcf832fc5e3170a29482d5"
+        },
+        {
+          "path": "libggml-cpu-cascadelake.so",
+          "bytes": 1384216,
+          "sha256": "7f2e7b2430ab552d7afe44b1d097641ee263bdb7f267836701598cd772ebf2d8"
+        },
+        {
+          "path": "libggml-cpu-cooperlake.so",
+          "bytes": 1384216,
+          "sha256": "d727ea9fec14882b09e1a96a944f4968b60053443701f4237883818ecf230be6"
+        },
+        {
+          "path": "libggml-cpu-haswell.so",
+          "bytes": 1294296,
+          "sha256": "c10267de8732619274930aa850b7adf91bbb366a6335e5ef3d02d6ab3446816a"
+        },
+        {
+          "path": "libggml-cpu-icelake.so",
+          "bytes": 1384216,
+          "sha256": "b1a3631365f66c438afb4a26587227ae0373c3cf113fdc4d79cdb798d595d9d8"
+        },
+        {
+          "path": "libggml-cpu-ivybridge.so",
+          "bytes": 1227112,
+          "sha256": "9eef307bb6b7de9debcb84815db05aaf3a134493d5e6a600e1e502ea4aa38513"
+        },
+        {
+          "path": "libggml-cpu-piledriver.so",
+          "bytes": 1223016,
+          "sha256": "d8809f9992f9e49f5a6fc98302b31d2d1412c412d7c3ec223887b367d0536cab"
+        },
+        {
+          "path": "libggml-cpu-sandybridge.so",
+          "bytes": 1239568,
+          "sha256": "2c5a24539d583d6943d1ba30714d54257559fd8c5aa6af6549e2856569e68fa4"
+        },
+        {
+          "path": "libggml-cpu-sapphirerapids.so",
+          "bytes": 1684552,
+          "sha256": "9cf1a12d6f3e31524eaba81cf85de3f4efe7bfeecd217b87338af90262684e72"
+        },
+        {
+          "path": "libggml-cpu-skylakex.so",
+          "bytes": 1372224,
+          "sha256": "c1a0fc8154329de9da218a01fc3633d9309145708c0822752e4a44e55cf35318"
+        },
+        {
+          "path": "libggml-cpu-sse42.so",
+          "bytes": 976648,
+          "sha256": "02825e56c8b4405e9c88ef86a8486d3c6b2738b43d00df8fef4456aa1f819fc7"
+        },
+        {
+          "path": "libggml-cpu-x64.so",
+          "bytes": 972632,
+          "sha256": "ab9ec643ee04693e458704de97c51a49b1bba6f06a5d96435dfb80126d259a80"
+        },
+        {
+          "path": "libggml-cpu-zen4.so",
+          "bytes": 1384216,
+          "sha256": "6671d38746abb4a951c8613701dc21957cffe2c430a1b81674cb76599da44b9a"
+        },
+        {
+          "path": "libggml-vulkan.so",
+          "bytes": 42896000,
+          "sha256": "56fe66588e6e1c8c307dc6d13d338ca7c835747e018014ebe4e4c7d4c69b0fd2"
+        },
+        {
+          "path": "libggml.so",
+          "bytes": 51040,
+          "sha256": "b8b810e7b34bb742cc70a0f6d02e92a404417d9ad44c004f0cc4dcef105ebd26"
+        },
+        {
+          "path": "libwhisper.so",
+          "bytes": 620168,
+          "sha256": "569671885da04ea05b30ab613e06bdb225be4296696e803da613204028a2a2ac"
+        },
+        {
+          "path": "whisper-cli",
+          "bytes": 976112,
+          "sha256": "ebd5f33613098ddd4d8a6ed8e645c2d6e8c0cb1ea5529b722c814c53c3a99816"
+        }
+      ]
+    },
+    "linux-arm64": {
+      "archive": "whisper-cli-v1.9.6-linux-arm64.tar.gz",
+      "bytes": 1407579,
+      "sha256": "38b5eda35b065188735d51fec393bf3d8a3c1d917302bb3e86b0cea4e3c7ed6b",
+      "entry": "whisper-cli",
+      "backends": {
+        "cpu": [
+          "default"
+        ],
+        "gpu": [],
+        "blas": []
+      },
+      "signed": false,
+      "files": [
+        {
+          "path": "LICENSE-whisper.cpp.txt",
+          "bytes": 1078,
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+        },
+        {
+          "path": "libggml-base.so",
+          "bytes": 837888,
+          "sha256": "3e2749a95706ea59a55c128faa3ee9a06e1ff2a6a8ec319bc75c409e183b3020"
+        },
+        {
+          "path": "libggml-cpu.so",
+          "bytes": 919824,
+          "sha256": "c108143237e34bcf73c426d88f5c5dfd6ebe80d71c89f3eaab739d0445b20e24"
+        },
+        {
+          "path": "libggml.so",
+          "bytes": 48496,
+          "sha256": "72aecaf24d88491e9a3f6d1078320698baac556abf996c646ee63a881411c365"
+        },
+        {
+          "path": "libwhisper.so",
+          "bytes": 558320,
+          "sha256": "92517541debf651a8b219f480294d4eb288081f46d306d4f2fbcb6b3eb8c35e6"
+        },
+        {
+          "path": "whisper-cli",
+          "bytes": 943840,
+          "sha256": "902e043e87db8a7954a2f6ec183fad2acab10961a883eeafefc0b90cec65639d"
+        }
+      ]
+    }
+  }
+}
