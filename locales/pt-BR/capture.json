@@ -2,7 +2,6 @@
   "idle": {
     "settings": "Ajustes",
     "close": "Fechar",
-    "source": "{kind} · {name}",
     "sourceButton": "Fontes: {kind}, {name}",
     "defaultScreen": "Tela 1",
     "defaultWindow": "Escolha uma janela",

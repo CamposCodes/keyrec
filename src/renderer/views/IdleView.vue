@@ -1,7 +1,7 @@
 <!--
-  Idle (UI-06, DESIGN_SPEC 4.1, Jornada 05/06): 360×236. Header with the compact Wordmark, ⚙ and ✕;
-  the source summary (opens Sources); the MIC and SYS compact rows, label and device on the left and
-  the pin glued to its meter on the right; REC (lg red cap), "Start recording" and the hotkey.
+  Idle (UI-06, DESIGN_SPEC 4.1, Jornada v19 prototype): 360×236. Header with the full Wordmark and
+  its tagline, ⚙ and ✕, then a hairline; the source summary in a well (opens Sources); the MIC and
+  SYS rows, pin, label and device on the left and the meter on the right; REC (lg red cap), "Start recording" and the hotkey.
   An unavailable system audio (capture.caps) disables the pin, cuts the meter and puts the reason in
   place of the device name.
 -->
@@ -70,7 +70,7 @@ function setSys(on: boolean): void {
 <template>
   <section class="kr-view kr-idle" :class="{ 'is-blocked': blocked }">
     <header class="kr-view__hdr">
-      <Wordmark compact />
+      <Wordmark />
       <span class="kr-view__tools">
         <IconButton
           class="kr-veilable"
@@ -85,6 +85,7 @@ function setSys(on: boolean): void {
         </IconButton>
       </span>
     </header>
+    <div class="kr-idle__rule" aria-hidden="true" />
 
     <div class="kr-idle__body kr-veilable">
       <button
@@ -94,22 +95,23 @@ function setSys(on: boolean): void {
         :disabled="blocked"
         @click="send('selectSource')"
       >
-        <Icon name="monitor" />
-        <b>{{ t('capture.idle.source', { kind: kindLabel, name: sourceName }) }}</b>
+        <span class="kr-view__label">{{ kindLabel }}</span>
+        <span class="kr-idle__dot" aria-hidden="true">·</span>
+        <b>{{ sourceName }}</b>
         <Icon name="chevron-down" />
       </button>
 
       <div class="kr-idle__row">
+        <PinSwitch
+          :model-value="micOn"
+          size="sm"
+          :label="t('capture.idle.micName')"
+          :disabled="blocked"
+          @update:model-value="setMic"
+        />
         <span class="kr-view__label kr-idle__tag">{{ t('capture.idle.mic') }}</span>
         <span class="kr-idle__device">{{ t('capture.idle.defaultMic') }}</span>
         <span class="kr-idle__pair">
-          <PinSwitch
-            :model-value="micOn"
-            size="sm"
-            :label="t('capture.idle.micName')"
-            :disabled="blocked"
-            @update:model-value="setMic"
-          />
           <LevelMeter
             :level="levels.mic.level.value"
             :peak="levels.mic.peak.value"
@@ -120,18 +122,18 @@ function setSys(on: boolean): void {
       </div>
 
       <div class="kr-idle__row" :class="{ 'is-unavailable': sysReason !== null }">
+        <PinSwitch
+          :model-value="sysOn"
+          size="sm"
+          :label="t('capture.idle.sysName')"
+          :disabled="blocked || sysReason !== null"
+          @update:model-value="setSys"
+        />
         <span class="kr-view__label kr-idle__tag">{{ t('capture.idle.sys') }}</span>
         <span class="kr-idle__device" :class="{ 'is-reason': sysReason !== null }">{{
           sysReason ?? t('capture.idle.systemAudio')
         }}</span>
         <span class="kr-idle__pair">
-          <PinSwitch
-            :model-value="sysOn"
-            size="sm"
-            :label="t('capture.idle.sysName')"
-            :disabled="blocked || sysReason !== null"
-            @update:model-value="setSys"
-          />
           <span class="kr-idle__meter" :class="{ 'is-cut': sysReason !== null }">
             <LevelMeter
               :level="levels.system.level.value"
@@ -183,18 +185,33 @@ function setSys(on: boolean): void {
   gap: var(--space-3);
 }
 
+.kr-idle__rule {
+  flex: none;
+  block-size: 1px;
+  margin-inline: calc(-1 * var(--space-6));
+  background: var(--border-hairline);
+}
+
+/* The source sits in a well (prototype .sel): the kind as a label, a dot, the name and a chevron. */
 .kr-idle__source {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  block-size: 26px;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-3);
   border: 0;
-  background: none;
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(var(--surface-sunken), var(--surface-sunken)), var(--surface-well-base);
   color: var(--text-secondary);
   font: inherit;
   text-align: start;
   cursor: pointer;
+}
+
+.kr-idle__dot {
+  color: var(--text-tertiary);
 }
 
 .kr-idle__source b {
@@ -202,7 +219,7 @@ function setSys(on: boolean): void {
   min-inline-size: 0;
   overflow: hidden;
   color: var(--text-primary);
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

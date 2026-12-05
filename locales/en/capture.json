@@ -2,7 +2,6 @@
   "idle": {
     "settings": "Settings",
     "close": "Close",
-    "source": "{kind} · {name}",
     "sourceButton": "Sources: {kind}, {name}",
     "defaultScreen": "Display 1",
     "defaultWindow": "Choose a window",
