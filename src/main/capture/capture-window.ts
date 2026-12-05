@@ -731,11 +731,17 @@ export class CaptureWindow {
   }
 
   /**
-   * The `trackEnded@<ms>` fault of a test run (./test-faults.ts): that long into the recording the
-   * screen track ends, which main hears as the page's `trackEnded` notification.
+   * The `trackEnded@<ms>` and `micEnded@<ms>` faults of a test run (./test-faults.ts): that long into
+   * the recording the screen (or microphone) track ends, which main hears as the page's `trackEnded`
+   * notification.
    */
   private armTrackEndedFault(generation: number): void {
-    const afterMs = captureFaults()?.trackEndedAfterMs()
+    const faults = captureFaults()
+    this.armEndedTrack(generation, 'video', faults?.trackEndedAfterMs())
+    this.armEndedTrack(generation, 'mic', faults?.micEndedAfterMs?.())
+  }
+
+  private armEndedTrack(generation: number, track: SourceTrack, afterMs: number | undefined): void {
     if (afterMs === undefined) return
     setTimeout(() => {
       if (
@@ -744,8 +750,8 @@ export class CaptureWindow {
       ) {
         return
       }
-      this.log.warn('Test fault trackEnded: the screen track ends', { afterMs })
-      this.notifyListeners(this.endedListeners, 'video', 'track ended')
+      this.log.warn('Test fault: a track ends', { track, afterMs })
+      this.notifyListeners(this.endedListeners, track, 'track ended')
     }, afterMs)
   }
 

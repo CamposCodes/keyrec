@@ -13,6 +13,8 @@ import { TRACK_FILES, type WritableFile } from './manifest'
 //                      timeout runs (src/main/capture/capture-window.ts).
 //   trackEnded@<ms>    that long after `start`, the capture reports that the screen track ended, the
 //                      way the page does when the OS stops sharing (capture-window.ts).
+//   micEnded@<ms>      that long after `start`, the capture reports that the microphone track ended,
+//                      the way the page does when the device is unplugged (capture-window.ts).
 //   enospc@chunk:<n>   the n-th chunk the ChunkWriter writes fails with ENOSPC (`faultyChunkFs`, given
 //                      to ChunkWriter.open by src/main/capture/commands.ts).
 
@@ -20,6 +22,8 @@ import { TRACK_FILES, type WritableFile } from './manifest'
 export interface CaptureFaults {
   stopTimeout(): boolean
   trackEndedAfterMs(): number | undefined
+  /** Optional: a registry without it never ends the microphone. */
+  micEndedAfterMs?(): number | undefined
   enospcChunk(): number | undefined
 }
 

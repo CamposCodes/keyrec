@@ -35,3 +35,12 @@ it('shows the crash recovery toast once, and its Recover action opens Done of th
   await wrapper.get('.kr-toast__primary').trigger('click')
   expect(keyrec.keyrec.recording.openRecording).toHaveBeenCalledWith({ recordingId: 'rec-001' })
 })
+
+it('shows the disk-full stop of a recording as a toast in the panel that follows (Jornada 12)', async () => {
+  const keyrec = createContractKeyrec()
+  const { wrapper } = mountWithApp(App, { keyrec })
+  await flushPromises()
+  keyrec.emit('recording.onWarning', { kind: 'diskFull' })
+  await flushPromises()
+  expect(wrapper.text()).toContain('Recording stopped')
+})

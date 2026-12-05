@@ -19,6 +19,7 @@ import { getSourceLister } from './sources'
 import type { RecordingSource } from '../../shared/ipc/recording'
 import { captureFaults, faultyChunkFs } from './test-faults'
 import { getRecordingSnapshot, setCountdown, setRecordingSource } from './recording-snapshot'
+import { emitRecordingWarning } from './recording-warnings'
 
 export class RecordingCommands {
   private pending: Promise<void> = Promise.resolve()
@@ -256,9 +257,17 @@ export class RecordingCommands {
       const stopAfterFailure = (): void => {
         void this.enqueue(() => this.finish()).catch(() => undefined)
       }
+      const systemAudioActive = prepared.systemAudio === 'active'
+      let micGone = false
       this.removeListeners.push(
         capture.onTrackEnded((track) => {
+          // The screen going away ends the recording; a microphone that goes away does not: the
+          // recording goes on without it, and the pop-up says so (docs/plan/02 section 4, Jornada 12).
           if (track === 'video') stopAfterFailure()
+          else if (track === 'mic' && prepared.mic && !micGone) {
+            micGone = true
+            emitRecordingWarning({ kind: 'micDisconnected', systemAudio: systemAudioActive })
+          }
         }),
         capture.onFailure(stopAfterFailure),
         writer.onError(stopAfterFailure),
@@ -268,7 +277,23 @@ export class RecordingCommands {
       )
       await session.start()
       this.session = session
-      this.removeListeners.push(monitorRecordingSpace(dir, stopAfterFailure))
+      const sessionWriter = writer
+      this.removeListeners.push(
+        monitorRecordingSpace(dir, {
+          // SM-27: the warning first, while there is time left; under 200 MiB, the stop.
+          warn: (minutesLeft) => {
+            emitRecordingWarning({ kind: 'lowDisk', minutesLeft })
+          },
+          stop: () => {
+            emitRecordingWarning({ kind: 'diskFull' })
+            stopAfterFailure()
+          },
+          writtenBytes: () => {
+            const stats = sessionWriter.stats()
+            return stats.appendedBytes + stats.queuedBytes
+          },
+        }),
+      )
       if (signal.aborted) await this.finish()
     } catch (cause) {
       this.clearListeners()

@@ -1,0 +1,11 @@
+{
+  "recording": {
+    "lowDisk": "Pouco espaço em disco",
+    "lowDiskBody": "Restam cerca de {minutes} min de gravação.",
+    "diskFull": "Gravação parada",
+    "diskFullBody": "O disco está quase cheio. O que foi gravado está salvo.",
+    "micDisconnected": "Microfone desconectado",
+    "micDisconnectedBody": "A gravação continua com o áudio do sistema.",
+    "micDisconnectedSilent": "A gravação continua sem som."
+  }
+}

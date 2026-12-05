@@ -27,6 +27,8 @@ export const fault = {
   lowDisk: (free: string | number): string => `statfs:free=${String(free)}`,
   /** This many milliseconds into a recording the screen track ends, as when the OS stops sharing. */
   trackEnded: (afterMs: number): string => `trackEnded@${String(afterMs)}`,
+  /** This many milliseconds into a recording the microphone track ends, as when it is unplugged. */
+  micEnded: (afterMs: number): string => `micEnded@${String(afterMs)}`,
   /** The ffmpeg stub fails this job (remux, recover, wav16k, exportMp4) or, with `all`, every job. */
   ffmpegFails: (job: 'remux' | 'recover' | 'wav16k' | 'exportMp4' | 'all'): string =>
     `ffmpegFail:${job}`,

@@ -12,6 +12,7 @@ describe('fault', () => {
     expect(parseFault(fault.lowDisk('50MB'))).toEqual({ kind: 'statfs', freeBytes: 50 * 1024 ** 2 })
     expect(parseFault(fault.lowDisk(4096))).toEqual({ kind: 'statfs', freeBytes: 4096 })
     expect(parseFault(fault.trackEnded(2_000))).toEqual({ kind: 'trackEnded', afterMs: 2_000 })
+    expect(parseFault(fault.micEnded(1_500))).toEqual({ kind: 'micEnded', afterMs: 1_500 })
     expect(parseFault(fault.stopTimeout)).toEqual({ kind: 'stopTimeout' })
   })
 

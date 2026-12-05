@@ -923,6 +923,18 @@ describe('the faults of a test run', () => {
     expect(ended).toHaveBeenCalledExactlyOnceWith('video')
   })
 
+  it('micEnded@ms: that long into the recording the microphone track ends, not the screen', async () => {
+    setCaptureFaults(faults({ micEndedAfterMs: () => 1500 }))
+    const rigged = rig()
+    const ended = vi.fn()
+    rigged.controller.onTrackEnded(ended)
+    await recording(rigged)
+    await vi.advanceTimersByTimeAsync(1499)
+    expect(ended).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(ended).toHaveBeenCalledExactlyOnceWith('mic')
+  })
+
   it('trackEnded@ms: nothing ends once the recording is over', async () => {
     setCaptureFaults(faults({ trackEndedAfterMs: () => 2000 }))
     const rigged = rig()

@@ -11,12 +11,15 @@ import ToastHost from './components/composite/ToastHost.vue'
 import ViewTransition from './components/ViewTransition.vue'
 import { useRecording } from './composables/useRecording'
 import { useRecoveryNotice } from './composables/useRecoveryNotice'
+import { useRecordingWarnings } from './composables/useRecordingWarnings'
 import { VIEW_FILES, formOf, viewFor } from './views'
 
 const material = readWindowMaterial(window.location.search)
 const { state, send } = useRecording()
 // The "Recording recovered" toast of a start after a crash (Jornada 06).
 useRecoveryNotice()
+// The warnings of a recording that runs: low disk, disk full, microphone gone (Jornada 12).
+useRecordingWarnings(state)
 const form = computed(() => formOf(state.value))
 const view = computed(() => viewFor(state.value))
 // The key is the file: states that share a view (stopping → transcribing) do not cross-fade.

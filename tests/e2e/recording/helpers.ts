@@ -53,7 +53,7 @@ export interface Manifest {
   /** Durable bytes of all tracks, rewritten every few seconds while recording. */
   bytes?: number
   pauses?: unknown[]
-  sources?: { video?: { kind?: string } }
+  sources?: { video?: { kind?: string }; mic?: boolean; systemAudio?: boolean }
 }
 
 /** Every window: what it shows, where it is, whether it is on screen. */
@@ -88,6 +88,22 @@ export async function installFakeModel(userDataDir: string): Promise<void> {
 }
 
 /** Starts from Idle with the Start button and waits until it records. */
+/**
+ * Starts collecting the `recording.warning` events the pop-up hears (Jornada 12). Returns the reader:
+ * every warning since the call, oldest first. The pill hides the toast host, so the event is what a
+ * spec can see while recording.
+ */
+export async function collectWarnings(popup: Page): Promise<() => Promise<unknown[]>> {
+  await popup.evaluate(() => {
+    const seen: unknown[] = []
+    ;(globalThis as unknown as { krWarnings: unknown[] }).krWarnings = seen
+    window.keyrec.recording.onWarning((warning) => {
+      seen.push(warning)
+    })
+  })
+  return () => popup.evaluate(() => (globalThis as unknown as { krWarnings: unknown[] }).krWarnings)
+}
+
 export async function startRecording(
   popup: Page,
   machine: { waitFor(s: string, o?: { timeout?: number }): Promise<void> },

@@ -7,6 +7,7 @@ import { fault } from '../fixtures/faults'
 import {
   MAC_ONLY,
   WIN,
+  collectWarnings,
   manifests,
   partBytes,
   snapshot,
@@ -55,6 +56,31 @@ test.describe('recording faults', () => {
     expect(snap.error).toBeNull()
     expect(snap.recordingId).not.toBeNull()
     expect((await manifests(workDir))[0]?.data.state).toBe('finalized')
+  })
+
+  test('a microphone unplugged mid-recording warns and the recording goes on (02 section 4)', async ({
+    popup,
+    workDir,
+    machine,
+    faults,
+  }) => {
+    await faults.add(fault.micEnded(2000))
+    await startRecording(popup, machine)
+    const warnings = await collectWarnings(popup)
+    await expect
+      .poll(warnings, { timeout: 15_000 })
+      .toContainEqual(expect.objectContaining({ kind: 'micDisconnected' }))
+    // Still recording, and still writing, after the microphone went away.
+    const bytes = async () => (await manifests(workDir))[0]?.data.bytes ?? 0
+    const before = await bytes()
+    await expect.poll(bytes, { timeout: 15_000 }).toBeGreaterThan(before)
+    expect((await snapshot(popup)).state).toBe('recording')
+    await popup.getByRole('button', { name: 'Stop', exact: true }).click()
+    await machine.waitFor('done', { timeout: 30_000 })
+    expect((await snapshot(popup)).error).toBeNull()
+    expect((await manifests(workDir))[0]?.data.state).toBe('finalized')
+    // A warning about the recording that ran is gone once it is over.
+    await expect(popup.getByText('Microphone disconnected')).toHaveCount(0)
   })
 
   test('FR-03 disk full at chunk N keeps the partial and shows the disk error', async ({

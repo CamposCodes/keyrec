@@ -54,6 +54,21 @@ const snapshotSchema = z.strictObject({
 export type RecordingSnapshot = z.infer<typeof snapshotSchema>
 
 /**
+ * The warnings of a recording that runs (`recording.warning`, Jornada 12; docs/plan/02 sections 4
+ * and 8). The pop-up shows each as a toast.
+ *   lowDisk          less than 10 min of recording left on the disk: about `minutesLeft` (SM-27)
+ *   diskFull         under 200 MiB free: the recording stopped by itself and what it has is saved
+ *   micDisconnected  the microphone went away; the recording goes on, with the system audio when
+ *                    `systemAudio` is true
+ */
+const warningSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('lowDisk'), minutesLeft: z.int().min(1).max(10) }),
+  z.strictObject({ kind: z.literal('diskFull') }),
+  z.strictObject({ kind: z.literal('micDisconnected'), systemAudio: z.boolean() }),
+])
+export type RecordingWarning = z.infer<typeof warningSchema>
+
+/**
  * Commands of the pop-up. The first three drive the capture (also reachable by hotkey); the others
  * only move between views of the machine:
  *   selectSource  Idle → Sources        back          Sources/Settings/Error → where it came from
@@ -116,6 +131,7 @@ export const contract = defineContract({
   events: {
     'recording.changed': { payload: snapshotSchema },
     'recording.levels': { payload: levelsSchema },
+    'recording.warning': { payload: warningSchema },
   },
 })
 
@@ -176,6 +192,27 @@ export const samples = defineSamples(contract, {
       { mic: { rms: 'loud', peak: 0 } },
       { mic: { rms: Number.NaN, peak: 0 } },
       { tab: { rms: 0, peak: 0 } },
+    ],
+  },
+  'recording.warning': {
+    valid: [
+      { kind: 'lowDisk', minutesLeft: 8 },
+      { kind: 'lowDisk', minutesLeft: 1 },
+      { kind: 'diskFull' },
+      { kind: 'micDisconnected', systemAudio: true },
+      { kind: 'micDisconnected', systemAudio: false },
+    ],
+    invalid: [
+      null,
+      {},
+      'lowDisk',
+      { kind: 'lowDisk' },
+      { kind: 'lowDisk', minutesLeft: 0 },
+      { kind: 'lowDisk', minutesLeft: 2.5 },
+      { kind: 'lowDisk', minutesLeft: 11 },
+      { kind: 'diskFull', path: 'C:/Users/x/Videos' },
+      { kind: 'micDisconnected' },
+      { kind: 'trackEnded', track: 'video' },
     ],
   },
   'recording.changed': {

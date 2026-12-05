@@ -21,6 +21,7 @@ describe('parseFault', () => {
     ['statfs:free=4096', { kind: 'statfs', freeBytes: 4096 }],
     ['trackEnded@2000', { kind: 'trackEnded', afterMs: 2000 }],
     ['trackEnded@0', { kind: 'trackEnded', afterMs: 0 }],
+    ['micEnded@1500', { kind: 'micEnded', afterMs: 1500 }],
     ['ffmpegFail:remux', { kind: 'ffmpegFail', job: 'remux' }],
     ['ffmpegFail:wav16k', { kind: 'ffmpegFail', job: 'wav16k' }],
     ['ffmpegFail:exportMp4', { kind: 'ffmpegFail', job: 'exportMp4' }],
@@ -57,7 +58,7 @@ describe('parseFault', () => {
   })
 
   it('has one line of grammar for every kind of fault', () => {
-    expect(FAULT_GRAMMAR).toHaveLength(5)
+    expect(FAULT_GRAMMAR).toHaveLength(6)
   })
 
   it('formats a fault so that it parses back to the same thing', () => {
@@ -65,6 +66,7 @@ describe('parseFault', () => {
       'enospc@chunk:3',
       'statfs:free=1024',
       'trackEnded@750',
+      'micEnded@250',
       'ffmpegFail:recover',
       'stopTimeout',
     ]) {
@@ -106,6 +108,7 @@ describe('FaultRegistry', () => {
     expect(registry.enospcChunk()).toBeUndefined()
     expect(registry.statfsFreeBytes()).toBeUndefined()
     expect(registry.trackEndedAfterMs()).toBeUndefined()
+    expect(registry.micEndedAfterMs()).toBeUndefined()
     expect(registry.ffmpegFailJob()).toBeUndefined()
     expect(registry.stopTimeout()).toBe(false)
   })
@@ -268,6 +271,7 @@ describe('createFaultsHandle', () => {
     expect(handle.enospcChunk()).toBe(4)
     expect(handle.statfsFreeBytes()).toBeNull()
     expect(handle.trackEndedAfterMs()).toBeNull()
+    expect(handle.micEndedAfterMs()).toBeNull()
     expect(handle.ffmpegFailJob()).toBeNull()
     expect(handle.stopTimeout()).toBe(false)
     expect(handle.has('enospc')).toBe(true)
@@ -280,6 +284,12 @@ describe('createFaultsHandle', () => {
     expect(handle.add(' trackEnded@1500 ')).toBe('trackEnded@1500')
     expect(handle.trackEndedAfterMs()).toBe(1500)
     expect(handle.remove('trackEnded')).toBe(1)
-    expect(log.list({ seam: 'faults' }).map((entry) => entry.name)).toEqual(['add', 'remove'])
+    expect(handle.add('micEnded@900')).toBe('micEnded@900')
+    expect(handle.micEndedAfterMs()).toBe(900)
+    expect(log.list({ seam: 'faults' }).map((entry) => entry.name)).toEqual([
+      'add',
+      'remove',
+      'add',
+    ])
   })
 })

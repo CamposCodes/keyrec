@@ -9,6 +9,7 @@ import { Patches } from '../patch'
 //   enospc@chunk:N        the N-th chunk the ChunkWriter writes fails with ENOSPC (N from 1)
 //   statfs:free=50MB      `fs.statfs` says that only this much is free (B, KB, MB, GB, TB, 1024 based)
 //   trackEnded@2000       2000 ms into a recording the screen track ends, as when the OS stops sharing
+//   micEnded@2000         2000 ms into a recording the microphone track ends, as when it is unplugged
 //   ffmpegFail:remux      the ffmpeg stub fails this job (remux, recover, wav16k, exportMp4, or all)
 //   stopTimeout           the capture renderer never answers the stop, so the 5 s timeout runs
 //
@@ -18,7 +19,8 @@ import { Patches } from '../patch'
 //   ffmpegFail    the `binaries` seam, which starts the ffmpeg stub in its `fail:<job>` mode.
 //   the others    the capture, which owns the behaviour (src/main/capture/test-faults.ts). The
 //                 registry is handed to it with `setCaptureFaults` (./install.ts): CaptureWindow skips
-//                 the `stop` for `stopTimeout` and ends the screen track for `trackEnded@ms`, and the
+//                 the `stop` for `stopTimeout`, ends the screen track for `trackEnded@ms` and the
+//                 microphone track for `micEnded@ms`, and the
 //                 ChunkWriter gets an `fs` whose N-th chunk write fails for `enospc@chunk:N`.
 
 export const FFMPEG_JOBS = ['remux', 'recover', 'wav16k', 'exportMp4'] as const
@@ -28,6 +30,7 @@ export type Fault =
   | { readonly kind: 'enospc'; readonly chunk: number }
   | { readonly kind: 'statfs'; readonly freeBytes: number }
   | { readonly kind: 'trackEnded'; readonly afterMs: number }
+  | { readonly kind: 'micEnded'; readonly afterMs: number }
   | { readonly kind: 'ffmpegFail'; readonly job: FfmpegJob | 'all' }
   | { readonly kind: 'stopTimeout' }
 
@@ -37,6 +40,7 @@ export const FAULT_GRAMMAR: readonly string[] = [
   'enospc@chunk:N',
   'statfs:free=<bytes>',
   'trackEnded@<ms>',
+  'micEnded@<ms>',
   `ffmpegFail:<${[...FFMPEG_JOBS, 'all'].join('|')}>`,
   'stopTimeout',
 ]
@@ -80,6 +84,8 @@ export function parseFault(text: string): Fault {
   if (match !== null) return { kind: 'statfs', freeBytes: parseBytes(match[1] ?? '') }
   match = /^trackEnded@(\d+)$/.exec(trimmed)
   if (match !== null) return { kind: 'trackEnded', afterMs: Number(match[1]) }
+  match = /^micEnded@(\d+)$/.exec(trimmed)
+  if (match !== null) return { kind: 'micEnded', afterMs: Number(match[1]) }
   match = /^ffmpegFail:(\w+)$/.exec(trimmed)
   if (match !== null) {
     const job = match[1] ?? ''
@@ -100,6 +106,8 @@ export function formatFault(fault: Fault): string {
       return `statfs:free=${fault.freeBytes}`
     case 'trackEnded':
       return `trackEnded@${fault.afterMs}`
+    case 'micEnded':
+      return `micEnded@${fault.afterMs}`
     case 'ffmpegFail':
       return `ffmpegFail:${fault.job}`
     case 'stopTimeout':
@@ -154,6 +162,11 @@ export class FaultRegistry {
   trackEndedAfterMs(): number | undefined {
     const fault = this.faults.get('trackEnded')
     return fault?.kind === 'trackEnded' ? fault.afterMs : undefined
+  }
+
+  micEndedAfterMs(): number | undefined {
+    const fault = this.faults.get('micEnded')
+    return fault?.kind === 'micEnded' ? fault.afterMs : undefined
   }
 
   /** The job the ffmpeg stub must fail, `all` for every job, `undefined` for none. */
@@ -286,6 +299,7 @@ export interface FaultsHandle {
   enospcChunk(): number | null
   statfsFreeBytes(): number | null
   trackEndedAfterMs(): number | null
+  micEndedAfterMs(): number | null
   ffmpegFailJob(): string | null
   stopTimeout(): boolean
 }
@@ -309,6 +323,7 @@ export function createFaultsHandle(registry: FaultRegistry, log: CallLog): Fault
     enospcChunk: () => registry.enospcChunk() ?? null,
     statfsFreeBytes: () => registry.statfsFreeBytes() ?? null,
     trackEndedAfterMs: () => registry.trackEndedAfterMs() ?? null,
+    micEndedAfterMs: () => registry.micEndedAfterMs() ?? null,
     ffmpegFailJob: () => registry.ffmpegFailJob() ?? null,
     stopTimeout: () => registry.stopTimeout(),
   }
