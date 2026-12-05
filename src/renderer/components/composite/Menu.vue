@@ -472,11 +472,11 @@ function onMenuLeave(): void {
   inline-size: 14px;
 }
 
-/* The hint on the right: type.mono in the tertiary color (DESIGN_SPEC 3.6, and 6 allows it there). */
+/* The hint on the right: type.mono in text-secondary (DESIGN_SPEC 6, v1.1: small text stays at AA). */
 .kr-menu__shortcut {
   margin-inline-start: auto;
   padding-inline-start: var(--space-5);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   font: var(--type-mono);
   letter-spacing: var(--type-mono-tracking);
 }

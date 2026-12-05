@@ -189,10 +189,10 @@ describe('Menu (DESIGN_SPEC 3.6)', () => {
     expectValue(css, '.kr-menu__item', 'font', 'inherit')
   })
 
-  it('puts the shortcut on the right in type.mono, in the tertiary color', () => {
+  it('puts the shortcut on the right in type.mono, in text-secondary (DESIGN_SPEC 6)', () => {
     expectValue(css, '.kr-menu__shortcut', 'margin-inline-start', 'auto')
     expectValue(css, '.kr-menu__shortcut', 'font', 'var(--type-mono)')
-    expectValue(css, '.kr-menu__shortcut', 'color', 'var(--text-tertiary)')
+    expectValue(css, '.kr-menu__shortcut', 'color', 'var(--text-secondary)')
   })
 
   it('fills the highlighted entry with `focus` at 100% and writes it in white, shortcut and icon too', () => {
