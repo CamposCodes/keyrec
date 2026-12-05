@@ -1,0 +1,124 @@
+import { spawn } from 'node:child_process'
+import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { appDir, launchEnv } from '../fixtures/build'
+import { expect, test } from '../fixtures/app'
+import { fault } from '../fixtures/faults'
+import { MAC_ONLY, WIN, manifests, startRecording, useVideos, windows } from './helpers'
+
+// TEST-10: the failure rows of docs/plan/05 section 4.2 (FR-01..12) for the recording flow, Windows
+// behaviour. Transcription failures (FR-09, FR-10) are in transcription.spec.ts.
+
+test.describe('FR-01 permission denied', () => {
+  test.use({ testConfig: { ...WIN, permissions: { platform: 'darwin', screen: 'granted', mic: 'denied' } } })
+
+  test('FR-01 a denied microphone keeps the app in Permissions', async ({ popup, machine }) => {
+    await machine.waitFor('permissions')
+    await expect(popup.getByRole('button', { name: /Allow: /u }).first()).toBeVisible()
+  })
+
+  test('FR-01 a denied screen recording permission (macOS)', () => {
+    test.skip(true, MAC_ONLY)
+  })
+})
+
+test.describe('recording faults', () => {
+  test.use({ testConfig: WIN })
+
+  test.beforeEach(async ({ app, workDir, popup }) => {
+    await useVideos(app, workDir)
+    await popup.evaluate(() => window.keyrec.settings.set({ transcription: { enabled: false } }))
+  })
+
+  test.fixme('FR-02 a permission revoked mid-recording ends the recording cleanly', () => {
+    // Needs src: the `trackEnded@ms` fault is not wired (see SM-24). src/main/capture/capture-window.ts
+    // must read it from the fault registry and end the screen track.
+  })
+
+  test.fixme('FR-03 disk full at chunk N keeps the partial and shows the disk error', () => {
+    // Needs src: the `enospc@chunk:N` fault is not wired (see SM-26). src/main/capture/chunk-writer.ts
+    // must take its `fs` from the fault registry in a test build.
+  })
+
+  test('FR-04 low disk preflight refuses to start', async ({ popup, workDir, machine, faults }) => {
+    await faults.add(fault.lowDisk('50MB'))
+    await popup.getByRole('button', { name: 'Start recording', exact: true }).click()
+    await machine.waitFor('error')
+    expect(await manifests(workDir)).toHaveLength(0)
+  })
+
+  test('FR-05 a crash mid-recording is recovered on the next start', async ({ app, popup, workDir, machine, relaunch }) => {
+    await startRecording(popup, machine)
+    await expect.poll(async () => (await manifests(workDir)).length).toBe(1)
+    app.process().kill('SIGKILL')
+    const next = await relaunch()
+    await useVideos(next.app, workDir)
+    await expect(next.popup.getByText('Recording recovered')).toBeVisible({ timeout: 30_000 })
+    await expect.poll(async () => (await manifests(workDir))[0]?.data.state, { timeout: 30_000 }).not.toBe('recording')
+  })
+
+  test.fixme('FR-06 declining the recovery moves the partial to the trash', () => {
+    // Needs src/design: v18 recovers automatically (Jornada 06, useRecoveryNotice) and offers no
+    // "discard" choice. A decline action in src/renderer/composables/useRecoveryNotice.ts and a
+    // library IPC to trash the partial are needed before this can run.
+  })
+
+  test('FR-07 a corrupt settings file is backed up and defaults load', async ({ app, userDataDir, relaunch }) => {
+    await app.close()
+    await writeFile(join(userDataDir, 'config.json'), '{ not json', 'utf8')
+    const again = await relaunch()
+    const settings = await again.popup.evaluate(() => window.keyrec.settings.get())
+    expect(settings).toBeTruthy()
+    expect((await readdir(userDataDir)).some((name) => /^config\.corrupt-.*\.json$/u.test(name))).toBe(true)
+  })
+
+  test('FR-08 a recording whose files vanished is marked missing', async ({ app, popup, workDir, machine, relaunch }) => {
+    await startRecording(popup, machine)
+    await popup.getByRole('button', { name: 'Stop', exact: true }).click()
+    await machine.waitFor('done', { timeout: 30_000 })
+    const [only] = await manifests(workDir)
+    if (!only) throw new Error('no recording')
+    const folder = join(only.path, '..')
+    await app.close()
+    await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    const next = await relaunch()
+    await useVideos(next.app, workDir)
+    await expect
+      .poll(async () => JSON.stringify(await next.popup.evaluate(() => window.keyrec.library.list())), { timeout: 20_000 })
+      .toContain('missing')
+  })
+
+  test('FR-11 a second instance focuses the first and opens no window', async ({ app, userDataDir }) => {
+    await expect.poll(async () => (await windows(app)).length).toBeGreaterThan(0)
+    const before = (await windows(app)).length
+    const executable = await app.evaluate(() => process.execPath)
+    const second = spawn(executable, [appDir, `--user-data-dir=${userDataDir}`], {
+      env: launchEnv(),
+      stdio: 'ignore',
+      windowsHide: true,
+    })
+    const code = await new Promise<number | null>((resolve, reject) => {
+      second.once('error', reject)
+      second.once('exit', resolve)
+    })
+    expect(code).toBe(0)
+    expect((await windows(app)).length).toBe(before)
+  })
+
+  test('FR-12 a renderer error reaches the main log', async ({ app, popup }) => {
+    const marker = `fr12-${String(Date.now())}`
+    await popup.evaluate((text) => {
+      setTimeout(() => {
+        throw new Error(text)
+      })
+    }, marker)
+    const logs = await app.evaluate(({ app }) => app.getPath('logs'))
+    await expect
+      .poll(async () => {
+        let all = ''
+        for (const name of await readdir(logs).catch(() => [])) all += await readFile(join(logs, name), 'utf8').catch(() => '')
+        return all.includes(marker)
+      })
+      .toBe(true)
+  })
+})
