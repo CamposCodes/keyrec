@@ -164,8 +164,17 @@ onUnmounted(() => {
   gap: var(--space-5);
 }
 
+/* The title is centred on the pop-up, as in the prototype (.hdr__title), whatever width Back has. */
+.kr-view__hdr.kr-sources__hdr {
+  position: relative;
+}
+
 .kr-sources__hdr h1 {
+  position: absolute;
+  inset-inline: 0;
   margin: 0;
+  text-align: center;
+  pointer-events: none;
 }
 
 .kr-sources__region {

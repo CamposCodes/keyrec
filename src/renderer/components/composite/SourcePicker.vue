@@ -27,7 +27,7 @@
                      chosen (SegmentedSource's event): REGION needs it to open the crosshair overlay
 
   Region has no grid: the pop-up hides and the overlay takes over. The thumbnails are 148x64,
-  radius.sm, with the name under them; the chosen one has a 2px `focus` outline 2px out. The images
+  radius.sm, with the name in a chip at their bottom left; the chosen one has a 2px `focus` outline 2px out. The images
   of the listing are at most 148x84 and are cropped to the box (object-fit: cover).
 
   The grid is a radio group with one tab stop: Tab reaches the chosen tile (or the first), the arrow
@@ -168,8 +168,8 @@ function update(channel: 'mic' | 'system', changes: Partial<AudioChannel>): void
       >
         <span class="kr-thumb__image">
           <img v-if="tile.thumbnail !== null" :src="tile.thumbnail" alt="" draggable="false" />
+          <span class="kr-thumb__name">{{ tile.name }}</span>
         </span>
-        <span class="kr-thumb__name">{{ tile.name }}</span>
       </button>
     </div>
     <p v-else-if="showEmpty" class="kr-source-picker__note" role="status">{{ emptyText }}</p>
@@ -231,7 +231,7 @@ function update(channel: 'mic' | 'system', changes: Partial<AudioChannel>): void
   text-transform: var(--type-label-transform);
 }
 
-/* The grid of screens or windows: two 148px columns, tiles with their names under them. It scrolls
+/* The grid of screens or windows: two 148px columns, tiles with their names on them. It scrolls
    when the view leaves it less room than it needs. The padding holds the outline of the chosen tile
    (2px plus a 2px offset), which would otherwise be cut at the edges of the scroller; the negative
    margin keeps the tiles where the layout puts them. */
@@ -261,7 +261,7 @@ function update(channel: 'mic' | 'system', changes: Partial<AudioChannel>): void
   background: var(--scrollbar-thumb);
 }
 
-/* A tile (DESIGN_SPEC 3.4): 148x64, radius.sm, the name at 11px under it. A button that is a radio. */
+/* A tile (DESIGN_SPEC 3.4): 148x64, radius.sm, the name at 11px in a chip on it. A button that is a radio. */
 .kr-thumb {
   display: flex;
   flex-direction: column;
@@ -281,6 +281,7 @@ function update(channel: 'mic' | 'system', changes: Partial<AudioChannel>): void
 }
 
 .kr-thumb__image {
+  position: relative;
   display: block;
   box-sizing: border-box;
   block-size: 64px;
@@ -300,8 +301,19 @@ function update(channel: 'mic' | 'system', changes: Partial<AudioChannel>): void
   object-fit: cover;
 }
 
+/* The name sits in a dark chip at the bottom left of the image (prototype .thumb__n). White on the
+   70% dark scrim stays above 4.5:1 even over a white thumbnail. */
 .kr-thumb__name {
-  min-inline-size: 0;
+  position: absolute;
+  inset-inline-start: 6px;
+  inset-block-end: 6px;
+  max-inline-size: calc(100% - 12px);
+  box-sizing: border-box;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--text-on-light) 70%, transparent);
+  color: var(--text-on-color);
+  backdrop-filter: blur(8px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

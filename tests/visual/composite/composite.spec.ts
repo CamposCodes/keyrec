@@ -1460,16 +1460,17 @@ test.describe('SourcePicker', () => {
       const box = await rect(image)
       expect([box.width, box.height]).toEqual([148, 64])
       expect(await css(image, 'border-top-left-radius')).toBe('6px')
+      // The name is a chip inside the image, 6px from its bottom left corner, white on a dark scrim.
       const name = tiles.nth(0).locator('.kr-thumb__name')
-      expect((await rect(name)).y).toBeCloseTo(box.bottom + 4, 0)
+      const chip = await rect(name)
+      expect(chip.x).toBeCloseTo(box.x + 6, 0)
+      expect(chip.bottom).toBeCloseTo(box.bottom - 6, 0)
       expect(await css(name, 'font-size')).toBe('11px')
-      // The chosen tile has its name in the primary color, the other in the secondary one.
-      expect(await css(tiles.nth(0).locator('.kr-thumb__name'), 'color')).toBe(
-        COLORS[theme].primary,
-      )
-      expect(await css(tiles.nth(1).locator('.kr-thumb__name'), 'color')).toBe(
-        COLORS[theme].secondary,
-      )
+      for (const index of [0, 1]) {
+        expect(await css(tiles.nth(index).locator('.kr-thumb__name'), 'color')).toBe(
+          'rgb(255, 255, 255)',
+        )
+      }
     })
 
     test(`${theme}: outlines the chosen tile 2px in the focus color, 2px out`, async ({
