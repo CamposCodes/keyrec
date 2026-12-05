@@ -138,8 +138,11 @@ describe('writeFile on the real file system', () => {
       }
     })()
 
-    for (let version = 2; version <= versions; version += 1)
+    for (let version = 2; version <= versions; version += 1) {
       await atomic.write(target, body(version))
+      // A moment between versions, so that the reader sees several of them on a fast disk too.
+      await new Promise<void>((resolve) => setTimeout(resolve, 5))
+    }
     control.writing = false
     await reader
 

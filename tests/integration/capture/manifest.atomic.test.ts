@@ -49,8 +49,9 @@ describe('the manifest while it is rewritten', () => {
           else unreadable += 1
         }
         // A reader that never lets go of the file can keep a Windows rename from going through for
-        // longer than the writer is willing to retry, which is not what is being tested here.
-        await new Promise<void>((resolve) => setTimeout(resolve, 2))
+        // longer than the writer is willing to retry, which is not what is being tested here (a 2 ms
+        // pause was too short on the GitHub Windows runner: EPERM).
+        await new Promise<void>((resolve) => setTimeout(resolve, 15))
       }
     })()
 
@@ -62,6 +63,8 @@ describe('the manifest while it is rewritten', () => {
         mediaOffset: index,
       }))
       await writeManifest(dir, patchManifest(base, { pauses }, base.startedAt + version))
+      // A moment between versions, so that the reader sees several of them on a fast disk too.
+      await new Promise<void>((resolve) => setTimeout(resolve, 5))
     }
     control.writing = false
     await reader
