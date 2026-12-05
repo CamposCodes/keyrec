@@ -1,5 +1,7 @@
 # KEYREC Design Spec v1.6
 
+> **v1.6.2 (2026-12-05):** recovery notice with Discard and Recover (3.7); shortcut hints always `text.secondary` (3.6, 6); Enter in region selection confirms and returns to Sources with the region kept (4.2, Jornada 08); pill ⋯ menu: Mute mic, Add marker, Discard (4.4); Settings Format webm/mp4 and Quality high/medium/low (4.8); Library row menu: Open transcript, Open video, Show in folder, Copy transcript, Re-transcribe… (picks the language), Move to Trash (Jornada 19).
+
 > **v1.6.1 (2026-11-30):** pill order: the main controls sit at the two ends, pause/resume at the far left and the stop cap (the recording light) at the far right; the ⋯ menu follows the pause cap and the readouts (time, meter) fill the middle (4.4, 4.5). Sources: the mode caps use the `act` size (36 px) under a MODE label, after the thumbnails (4.2). The green cap is retired; forward actions use the blue cap. The opening film shows the LED on the c as a brand demonstration only (MARCA.md §6). Final review: the pause legend is drawn as two bars and the paused ■ has no glow (4.4, 4.5); the countdown adds a ripple per beat and a red last second (4.3); the no-space block also veils the shortcut and stops the meters (4.1); decision caps in notices and in Done (failed) put the neutral alternative first and the blue primary last; a disabled orange cap (COPY) looks exactly like the disabled neutral cap next to it (SAVE), not a faded orange.
 
 > **v1.6 (2026-11-30):** (1) **LED rule:** the c has an LED only while something is being recorded. At rest, with the app open or closed, the c is red with no LED; recording blinks it (1600 ms; reduced motion: steady). Tray: closed = white cap, no LED; open = red cap, no LED; recording = red cap, blinking LED; transcribing = red cap with a loading arc in place of the LED. App icon: red c, no LED. (2) **Keycap scale (3.1):** new `act` size (36 px) for footer action caps with long labels (Relaunch KEYREC, CONTINUE, DONE, CANCEL, SAVE, COPY, NEW REC, RESTART TO UPDATE, CHECK NOW); row caps such as ALLOW use `sm`. (3) **CONTINUE and advance actions use the blue cap**; the green cap is retired from the UI. Disabled blue is a neutral cap with a grey legend (3.1).
@@ -297,13 +299,14 @@ Rules:
 - `surface.raised` with vibrancy, `radius.md`, `shadow.menu`, 4px padding, minimum width 180.
 - Items are 26px tall, `radius.sm`, 8px horizontal padding, using `type.body`.
 - Hover: `focus` background at 100% with white text (macOS style).
-- Shortcut hints go on the right in `type.mono` tertiary.
+- Shortcut hints go on the right in `type.mono` `text.secondary` (never tertiary).
 - Separators: 1px `border.hairline` with 4px vertical margin.
 
 ### 3.7 Toast (`Toast`)
 - 280px wide, auto height, `radius.md`, `surface.raised`, `shadow.menu`.
 - Layout: a 4px left accent stripe (variants info/success/warning/danger), an icon, a title (`bodyStrong`) and a body (`caption`), with an optional action link.
 - Enters by sliding down 8px with a fade over 220ms `easing.out`. Auto-dismisses after 4s.
+- Recovery notice (Jornada 06): does not auto-dismiss. It has two actions as keycaps, `Discard` (neutral, first) and `Recover` (blue primary, far right). Recover opens the recovered recording; Discard moves the recovered recordings to the Trash.
 
 ### 3.8 Transcript view (`TranscriptView`)
 - `surface.sunken` well, `radius.sm`, `shadow.well`, 12px padding, scrolls vertically.
@@ -369,7 +372,7 @@ Compact rows ("Linhas compactas"): in v1.6 the small pin switch sits right next 
 ```
 "Teclas e canais": the three capture caps stay because they decide in one click; Mic and System become two channel columns.
 Order (v1.6, top to bottom): 1) thumbnails, which choose the monitor or the window; 2) the SCREEN / WINDOW / REGION mode caps; 3) the audio channels; DONE last. The thumbnail label reads Displays (SCREEN, REGION) or Windows (WINDOW). Since v1.6.1 the mode row has its own MODE label and the caps use the `act` size (36 px), which frees the room the label needs inside the 400 px frame.
-REGION: the pop-up hides and a full-screen crosshair overlay appears. The selection box has a 1px white border with a 0.5 black outer line. The size readout is a mono chip in the top-left. Enter confirms and Esc cancels.
+REGION: the pop-up hides and a full-screen crosshair overlay appears. The selection box has a 1px white border with a 0.5 black outer line. The size readout is a mono chip in the top-left. Enter confirms and returns to Sources with the region kept; Esc cancels and returns to Sources unchanged.
 
 ### 4.3 Countdown (360×220, unchanged; the window shrinks 16px from Idle)
 ```
@@ -394,7 +397,7 @@ Each digit is a cap that "presses" once per second. v1.6 adds a thin progress ri
 - The timer uses `timerSm`. Both meters are merged into one 8-bar meter (38px wide).
 - `[II]` is an `sm` neutral cap at 30px. Its legend is drawn as two bars (SVG, `currentColor`), not the text "II", because cap legends are lowercased.
 - Padding 0 6 0 12, gap 6, children never shrink, `⋯` button 24px wide.
-- `⋯` opens a menu: Mute mic, Mute system, Add marker (⌘⇧M on macOS, Ctrl+Shift+M on Windows and Linux), Discard.
+- `⋯` opens a menu: Mute mic (becomes Unmute mic), Mute system, Add marker (⌘⇧M on macOS, Ctrl+Shift+M on Windows and Linux), Discard.
 - The whole pill is a drag region except the caps, and is excluded from capture with `setContentProtection(true)` by default.
 
 ### 4.5 Paused (pill 248×48)
@@ -456,7 +459,7 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
 │ Marker         [⌘][⇧][M]                 │
 │ OUTPUT                                   │
 │ ~/Movies/KEYREC              [ CHANGE ]  │
-│ Format [MP4 ▾]  Quality [High ▾]         │
+│ Format [MP4 ▾]  Quality [High ▾]         │ Format: MP4 or WebM; Quality: High, Medium, Low
 │ GENERAL                                  │
 │ Launch at login                    ⫽     │ sm PinSwitch at right
 │ Hide pop-up in capture             ⫽     │
@@ -522,7 +525,7 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
 - **Contrast:**
   - Body text is at least 4.5:1 against the surface solid fallback (`#1C1C1E` on `#ECEBE8` ≈ 15:1; `#F2F2F4` on `#161618` ≈ 17:1).
   - `text.secondary` is at least 4.5:1.
-  - `text.tertiary` is used only for text ≥ 14px bold or non-essential text (placeholders, timestamps, shortcut hints).
+  - `text.tertiary` is used only for text ≥ 14px bold or non-essential text (placeholders, timestamps). Shortcut hints always use `text.secondary`.
   - v1.1: the 10px uppercase section labels use `text.secondary`, not `text.tertiary` (tertiary is ~3:1).
   - Legends on caps: white on `#D42B21` = 5.0:1; `#2A1300` on orange ≥ 7:1; `#1A2E0A` on green ≥ 9:1. Blue-glass always sits on a dark tint so white text stays ≥ 4.5:1. Test it over the worst-case background, and make the face opaque at 0.85 when "Reduce transparency" is on.
 - **Focus:** a visible `:focus-visible` ring that is `0 0 0 2px surface, 0 0 0 4px color.focus`, follows the element radius plus 2, and has no animation. On keycaps the ring wraps the face and wall.

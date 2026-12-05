@@ -217,7 +217,7 @@ def j06_idle_avisos():
     b += step('', 'Gravação interrompida', ['O app fechou no meio de uma gravação. Na abertura seguinte, pergunta se recupera.'],
               idle() + toast('info', 'Recover the last recording?', 'KEYREC closed while recording 08:31.',
                              ['Discard', 'Recover'], {'action': 'B', 'action2': 'A'}, icon='retry', keycaps=True),
-              '05 · Idle + aviso', items=[('A', 'Recover (ação primária, extrema direita): remonta o vídeo e segue para 14'), ('B', 'Discard: apaga o parcial')],
+              '05 · Idle + aviso', items=[('A', 'Recover (ação primária, extrema direita): remonta o vídeo e segue para 14'), ('B', 'Discard: manda as gravações recuperadas para a lixeira')],
               alt='Nos avisos com decisão, os botões são teclas (32 px) à direita e a ação primária, azul, vai por último.')
     b += gap()
     b += step('', 'Permissão de tela revogada', ['Um erro de captura encerra a gravação, volta ao Idle e mostra o aviso.'],
@@ -502,7 +502,7 @@ def j18_settings_ajustes():
     b += step('', 'Atalho em conflito', ['Quando outro app já usa a combinação, a linha ganha a legenda de aviso.'],
               settings(view=262, medium='get', warn_start='In use by another app. Pick another combo.'), '18 · Settings · conflito')
     b += gap()
-    b += step('', 'Formato de saída', ['MP4 ou WebM. A qualidade usa o mesmo tipo de lista; os valores dela não estão definidos.'],
+    b += step('', 'Formato de saída', ['MP4 ou WebM. A qualidade usa o mesmo tipo de lista: High, Medium ou Low.'],
               settings({'fmp4': 'E'}, view=456, medium='get', overlay=format_menu(top=FORMAT_TOP)), '18 · Settings · formato',
               items=[('E', 'MP4 (padrão da spec)')])
     b += gap()

@@ -195,8 +195,8 @@ def flow_fontes():
            f'<li><span class="fx-tag">C2</span><span>{K("Enter")} confirma (no protótipo, duplo clique também)</span></li>'
            f'<li><span class="fx-tag">C3</span><span>{K("Esc")} cancela</span></li></ol></div>'
            + shot(region({'drag': 'C1', 'enter': 'C2', 'esc': 'C3'}), '02b · Região · camada em tela cheia, 1440×900') + '</div>')
-    reg += go('C2: Enter confirma e volta direto ao Idle')
-    reg += step('C4', 'Resumo com a região', ['O Idle passa a mostrar o tamanho marcado.'],
+    reg += go('C2: Enter confirma e volta para 02 Sources com a região guardada; DONE leva ao Idle')
+    reg += step('C4', 'Resumo com a região', ['Depois do DONE em Sources, o Idle mostra o tamanho marcado.'],
                 idle(source=('Region', '640 × 400')), '01 · Idle')
     reg += back('C3: Esc volta para 02 Sources, sem mudar nada')
     reg += '<div style="height:12px"></div>'
