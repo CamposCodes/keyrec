@@ -27,6 +27,11 @@
   },
   "output": {
     "change": "Change",
+    "format": "File format",
+    "quality": "Quality",
+    "qualityHigh": "High",
+    "qualityMedium": "Medium",
+    "qualityLow": "Low",
     "chooseLabel": "Change the output folder",
     "notWritable": "KEYREC can’t write to that folder. Pick another one.",
     "invalid": "That folder can’t hold recordings. Pick another one."

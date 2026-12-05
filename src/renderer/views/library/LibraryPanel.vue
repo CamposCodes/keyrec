@@ -61,7 +61,7 @@ const openMenu = ref<string | null>(null)
 const languageFor = ref<string | null>(null)
 const languages = useLanguageMenu(() => props.transcription?.language)
 
-const totalBytes = computed(() => items.value.reduce((sum, item) => sum + item.fileSize, 0))
+const totalBytes = ref(0)
 const groups = computed(() => groupRecordings(items.value))
 const searching = computed(() => query.value.trim() !== '')
 
@@ -69,7 +69,8 @@ async function load(): Promise<void> {
   try {
     const page = await api().library.list({ limit: 200 })
     items.value = page.items
-    total.value = page.total
+    total.value = page.totalCount
+    totalBytes.value = page.totalBytes
   } catch {
     items.value = []
   } finally {
@@ -168,6 +169,7 @@ async function run(item: LibraryRecording, action: string): Promise<void> {
       await api().library.trash({ id: item.id })
       items.value = items.value.filter((other) => other.id !== item.id)
       total.value = Math.max(0, total.value - 1)
+      totalBytes.value = Math.max(0, totalBytes.value - item.fileSize)
       if (hits.value) hits.value = hits.value.filter((hit) => hit.recording.id !== item.id)
     } else if (action === 'retranscribe') {
       // The menu closes after a choice: open it again on the languages (as Done's "Re-run as…").

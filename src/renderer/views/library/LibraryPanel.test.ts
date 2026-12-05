@@ -99,6 +99,23 @@ describe('LibraryPanel', () => {
     expect(wrapper.text()).toContain('Today')
   })
 
+  it('heads with the totals of the whole library, not of the loaded rows', async () => {
+    const fake = createContractKeyrec({
+      library: {
+        list: () =>
+          Promise.resolve({
+            items: [recording('meeting', Date.now())],
+            total: 250,
+            totalCount: 250,
+            totalBytes: 3 * 1024 ** 3,
+          }),
+      },
+    })
+    const { wrapper } = mountWithApp(LibraryPanel, { keyrec: fake, props: { shortcut: '⌘⇧R' } })
+    await flushPromises()
+    expect(wrapper.get('.kr-library__header').text()).toMatch(/250 · 3(\.0)? GB/)
+  })
+
   it('searches the transcripts and marks the hit', async () => {
     vi.useFakeTimers()
     const { wrapper, fake } = setup([recording('meeting', Date.now())])

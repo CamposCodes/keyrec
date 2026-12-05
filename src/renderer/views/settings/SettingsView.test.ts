@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS, type Settings } from '../../../shared/settingsSchema'
 import type { HotkeysSnapshot } from '../../../shared/ipc/hotkeys'
 import type { ModelInfo } from '../../../shared/transcription/types'
 import SettingsView from './SettingsView.vue'
+import Select from '../../components/composite/Select.vue'
 
 function snapshot(platform: HotkeysSnapshot['platform'] = 'darwin'): HotkeysSnapshot {
   const entry = (accelerator: string) => ({ accelerator, state: 'registered' as const })
@@ -117,6 +118,24 @@ describe('SettingsView', () => {
     expect(set).toHaveBeenLastCalledWith({ capture: { showPopupInRecording: true } })
     await wrapper.get('[data-model="tiny"] .kr-model__pick').trigger('click')
     expect(set).toHaveBeenLastCalledWith({ transcription: { model: 'tiny' } })
+  })
+
+  it('picks the file format and the quality of the capture', async () => {
+    const { wrapper, set } = setup()
+    await flushPromises()
+    const select = (name: string) => {
+      const found = wrapper
+        .findAllComponents(Select)
+        .find((c) => c.attributes('data-setting') === name)
+      if (!found) throw new Error(`no ${name} select`)
+      return found
+    }
+    expect((select('format').props() as { modelValue: unknown }).modelValue).toBe('webm')
+    expect((select('quality').props() as { modelValue: unknown }).modelValue).toBe('high')
+    select('format').vm.$emit('update:modelValue', 'mp4')
+    expect(set).toHaveBeenLastCalledWith({ capture: { format: 'mp4' } })
+    select('quality').vm.$emit('update:modelValue', 'low')
+    expect(set).toHaveBeenLastCalledWith({ capture: { quality: 'low' } })
   })
 
   it('hides Launch at login on Linux', async () => {

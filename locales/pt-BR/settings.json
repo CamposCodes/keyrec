@@ -27,6 +27,11 @@
   },
   "output": {
     "change": "Trocar",
+    "format": "Formato do arquivo",
+    "quality": "Qualidade",
+    "qualityHigh": "Alta",
+    "qualityMedium": "Média",
+    "qualityLow": "Baixa",
     "chooseLabel": "Trocar a pasta de saída",
     "notWritable": "O KEYREC não consegue gravar nessa pasta. Escolha outra.",
     "invalid": "Essa pasta não pode guardar gravações. Escolha outra."

@@ -7,7 +7,8 @@
     LANGUAGE   the transcription language (search, recent, all 99) and Translate to English (pin)
     HOTKEYS    Start / Stop, Pause / Resume, Marker, Show / Hide as small keycaps; a click records a
                new combination, and a clash shows a warning caption under its row
-    OUTPUT     the output folder and CHANGE (main shows the folder dialog: paths.chooseOutputDir)
+    OUTPUT     the output folder and CHANGE (main shows the folder dialog: paths.chooseOutputDir),
+               then the file format (WebM / MP4) and the video quality
     GENERAL    Launch at login and Hide pop-up in capture (pins at the right), App language, and
                the Countdown and Theme knobs side by side
     LIBRARY    Recordings, with the count and size: opens the library panel
@@ -50,6 +51,7 @@ import {
   type ThemeSetting,
 } from '../../../shared/settingsVocabulary'
 import type { RendererSettingsPatch } from '../../../shared/settingsSchema'
+import type { OutputFormat, VideoQuality } from '../../../shared/capture/vocabulary'
 import type { TranscriptionLanguage } from '../../../shared/transcription/types'
 import { version } from '../../../../package.json'
 import '../../features/transcription/messages'
@@ -196,6 +198,29 @@ async function chooseOutputDir(): Promise<void> {
         : t('settings.output.notWritable')
   }
 }
+
+// ---- capture: the file a recording ends as and its bit rate
+const formatOptions: SelectOption<OutputFormat>[] = [
+  { value: 'webm', label: 'WebM' },
+  { value: 'mp4', label: 'MP4' },
+]
+const captureFormat = computed({
+  get: (): OutputFormat => settings.value?.capture.format ?? 'webm',
+  set: (value: OutputFormat | null | undefined) => {
+    if (value) void save({ capture: { format: value } })
+  },
+})
+const qualityOptions = computed<SelectOption<VideoQuality>[]>(() => [
+  { value: 'high', label: t('settings.output.qualityHigh') },
+  { value: 'medium', label: t('settings.output.qualityMedium') },
+  { value: 'low', label: t('settings.output.qualityLow') },
+])
+const captureQuality = computed({
+  get: (): VideoQuality => settings.value?.capture.quality ?? 'high',
+  set: (value: VideoQuality | null | undefined) => {
+    if (value) void save({ capture: { quality: value } })
+  },
+})
 
 // ---- general
 const launchAtLogin = computed({
@@ -344,6 +369,30 @@ const librarySummary = computed(() =>
           <p v-if="outputError" class="kr-settings__alert" role="alert">
             <Icon name="alert" :size="12" class="kr-settings__alert-icon" />{{ outputError }}
           </p>
+          <div class="kr-settings__row">
+            <span class="kr-settings__row-label">{{ t('settings.output.format') }}</span>
+            <div class="kr-settings__select">
+              <Select
+                v-model="captureFormat"
+                :options="formatOptions"
+                :label="t('settings.output.format')"
+                align="end"
+                data-setting="format"
+              />
+            </div>
+          </div>
+          <div class="kr-settings__row">
+            <span class="kr-settings__row-label">{{ t('settings.output.quality') }}</span>
+            <div class="kr-settings__select">
+              <Select
+                v-model="captureQuality"
+                :options="qualityOptions"
+                :label="t('settings.output.quality')"
+                align="end"
+                data-setting="quality"
+              />
+            </div>
+          </div>
         </section>
 
         <section class="kr-settings__section">
