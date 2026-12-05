@@ -48,6 +48,7 @@ it.each([true, false])('registers the recording (transcribe by default: %s)', as
       return { stoppedAt: Date.now(), complete: true }
     }),
     cancel: vi.fn(() => Promise.resolve()),
+    setGain: vi.fn(() => Promise.resolve()),
   }
   const ffmpeg = createFfmpegService({
     locator: createFfmpegLocator({

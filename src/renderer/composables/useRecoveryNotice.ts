@@ -6,9 +6,9 @@ import '../views/messages'
 
 // The notice of the crash recovery (Jornada 06, "Gravação interrompida"): KEYREC closed while it was
 // recording, and the startup upkeep in main remuxed what was on disk into the library (CAP-12). The
-// pop-up says so with a toast whose action opens the Done view of the recording. The design draws
-// that toast with Discard and Recover; here the recovery has already run by itself, so the one action
-// is Open (Done has Move to trash).
+// pop-up says so with a toast drawn as in the v18 journey: Discard and Recover. Recover (the primary
+// action) opens the Done view of the recording; Discard sends what was recovered to the trash
+// (`library.discardRecovered`, FR-06).
 //
 // Main keeps the list until a page takes it (`library.takeRecovered`), so the pop-up asks when it
 // starts (the recovery may have ended before it loaded) and again when `library.recovered` says it
@@ -17,7 +17,10 @@ import '../views/messages'
 /** How long the notice stays: longer than a plain toast, it carries a decision. */
 export const RECOVERY_TOAST_MS = 10_000
 
-type RecoveryBridge = Pick<Window['keyrec']['library'], 'takeRecovered' | 'onRecovered'>
+type RecoveryBridge = Pick<
+  Window['keyrec']['library'],
+  'takeRecovered' | 'onRecovered' | 'discardRecovered'
+>
 
 export function useRecoveryNotice(
   library: RecoveryBridge = window.keyrec.library,
@@ -46,6 +49,10 @@ export function useRecoveryNotice(
       actionLabel: t('views.done.recoveredOpen'),
       onAction: () => {
         recording.openRecording({ recordingId: first.id }).catch(() => undefined)
+      },
+      secondaryLabel: t('views.done.recoveredDiscard'),
+      onSecondary: () => {
+        for (const { id } of recordings) library.discardRecovered({ id }).catch(() => undefined)
       },
       duration: RECOVERY_TOAST_MS,
     })

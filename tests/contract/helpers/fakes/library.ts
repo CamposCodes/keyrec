@@ -1,5 +1,6 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { clearRecovered, noteRecovered } from '../../../../src/main/capture/recovery-notice'
 import { createMemoryLogger } from '../../../../src/main/log'
 import {
   closeLibrary,
@@ -23,6 +24,10 @@ import { defineDomainFake, type Scenario } from '../domain-fake'
 // checked against real data and every action succeeds. An empty library is what a first run has: the
 // reads answer with nothing, and the actions answer `STO_E_FILE_MISSING`, which the contract lists for
 // "no such recording" and which is declared for that scenario only.
+//
+// `library.discardRecovered` acts only on a recording that this run recovered: the library with
+// recordings says that its sample recordings were (src/main/capture/recovery-notice.ts), the empty one
+// has none, and answers `STO_E_FILE_MISSING` as for the other actions.
 //
 // The ids are the ones that the samples of src/shared/ipc/library.ts use.
 
@@ -131,15 +136,26 @@ function seeded(): { library: LibraryService; files: MemoryFiles } {
 
 function scenario(
   name: string,
-  make: () => { library: LibraryService; files: MemoryFiles },
+  make: () => { library: LibraryService; files: MemoryFiles; recovered?: readonly string[] },
   extra: Pick<Scenario, 'expectedErrors'> = {},
 ): Scenario {
   return {
     name,
     ...extra,
     setup() {
-      const { library, files } = make()
+      const { library, files, recovered = [] } = make()
       setActiveLibrary(library)
+      noteRecovered(
+        recovered.map((id) => ({
+          dir: '',
+          recovered: true,
+          videoPath: null,
+          wavPath: null,
+          durationMs: 1_000,
+          truncated: false,
+          recordingId: id,
+        })),
+      )
       setPathsService(
         createPathsService({
           platform: process.platform,
@@ -155,6 +171,7 @@ function scenario(
       return () => {
         closeLibrary()
         setPathsService(undefined)
+        clearRecovered()
       }
     },
   }
@@ -164,12 +181,16 @@ const NO_SUCH_RECORDING = ['STO_E_FILE_MISSING'] as const
 
 export default defineDomainFake({
   scenarios: [
-    scenario('a library with recordings', seeded),
+    scenario('a library with recordings', () => ({
+      ...seeded(),
+      recovered: [REPORT_ID, STANDUP_ID],
+    })),
     scenario('an empty library', () => ({ library: open(), files: filesOf() }), {
       expectedErrors: {
         'library.open': NO_SUCH_RECORDING,
         'library.reveal': NO_SUCH_RECORDING,
         'library.trash': NO_SUCH_RECORDING,
+        'library.discardRecovered': NO_SUCH_RECORDING,
       },
     }),
   ],

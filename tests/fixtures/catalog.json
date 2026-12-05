@@ -221,8 +221,8 @@
       "committed": true,
       "text": true,
       "description": "A complete settings file of version 1 with every setting at a value other than its default, two display positions included (STO-01). Loaded as it is, with nothing written and no copy made. The file for the relaunch checks (ST-01): every field has to survive a restart.",
-      "bytes": 1035,
-      "sha256": "46c6190b7e8bc398462f996fe38a575077ef7f979b2dc1fceb35b86e4baf1db6",
+      "bytes": 1081,
+      "sha256": "36aedc7ea30b0e54829e945f931d5c27c42234d1dcbb234173e757d4269cabb7",
       "source": "Hand-written for KEYREC (STO-01)",
       "license": "MIT (this repository)"
     },

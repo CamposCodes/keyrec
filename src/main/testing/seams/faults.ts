@@ -16,12 +16,10 @@ import { Patches } from '../patch'
 //   statfs        this file. It replaces `fs.statfs`, `fs.statfsSync` and `fs.promises.statfs`, so
 //                 whatever asks for free space (the disk guard, the model downloader) is told.
 //   ffmpegFail    the `binaries` seam, which starts the ffmpeg stub in its `fail:<job>` mode.
-//   the others    code that owns the behaviour. A fault there cannot be injected from outside: the
-//                 ChunkWriter takes an `fs` (src/main/capture/chunk-writer.ts, `faulty-fs.testkit.ts`),
-//                 and a track that ends or a stop that never answers happens in the capture renderer
-//                 and in the recording machine. The owner reads the fault from this registry
-//                 (`globalThis.__keyrecTest.faults`) through the wiring in src/main/testing, and
-//                 asks TEST-02 to add that wiring (docs/plan/CHANGE-REQUESTS.md, "From TEST-02").
+//   the others    the capture, which owns the behaviour (src/main/capture/test-faults.ts). The
+//                 registry is handed to it with `setCaptureFaults` (./install.ts): CaptureWindow skips
+//                 the `stop` for `stopTimeout` and ends the screen track for `trackEnded@ms`, and the
+//                 ChunkWriter gets an `fs` whose N-th chunk write fails for `enospc@chunk:N`.
 
 export const FFMPEG_JOBS = ['remux', 'recover', 'wav16k', 'exportMp4'] as const
 export type FfmpegJob = (typeof FFMPEG_JOBS)[number]

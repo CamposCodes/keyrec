@@ -17,7 +17,7 @@ it.each(['native', 'solid'] as const)('paints the %s material selected by main',
   expect(wrapper.get('main').attributes('data-testid')).toBe('app-root')
 })
 
-it('shows the crash recovery toast once, and its action opens Done of the recording', async () => {
+it('shows the crash recovery toast once, and its Recover action opens Done of the recording', async () => {
   const keyrec = createContractKeyrec()
   keyrec.keyrec.library.takeRecovered
     .mockResolvedValueOnce({
@@ -32,6 +32,6 @@ it('shows the crash recovery toast once, and its action opens Done of the record
   keyrec.emit('library.onRecovered', { recordings: [] })
   await flushPromises()
   expect(keyrec.keyrec.library.takeRecovered).toHaveBeenCalledTimes(2)
-  await wrapper.get('.kr-toast__action').trigger('click')
+  await wrapper.get('.kr-toast__primary').trigger('click')
   expect(keyrec.keyrec.recording.openRecording).toHaveBeenCalledWith({ recordingId: 'rec-001' })
 })

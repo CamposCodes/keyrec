@@ -10,12 +10,11 @@ afterEach(() => {
   useToasts().clear()
 })
 
-it('gives the recovery toast one action only, Open (DESIGN_SPEC 3.7, Jornada 06)', async () => {
+function mountNotice(recordings: { id: string; durationMs: number; truncated: boolean }[]) {
   const library = {
-    takeRecovered: vi
-      .fn()
-      .mockResolvedValue({ recordings: [{ id: 'rec-1', durationMs: 1000, truncated: false }] }),
+    takeRecovered: vi.fn().mockResolvedValue({ recordings }),
     onRecovered: vi.fn(() => () => undefined),
+    discardRecovered: vi.fn().mockResolvedValue(undefined),
   }
   const recording = { openRecording: vi.fn().mockResolvedValue(undefined) }
   const Host = defineComponent({
@@ -25,10 +24,27 @@ it('gives the recovery toast one action only, Open (DESIGN_SPEC 3.7, Jornada 06)
     },
   })
   const { wrapper } = mountWithApp(Host)
+  return { wrapper, library, recording }
+}
+
+it('draws the recovery toast with Discard and Recover, as the v18 journey does (Jornada 06)', async () => {
+  const { wrapper, recording } = mountNotice([{ id: 'rec-1', durationMs: 1000, truncated: false }])
   await flushPromises()
   const toast = wrapper.get('.kr-toast')
-  expect(toast.findAll('button')).toHaveLength(1)
-  expect(toast.get('.kr-toast__action').text()).toBe('Open')
-  await toast.get('.kr-toast__action').trigger('click')
+  expect(toast.get('.kr-toast__secondary').text()).toBe('Discard')
+  expect(toast.get('.kr-toast__primary').text()).toBe('Recover')
+  await toast.get('.kr-toast__primary').trigger('click')
   expect(recording.openRecording).toHaveBeenCalledWith({ recordingId: 'rec-1' })
+})
+
+it('sends every recovered recording to the trash on Discard (FR-06)', async () => {
+  const { wrapper, library, recording } = mountNotice([
+    { id: 'rec-1', durationMs: 1000, truncated: false },
+    { id: 'rec-2', durationMs: 2000, truncated: true },
+  ])
+  await flushPromises()
+  await wrapper.get('.kr-toast__secondary').trigger('click')
+  expect(library.discardRecovered).toHaveBeenCalledWith({ id: 'rec-1' })
+  expect(library.discardRecovered).toHaveBeenCalledWith({ id: 'rec-2' })
+  expect(recording.openRecording).not.toHaveBeenCalled()
 })

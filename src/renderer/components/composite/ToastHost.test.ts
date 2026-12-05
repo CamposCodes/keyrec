@@ -131,6 +131,28 @@ describe('ToastHost', () => {
     expect(second?.find('.kr-toast__action').text()).toBe('Show')
   })
 
+  it('draws a choice of two as keycaps under the text, the primary last, and runs the one pressed', async () => {
+    const host = mountHost()
+    const onAction = vi.fn()
+    const onSecondary = vi.fn()
+
+    show({ title: 'Decide', actionLabel: 'Open', onAction, secondaryLabel: 'Discard', onSecondary })
+    await nextTick()
+
+    const toast = host.get('.kr-toast')
+    expect(toast.find('.kr-toast__action').exists()).toBe(false)
+    expect(
+      toast
+        .get('.kr-toast__decision')
+        .findAll('button')
+        .map((button) => button.text()),
+    ).toEqual(['Discard', 'Open'])
+    await toast.get('.kr-toast__secondary').trigger('click')
+    expect(onSecondary).toHaveBeenCalledOnce()
+    expect(onAction).not.toHaveBeenCalled()
+    expect(shown(host)).toEqual([])
+  })
+
   it('takes a toast away after its 4 seconds, and only that one', async () => {
     const host = mountHost()
     show({ title: 'Early' })

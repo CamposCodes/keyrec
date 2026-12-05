@@ -80,6 +80,8 @@ export interface RecordingPage {
   readonly items: readonly Recording[]
   /** Recordings that match the query, over all pages. */
   readonly total: number
+  /** Bytes of the files of the recordings that match the query, over all pages. */
+  readonly totalBytes: number
 }
 
 /** A piece of a search result's snippet: the pieces joined are the quotation, the matches are marked. */

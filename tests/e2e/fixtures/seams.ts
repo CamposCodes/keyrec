@@ -33,6 +33,7 @@ export type SeamName =
   | 'tray'
   | 'network'
   | 'faults'
+  | 'library'
 
 type Handle<K extends SeamName> = NonNullable<KeyrecTestBridge[K]>
 
@@ -127,6 +128,7 @@ const SEAM_NAMES: readonly SeamName[] = [
   'tray',
   'network',
   'faults',
+  'library',
 ]
 
 /**

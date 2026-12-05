@@ -356,8 +356,9 @@ function prepareStatements(db: Database.Database) {
     listOldest: db.prepare<ListParameters, RecordingRow>(`${RECORDING_SELECT}${LIST_FILTER}
       ORDER BY r.created_at ASC, r.id ASC
       LIMIT @limit OFFSET @offset`),
-    countRecordings: db.prepare<ListFilter, { total: number }>(`
-      SELECT count(*) AS total FROM recordings AS r${LIST_FILTER}`),
+    countRecordings: db.prepare<ListFilter, { total: number; bytes: number }>(`
+      SELECT count(*) AS total, coalesce(sum(r.file_size), 0) AS bytes
+      FROM recordings AS r${LIST_FILTER}`),
     recordingStatus: db.prepare<{ id: string }, { status: string }>(
       'SELECT status FROM recordings WHERE id = @id',
     ),
@@ -506,9 +507,11 @@ export class LibraryService {
       limit: q.limit ?? DEFAULT_LIST_LIMIT,
       offset: q.offset ?? 0,
     })
+    const counts = this.sql.countRecordings.get(filter)
     return {
       items: rows.map(toRecording),
-      total: this.sql.countRecordings.get(filter)?.total ?? 0,
+      total: counts?.total ?? 0,
+      totalBytes: counts?.bytes ?? 0,
     }
   }
 

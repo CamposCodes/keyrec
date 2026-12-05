@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { acceleratorSchema, canonicalAccelerator } from './accelerator'
+import { OUTPUT_FORMATS, VIDEO_QUALITIES } from './capture/vocabulary'
 import { DEFAULT_LANGUAGE_SETTING, LANGUAGE_SETTINGS } from './i18n/locales'
 import { LANGUAGE_AUTO, modelNameSchema, transcriptionLanguageSchema } from './transcription/types'
 import {
@@ -140,6 +141,13 @@ const captureShape = {
   systemAudioEnabled: z.boolean().default(true),
   /** A `deviceId` of `enumerateDevices()`; `null` is the system default. */
   micDeviceId: z.string().min(1).max(256).nullable().default(null),
+  /**
+   * The file a recording ends as: `webm`, the remux of what was recorded (docs/plan/02 section 1), or
+   * `mp4`, that remux exported to H.264 and AAC when the recording is finalized.
+   */
+  format: z.enum(OUTPUT_FORMATS).default('webm'),
+  /** The video bit rate while recording, and the one of the MP4 export: `high`, `medium` or `low`. */
+  quality: z.enum(VIDEO_QUALITIES).default('high'),
 }
 
 const transcriptionShape = {

@@ -10,9 +10,13 @@
   title         one short line, in body-strong
   message       what else there is to say, in caption. Optional
   action-label  the text of the action at the right ("Show"), a real button. Optional
+  secondary-label  a second action, for a choice of two ("Discard" beside "Open"). With it the toast
+                is a decision: both actions are keycaps under the text, the primary (action-label)
+                blue and last (DESIGN_SPEC 4). Optional, and only with action-label
   duration      how long it stays, in ms: 4000 by default (DESIGN_SPEC 3.7); 0 keeps it until the
                 owner removes it
   action        the action was pressed
+  secondary     the second action was pressed
   dismiss       the time is up: the owner takes the toast away. Nothing is removed by the toast itself
 
   The timer stops while the pointer is over the toast or the focus is inside it, and the rest of the
@@ -30,6 +34,7 @@
 -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import Keycap from '../keycap/Keycap.vue'
 import Icon from './Icon.vue'
 import { TOAST_DURATION_MS, TOAST_ICONS, type ToastTone } from './types.ts'
 
@@ -39,11 +44,24 @@ const props = withDefaults(
     title: string
     message?: string
     actionLabel?: string
+    secondaryLabel?: string
     duration?: number
   }>(),
-  { tone: 'info', message: undefined, actionLabel: undefined, duration: TOAST_DURATION_MS },
+  {
+    tone: 'info',
+    message: undefined,
+    actionLabel: undefined,
+    secondaryLabel: undefined,
+    duration: TOAST_DURATION_MS,
+  },
 )
-const emit = defineEmits<{ dismiss: []; action: [] }>()
+const emit = defineEmits<{ dismiss: []; action: []; secondary: [] }>()
+
+const hasAction = computed(() => props.actionLabel !== undefined && props.actionLabel !== '')
+// A choice of two is a decision: DESIGN_SPEC 4 draws its actions as keycaps under the text.
+const isDecision = computed(
+  () => hasAction.value && props.secondaryLabel !== undefined && props.secondaryLabel !== '',
+)
 
 const root = ref<HTMLElement | null>(null)
 
@@ -120,9 +138,22 @@ const role = computed(() =>
       <div v-if="message !== undefined && message !== ''" class="kr-toast__message">
         {{ message }}
       </div>
+      <div v-if="isDecision" class="kr-toast__decision">
+        <Keycap size="sm" wide class="kr-toast__secondary" @click="emit('secondary')">{{
+          secondaryLabel
+        }}</Keycap>
+        <Keycap
+          size="sm"
+          wide
+          variant="blue-glass"
+          class="kr-toast__primary"
+          @click="emit('action')"
+          >{{ actionLabel }}</Keycap
+        >
+      </div>
     </div>
     <button
-      v-if="actionLabel !== undefined && actionLabel !== ''"
+      v-if="hasAction && !isDecision"
       type="button"
       class="kr-toast__action"
       @click="emit('action')"
@@ -220,6 +251,15 @@ const role = computed(() =>
   font: var(--type-body-strong);
   letter-spacing: var(--type-body-strong-tracking);
   cursor: pointer;
+}
+
+/* A decision (DESIGN_SPEC 4, Jornada 06): sm keycaps under the text, at the right, the primary one
+   (blue) last. */
+.kr-toast__decision {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin-block-start: var(--space-4);
 }
 
 @media (hover: hover) and (pointer: fine) {

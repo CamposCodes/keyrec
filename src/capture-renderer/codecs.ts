@@ -1,3 +1,4 @@
+import type { VideoQuality } from '../shared/capture/vocabulary'
 import { CaptureError } from './errors'
 
 // Codec negotiation (docs/plan/02 section 1): WebM, VP9 when the browser can encode it and VP8 when
@@ -70,6 +71,13 @@ const MAX_VIDEO_BITS_PER_SECOND = 8_000_000
 /** Bits per pixel and frame that a screen needs: text and flat colours compress very well. */
 const VIDEO_BITS_PER_PIXEL = 0.04
 
+/** The share of that figure that each Quality of Settings gets. `high` is all of it. */
+export const QUALITY_FACTORS: Readonly<Record<VideoQuality, number>> = {
+  high: 1,
+  medium: 0.6,
+  low: 0.35,
+}
+
 /**
  * The target bit rate of the video, from the size and the rate of the screen. A fixed number would
  * starve a 4K screen and waste disk on a small window. 1920x1080 at 30 fps comes to 2.5 Mbit/s, and
@@ -81,10 +89,13 @@ export function videoBitsPerSecond(
   width: number | undefined,
   height: number | undefined,
   frameRate: number | undefined,
+  quality: VideoQuality = 'high',
 ): number {
   if (width === undefined || height === undefined || frameRate === undefined) {
     return MIN_VIDEO_BITS_PER_SECOND
   }
-  const wanted = Math.round(width * height * frameRate * VIDEO_BITS_PER_PIXEL)
+  const wanted = Math.round(
+    width * height * frameRate * VIDEO_BITS_PER_PIXEL * QUALITY_FACTORS[quality],
+  )
   return Math.min(MAX_VIDEO_BITS_PER_SECOND, Math.max(MIN_VIDEO_BITS_PER_SECOND, wanted))
 }

@@ -56,7 +56,13 @@ describe('LibraryPanel', () => {
   function setup(items: LibraryRecording[], transcription?: Settings['transcription']) {
     const fake = createContractKeyrec({
       library: {
-        list: () => Promise.resolve({ items, total: items.length }),
+        list: () =>
+          Promise.resolve({
+            items,
+            total: items.length,
+            totalCount: items.length,
+            totalBytes: items.reduce((sum, item) => sum + item.fileSize, 0),
+          }),
         search: () =>
           Promise.resolve({
             hits: [

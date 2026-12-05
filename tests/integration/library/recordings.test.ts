@@ -234,7 +234,7 @@ describe('listRecordings', () => {
   it('is empty for an empty library', async () => {
     const h = await openStill()
 
-    expect(h.library.listRecordings()).toEqual({ items: [], total: 0 })
+    expect(h.library.listRecordings()).toEqual({ items: [], total: 0, totalBytes: 0 })
   })
 
   it('lists the newest first, and the oldest first when asked', async () => {
@@ -280,7 +280,7 @@ describe('listRecordings', () => {
 
     expect(second.items.map((r) => r.title)).toEqual(['r3', 'r2'])
     expect(second.total).toBe(5)
-    expect(beyond).toEqual({ items: [], total: 5 })
+    expect(beyond).toEqual({ items: [], total: 5, totalBytes: 0 })
     expect(h.library.listRecordings().items).toHaveLength(5)
   })
 

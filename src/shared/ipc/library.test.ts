@@ -54,7 +54,7 @@ describe('the library IPC domain', () => {
     expect(checkSamples({ './library.ts': libraryDomain })).toEqual([])
   })
 
-  it('declares three reads, three actions on a recording, and the crash recovery notice', () => {
+  it('declares three reads, three actions on a recording, and the crash recovery notice with its discard', () => {
     expect([...registry.invoke.keys()]).toEqual([
       'library.list',
       'library.get',
@@ -63,16 +63,33 @@ describe('the library IPC domain', () => {
       'library.reveal',
       'library.trash',
       'library.takeRecovered',
+      'library.discardRecovered',
     ])
     expect([...registry.events.keys()]).toEqual(['library.recovered'])
     expect(expectedApiKeys(registry)).toEqual({
-      library: ['get', 'list', 'onRecovered', 'open', 'reveal', 'search', 'takeRecovered', 'trash'],
+      library: [
+        'discardRecovered',
+        'get',
+        'list',
+        'onRecovered',
+        'open',
+        'reveal',
+        'search',
+        'takeRecovered',
+        'trash',
+      ],
     })
   })
 })
 
 describe('the actions on the file of a recording (STO-03)', () => {
-  const ACTIONS = ['library.get', 'library.open', 'library.reveal', 'library.trash'] as const
+  const ACTIONS = [
+    'library.get',
+    'library.open',
+    'library.reveal',
+    'library.trash',
+    'library.discardRecovered',
+  ] as const
 
   it.each(ACTIONS)('%s takes a recording id and nothing else', (name) => {
     const { request } = channel(name)
@@ -163,14 +180,28 @@ describe('library.list', () => {
     expect(request.safeParse({ status: ['recording', 'finalized', 'missing'] }).success).toBe(true)
   })
 
-  it('answers with recordings and the total', () => {
-    expect(response.safeParse({ items: [recording], total: 1 }).success).toBe(true)
-    expect(response.safeParse({ items: [], total: 0 }).success).toBe(true)
-    expect(response.safeParse({ items: [recording] }).success).toBe(false)
-    expect(response.safeParse({ items: [recording], total: -1 }).success).toBe(false)
+  it('answers with recordings, the total count and the total bytes over all pages', () => {
+    const totals = { totalCount: 1, totalBytes: 2048 }
+    expect(response.safeParse({ items: [recording], total: 1, ...totals }).success).toBe(true)
+    expect(response.safeParse({ items: [], total: 0, totalCount: 0, totalBytes: 0 }).success).toBe(
+      true,
+    )
+    expect(response.safeParse({ items: [recording], ...totals }).success).toBe(false)
+    expect(response.safeParse({ items: [recording], total: 1 }).success).toBe(false)
     expect(
-      response.safeParse({ items: Array.from({ length: 201 }, () => recording), total: 201 })
-        .success,
+      response.safeParse({ items: [recording], total: 1, totalCount: 1, totalBytes: -1 }).success,
+    ).toBe(false)
+    expect(
+      response.safeParse({ items: [recording], total: 1, totalCount: 1, totalBytes: 1.5 }).success,
+    ).toBe(false)
+    expect(response.safeParse({ items: [recording], total: -1, ...totals }).success).toBe(false)
+    expect(
+      response.safeParse({
+        items: Array.from({ length: 201 }, () => recording),
+        total: 201,
+        totalCount: 201,
+        totalBytes: 0,
+      }).success,
     ).toBe(false)
   })
 })

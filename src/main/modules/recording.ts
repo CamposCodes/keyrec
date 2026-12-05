@@ -59,6 +59,7 @@ export function describeMachine(snapshot: SnapshotFrom<typeof recordingMachine>)
     startedAt: context.startedAt > 0 ? context.startedAt : null,
     pausedMs,
     pausedAt,
+    micMuted: context.micMuted,
   }
 }
 

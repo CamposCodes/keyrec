@@ -1,10 +1,19 @@
 import { spawn } from 'node:child_process'
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { appDir, launchEnv } from '../fixtures/build'
 import { expect, test } from '../fixtures/app'
 import { fault } from '../fixtures/faults'
-import { MAC_ONLY, WIN, manifests, startRecording, useVideos, windows } from './helpers'
+import {
+  MAC_ONLY,
+  WIN,
+  manifests,
+  partBytes,
+  snapshot,
+  startRecording,
+  useVideos,
+  windows,
+} from './helpers'
 
 // TEST-10: the failure rows of docs/plan/05 section 4.2 (FR-01..12) for the recording flow, Windows
 // behaviour. Transcription failures (FR-09, FR-10) are in transcription.spec.ts.
@@ -32,14 +41,35 @@ test.describe('recording faults', () => {
     await popup.evaluate(() => window.keyrec.settings.set({ transcription: { enabled: false } }))
   })
 
-  test.fixme('FR-02 a permission revoked mid-recording ends the recording cleanly', () => {
-    // Needs src: the `trackEnded@ms` fault is not wired (see SM-24). src/main/capture/capture-window.ts
-    // must read it from the fault registry and end the screen track.
+  test('FR-02 a permission revoked mid-recording ends the recording cleanly', async ({
+    popup,
+    workDir,
+    machine,
+    faults,
+  }) => {
+    // Revoking the screen permission (or stopping the share) ends the screen track: `trackEnded`.
+    await faults.add(fault.trackEnded(3000))
+    await startRecording(popup, machine)
+    await machine.waitFor('done', { timeout: 30_000 })
+    const snap = await snapshot(popup)
+    expect(snap.error).toBeNull()
+    expect(snap.recordingId).not.toBeNull()
+    expect((await manifests(workDir))[0]?.data.state).toBe('finalized')
   })
 
-  test.fixme('FR-03 disk full at chunk N keeps the partial and shows the disk error', () => {
-    // Needs src: the `enospc@chunk:N` fault is not wired (see SM-26). src/main/capture/chunk-writer.ts
-    // must take its `fs` from the fault registry in a test build.
+  test('FR-03 disk full at chunk N keeps the partial and shows the disk error', async ({
+    popup,
+    workDir,
+    machine,
+    faults,
+  }) => {
+    await faults.add(fault.enospcAtChunk(3))
+    await startRecording(popup, machine)
+    await machine.waitFor('error', { timeout: 30_000 })
+    expect((await snapshot(popup)).error).toBe('CAP_E_DISK')
+    const [only] = await manifests(workDir)
+    expect(only?.data.state).toBe('error_disk')
+    expect(await partBytes(dirname(only?.path ?? ''))).toBeGreaterThan(0)
   })
 
   test('FR-04 low disk preflight refuses to start', async ({ popup, workDir, machine, faults }) => {
@@ -73,10 +103,35 @@ test.describe('recording faults', () => {
       .not.toBe('recording')
   })
 
-  test.fixme('FR-06 declining the recovery moves the partial to the trash', () => {
-    // Needs src/design: v18 recovers automatically (Jornada 06, useRecoveryNotice) and offers no
-    // "discard" choice. A decline action in src/renderer/composables/useRecoveryNotice.ts and a
-    // library IPC to trash the partial are needed before this can run.
+  test('FR-06 declining the recovery moves the partial to the trash', async ({
+    app,
+    popup,
+    workDir,
+    machine,
+    relaunch,
+    seams,
+  }) => {
+    await startRecording(popup, machine)
+    await expect
+      .poll(async () => (await manifests(workDir))[0]?.data.bytes ?? 0, { timeout: 20_000 })
+      .toBeGreaterThan(0)
+    const child = app.process()
+    child.kill('SIGKILL')
+    await expect.poll(() => child.exitCode !== null || child.signalCode !== null).toBe(true)
+    const next = await relaunch()
+    await useVideos(next.app, workDir)
+    await expect(next.popup.getByText('Recording recovered')).toBeVisible({ timeout: 30_000 })
+    // The notice draws Discard and Recover (Jornada 06); Discard sends the partial to the trash.
+    await next.popup.locator('.kr-toast__secondary').click()
+    // The shell seam records the trash instead of emptying the folder: the partial was asked for.
+    const trashed = (await seams.shell.calls('trashItem')).map((call) => String(call.args[0]))
+    const [only] = await manifests(workDir)
+    const session = basename(dirname(only?.path ?? ''))
+    const inSession = trashed.filter((path) => basename(dirname(path)) === session)
+    expect(inSession.map((path) => basename(path))).toEqual(
+      expect.arrayContaining(['video.part.webm', 'manifest.json']),
+    )
+    expect((await next.popup.evaluate(() => window.keyrec.library.list({}))).items).toEqual([])
   })
 
   test('FR-07 a corrupt settings file is backed up and defaults load', async ({

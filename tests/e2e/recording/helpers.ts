@@ -1,5 +1,5 @@
 import type { ElectronApplication, Page } from '@playwright/test'
-import { glob, mkdir, open, readFile } from 'node:fs/promises'
+import { glob, mkdir, open, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type {} from '../../../src/renderer/types/keyrec'
 import type { TestConfig } from '../fixtures/app'
@@ -34,6 +34,18 @@ export async function manifests(workDir: string): Promise<{ path: string; data: 
     found.push({ path, data: JSON.parse(await readFile(path, 'utf8')) as Manifest })
   }
   return found
+}
+
+/** Bytes of the `.part` track files in a session folder: what a failure leaves to recover. */
+export async function partBytes(sessionDir: string): Promise<number> {
+  let total = 0
+  for (const name of ['video.part.webm', 'audio.part.webm']) {
+    total += await stat(join(sessionDir, name)).then(
+      (info) => info.size,
+      () => 0,
+    )
+  }
+  return total
 }
 
 export interface Manifest {

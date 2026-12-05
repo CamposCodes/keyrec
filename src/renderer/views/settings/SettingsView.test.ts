@@ -77,7 +77,9 @@ function setup(platform: HotkeysSnapshot['platform'] = 'darwin', locale: 'en' | 
           outputDir: { path: '/Volumes/Work/KEYREC', isDefault: false },
         }),
     },
-    library: { list: () => Promise.resolve({ items: [], total: 0 }) },
+    library: {
+      list: () => Promise.resolve({ items: [], total: 0, totalCount: 0, totalBytes: 0 }),
+    },
     models: { list: () => Promise.resolve(models) },
   })
   const mounted = mountWithApp(SettingsView, { keyrec: fake, locale })

@@ -1,4 +1,5 @@
 import { assign, setup } from 'xstate'
+import type { CaptureRegion } from '../capture/region'
 import type { ErrorCode } from '../errors'
 
 type NavigationState = 'idle' | 'sourceSelect' | 'done'
@@ -18,6 +19,9 @@ type RecordingEvent =
   | { type: 'notTranscribed'; code: ErrorCode }
   | { type: 'openRecording'; recordingId: string }
   | { type: 'failed'; code: ErrorCode }
+  | { type: 'regionConfirmed'; region: CaptureRegion }
+  | { type: 'micMuted'; muted: boolean }
+  | { type: 'discarded' }
 
 interface RecordingContext {
   returnTo: NavigationState
@@ -30,6 +34,13 @@ interface RecordingContext {
   /** Why the recording of `done` has no transcript (Done "not transcribed", Jornada 16), or null. */
   transcriptError: ErrorCode | null
   error: ErrorCode | null
+  /**
+   * The area confirmed in the region overlay (Enter), kept while Sources is open: the next start from
+   * Sources records it. Forgotten in Idle.
+   */
+  region: CaptureRegion | null
+  /** Whether the microphone of the recording that runs is muted (the ⋯ menu of the pill). */
+  micMuted: boolean
 }
 
 const initialContext = (): RecordingContext => ({
@@ -42,20 +53,22 @@ const initialContext = (): RecordingContext => ({
   recordingId: null,
   transcriptError: null,
   error: null,
+  region: null,
+  micMuted: false,
 })
 
-/** Done for a recording of the library: its id, and nothing of the session that ended before. */
+/**
+ * Done for a recording of the library: its id, and nothing of the session that ended before. Only the
+ * `openRecording` transitions run it, so the event is always that one.
+ */
 const openRecording = assign<RecordingContext, RecordingEvent, undefined, RecordingEvent, never>(
-  ({ event }) =>
-    event.type === 'openRecording'
-      ? {
-          recordingId: event.recordingId,
-          transcriptError: null,
-          partial: false,
-          videoPath: null,
-          wavPath: null,
-        }
-      : {},
+  ({ event }) => ({
+    recordingId: (event as Extract<RecordingEvent, { type: 'openRecording' }>).recordingId,
+    transcriptError: null,
+    partial: false,
+    videoPath: null,
+    wavPath: null,
+  }),
 )
 
 // The main process sends confirmations from the recorder. In particular, "prepared" means
@@ -64,6 +77,9 @@ const openRecording = assign<RecordingContext, RecordingEvent, undefined, Record
 // all the same, through "notTranscribed" with its code: the video is saved, and Done says why it has
 // no transcript (Jornada 16). "openRecording" shows Done for a recording of the library (the tray,
 // a row of the library), from the states where nothing records.
+// Enter in the region overlay ("regionConfirmed") goes back to Sources with the area kept, and does not
+// start: the start from Sources records that area. While a recording runs, "micMuted" follows the mute
+// of the ⋯ menu, and "discarded" (the recording was stopped and moved to the trash) returns to Idle.
 export const recordingMachine = setup({
   // XState infers action context and event payloads from this compile-time declaration.
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
@@ -112,7 +128,17 @@ export const recordingMachine = setup({
         },
       },
     },
-    regionSelect: { on: { cancelled: 'idle', back: 'sourceSelect', prepared: 'countdown' } },
+    regionSelect: {
+      on: {
+        cancelled: 'idle',
+        back: 'sourceSelect',
+        prepared: 'countdown',
+        regionConfirmed: {
+          target: 'sourceSelect',
+          actions: assign({ region: ({ event }) => event.region }),
+        },
+      },
+    },
     countdown: {
       on: {
         cancelled: 'idle',
@@ -133,6 +159,8 @@ export const recordingMachine = setup({
         },
         stop: 'stopping',
         trackEnded: 'stopping',
+        micMuted: { actions: assign({ micMuted: ({ event }) => event.muted }) },
+        discarded: 'idle',
       },
     },
     paused: {
@@ -140,6 +168,8 @@ export const recordingMachine = setup({
         resumed: { target: 'recording', actions: 'closePause' },
         stop: { target: 'stopping', actions: 'closePause' },
         trackEnded: { target: 'stopping', actions: 'closePause' },
+        micMuted: { actions: assign({ micMuted: ({ event }) => event.muted }) },
+        discarded: 'idle',
       },
     },
     stopping: {

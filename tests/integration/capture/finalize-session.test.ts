@@ -37,6 +37,7 @@ it.each(['ok', 'fail:wav16k'])(
         return { stoppedAt: Date.now(), complete: false }
       }),
       cancel: vi.fn(() => Promise.resolve()),
+      setGain: vi.fn(() => Promise.resolve()),
     }
     const ffmpeg = createFfmpegService({
       locator: createFfmpegLocator({
@@ -94,6 +95,7 @@ it('preserves the completed chunks and disk error when the recorder also fails t
       cancel: () => Promise.reject(new Error('recorder unavailable')),
       pause: vi.fn(),
       resume: vi.fn(),
+      setGain: vi.fn(),
     },
     writer,
     ffmpeg,

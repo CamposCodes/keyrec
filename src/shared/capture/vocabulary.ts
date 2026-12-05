@@ -43,3 +43,17 @@ export const MAX_GAIN = 4
 
 /** Frames per second asked of the screen capture. */
 export const MAX_FRAME_RATE = 60
+
+/**
+ * How much bit rate the video gets (the Quality of Settings, DESIGN_SPEC 4.8): `high` is the full
+ * figure of src/capture-renderer/codecs.ts, the others less. The same three words as the MP4 export.
+ */
+export const VIDEO_QUALITIES = ['high', 'medium', 'low'] as const
+export type VideoQuality = (typeof VIDEO_QUALITIES)[number]
+
+/**
+ * The file a recording ends as (the Format of Settings, DESIGN_SPEC 4.8). `webm` is the remux of what
+ * was recorded (docs/plan/02 section 1, the default); `mp4` is that remux exported to H.264 and AAC.
+ */
+export const OUTPUT_FORMATS = ['webm', 'mp4'] as const
+export type OutputFormat = (typeof OUTPUT_FORMATS)[number]

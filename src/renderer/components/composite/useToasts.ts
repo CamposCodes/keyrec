@@ -27,6 +27,13 @@ export interface ToastOptions {
   readonly actionLabel?: string
   /** Called when the action is pressed; the toast goes away after it. */
   readonly onAction?: () => void
+  /**
+   * A second action, for a choice of two (the recovery notice: Discard, Open). The toast then shows
+   * both as keycaps, the first action (the primary one) last, in blue.
+   */
+  readonly secondaryLabel?: string
+  /** Called when the second action is pressed; the toast goes away after it. */
+  readonly onSecondary?: () => void
   /** How long it stays, in ms. Default 4000, and 0 keeps it until it is dismissed. */
   readonly duration?: number
 }
@@ -38,6 +45,8 @@ export interface ToastItem {
   readonly message: string | undefined
   readonly actionLabel: string | undefined
   readonly onAction: (() => void) | undefined
+  readonly secondaryLabel: string | undefined
+  readonly onSecondary: (() => void) | undefined
   readonly duration: number
 }
 
@@ -64,6 +73,8 @@ function show(options: ToastOptions): number {
     message: options.message,
     actionLabel: options.actionLabel,
     onAction: options.onAction,
+    secondaryLabel: options.secondaryLabel,
+    onSecondary: options.onSecondary,
     duration: options.duration ?? TOAST_DURATION_MS,
   }
   toasts.value = [...toasts.value, item].slice(-MAX_TOASTS)

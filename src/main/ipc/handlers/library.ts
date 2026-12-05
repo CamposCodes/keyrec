@@ -1,3 +1,4 @@
+import { dirname } from 'node:path'
 import { KeyrecError } from '../../../shared/errors'
 import { defineHandlers } from '../../../shared/ipc/core'
 import { contract } from '../../../shared/ipc/library'
@@ -9,7 +10,8 @@ import {
   type Recording,
 } from '../../services/library'
 import { getPathsService } from '../../services/paths'
-import { takeRecovered } from '../../capture/recovery-notice'
+import { sessionFiles } from '../../capture/manifest'
+import { forgetDiscardable, isDiscardable, takeRecovered } from '../../capture/recovery-notice'
 
 // Handlers of the `library` domain (STO-02, and STO-03 for the actions on files). The router has
 // already checked the sender and parsed the request, so a handler asks the library and turns what it
@@ -36,7 +38,12 @@ export default defineHandlers(contract, {
 
   'library.list': (request) => {
     const page = requireLibrary().listRecordings(request)
-    return { items: page.items.map(toLibraryRecording), total: page.total }
+    return {
+      items: page.items.map(toLibraryRecording),
+      total: page.total,
+      totalCount: page.total,
+      totalBytes: page.totalBytes,
+    }
   },
 
   'library.get': ({ id }) => {
@@ -66,5 +73,20 @@ export default defineHandlers(contract, {
     // in the library, so that the person can try again.
     await getPathsService().trashFiles(library.listRecordingFiles(id))
     library.deleteRecording(id)
+  },
+
+  'library.discardRecovered': async ({ id }) => {
+    const library = requireLibrary()
+    const recording = requireRecording(library, id)
+    if (!isDiscardable(id)) {
+      throw new KeyrecError('STO_E_FILE_MISSING', 'The recording was not recovered in this run')
+    }
+    // As library.trash: the files first, the recording when they are gone, so a failure can be retried.
+    await getPathsService().trashFiles([
+      ...library.listRecordingFiles(id),
+      ...sessionFiles(dirname(recording.filePath)),
+    ])
+    library.deleteRecording(id)
+    forgetDiscardable(id)
   },
 })

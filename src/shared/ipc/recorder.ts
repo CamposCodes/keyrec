@@ -6,6 +6,7 @@ import {
   MAX_GAIN,
   MIN_GAIN,
   RECORDER_TRACKS,
+  VIDEO_QUALITIES,
   SOURCE_TRACKS,
   SYSTEM_AUDIO_STATES,
   type AudioSource,
@@ -123,6 +124,8 @@ export const captureRequestSchema = z
       .strictObject({
         frameRate: z.int().min(1).max(MAX_FRAME_RATE),
         region: cropRegionSchema.optional(),
+        /** The bit rate of the video (`high` when absent): the Quality of Settings. */
+        quality: z.enum(VIDEO_QUALITIES).optional(),
       })
       .nullable(),
     mic: z

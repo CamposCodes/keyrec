@@ -73,7 +73,7 @@ describe('the active library', () => {
     setActiveLibrary(undefined)
 
     expect(getLibrary()).toBeUndefined()
-    expect(first.listRecordings()).toEqual({ items: [], total: 0 })
+    expect(first.listRecordings()).toEqual({ items: [], total: 0, totalBytes: 0 })
     first.close()
     second.close()
   })

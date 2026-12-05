@@ -1,5 +1,10 @@
 import { cropVideo } from './video/crop'
-import type { AudioSource, RecorderTrack, SourceTrack } from '../shared/capture/vocabulary'
+import type {
+  AudioSource,
+  RecorderTrack,
+  SourceTrack,
+  VideoQuality,
+} from '../shared/capture/vocabulary'
 import type { KeyrecApi } from '../shared/ipc/core'
 import type { CaptureRequest, Levels, Notification, PreparedCapture } from '../shared/ipc/recorder'
 import { acquireStreams, SYSTEM_AUDIO_SETTLE_MS, type Acquired } from './acquire'
@@ -68,6 +73,8 @@ export interface CaptureSessionOptions {
 /** What a session holds while it is prepared, recording or paused. */
 interface Held {
   cropSettings?: MediaTrackSettings
+  /** The Quality of the request: the bit rate of the video recorder. */
+  quality: VideoQuality
   acquired: Acquired | undefined
   mixer: Mixer | undefined
   meters: MeterHandle | undefined
@@ -164,6 +171,7 @@ export class CaptureSession {
     const run = this.runs
     const overtaken = (): boolean => this.runs !== run
     const held: Held = {
+      quality: request.video?.quality ?? 'high',
       acquired: undefined,
       mixer: undefined,
       meters: undefined,
@@ -449,7 +457,12 @@ export class CaptureSession {
     if (plan.video !== undefined && acquired?.video !== undefined) {
       const settings = held.cropSettings ?? acquired.video.getSettings()
       add('video', this.env.createStream([acquired.video, ...mixed]), plan.video, {
-        videoBitsPerSecond: videoBitsPerSecond(settings.width, settings.height, settings.frameRate),
+        videoBitsPerSecond: videoBitsPerSecond(
+          settings.width,
+          settings.height,
+          settings.frameRate,
+          held.quality,
+        ),
         ...(mixed.length > 0 ? { audioBitsPerSecond: AUDIO_BITS_PER_SECOND } : {}),
       })
     }

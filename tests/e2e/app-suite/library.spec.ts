@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import type {} from '../../../src/renderer/types/keyrec'
 import { expect, test } from '../fixtures/app'
 import { installModel, onlyRecording, recordClip, windowsConfig } from '../transcription/helpers'
@@ -39,11 +41,28 @@ test('LIB-02: open and reveal act only on recordings of the library', async ({ p
   expect(await seams.shell.calls('openPath')).toHaveLength(1)
 })
 
-// A recording whose file sits outside the library folders cannot be made from a test: only main
-// writes the library. src/main/ipc/handlers/library.test.ts covers STO_E_PATH_OUTSIDE_ROOT; an E2E
-// check would need a seam that inserts a row with a foreign path (src/main/testing/seams, new
-// `library` seam).
-test.fixme('LIB-02: a recording whose file is outside the library folders is refused', () => {})
+test('LIB-02: a recording whose file is outside the library folders is refused', async ({
+  popup,
+  seams,
+}) => {
+  // Only main writes the library: the `library` seam adds the row that a foreign path would make.
+  const outside = test.info().outputPath('elsewhere', 'video.webm')
+  await mkdir(dirname(outside), { recursive: true })
+  await writeFile(outside, 'not a recording of the library')
+  const id = await seams.library.insertRecording({ filePath: outside, title: 'elsewhere' })
+  const refusal = (action: 'open' | 'reveal') =>
+    popup.evaluate(
+      ([name, recordingId]) =>
+        window.keyrec.library[name]({ id: recordingId })
+          .then(() => '')
+          .catch((error: unknown) => String(error)),
+      [action, id] as const,
+    )
+  expect(await refusal('open')).toMatch(/STO_E_PATH_OUTSIDE_ROOT/u)
+  expect(await refusal('reveal')).toMatch(/STO_E_PATH_OUTSIDE_ROOT/u)
+  expect(await seams.shell.calls('openPath')).toHaveLength(0)
+  expect(await seams.shell.calls('showItemInFolder')).toHaveLength(0)
+})
 
 test('LIB-03: trashing a recording moves its files to the trash and drops it from the library', async ({
   popup,

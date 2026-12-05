@@ -13,6 +13,7 @@ import type {
   SourceTrack,
 } from '../../shared/ipc/recorder'
 import { createLogger, type Logger } from '../log'
+import { captureFaults } from './test-faults'
 
 // The main-process end of the capture window (CAP-06): the controller that the recording machine
 // (CAP-09) uses to record. The window itself is a hidden page (src/capture-renderer) that holds the
@@ -169,6 +170,17 @@ export class CaptureCancelledError extends Error {
 
   constructor(message = 'The capture was cancelled') {
     super(message)
+  }
+}
+
+/** The page did not answer a command in time. For `stop`, the chunks that did arrive are in the sink. */
+export class CaptureTimeoutError extends Error {
+  override readonly name = 'CaptureTimeoutError'
+  readonly command: string
+
+  constructor(command: string, timeoutMs: number) {
+    super(`The capture window did not answer ${command} within ${timeoutMs} ms`)
+    this.command = command
   }
 }
 
@@ -393,6 +405,7 @@ export class CaptureWindow {
       if (this.generation !== generation) throw new CaptureCancelledError()
       this.state = 'recording'
       this.log.info('The capture started')
+      this.armTrackEndedFault(generation)
       return { startedAt: reply.at }
     } catch (error) {
       // The page releases everything when its recorders cannot start.
@@ -437,7 +450,9 @@ export class CaptureWindow {
     const generation = this.generation
     this.state = 'stopping'
     try {
-      const reply = await this.request(window, { type: 'stop' })
+      const reply = captureFaults()?.stopTimeout()
+        ? await this.unansweredStop()
+        : await this.request(window, { type: 'stop' })
       this.log.info('The capture stopped', { complete: reply.complete })
       return { stoppedAt: reply.at, complete: reply.complete }
     } catch (error) {
@@ -657,9 +672,7 @@ export class CaptureWindow {
           ? undefined
           : setTimeout(() => {
               this.pending.delete(id)
-              reject(
-                new Error(`The capture window did not answer ${body.type} within ${timeoutMs} ms`),
-              )
+              reject(new CaptureTimeoutError(body.type, timeoutMs))
             }, timeoutMs)
       this.pending.set(id, {
         type: body.type,
@@ -703,6 +716,39 @@ export class CaptureWindow {
   }
 
   /** The recording is over, one way or another: nothing is open and the sink is let go. */
+  /**
+   * The `stopTimeout` fault of a test run (./test-faults.ts): `stop` is never sent, so the page never
+   * answers it, and the stop fails after the same timeout as a page that hangs.
+   */
+  private unansweredStop(): Promise<ReplyOf<'stop'>> {
+    this.log.warn('Test fault stopTimeout: the stop is not sent to the capture window')
+    const timeoutMs = this.stopTimeoutMs
+    return new Promise((_resolve, reject) => {
+      setTimeout(() => {
+        reject(new CaptureTimeoutError('stop', timeoutMs))
+      }, timeoutMs)
+    })
+  }
+
+  /**
+   * The `trackEnded@<ms>` fault of a test run (./test-faults.ts): that long into the recording the
+   * screen track ends, which main hears as the page's `trackEnded` notification.
+   */
+  private armTrackEndedFault(generation: number): void {
+    const afterMs = captureFaults()?.trackEndedAfterMs()
+    if (afterMs === undefined) return
+    setTimeout(() => {
+      if (
+        this.generation !== generation ||
+        (this.current !== 'recording' && this.current !== 'paused')
+      ) {
+        return
+      }
+      this.log.warn('Test fault trackEnded: the screen track ends', { afterMs })
+      this.notifyListeners(this.endedListeners, 'video', 'track ended')
+    }, afterMs)
+  }
+
   private becomeIdle(): void {
     this.state = 'idle'
     this.sink = undefined

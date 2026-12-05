@@ -48,6 +48,8 @@ const snapshotSchema = z.strictObject({
   countdownEndsAt: wallClock.nullable(),
   countdownSec: z.int().nonnegative().max(60),
   source: sourceSchema,
+  /** Whether the microphone of the recording that runs is muted (`recording.setMicMuted`). */
+  micMuted: z.boolean(),
 })
 export type RecordingSnapshot = z.infer<typeof snapshotSchema>
 
@@ -86,6 +88,30 @@ export const contract = defineContract({
       request: z.strictObject({ recordingId: recordingIdSchema }),
       response: z.void(),
     },
+    /**
+     * The mute of the ⋯ menu of the pill: silences the microphone of the recording that runs (the
+     * other tracks go on), or brings it back. The snapshot says it in `micMuted`. Does nothing when
+     * nothing records or the recording has no microphone.
+     */
+    'recording.setMicMuted': {
+      request: z.strictObject({ muted: z.boolean() }),
+      response: z.void(),
+    },
+    /**
+     * Add marker of the ⋯ menu: writes a marker into the manifest of the recording that runs, at the
+     * time of the media (pauses left out). Answers that time in milliseconds, or `null` when nothing
+     * records.
+     */
+    'recording.addMarker': {
+      request: z.void(),
+      response: z.strictObject({ atMs: z.int().nonnegative() }).nullable(),
+    },
+    /**
+     * Discard of the ⋯ menu, once confirmed: stops the recording that runs without finalizing it,
+     * moves what it wrote to the OS trash and returns to Idle (the machine's `discarded`). Nothing is
+     * added to the library and nothing is deleted for good. Does nothing when nothing records.
+     */
+    'recording.discard': { request: z.void(), response: z.void() },
   },
   events: {
     'recording.changed': { payload: snapshotSchema },
@@ -106,6 +132,7 @@ const idle: RecordingSnapshot = {
   countdownEndsAt: null,
   countdownSec: 3,
   source: { kind: 'screen', id: null },
+  micMuted: false,
 }
 export const samples = defineSamples(contract, {
   'recording.getSnapshot': { valid: [undefined], invalid: [null, {}, 'idle'] },
@@ -132,6 +159,12 @@ export const samples = defineSamples(contract, {
       { recordingId: 'rec-1', videoPath: 'private.webm' },
     ],
   },
+  'recording.setMicMuted': {
+    valid: [{ muted: true }, { muted: false }],
+    invalid: [null, {}, true, { muted: 'yes' }, { muted: true, track: 'mic' }],
+  },
+  'recording.addMarker': { valid: [undefined], invalid: [null, {}, 1000] },
+  'recording.discard': { valid: [undefined], invalid: [null, {}, 'all'] },
   'recording.levels': {
     valid: [
       {},
@@ -150,6 +183,7 @@ export const samples = defineSamples(contract, {
       idle,
       { ...idle, state: 'error', error: 'CAP_E_STREAM' },
       { ...idle, state: 'paused', startedAt: 1000, pausedMs: 200, pausedAt: 5000 },
+      { ...idle, state: 'recording', startedAt: 1000, micMuted: true },
       { ...idle, state: 'done', recordingId: '0b7e4c52-5a58-4b0a-9a35-2d6f6f3c1a11' },
       {
         ...idle,
@@ -167,6 +201,7 @@ export const samples = defineSamples(contract, {
       { ...idle, pausedMs: -1 },
       { ...idle, transcriptError: 'NO_MODEL' },
       { ...idle, source: { kind: 'tab', id: null } },
+      { ...idle, micMuted: 'yes' },
     ],
   },
 })

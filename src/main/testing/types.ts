@@ -9,6 +9,7 @@ import type { FaultsHandle } from './seams/faults'
 import type { HotkeysHandle } from './seams/hotkeys'
 import type { NetworkHandle } from './seams/network'
 import type { PermissionsHandle } from './seams/permissions'
+import type { LibraryHandle } from './seams/library'
 import type { ShellHandle } from './seams/shell'
 import type { SourcesHandle } from './seams/sources'
 import type { TrayHandle } from './seams/tray'
@@ -46,6 +47,8 @@ export interface KeyrecTestBridge {
   readonly hotkeys?: HotkeysHandle
   readonly tray?: TrayHandle
   readonly network?: NetworkHandle
+  /** Always there in a test run, like `faults`: rows that only main can write (LIB-02). */
+  readonly library?: LibraryHandle
 }
 
 declare global {

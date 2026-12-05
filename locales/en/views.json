@@ -50,7 +50,8 @@
     "recovered": "Recording recovered",
     "recoveredBody": "KEYREC closed while recording {duration}. The video is in the library.",
     "recoveredMany": "{count} recording recovered | {count} recordings recovered",
-    "recoveredOpen": "Open"
+    "recoveredOpen": "Recover",
+    "recoveredDiscard": "Discard"
   },
   "permissions": {
     "title": "Two quick permissions",

@@ -5,7 +5,7 @@
   with the reason when capture.caps says it is unavailable.
 -->
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import type { CaptureSource } from '../../shared/ipc/capture-sources'
 import Icon from '../components/composite/Icon.vue'
 import SourcePicker from '../components/composite/SourcePicker.vue'
@@ -95,6 +95,20 @@ const system = computed<AudioChannel>({
   set: (next) => {
     void update({ capture: { systemAudioEnabled: next.enabled } })
   },
+})
+
+// Escape goes back to Idle, as the DONE cap does (SM-06, docs/plan/05-test-strategy.md). A control
+// inside the view that uses Escape itself (an open menu) prevents the default, and keeps it.
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
+  event.preventDefault()
+  void send('back')
+}
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
 })
 </script>
 

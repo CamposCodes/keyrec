@@ -252,8 +252,15 @@ export const contract = defineContract({
       request: listRequestSchema,
       response: z.strictObject({
         items: z.array(recordingSchema).max(LIBRARY_LIMITS.listLimit),
-        /** How many recordings match, over all pages. */
+        /** How many recordings match, over all pages. Kept for the callers that read it; same as `totalCount`. */
         total: countSchema,
+        /** How many recordings match, over all pages (not only the ones of this page). */
+        totalCount: countSchema,
+        /**
+         * Bytes of the files of every recording that matches, over all pages: the size that the header
+         * of the library shows, which a sum of `items` would cut at the page.
+         */
+        totalBytes: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
       }),
     },
     /** One recording, or `null` when there is none (or it was deleted: a deleted one is not there). */
@@ -301,6 +308,18 @@ export const contract = defineContract({
      * loads after the recovery finished asks once, and the notice is shown once. Empty most of the time.
      */
     'library.takeRecovered': { request: z.void(), response: recoveredSchema },
+    /**
+     * Declines a recovery (FR-06, the Discard of the recovery notice, Jornada 06): moves to the OS trash
+     * what the crash left and what the recovery made of it (the `.part` files, the manifest, the
+     * recovered video, the 16 kHz audio, and the thumbnail and transcript.json if any) and takes the
+     * recording out of the library. Only for a recording that the recovery of this run brought back:
+     * any other answers `STO_E_FILE_MISSING`, so that this is never a second way to delete a recording.
+     * Nothing is deleted for good.
+     */
+    'library.discardRecovered': {
+      request: recordingRequestSchema,
+      response: z.void(),
+    },
   },
   events: {
     /** The startup recovery brought recordings back. A page shows the notice from `takeRecovered`. */
@@ -413,6 +432,10 @@ export const samples = defineSamples(contract, {
     invalid: NOT_A_RECORDING_REQUEST,
   },
   'library.takeRecovered': { valid: [undefined], invalid: [null, {}, 'all'] },
+  'library.discardRecovered': {
+    valid: [{ id: '6f1b2c8e-3d4a-4c5b-9e7f-0a1b2c3d4e5f' }, { id: 'rec-001' }],
+    invalid: NOT_A_RECORDING_REQUEST,
+  },
   'library.recovered': {
     valid: [
       { recordings: [] },

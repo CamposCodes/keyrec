@@ -13,6 +13,9 @@ import fs from 'node:fs'
 import { dirname, join } from 'node:path'
 import timers from 'node:timers'
 import { getCaptureCapabilities, setCaptureCapabilitiesOverride } from '../capture/capabilities'
+import { setCaptureFaults, type CaptureFaults } from '../capture/test-faults'
+import { getLibrary } from '../services/library'
+import { installLibrarySeam, type LibraryLike } from './seams/library'
 import { setPermissionsOverride } from '../services/permissions'
 import { setWhisperBinaryOverride } from '../transcription/binary'
 import { publishBridge } from './bridge'
@@ -93,6 +96,13 @@ export interface InstallDeps {
   /** `setCaptureCapabilitiesOverride` and `getCaptureCapabilities` of src/main/capture/capabilities.ts (CAP-01). */
   readonly setCapabilitiesOverride: (override: CapabilitiesOverride | undefined) => void
   readonly getCapabilities: () => unknown
+  /**
+   * `setCaptureFaults` of src/main/capture/test-faults.ts: the capture reads `stopTimeout`,
+   * `trackEnded@ms` and `enospc@chunk:N` from the registry. Optional for a unit test.
+   */
+  readonly setCaptureFaults?: (faults: CaptureFaults | undefined) => void
+  /** `getLibrary` of src/main/services/library, for the `library` seam. Optional for a unit test. */
+  readonly getLibrary?: () => LibraryLike | undefined
   /** `src/main/ffmpeg/locate.ts`, if CAP-02 has written it: the module's exports, by name. */
   readonly ffmpegModule?: Readonly<Record<string, unknown>> | undefined
   readonly statfsHost: StatfsHost
@@ -144,6 +154,18 @@ export function installTestSeams(deps: InstallDeps): TestSession {
   }
 
   try {
+    if (deps.setCaptureFaults !== undefined) {
+      const setFaults = deps.setCaptureFaults
+      setFaults(faults)
+      cleanups.push(() => {
+        setFaults(undefined)
+      })
+    }
+
+    if (deps.getLibrary !== undefined) {
+      bridge.library = installLibrarySeam({ getLibrary: deps.getLibrary, log }).handle
+    }
+
     const statfsPatches = new Patches()
     installStatfsFault(deps.statfsHost, faults, statfsPatches, log)
     cleanups.push(() => {
@@ -389,6 +411,8 @@ export async function installOnElectron(run: TestRun): Promise<TestSession> {
     setPermissionsOverride,
     setCapabilitiesOverride: setCaptureCapabilitiesOverride,
     getCapabilities: getCaptureCapabilities,
+    setCaptureFaults,
+    getLibrary,
     ffmpegModule: locate === undefined ? undefined : await locate(),
     statfsHost: fs,
     timerHosts: [globalThis, timers],

@@ -1,10 +1,12 @@
 import type { Page } from '@playwright/test'
+import { dirname } from 'node:path'
 import { expect, test } from '../fixtures/app'
 import { fault } from '../fixtures/faults'
 import {
   MAC_ONLY,
   WIN,
   manifests,
+  partBytes,
   popupWindow,
   snapshot,
   startRecording,
@@ -115,12 +117,14 @@ test.describe('choosing a source', () => {
     await machine.waitFor('idle')
   })
 
-  test.fixme('SM-06 Escape in Sources goes back to Idle', () => {
-    // Needs src: src/renderer/views/SourceSelectView.vue has no Escape handler (CountdownView has one);
-    // Escape leaves the machine in sourceSelect.
+  test('SM-06 Escape in Sources goes back to Idle', async ({ popup, machine }) => {
+    await popup.getByRole('button', { name: /^Sources:/u }).click()
+    await machine.waitFor('sourceSelect')
+    await popup.keyboard.press('Escape')
+    await machine.waitFor('idle')
   })
 
-  test('SM-07 SM-08 SM-09 region overlay opens per display, Escape closes it, Enter starts the countdown', async ({
+  test('SM-07 SM-08 SM-09 region overlay opens per display, Escape closes it, Enter keeps the area for the start', async ({
     app,
     popup,
     workDir,
@@ -169,12 +173,13 @@ test.describe('choosing a source', () => {
         await expect.poll(async () => (await overlays()).length).toBe(0)
       }
     }
-    // SM-08: Enter goes to countdown, then records the region. The machine leaves regionSelect once the
-    // capture of the region is prepared (a new capture window), which takes seconds on a busy machine:
-    // the same 30 s as machine.waitFor.
-    await expect
-      .poll(() => machine.state(), { timeout: 30_000 })
-      .toMatch(/^(countdown|recording)$/u)
+    // SM-08: Enter goes back to Sources with the area kept, and starts nothing: the overlays close and
+    // the pop-up shows again. The start from Sources then records that area.
+    await machine.waitFor('sourceSelect')
+    await expect.poll(async () => (await overlays()).length).toBe(0)
+    await expect.poll(async () => (await popupWindow(app, popup)).visible).toBe(true)
+    expect(await manifests(workDir)).toHaveLength(0)
+    await popup.evaluate(() => window.keyrec.recording.command('toggleRecording'))
     await machine.waitFor('recording')
     await popup.getByRole('button', { name: 'Stop', exact: true }).click()
     await machine.waitFor('done')
@@ -265,9 +270,20 @@ test.describe('recording', () => {
     expect(args.length).toBeGreaterThanOrEqual(1)
   })
 
-  test.fixme('SM-18 a capture that never answers the stop finalizes after the 5 s timeout', () => {
-    // Needs src: the `stopTimeout` fault is parsed by src/main/testing/seams/faults.ts but nothing reads
-    // it; src/main/capture/capture-window.ts must ask the fault registry before sending `stop`.
+  test('SM-18 a capture that never answers the stop finalizes after the timeout, as partial', async ({
+    popup,
+    workDir,
+    machine,
+    faults,
+  }) => {
+    await faults.add(fault.stopTimeout)
+    await startRecording(popup, machine)
+    await popup.getByRole('button', { name: 'Stop', exact: true }).click()
+    await machine.waitFor('stopping')
+    await machine.waitFor('done', { timeout: 40_000 })
+    expect((await snapshot(popup)).partial).toBe(true)
+    const [only] = await manifests(workDir)
+    expect(only?.data.state).toBe('finalized')
   })
 
   test('SM-20 with transcription off, finalizing goes straight to Done', async ({
@@ -282,9 +298,18 @@ test.describe('recording', () => {
     await expect(popup.getByRole('button', { name: 'New rec', exact: true })).toBeVisible()
   })
 
-  test.fixme('SM-24 the OS ending the screen track stops cleanly', () => {
-    // Needs src: the `trackEnded@ms` fault is not wired. src/main/capture/capture-window.ts (or
-    // src/capture-renderer/session.ts) must read it from the fault registry and end the track.
+  test('SM-24 the OS ending the screen track stops cleanly', async ({
+    popup,
+    workDir,
+    machine,
+    faults,
+  }) => {
+    await faults.add(fault.trackEnded(3000))
+    await startRecording(popup, machine)
+    await machine.waitFor('done', { timeout: 30_000 })
+    expect((await snapshot(popup)).error).toBeNull()
+    const [only] = await manifests(workDir)
+    expect(only?.data.state).toBe('finalized')
   })
 
   test('SM-25 a system suspend pauses the recording', async ({ app, popup, machine }) => {
@@ -293,9 +318,19 @@ test.describe('recording', () => {
     await machine.waitFor('paused')
   })
 
-  test.fixme('SM-26 ENOSPC while recording goes to the disk error and keeps the partial', () => {
-    // Needs src: the `enospc@chunk:N` fault is not wired. src/main/capture/chunk-writer.ts must get its
-    // `fs` from the fault registry in a test build (FaultyFs).
+  test('SM-26 ENOSPC while recording goes to the disk error and keeps the partial', async ({
+    popup,
+    workDir,
+    machine,
+    faults,
+  }) => {
+    await faults.add(fault.enospcAtChunk(3))
+    await startRecording(popup, machine)
+    await machine.waitFor('error', { timeout: 30_000 })
+    expect((await snapshot(popup)).error).toBe('CAP_E_DISK')
+    const [only] = await manifests(workDir)
+    expect(only?.data.state).toBe('error_disk')
+    expect(await partBytes(dirname(only?.path ?? ''))).toBeGreaterThan(0)
   })
 
   test('SM-27 a critical low disk stops gracefully and finalizes', async ({

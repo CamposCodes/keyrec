@@ -8,6 +8,9 @@ const host = vi.hoisted(() => ({
   togglePause: vi.fn(() => Promise.resolve()),
   startRegion: vi.fn(() => Promise.resolve()),
   chooseSource: vi.fn(() => Promise.resolve()),
+  setMicMuted: vi.fn(() => Promise.resolve()),
+  addMarker: vi.fn(() => Promise.resolve({ atMs: 1234 })),
+  discard: vi.fn(() => Promise.resolve()),
   senderId: 7,
 }))
 vi.mock('electron', () => ({}))
@@ -56,4 +59,26 @@ it('takes commands and source choices only from the pop-up', async () => {
   expect(() => choose({ kind: 'screen', id: null }, { senderId: 8 })).toThrow(
     expect.objectContaining({ code: 'IPC_E_SENDER' }),
   )
+})
+
+it('routes the ⋯ menu of the pill: mute, marker and discard, from the pop-up only', async () => {
+  type Handler = (payload: unknown, context: { senderId: number }) => unknown
+  const call = (name: string): Handler =>
+    handlers.handlers[name as keyof typeof handlers.handlers] as unknown as Handler
+  await call('recording.setMicMuted')({ muted: true }, { senderId: 7 })
+  expect(host.setMicMuted).toHaveBeenCalledWith(true)
+  expect(await call('recording.addMarker')(undefined, { senderId: 7 })).toEqual({ atMs: 1234 })
+  await call('recording.discard')(undefined, { senderId: 7 })
+  expect(host.discard).toHaveBeenCalledOnce()
+  for (const [name, payload] of [
+    ['recording.setMicMuted', { muted: false }],
+    ['recording.addMarker', undefined],
+    ['recording.discard', undefined],
+  ] as const) {
+    expect(() => call(name)(payload, { senderId: 8 })).toThrow(
+      expect.objectContaining({ code: 'IPC_E_SENDER' }),
+    )
+  }
+  expect(host.setMicMuted).toHaveBeenCalledOnce()
+  expect(host.discard).toHaveBeenCalledOnce()
 })

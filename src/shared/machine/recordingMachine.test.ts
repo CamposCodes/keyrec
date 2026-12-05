@@ -144,6 +144,60 @@ describe('Done without a transcript, and Done of a recording of the library', ()
   })
 })
 
+describe('the region, the mute and the discard', () => {
+  const region = {
+    displayId: 1,
+    x: 10,
+    y: 20,
+    width: 640,
+    height: 360,
+    displayWidth: 1920,
+    displayHeight: 1080,
+    scaleFactor: 1,
+  }
+
+  it('Enter in the overlay goes back to Sources with the area kept, and Idle forgets it', () => {
+    const actor = createActor(recordingMachine).start()
+    actor.send({ type: 'ready' })
+    actor.send({ type: 'selectSource' })
+    actor.send({ type: 'selectRegion' })
+    actor.send({ type: 'regionConfirmed', region })
+    expect(actor.getSnapshot().value).toBe('sourceSelect')
+    expect(actor.getSnapshot().context.region).toEqual(region)
+    actor.send({ type: 'prepared' })
+    expect(actor.getSnapshot().value).toBe('countdown')
+    expect(actor.getSnapshot().context.region).toEqual(region)
+    actor.send({ type: 'cancelled' })
+    expect(actor.getSnapshot().context.region).toBeNull()
+    actor.stop()
+  })
+
+  it('follows the mute while recording and paused, and a new session starts unmuted', () => {
+    const actor = createActor(recordingMachine).start()
+    actor.send({ type: 'ready' })
+    actor.send({ type: 'prepared' })
+    actor.send({ type: 'started', at: 1 })
+    actor.send({ type: 'micMuted', muted: true })
+    expect(actor.getSnapshot().context.micMuted).toBe(true)
+    actor.send({ type: 'paused', at: 2 })
+    actor.send({ type: 'micMuted', muted: false })
+    expect(actor.getSnapshot().context.micMuted).toBe(false)
+    actor.send({ type: 'micMuted', muted: true })
+    actor.send({ type: 'discarded' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.micMuted).toBe(false)
+    actor.stop()
+  })
+
+  it('ignores the mute where nothing records', () => {
+    const actor = createActor(recordingMachine).start()
+    actor.send({ type: 'ready' })
+    actor.send({ type: 'micMuted', muted: true })
+    expect(actor.getSnapshot().context.micMuted).toBe(false)
+    actor.stop()
+  })
+})
+
 // Every (state, event) pair the machine declares has a row here, and the row says where it lands.
 // The walk below fails when the machine gains a transition without a row, or a row goes stale.
 type Row = readonly [from: string, event: Record<string, unknown> & { type: string }, to: string]
@@ -163,14 +217,19 @@ const TRANSITIONS: readonly Row[] = [
   ['regionSelect', { type: 'cancelled' }, 'idle'],
   ['regionSelect', { type: 'back' }, 'sourceSelect'],
   ['regionSelect', { type: 'prepared' }, 'countdown'],
+  ['regionSelect', { type: 'regionConfirmed', region: null }, 'sourceSelect'],
   ['countdown', { type: 'cancelled' }, 'idle'],
   ['countdown', { type: 'started', at: 1 }, 'recording'],
   ['recording', { type: 'paused', at: 2 }, 'paused'],
   ['recording', { type: 'stop', at: 2 }, 'stopping'],
   ['recording', { type: 'trackEnded', at: 2 }, 'stopping'],
+  ['recording', { type: 'micMuted', muted: true }, 'recording'],
+  ['recording', { type: 'discarded' }, 'idle'],
   ['paused', { type: 'resumed', at: 3 }, 'recording'],
   ['paused', { type: 'stop', at: 3 }, 'stopping'],
   ['paused', { type: 'trackEnded', at: 3 }, 'stopping'],
+  ['paused', { type: 'micMuted', muted: true }, 'paused'],
+  ['paused', { type: 'discarded' }, 'idle'],
   ['stopping', { type: 'flushed', complete: true }, 'finalizing'],
   ['finalizing', { type: 'finalized', ...fin, transcribe: true }, 'transcribing'],
   ['finalizing', { type: 'finalized', ...fin, transcribe: false }, 'done'],

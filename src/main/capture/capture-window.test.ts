@@ -5,6 +5,7 @@ import type { Command, PreparedCapture, Reply } from '../../shared/ipc/recorder'
 import { createMemoryLogger } from '../log'
 import {
   CaptureCancelledError,
+  CaptureTimeoutError,
   CaptureWindow,
   COMMAND_TIMEOUT_MS,
   DEFAULT_FRAME_RATE,
@@ -23,6 +24,7 @@ import {
   type CaptureSpec,
   type ChunkSink,
 } from './capture-window'
+import { setCaptureFaults, type CaptureFaults } from './test-faults'
 
 // The controller of the capture window (CAP-06), against a fake window: what it sends, what it does
 // with the answers, the order it keeps, and what it does when the page is slow, silent or gone.
@@ -882,6 +884,65 @@ describe('time', () => {
     const rejected = expect(rigged.controller.pause()).rejects.toThrow(/within 50 ms/u)
     await vi.advanceTimersByTimeAsync(50)
     await rejected
+  })
+})
+
+describe('the faults of a test run', () => {
+  const faults = (over: Partial<CaptureFaults>): CaptureFaults => ({
+    stopTimeout: () => false,
+    trackEndedAfterMs: () => undefined,
+    enospcChunk: () => undefined,
+    ...over,
+  })
+
+  afterEach(() => {
+    setCaptureFaults(undefined)
+  })
+
+  it('stopTimeout: the stop is not sent, and fails after the stop timeout as a hung page would', async () => {
+    const rigged = rig()
+    await recording(rigged)
+    setCaptureFaults(faults({ stopTimeout: () => true }))
+    const pending = rigged.controller.stop()
+    const rejected = expect(pending).rejects.toBeInstanceOf(CaptureTimeoutError)
+    await vi.advanceTimersByTimeAsync(STOP_TIMEOUT_MS)
+    await rejected
+    expect(rigged.window().types).not.toContain('stop')
+    expect(rigged.window().types.at(-1)).toBe('cancel')
+  })
+
+  it('trackEnded@ms: that long into the recording the screen track ends, and only then', async () => {
+    setCaptureFaults(faults({ trackEndedAfterMs: () => 2000 }))
+    const rigged = rig()
+    const ended = vi.fn()
+    rigged.controller.onTrackEnded(ended)
+    await recording(rigged)
+    await vi.advanceTimersByTimeAsync(1999)
+    expect(ended).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(ended).toHaveBeenCalledExactlyOnceWith('video')
+  })
+
+  it('trackEnded@ms: nothing ends once the recording is over', async () => {
+    setCaptureFaults(faults({ trackEndedAfterMs: () => 2000 }))
+    const rigged = rig()
+    const ended = vi.fn()
+    rigged.controller.onTrackEnded(ended)
+    await recording(rigged)
+    await rigged.controller.stop()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(ended).not.toHaveBeenCalled()
+  })
+
+  it('does nothing outside a test run', async () => {
+    const rigged = rig()
+    const ended = vi.fn()
+    rigged.controller.onTrackEnded(ended)
+    await recording(rigged)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(ended).not.toHaveBeenCalled()
+    await rigged.controller.stop()
+    expect(rigged.window().types).toContain('stop')
   })
 })
 

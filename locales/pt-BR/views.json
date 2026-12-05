@@ -50,7 +50,8 @@
     "recovered": "Gravação recuperada",
     "recoveredBody": "O KEYREC fechou durante uma gravação de {duration}. O vídeo está na biblioteca.",
     "recoveredMany": "{count} gravação recuperada | {count} gravações recuperadas",
-    "recoveredOpen": "Abrir"
+    "recoveredOpen": "Recuperar",
+    "recoveredDiscard": "Descartar"
   },
   "permissions": {
     "title": "Duas permissões rápidas",

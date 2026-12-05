@@ -155,6 +155,15 @@ export const pauseSchema = z.strictObject({
 
 export type Pause = z.infer<typeof pauseSchema>
 
+export const markerSchema = z.strictObject({
+  /** Milliseconds of media before the marker: the time in the video, pauses left out. */
+  atMs: count,
+  /** Wall clock when it was added. */
+  wallAt: epochMs,
+})
+
+export type Marker = z.infer<typeof markerSchema>
+
 export const manifestErrorSchema = z.strictObject({
   code: errorCodeSchema,
   at: epochMs,
@@ -182,11 +191,33 @@ export const manifestSchema = z.strictObject({
       error: 'must hold at least one track',
     }),
   pauses: z.array(pauseSchema).max(20_000),
+  /**
+   * The markers of the ⋯ menu (`recording.addMarker`), in the order they were added. Absent in a
+   * manifest of a session that has none, and in the manifests written before markers existed.
+   */
+  markers: z.array(markerSchema).max(10_000).optional(),
   /** Why the session is in `error_disk` or `error`, otherwise `null`. */
   error: manifestErrorSchema.nullable(),
 })
 
 export type Manifest = z.infer<typeof manifestSchema>
+
+/**
+ * The files of a session folder that KEYREC writes: the `.part` tracks and the manifest of the
+ * capture, and what finishing or recovering makes of them (the video, `.webm` or `.mkv`, and the
+ * 16 kHz WAV; service.ts and recovery.ts). What a discard moves to the trash.
+ */
+export function sessionFiles(dir: string): string[] {
+  return [
+    ...Object.values(TRACK_FILES),
+    MANIFEST_FILE,
+    MANIFEST_TMP_FILE,
+    'video.webm',
+    'video.mkv',
+    'video.mp4',
+    'audio-16k.wav',
+  ].map((name) => join(dir, name))
+}
 
 /** What a caller may change in a live manifest. Everything else is the ChunkWriter's own. */
 export interface ManifestPatch {
@@ -194,6 +225,8 @@ export interface ManifestPatch {
   readonly sources?: Sources
   /** Replaces the whole pause list. */
   readonly pauses?: readonly Pause[]
+  /** Replaces the whole marker list. */
+  readonly markers?: readonly Marker[]
   /** `null` clears the error. */
   readonly error?: ManifestError | null
 }
@@ -202,6 +235,7 @@ const PATCHABLE = [
   'state',
   'sources',
   'pauses',
+  'markers',
   'error',
 ] as const satisfies readonly (keyof Manifest & keyof ManifestPatch)[]
 

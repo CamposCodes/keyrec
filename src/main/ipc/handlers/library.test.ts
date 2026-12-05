@@ -30,6 +30,7 @@ import {
 import { MemoryFiles, createFakeShell } from '../../services/paths.testkit'
 import { CallLog } from '../../testing/log'
 import { installShellSeam } from '../../testing/seams/shell'
+import { clearRecovered, noteRecovered } from '../../capture/recovery-notice'
 import handlers from './library'
 
 // The handlers of the `library` domain (STO-02, and STO-03 for open, reveal and trash), run the way
@@ -109,6 +110,7 @@ afterEach(() => {
   router = undefined
   closeLibrary()
   setPathsService(undefined)
+  clearRecovered()
 })
 
 /** A PathsService whose library folder is `dir`, over the file system in memory and the given shell. */
@@ -165,7 +167,7 @@ function addTalk(title: string, text: string, createdAt: number): string {
 }
 
 describe('the library handlers', () => {
-  it('answer on the seven channels of the contract', () => {
+  it('answer on the eight channels of the contract', () => {
     expect(router?.channels).toEqual([
       'library.list',
       'library.get',
@@ -174,6 +176,7 @@ describe('the library handlers', () => {
       'library.reveal',
       'library.trash',
       'library.takeRecovered',
+      'library.discardRecovered',
     ])
   })
 
@@ -206,6 +209,28 @@ describe('the library handlers', () => {
       expect(ranged.items.map((item) => item.title)).toEqual(['talk-3', 'talk-2'])
     })
 
+    it('counts and sizes every recording that matches, not only the page (totalCount, totalBytes)', async () => {
+      for (let n = 1; n <= 5; n += 1) {
+        library.createRecording({
+          filePath: join(dir, `sized-${String(n)}`, 'video.webm'),
+          createdAt: n * 100,
+          fileSize: n * 1_000,
+        })
+      }
+      const gone = library.createRecording({
+        filePath: join(dir, 'gone', 'video.webm'),
+        fileSize: 1_000_000,
+      })
+      library.deleteRecording(gone.id)
+
+      const page = await invoke('library.list', { limit: 2 })
+      const ranged = await invoke('library.list', { createdFrom: 200, createdBefore: 400 })
+
+      expect(page).toMatchObject({ total: 5, totalCount: 5, totalBytes: 15_000 })
+      expect((page as { items: unknown[] }).items).toHaveLength(2)
+      expect(ranged).toMatchObject({ totalCount: 2, totalBytes: 5_000 })
+    })
+
     it('never lists a deleted recording, and refuses a request that asks for them', async () => {
       const gone = addTalk('gone', 'words', 100)
       addTalk('kept', 'words', 200)
@@ -217,7 +242,12 @@ describe('the library handlers', () => {
     })
 
     it('is an empty page for an empty library', async () => {
-      expect(await invoke('library.list')).toEqual({ items: [], total: 0 })
+      expect(await invoke('library.list')).toEqual({
+        items: [],
+        total: 0,
+        totalCount: 0,
+        totalBytes: 0,
+      })
     })
 
     it('refuses a request that does not fit its schema, before it reaches the library', async () => {
@@ -467,6 +497,64 @@ describe('the library handlers', () => {
     })
   })
 
+  describe('library.discardRecovered', () => {
+    /** A recording that the recovery of this run brought back, with what the crash left beside it. */
+    function addRecovered(title: string): { id: string; files: string[] } {
+      const session = join(dir, title)
+      const names = ['video.part.webm', 'audio.part.webm', 'manifest.json', 'audio-16k.wav']
+      for (const name of names) files.addFile(join(session, name), 'x')
+      const talk = addFullTalk(title)
+      noteRecovered([
+        {
+          dir: session,
+          recovered: true,
+          videoPath: talk.video,
+          wavPath: join(session, 'audio-16k.wav'),
+          durationMs: 8_000,
+          truncated: true,
+          recordingId: talk.id,
+        },
+      ])
+      return {
+        id: talk.id,
+        files: [talk.video, talk.thumb, talk.json, ...names.map((name) => join(session, name))],
+      }
+    }
+
+    it('moves the partial and what the recovery made of it to the trash, and drops the recording', async () => {
+      const recovered = addRecovered('crash')
+      const kept = addTalk('kept', 'words', 500)
+
+      expect(await invoke('library.discardRecovered', { id: recovered.id })).toBeUndefined()
+
+      expect(shell.trashItem.mock.calls.map(([path]) => path).sort()).toEqual(
+        recovered.files.sort(),
+      )
+      expect(files.tree()).toEqual([])
+      expect(await invoke('library.get', { id: recovered.id })).toBeNull()
+      expect(await invoke('library.list')).toMatchObject({ total: 1, items: [{ id: kept }] })
+    })
+
+    it('refuses a recording that this run did not recover, and leaves its files', async () => {
+      const talk = addFullTalk('older')
+
+      const error = await failure(invoke('library.discardRecovered', { id: talk.id }))
+
+      expect(error.code).toBe('STO_E_FILE_MISSING')
+      expect(shell.trashItem).not.toHaveBeenCalled()
+      expect(await invoke('library.get', { id: talk.id })).not.toBeNull()
+    })
+
+    it('discards once: a second call finds no such recording', async () => {
+      const recovered = addRecovered('crash')
+      await invoke('library.discardRecovered', { id: recovered.id })
+
+      const error = await failure(invoke('library.discardRecovered', { id: recovered.id }))
+
+      expect(error.code).toBe('STO_E_FILE_MISSING')
+    })
+  })
+
   describe('library.trash', () => {
     it('moves the video, the thumbnail and the transcript.json to the trash, and takes the recording out of the library', async () => {
       const talk = addFullTalk('talk')
@@ -664,7 +752,12 @@ describe('the library handlers', () => {
 
       setActiveLibrary(openLibrary({ path: MEMORY, logger: createMemoryLogger('library').logger }))
 
-      expect(await invoke('library.list')).toEqual({ items: [], total: 0 })
+      expect(await invoke('library.list')).toEqual({
+        items: [],
+        total: 0,
+        totalCount: 0,
+        totalBytes: 0,
+      })
     })
   })
 

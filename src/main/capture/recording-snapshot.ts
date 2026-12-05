@@ -20,6 +20,7 @@ const INITIAL: RecordingSnapshot = {
   countdownEndsAt: null,
   countdownSec: 0,
   source: { kind: 'screen', id: null },
+  micMuted: false,
 }
 
 let current: RecordingSnapshot = { ...INITIAL, source: { ...INITIAL.source } }

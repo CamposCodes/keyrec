@@ -108,6 +108,16 @@ describe('Sources', () => {
     expect(api.recording.chooseSource).toHaveBeenCalledWith({ kind: 'region', id: null })
   })
 
+  it('goes back to Idle on Escape (SM-06), and leaves an Escape that a control kept', () => {
+    const { api } = mountView(SourceSelectView, { state: 'sourceSelect' })
+    const kept = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    kept.preventDefault()
+    window.dispatchEvent(kept)
+    expect(api.recording.command).not.toHaveBeenCalled()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    expect(api.recording.command.mock.calls.map(([c]) => c)).toEqual(['back'])
+  })
+
   it('explains the disabled system audio', async () => {
     const { wrapper } = mountView(SourceSelectView, { state: 'sourceSelect' }, (fake) => {
       fake.keyrec.capture.getCapabilities.mockResolvedValue(CAPS_LINUX)

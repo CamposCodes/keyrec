@@ -36,6 +36,8 @@ const EXPECTED_DEFAULTS = {
     micEnabled: true,
     systemAudioEnabled: true,
     micDeviceId: null,
+    format: 'webm',
+    quality: 'high',
   },
   transcription: {
     enabled: true,
@@ -189,13 +191,28 @@ describe('general', () => {
 })
 
 describe('capture', () => {
-  it('keeps the pop-up out of the recording by default, and records both audio sources', () => {
+  it('keeps the pop-up out of the recording by default, records both audio sources, as WebM at high quality', () => {
     expect(DEFAULT_SETTINGS.capture).toEqual({
       showPopupInRecording: false,
       micEnabled: true,
       systemAudioEnabled: true,
       micDeviceId: null,
+      format: 'webm',
+      quality: 'high',
     })
+  })
+
+  it('takes webm or mp4 for the format, and high, medium or low for the quality', () => {
+    for (const format of ['webm', 'mp4']) expect(accepts('capture.format', format)).toBe(true)
+    for (const format of ['mkv', 'MP4', '', null]) {
+      expect(accepts('capture.format', format), String(format)).toBe(false)
+    }
+    for (const quality of ['high', 'medium', 'low']) {
+      expect(accepts('capture.quality', quality)).toBe(true)
+    }
+    for (const quality of ['max', 'High', 1, null]) {
+      expect(accepts('capture.quality', quality), String(quality)).toBe(false)
+    }
   })
 
   it.each(['capture.showPopupInRecording', 'capture.micEnabled', 'capture.systemAudioEnabled'])(

@@ -22,6 +22,10 @@ function act(item: ToastItem): void {
   item.onAction?.()
   dismiss(item.id)
 }
+function actSecondary(item: ToastItem): void {
+  item.onSecondary?.()
+  dismiss(item.id)
+}
 </script>
 
 <template>
@@ -33,9 +37,11 @@ function act(item: ToastItem): void {
       :title="item.title"
       :message="item.message"
       :action-label="item.actionLabel"
+      :secondary-label="item.secondaryLabel"
       :duration="item.duration"
       @dismiss="dismiss(item.id)"
       @action="act(item)"
+      @secondary="actSecondary(item)"
     />
   </TransitionGroup>
 </template>

@@ -59,7 +59,7 @@ test('records the synthetic source from the popup and finalizes both tracks', as
   for (const file of ['audio-16k.wav', 'video.webm'])
     expect((await stat(join(dirname(path), file))).size).toBeGreaterThan(0)
 })
-test('region selection can be cancelled and then recorded from the popup', async ({
+test('region selection can be cancelled, then confirmed and recorded from Sources', async ({
   app,
   popup,
   workDir,
@@ -93,9 +93,13 @@ test('region selection can be cancelled and then recorded from the popup', async
     await overlay.keyboard.press(key).catch((error: unknown) => {
       if (!overlay.isClosed()) throw error
     })
-    // Esc goes back to where the overlay was opened from, here Sources (src/main/capture/commands.ts).
-    await machine.waitFor(key === 'Escape' ? 'sourceSelect' : 'recording')
+    // Esc goes back to where the overlay was opened from, here Sources, and so does Enter, with the
+    // area kept and nothing started (src/main/capture/commands.ts).
+    await machine.waitFor('sourceSelect')
   }
+  // The start from Sources records the kept area.
+  await popup.evaluate(() => window.keyrec.recording.command('toggleRecording'))
+  await machine.waitFor('recording')
   await popup.getByRole('button', { name: 'Stop', exact: true }).click()
   await machine.waitFor('done')
   const files = []
@@ -144,4 +148,63 @@ test('low disk blocks a new session and a critical drop finalizes an active one'
     )
     .toBe('finalized')
   await machine.waitFor('done')
+})
+
+test('the ⋯ menu channels: mute the microphone, add a marker, and discard the recording', async ({
+  app,
+  popup,
+  workDir,
+  machine,
+  seams,
+}) => {
+  await app.evaluate(({ app }, dir) => {
+    app.setPath('videos', dir)
+  }, workDir)
+  await popup.evaluate(() => window.keyrec.settings.set({ transcription: { enabled: false } }))
+  const snapshot = () => popup.evaluate(() => window.keyrec.recording.getSnapshot())
+  const sessionManifests = async () => {
+    const found: string[] = []
+    for await (const file of glob('**/manifest.json', { cwd: join(workDir, 'KEYREC') }))
+      found.push(join(workDir, 'KEYREC', file))
+    return found
+  }
+
+  // Nothing records: the marker answers null, the mute and the discard do nothing.
+  expect(await popup.evaluate(() => window.keyrec.recording.addMarker())).toBeNull()
+  await popup.evaluate(() => window.keyrec.recording.setMicMuted({ muted: true }))
+  expect((await snapshot()).micMuted).toBe(false)
+
+  await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
+  await machine.waitFor('recording')
+  await popup.evaluate(() => window.keyrec.recording.setMicMuted({ muted: true }))
+  expect((await snapshot()).micMuted).toBe(true)
+  await popup.evaluate(() => window.keyrec.recording.setMicMuted({ muted: false }))
+  expect((await snapshot()).micMuted).toBe(false)
+  const marker = await popup.evaluate(() => window.keyrec.recording.addMarker())
+  expect(marker?.atMs).toBeGreaterThanOrEqual(0)
+  await popup.getByRole('button', { name: 'Stop', exact: true }).click()
+  await machine.waitFor('done')
+  const [kept] = await sessionManifests()
+  expect(JSON.parse(await readFile(kept ?? '', 'utf8'))).toMatchObject({
+    state: 'finalized',
+    markers: [{ atMs: marker?.atMs }],
+  })
+
+  // Discard: back to Idle, the session files asked of the trash (the shell seam keeps them), and
+  // nothing new in the library.
+  await popup.evaluate(() => window.keyrec.recording.command('newRecording'))
+  await machine.waitFor('idle')
+  const before = (await popup.evaluate(() => window.keyrec.library.list({}))).totalCount
+  await seams.shell.clear()
+  await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
+  await machine.waitFor('recording')
+  await popup.evaluate(() => window.keyrec.recording.discard())
+  await machine.waitFor('idle')
+  const trashed = (await seams.shell.calls('trashItem')).map((call) => String(call.args[0]))
+  const discarded = (await sessionManifests()).find((path) => path !== kept)
+  expect(discarded).toBeDefined()
+  expect(trashed.map((path) => path.toLowerCase())).toContain(
+    join(dirname(discarded ?? ''), 'manifest.json').toLowerCase(),
+  )
+  expect((await popup.evaluate(() => window.keyrec.library.list({}))).totalCount).toBe(before)
 })

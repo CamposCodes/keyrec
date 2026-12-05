@@ -5,18 +5,34 @@ import { errorCodeOf, KeyrecError } from '../../shared/errors'
 import type { recordingMachine } from '../../shared/machine/recordingMachine'
 import { createLogger } from '../log'
 import { getFfmpegService, type FfmpegService } from '../ffmpeg/service'
-import type { CaptureWindow } from './capture-window'
+import type { OutputFormat, VideoQuality } from '../../shared/capture/vocabulary'
+import { CaptureTimeoutError, type CaptureWindow } from './capture-window'
 import type { ChunkWriter } from './chunk-writer'
 import { getLibrary, type LibraryService } from '../services/library'
 import { getSettingsService } from '../services/settings'
-import { patchManifest, writeManifest, type Manifest } from './manifest'
+import { getPathsService } from '../services/paths'
+import { patchManifest, sessionFiles, writeManifest, type Manifest, type Marker } from './manifest'
 
 export interface CaptureServiceOptions {
   /** The library the finished recording is added to. Default: the active one, if it is open. */
   readonly library?: () => LibraryService | undefined
   /** Whether a recording is transcribed when the stop did not ask. Default: `transcription.enabled`. */
   readonly transcribeByDefault?: () => boolean
+  /** Whether the recording has a microphone, which `setMicMuted` acts on. Default: true. */
+  readonly hasMic?: boolean
+  /** Moves files to the OS trash, for `discard`. Default: PathsService `trashFiles`. */
+  readonly trashFiles?: (paths: readonly string[]) => Promise<unknown>
+  /** Milliseconds since the epoch, for the markers. Default: the clock. */
+  readonly now?: () => number
+  /**
+   * The Format and Quality of Settings, read when the recording was prepared. Default: `webm`, which
+   * is the remux alone. `mp4` exports the remux to H.264 and AAC (ffmpeg `exportMp4`) at `quality`.
+   */
+  readonly output?: { readonly format: OutputFormat; readonly quality: VideoQuality }
 }
+
+/** The gain of a microphone that is not muted: the one `prepare` gives it (capture-window.ts). */
+const MIC_GAIN = 1
 
 function defaultTranscribe(): boolean {
   try {
@@ -79,12 +95,17 @@ export async function registerRecording(
 export class CaptureService {
   private starting?: Promise<void>
   private stopping?: Promise<void>
+  private readonly markers: Marker[] = []
 
   constructor(
     private readonly actor: ActorRefFrom<typeof recordingMachine>,
-    private readonly capture: Pick<CaptureWindow, 'start' | 'stop' | 'cancel' | 'pause' | 'resume'>,
+    private readonly capture: Pick<
+      CaptureWindow,
+      'start' | 'stop' | 'cancel' | 'pause' | 'resume' | 'setGain'
+    >,
     private readonly writer: Pick<ChunkWriter, 'dir' | 'write' | 'update' | 'close'>,
-    private readonly ffmpeg: Pick<FfmpegService, 'remux' | 'wav16k'> = getFfmpegService(),
+    private readonly ffmpeg: Pick<FfmpegService, 'remux' | 'wav16k'> &
+      Partial<Pick<FfmpegService, 'exportMp4'>> = getFfmpegService(),
     private readonly options: CaptureServiceOptions = {},
   ) {}
 
@@ -100,6 +121,72 @@ export class CaptureService {
       state: next.matches('paused') ? 'paused' : 'recording',
       pauses: next.context.pauses,
     })
+  }
+
+  private isActive(): boolean {
+    const snapshot = this.actor.getSnapshot()
+    return snapshot.matches('recording') || snapshot.matches('paused')
+  }
+
+  /**
+   * The mute of the ⋯ menu: the microphone's gain goes to 0, or back, and the machine knows it. The
+   * other tracks go on. Nothing happens without a microphone, or once the recording is stopping.
+   */
+  async setMicMuted(muted: boolean): Promise<void> {
+    if (this.options.hasMic === false || this.stopping || !this.isActive()) return
+    if (this.actor.getSnapshot().context.micMuted === muted) return
+    await this.capture.setGain('mic', muted ? 0 : MIC_GAIN)
+    this.actor.send({ type: 'micMuted', muted })
+  }
+
+  /**
+   * Add marker of the ⋯ menu: the time of the media now (what was recorded, pauses left out) goes
+   * into the manifest. Answers it, or `null` when nothing records.
+   */
+  async addMarker(): Promise<{ atMs: number } | null> {
+    if (this.stopping || !this.isActive()) return null
+    const now = (this.options.now ?? Date.now)()
+    const { startedAt, pauses } = this.actor.getSnapshot().context
+    const pausedMs = pauses.reduce(
+      (total, pause) => total + Math.max(0, (pause.wallEnd ?? now) - pause.wallStart),
+      0,
+    )
+    const atMs = Math.max(0, Math.round(now - startedAt - pausedMs))
+    this.markers.push({ atMs, wallAt: now })
+    await this.writer.update({ markers: [...this.markers] })
+    return { atMs }
+  }
+
+  /**
+   * Discard of the ⋯ menu: the recorders are cancelled, nothing is finalized or added to the library,
+   * the files of the session go to the OS trash, and the machine goes back to Idle (`discarded`). If
+   * the trash refuses, the machine fails with that code and the files stay, so that the next start
+   * recovers them: nothing is ever deleted for good.
+   */
+  discard(): Promise<void> {
+    if (this.stopping) return this.stopping
+    if (!this.isActive()) return Promise.resolve()
+    this.stopping = this.throwAway()
+    return this.stopping
+  }
+
+  private async throwAway(): Promise<void> {
+    const log = createLogger('capture.session')
+    try {
+      try {
+        await this.capture.cancel()
+      } catch (err) {
+        log.warn('Could not cancel the recorder of a discarded recording', { err })
+      }
+      await this.writer.close({ state: 'error' })
+      const trash = this.options.trashFiles ?? ((paths) => getPathsService().trashFiles(paths))
+      await trash(sessionFiles(this.writer.dir))
+      log.info('A recording was discarded')
+      this.actor.send({ type: 'discarded' })
+    } catch (cause) {
+      this.actor.send({ type: 'failed', code: errorCodeOf(cause) ?? 'STO_E_TRASH_FAILED' })
+      throw cause
+    }
   }
 
   start(): Promise<void> {
@@ -138,9 +225,50 @@ export class CaptureService {
     return this.stopping
   }
 
+  /**
+   * Stops the recorders. A page that does not answer in time (SM-18) still leaves its chunks in the
+   * writer: the recording is finalized from them and marked partial, as a stop that was not complete.
+   */
+  private async stopCapture(): Promise<{ stoppedAt: number; complete: boolean }> {
+    try {
+      return await this.capture.stop()
+    } catch (error) {
+      if (!(error instanceof CaptureTimeoutError)) throw error
+      createLogger('capture.session').warn(
+        'The capture did not answer the stop: finalizing what was written, as partial',
+        { err: error },
+      )
+      return { stoppedAt: Date.now(), complete: false }
+    }
+  }
+
+  /**
+   * The video as Settings asks for it: the remux itself, or for `mp4` its export next to it. An
+   * export that fails leaves the remux as the recording (it is whole and seekable), so the
+   * recording is never lost to the export.
+   */
+  private async exportIfAsked(remuxed: string, durationHintMs: number): Promise<string> {
+    const output = this.options.output
+    if (output?.format !== 'mp4' || this.ffmpeg.exportMp4 === undefined) return remuxed
+    try {
+      const result = await this.ffmpeg.exportMp4({
+        input: remuxed,
+        output: join(this.writer.dir, 'video.mp4'),
+        quality: output.quality,
+        durationHintMs,
+      })
+      return result.output
+    } catch (error) {
+      createLogger('capture.session').warn('The MP4 export failed: the recording stays WebM', {
+        err: error,
+      })
+      return remuxed
+    }
+  }
+
   private async finish(transcribe: boolean): Promise<void> {
     try {
-      const { stoppedAt, complete } = await this.capture.stop()
+      const { stoppedAt, complete } = await this.stopCapture()
       const { startedAt, pauses } = this.actor.getSnapshot().context
       await this.writer.update({ state: 'stopping', pauses })
       const summary = await this.writer.close({ state: 'finalizing' })
@@ -165,7 +293,7 @@ export class CaptureService {
           output: join(dir, name),
           durationHintMs,
         })
-        videoPath = result.output
+        videoPath = await this.exportIfAsked(result.output, durationHintMs)
       }
       if (audio) {
         const result = await this.ffmpeg.wav16k({

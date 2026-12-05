@@ -17,6 +17,7 @@ import { armDisplayMedia } from './display-media'
 import { CaptureService } from './service'
 import { getSourceLister } from './sources'
 import type { RecordingSource } from '../../shared/ipc/recording'
+import { captureFaults, faultyChunkFs } from './test-faults'
 import { getRecordingSnapshot, setCountdown, setRecordingSource } from './recording-snapshot'
 
 export class RecordingCommands {
@@ -51,7 +52,8 @@ export class RecordingCommands {
 
   /**
    * The choice of the Sources view (DESIGN_SPEC 4.2): it holds for the next recording. REGION opens
-   * the crosshair overlay at once, and Enter there starts the recording of that area.
+   * the crosshair overlay at once; Enter there goes back to Sources with the area kept (the machine's
+   * `regionConfirmed`), and the start from Sources records that area.
    */
   chooseSource(source: RecordingSource): Promise<void> {
     if (this.disposed) return Promise.resolve()
@@ -63,8 +65,9 @@ export class RecordingCommands {
     if (this.actor.getSnapshot().matches('done')) this.actor.send({ type: 'newRecording' })
     if (this.actor.getSnapshot().matches('error')) this.actor.send({ type: 'back' })
     const from = this.actor.getSnapshot()
-    if (!from.matches('idle') && !(regionRequested && from.matches('sourceSelect')))
-      return Promise.resolve()
+    const fromSources =
+      from.matches('sourceSelect') && (regionRequested || this.keptRegion() !== null)
+    if (!from.matches('idle') && !fromSources) return Promise.resolve()
     const controller = new AbortController()
     this.preparation = controller
     return this.enqueue(() => this.prepare(controller.signal, regionRequested)).finally(() => {
@@ -72,10 +75,51 @@ export class RecordingCommands {
     })
   }
 
+  /**
+   * The area confirmed in the overlay, while Sources is open and REGION is still the choice: what a
+   * start from Sources records. `null` otherwise.
+   */
+  private keptRegion(): CaptureRegion | null {
+    const snapshot = this.actor.getSnapshot()
+    if (!snapshot.matches('sourceSelect')) return null
+    if (getRecordingSnapshot().source.kind !== 'region') return null
+    return snapshot.context.region
+  }
+
   togglePause(): Promise<void> {
     const session = this.session
     return this.enqueue(async () => {
       if (!this.disposed && session && session === this.session) await session.togglePause()
+    })
+  }
+
+  /** The mute of the ⋯ menu (`recording.setMicMuted`). Nothing when nothing records. */
+  setMicMuted(muted: boolean): Promise<void> {
+    const session = this.session
+    return this.enqueue(async () => {
+      if (!this.disposed && session && session === this.session) await session.setMicMuted(muted)
+    })
+  }
+
+  /** Add marker of the ⋯ menu (`recording.addMarker`): its time in the media, or null. */
+  async addMarker(): Promise<{ atMs: number } | null> {
+    const session = this.session
+    if (this.disposed || !session) return null
+    return session.addMarker()
+  }
+
+  /** Discard of the ⋯ menu (`recording.discard`): stops, trashes, and goes back to Idle. */
+  discard(): Promise<void> {
+    const session = this.session
+    if (this.disposed || !session) return Promise.resolve()
+    return this.enqueue(async () => {
+      if (session !== this.session) return
+      this.clearListeners()
+      try {
+        await session.discard()
+      } finally {
+        this.session = undefined
+      }
     })
   }
 
@@ -102,10 +146,11 @@ export class RecordingCommands {
       const caps = getCaptureCapabilities()
       const systemAudio = settings.capture.systemAudioEnabled && caps.systemAudio.available
       const usePicker = caps.systemPicker || caps.displayServer === 'wayland'
-      let region: CaptureRegion | undefined
+      // The area confirmed in the overlay earlier, for a start from Sources; none for any other start.
+      const region = regionRequested ? undefined : (this.keptRegion() ?? undefined)
+      if ((regionRequested || region) && usePicker)
+        throw new KeyrecError('CAP_E_STREAM', 'Region selection requires a known display')
       if (regionRequested) {
-        if (usePicker)
-          throw new KeyrecError('CAP_E_STREAM', 'Region selection requires a known display')
         const selector = getRegionSelector()
         const cancel = () => {
           selector.cancel()
@@ -124,7 +169,11 @@ export class RecordingCommands {
           if (!this.disposed) findPopup()?.show()
           return
         }
-        region = selection.region
+        // Enter goes back to Sources with the area kept, and does not start (the start from Sources
+        // records it).
+        this.actor.send({ type: 'regionConfirmed', region: selection.region })
+        if (!this.disposed) findPopup()?.show()
+        return
       }
       let source
       const chosen = getRecordingSnapshot().source
@@ -156,6 +205,7 @@ export class RecordingCommands {
         .prepare({
           video: region
             ? {
+                quality: settings.capture.quality,
                 region: {
                   x: region.x,
                   y: region.y,
@@ -165,7 +215,7 @@ export class RecordingCommands {
                   displayHeight: region.displayHeight,
                 },
               }
-            : {},
+            : { quality: settings.capture.quality },
           mic: settings.capture.micEnabled
             ? { deviceId: settings.capture.micDeviceId ?? undefined }
             : null,
@@ -186,8 +236,11 @@ export class RecordingCommands {
       this.actor.send({ type: 'prepared' })
       await delay(settings.general.countdownSec * 1000, undefined, { signal })
       const { dir } = await paths.createRecordingFolder()
+      // The `enospc@chunk:N` fault of a test run (./test-faults.ts): the N-th chunk meets a full disk.
+      const enospcChunk = captureFaults()?.enospcChunk()
       writer = await ChunkWriter.open({
         dir,
+        ...(enospcChunk === undefined ? {} : { fs: faultyChunkFs(enospcChunk) }),
         tracks: prepared.tracks,
         sources: {
           video: prepared.video && { kind: region ? 'region' : kind, ...prepared.video },
@@ -196,7 +249,10 @@ export class RecordingCommands {
         },
       })
       signal.throwIfAborted()
-      const session = new CaptureService(this.actor, capture, writer)
+      const session = new CaptureService(this.actor, capture, writer, undefined, {
+        hasMic: prepared.mic,
+        output: { format: settings.capture.format, quality: settings.capture.quality },
+      })
       const stopAfterFailure = (): void => {
         void this.enqueue(() => this.finish()).catch(() => undefined)
       }

@@ -98,6 +98,14 @@ describe('videoBitsPerSecond', () => {
     expect(videoBitsPerSecond(1920, 1080, 60)).toBeGreaterThan(videoBitsPerSecond(1920, 1080, 30))
   })
 
+  it('gives the Quality of Settings its share: high all of it, medium and low less', () => {
+    const high = videoBitsPerSecond(2560, 1440, 30)
+    expect(videoBitsPerSecond(2560, 1440, 30, 'high')).toBe(high)
+    expect(videoBitsPerSecond(2560, 1440, 30, 'medium')).toBe(Math.round(high * 0.6))
+    expect(videoBitsPerSecond(2560, 1440, 30, 'low')).toBe(Math.round(high * 0.35))
+    expect(videoBitsPerSecond(320, 180, 30, 'low')).toBe(1_000_000)
+  })
+
   it('keeps a tiny window sharp and a huge screen from filling the disk', () => {
     expect(videoBitsPerSecond(320, 180, 30)).toBe(1_000_000)
     expect(videoBitsPerSecond(7680, 4320, 60)).toBe(8_000_000)
