@@ -321,8 +321,11 @@ export class RecordingCommands {
       if (signal.aborted || isScreenRefusal(cause)) {
         this.actor.send({ type: 'cancelled' })
       } else {
-        this.actor.send({ type: 'failed', code: errorCodeOf(cause) ?? 'CAP_E_STREAM' })
-        throw cause
+        const code = errorCodeOf(cause) ?? 'CAP_E_STREAM'
+        this.actor.send({ type: 'failed', code })
+        // Too little disk to start is an expected refusal: the Error view says so, and the command
+        // itself does not fail on top of it.
+        if (code !== 'CAP_E_DISK_LOW') throw cause
       }
     }
   }

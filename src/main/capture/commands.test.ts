@@ -17,6 +17,7 @@ import {
 const host = vi.hoisted(() => ({
   select: vi.fn<() => Promise<unknown>>(),
   prepare: vi.fn<(spec: unknown) => Promise<never>>(),
+  space: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   show: vi.fn(),
 }))
 
@@ -51,7 +52,7 @@ vi.mock('../services/paths', () => ({
   getPathsService: () => ({ ensureOutputDir: () => Promise.resolve('out') }),
 }))
 vi.mock('./disk-guard', () => ({
-  checkRecordingSpace: () => Promise.resolve(),
+  checkRecordingSpace: () => host.space(),
   monitorRecordingSpace: vi.fn(),
 }))
 vi.mock('./capabilities', () => ({
@@ -75,7 +76,7 @@ vi.mock('./capture-window', () => ({
     cancel: () => Promise.resolve(),
   }),
   // The stand-in refusal ends the start quietly, as a person who says no to the capture does.
-  isScreenRefusal: () => true,
+  isScreenRefusal: (cause: unknown) => !(cause instanceof Error && 'code' in cause),
 }))
 vi.mock('./display-media', () => ({ armDisplayMedia: () => ({ cancel: vi.fn() }) }))
 vi.mock('./chunk-writer', () => ({ ChunkWriter: { open: vi.fn() } }))
@@ -178,4 +179,16 @@ it('records the whole screen from Idle while the source is not REGION, even with
 
   expect(host.prepare.mock.calls[0]?.[0]).toMatchObject({ video: { quality: 'high' } })
   expect(host.prepare.mock.calls[0]?.[0]).not.toHaveProperty('video.region')
+})
+
+it('shows Error for too little disk to start, without failing the command (FR-04)', async () => {
+  const { KeyrecError } = await import('../../shared/errors')
+  const { actor, commands } = setup()
+  host.space.mockRejectedValueOnce(new KeyrecError('CAP_E_DISK_LOW'))
+
+  await expect(commands.toggle()).resolves.toBeUndefined()
+
+  expect(actor.getSnapshot().value).toBe('error')
+  expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+  expect(host.prepare).not.toHaveBeenCalled()
 })
