@@ -118,6 +118,17 @@ describe('Sources', () => {
     expect(api.recording.command.mock.calls.map(([c]) => c)).toEqual(['back'])
   })
 
+  it('with the area kept from the overlay, REC records it without opening the overlay again', async () => {
+    const { wrapper, api } = mountView(SourceSelectView, {
+      state: 'sourceSelect',
+      source: { kind: 'region', id: null },
+    })
+    expect(wrapper.text()).toContain('Area selected')
+    await wrapper.get('[aria-label="Record the selected area"]').trigger('click')
+    expect(api.recording.command).toHaveBeenCalledWith('toggleRecording')
+    expect(api.recording.chooseSource).not.toHaveBeenCalled()
+  })
+
   it('explains the disabled system audio', async () => {
     const { wrapper } = mountView(SourceSelectView, { state: 'sourceSelect' }, (fake) => {
       fake.keyrec.capture.getCapabilities.mockResolvedValue(CAPS_LINUX)
@@ -168,6 +179,42 @@ describe('the pill', () => {
     expect(wrapper.find('[aria-label="Resume"]').exists()).toBe(true)
     expect(wrapper.findAll('.keycap').at(-1)?.classes()).not.toContain('keycap--lit')
     expect(wrapper.get('[aria-live="polite"]').text()).toBe('Paused')
+  })
+})
+
+describe('the pill menu', () => {
+  const pick = async (wrapper: ReturnType<typeof mountView>['wrapper'], label: string) => {
+    await wrapper.get('[aria-label="More"]').trigger('click')
+    const item = wrapper.findAll('[role="menuitem"]').find((el) => el.text().startsWith(label))
+    if (!item) throw new Error(`no menu item ${label}`)
+    await item.trigger('click')
+    await flushPromises()
+  }
+
+  it('mutes or unmutes the mic as the snapshot says', async () => {
+    const { wrapper, api } = mountView(RecordingView, { state: 'recording', micMuted: true })
+    await pick(wrapper, 'Unmute mic')
+    expect(api.recording.setMicMuted).toHaveBeenCalledWith({ muted: false })
+  })
+
+  it('adds a marker and shows its time for a moment', async () => {
+    const { wrapper, api } = mountView(RecordingView, { state: 'recording' }, (fake) => {
+      fake.keyrec.recording.addMarker.mockResolvedValue({ atMs: 12_000 })
+    })
+    await pick(wrapper, 'Add marker')
+    expect(api.recording.addMarker).toHaveBeenCalled()
+    expect(wrapper.get('.kr-pill__marker').text()).toBe('Marker 0:12')
+  })
+
+  it('asks before discarding: KEEP keeps recording, DISCARD discards', async () => {
+    const { wrapper, api } = mountView(PausedView, { state: 'paused', startedAt: 1, pausedAt: 2 })
+    await pick(wrapper, 'Discard')
+    await wrapper.get('[role="alertdialog"]').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+    await pick(wrapper, 'Discard')
+    await wrapper.findAll('[role="alertdialog"] button').at(-1)?.trigger('click')
+    await flushPromises()
+    expect(api.recording.discard).toHaveBeenCalledTimes(1)
   })
 })
 

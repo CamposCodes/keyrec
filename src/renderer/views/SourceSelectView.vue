@@ -2,7 +2,9 @@
   Sources (UI-06, DESIGN_SPEC 4.2, Jornada 07): 360×400. "‹ Back  Sources"; the SourcePicker
   (thumbnails, mode caps, the two audio channels); DONE. No Save: every choice holds at once. REGION
   hides the pop-up and opens the crosshair overlay (CAP-08). The system-audio channel is disabled
-  with the reason when capture.caps says it is unavailable.
+  with the reason when capture.caps says it is unavailable. After Enter in the overlay the machine is
+  back here with the area kept (Jornada 08): REGION stays latched, and REC records that area without
+  opening the overlay again (DONE goes back to Idle, which forgets it).
 -->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
@@ -133,7 +135,19 @@ onUnmounted(() => {
       @select="onSelect"
     />
 
+    <p v-if="source === 'region'" class="kr-sources__region">
+      {{ t('capture.sources.regionKept') }}
+    </p>
+
     <div class="kr-view__foot">
+      <Keycap
+        v-if="source === 'region'"
+        size="act"
+        variant="red-rec"
+        :aria-label="t('capture.sources.recName')"
+        @click="send('toggleRecording')"
+        >{{ t('capture.sources.rec') }}</Keycap
+      >
       <Keycap size="act" @click="send('back')">{{ t('capture.sources.done') }}</Keycap>
     </div>
   </section>
@@ -151,6 +165,12 @@ onUnmounted(() => {
 
 .kr-sources__hdr h1 {
   margin: 0;
+}
+
+.kr-sources__region {
+  margin: 0;
+  font: var(--type-caption);
+  color: var(--text-secondary);
 }
 
 .kr-sources__picker {

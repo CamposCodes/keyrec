@@ -5,6 +5,7 @@ import { fault } from '../fixtures/faults'
 import {
   MAC_ONLY,
   WIN,
+  collectWarnings,
   manifests,
   partBytes,
   popupWindow,
@@ -179,7 +180,8 @@ test.describe('choosing a source', () => {
     await expect.poll(async () => (await overlays()).length).toBe(0)
     await expect.poll(async () => (await popupWindow(app, popup)).visible).toBe(true)
     expect(await manifests(workDir)).toHaveLength(0)
-    await popup.evaluate(() => window.keyrec.recording.command('toggleRecording'))
+    // Sources keeps REGION latched and offers REC, which records the area without a new overlay.
+    await popup.getByRole('button', { name: 'Record the selected area', exact: true }).click()
     await machine.waitFor('recording')
     await popup.getByRole('button', { name: 'Stop', exact: true }).click()
     await machine.waitFor('done')
@@ -238,6 +240,39 @@ test.describe('recording', () => {
     )
     expect(Math.abs(bounds.x + bounds.width / 2 - (area.x + area.width / 2))).toBeLessThanOrEqual(2)
     expect((await snapshot(popup)).startedAt).not.toBeNull()
+  })
+
+  test('the ⋯ menu of the pill mutes the mic, adds a marker and discards after asking', async ({
+    popup,
+    workDir,
+    machine,
+  }) => {
+    await startRecording(popup, machine)
+    // The pill window is 48px tall, so the menu is driven by keyboard (the menu button pattern).
+    const more = popup.getByRole('button', { name: 'More', exact: true })
+    const choose = async (name: string) => {
+      await more.focus()
+      await popup.keyboard.press('Enter')
+      const item = popup.getByRole('menuitem', { name })
+      await item.focus()
+      await popup.keyboard.press('Enter')
+    }
+    await choose('Mute mic')
+    await expect.poll(async () => (await snapshot(popup)).micMuted).toBe(true)
+    await choose('Unmute mic')
+    await expect.poll(async () => (await snapshot(popup)).micMuted).toBe(false)
+    await choose('Add marker')
+    await expect(popup.locator('.kr-pill__marker')).toContainText('Marker')
+    await choose('Discard…')
+    const dialog = popup.getByRole('alertdialog', { name: 'Discard this recording?' })
+    await expect(dialog).toBeVisible()
+    await popup.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    expect((await snapshot(popup)).state).toBe('recording')
+    await choose('Discard…')
+    await dialog.getByRole('button', { name: 'DISCARD', exact: true }).click()
+    await machine.waitFor('idle')
+    expect((await manifests(workDir)).filter((m) => m.data.state === 'finalized')).toHaveLength(0)
   })
 
   test('SM-14 SM-15 SM-16 pause freezes the timer, resume continues, stop finalizes', async ({
@@ -333,14 +368,29 @@ test.describe('recording', () => {
     expect(await partBytes(dirname(only?.path ?? ''))).toBeGreaterThan(0)
   })
 
-  test('SM-27 a critical low disk stops gracefully and finalizes', async ({
+  test('SM-27 a low disk warns first, then a critical one stops gracefully and finalizes', async ({
     popup,
     workDir,
     machine,
     faults,
   }) => {
     await startRecording(popup, machine)
+    const warnings = await collectWarnings(popup)
+    // 10 MiB above the 200 MiB stop: far less than 10 min at the rate of the recording.
+    await faults.add(fault.lowDisk('210MB'))
+    await expect
+      .poll(warnings, { timeout: 25_000 })
+      .toContainEqual(expect.objectContaining({ kind: 'lowDisk' }))
+    expect((await snapshot(popup)).state).toBe('recording')
     await faults.add(fault.lowDisk('199MB'))
+    // The stop comes with its own toast, which the panel after the pill shows (Jornada 12).
+    await expect(popup.getByText('Recording stopped', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    })
+    await expect(
+      popup.getByText('The disk is almost full. What was recorded is saved.'),
+    ).toBeVisible()
+    expect(await warnings()).toContainEqual({ kind: 'diskFull' })
     await expect
       .poll(async () => (await manifests(workDir))[0]?.data.state, { timeout: 20_000 })
       .toBe('finalized')

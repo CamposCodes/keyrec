@@ -24,7 +24,10 @@
     "done": "Pronto",
     "displays": "Telas",
     "windows": "Janelas",
-    "mode": "Modo"
+    "mode": "Modo",
+    "rec": "REC",
+    "recName": "Gravar a área escolhida",
+    "regionKept": "Área escolhida. REC grava essa área."
   },
   "unavailable": {
     "linuxLoopbackDisabled": "Indisponível neste sistema",
@@ -51,6 +54,14 @@
     "unmuteSystem": "Reativar sistema",
     "marker": "Adicionar marcador",
     "discard": "Descartar…",
-    "level": "Nível de áudio"
+    "level": "Nível de áudio",
+    "menu": "Opções da gravação",
+    "markerShort": "Marcador {time}",
+    "markerAdded": "Marcador adicionado em {time}",
+    "discardTitle": "Descartar esta gravação?",
+    "keep": "MANTER",
+    "discardConfirm": "DESCARTAR",
+    "discarded": "Gravação descartada",
+    "discardedBody": "Nada foi salvo."
   }
 }

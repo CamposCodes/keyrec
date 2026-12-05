@@ -24,7 +24,10 @@
     "done": "Done",
     "displays": "Displays",
     "windows": "Windows",
-    "mode": "Mode"
+    "mode": "Mode",
+    "rec": "REC",
+    "recName": "Record the selected area",
+    "regionKept": "Area selected. REC records it."
   },
   "unavailable": {
     "linuxLoopbackDisabled": "Not available on this system",
@@ -51,6 +54,14 @@
     "unmuteSystem": "Unmute system",
     "marker": "Add marker",
     "discard": "Discard…",
-    "level": "Audio level"
+    "level": "Audio level",
+    "menu": "Recording options",
+    "markerShort": "Marker {time}",
+    "markerAdded": "Marker added at {time}",
+    "discardTitle": "Discard this recording?",
+    "keep": "KEEP",
+    "discardConfirm": "DISCARD",
+    "discarded": "Recording discarded",
+    "discardedBody": "Nothing was saved."
   }
 }
