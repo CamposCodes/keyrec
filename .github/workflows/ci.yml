@@ -49,7 +49,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # v1 is Windows only (docs/plan/00-decisions.md, 2026-12-04); Linux stays for the shared
+        # checks. macOS comes back in phase 2, with its Package entry below and release.yml.
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Disable CRLF conversion (Windows)
         if: runner.os == 'Windows'
@@ -211,11 +213,12 @@ jobs:
             resources: dist/win-unpacked/resources
             allow_missing: whisper
             smoke_args: ""
-          - os: macos-latest
-            ffmpeg_args: --allow-missing
-            resources: dist/mac-arm64/KEYREC.app/Contents/Resources
-            allow_missing: ffmpeg,whisper
-            smoke_args: --allow-missing
+          # Phase 2 (macOS), back with an LGPL ffmpeg pin for it (CAP-15):
+          #   - os: macos-latest
+          #     ffmpeg_args: --allow-missing
+          #     resources: dist/mac-arm64/KEYREC.app/Contents/Resources
+          #     allow_missing: ffmpeg,whisper
+          #     smoke_args: --allow-missing
     steps:
       - name: Disable CRLF conversion (Windows)
         if: runner.os == 'Windows'
