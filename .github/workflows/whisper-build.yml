@@ -16,6 +16,19 @@
 # glibc 2.35 and newer (Ubuntu 22.04, Debian 12, Fedora 36, RHEL 9 era); build.mjs checks that floor with
 # readelf and objdump. Every target is built natively, smoke tested on its own runner (whisper-cli --help,
 # a transcription with the real tiny model, the baseline CPU variant) and packed with scripts/whisper/build.mjs.
+#
+# Vulkan smoke check (--vulkan-smoke, see vulkanSmokeVerdict in scripts/whisper/build.targets.mjs):
+#   linux-x64  required. The job installs lavapipe (a software Vulkan driver), so the module loads without a GPU.
+#   win32-x64  optional. The runner has vulkan-1.dll but no GPU or Vulkan driver, so ggml-vulkan cannot create
+#              a device and does not load (run 46204263517). That only raises a warning: the Vulkan module is
+#              still built, staged and inspected, but not exercised on the runner. The CPU checks stay
+#              mandatory: test-model-cpu, real-model-cpu (a real transcription with -ng) and the baseline
+#              x64 CPU variant. Vulkan on Windows is confirmed on a machine with a GPU.
+#
+# Paths in the build job: the Linux targets run inside a container, where the runner's temp folder is
+# mounted at /__w/_temp while ${{ runner.temp }} still expands to the host path (/home/runner/work/_temp).
+# Run steps therefore use the $RUNNER_TEMP environment variable (correct on both sides), and the archives
+# are written to whisper-dist/ in the workspace, a relative path that upload-artifact resolves the same way.
 # The "aggregate" job writes SHA256SUMS and binaries.json. Commit binaries.json to resources/whisper/
 # after a release run: scripts/fetch-whisper.mjs (npm run fetch:whisper) trusts only that file.
 #
@@ -126,6 +139,8 @@ jobs:
           - target: win32-x64
             runner: windows-2022
             vulkan: windows
+            # No GPU on the runner: a Vulkan module that does not load is a warning (header comment).
+            vulkan_smoke: optional
           - target: win32-arm64
             runner: windows-11-arm
           - target: darwin-arm64
@@ -209,10 +224,10 @@ jobs:
             libvulkan1 mesa-vulkan-drivers
 
       - name: Fetch the pinned whisper.cpp source
-        run: node scripts/whisper/build.mjs source --target ${{ matrix.target }} --work "${{ runner.temp }}/whisper"
+        run: node scripts/whisper/build.mjs source --target ${{ matrix.target }} --work "$RUNNER_TEMP/whisper"
 
       - name: Build and stage
-        run: node scripts/whisper/build.mjs build --target ${{ matrix.target }} --work "${{ runner.temp }}/whisper"
+        run: node scripts/whisper/build.mjs build --target ${{ matrix.target }} --work "$RUNNER_TEMP/whisper"
 
       # GATED, SKIPPED UNLESS the "sign" input is true. Never run: no certificates exist yet. It signs the
       # staged binaries before they are tested and hashed. Linux has no code signature.
@@ -225,27 +240,30 @@ jobs:
           WHISPER_SIGN_IDENTITY: ${{ secrets.WHISPER_SIGN_IDENTITY }}
           WHISPER_SIGN_P12_BASE64: ${{ secrets.WHISPER_SIGN_P12_BASE64 }}
           WHISPER_SIGN_P12_PASSWORD: ${{ secrets.WHISPER_SIGN_P12_PASSWORD }}
-        run: node scripts/whisper/build.mjs sign --target ${{ matrix.target }} --work "${{ runner.temp }}/whisper"
+        run: node scripts/whisper/build.mjs sign --target ${{ matrix.target }} --work "$RUNNER_TEMP/whisper"
 
       - name: Download the test model (SHA-256 checked)
-        run: node scripts/whisper/build.mjs model --work "${{ runner.temp }}/whisper"
+        run: node scripts/whisper/build.mjs model --work "$RUNNER_TEMP/whisper"
 
       - name: Smoke test
         run: >-
           node scripts/whisper/build.mjs smoke --target ${{ matrix.target }}
-          --work "${{ runner.temp }}/whisper"
-          --model "${{ runner.temp }}/whisper/models/ggml-tiny.bin"
+          --work "$RUNNER_TEMP/whisper"
+          --model "$RUNNER_TEMP/whisper/models/ggml-tiny.bin"
+          --vulkan-smoke ${{ matrix.vulkan_smoke || 'required' }}
 
       - name: Package
         run: >-
           node scripts/whisper/build.mjs package --target ${{ matrix.target }}
-          --work "${{ runner.temp }}/whisper" --out "${{ runner.temp }}/dist"
+          --work "$RUNNER_TEMP/whisper" --out whisper-dist
 
       - name: Upload the archive and its manifest
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: whisper-cli-${{ matrix.target }}
-          path: ${{ runner.temp }}/dist/*
+          # Relative to the workspace, which is the same folder for run steps and actions inside
+          # the Linux container (${{ runner.temp }} is not: see the header comment).
+          path: whisper-dist/*
           if-no-files-found: error
           retention-days: 30
           # The archives are already compressed.

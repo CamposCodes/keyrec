@@ -215,6 +215,37 @@ export function effectiveTarget(target, backends = 'all') {
   }
 }
 
+/**
+ * How the smoke test treats the "vulkan-module-loads" check (--vulkan-smoke):
+ *  required  the Vulkan module must load whenever a Vulkan loader exists (the default; the Linux
+ *            runner installs a software driver, lavapipe, so it can load there without a GPU)
+ *  optional  a module that does not load is only a warning. For runners without a GPU or Vulkan
+ *            driver, such as the GitHub Windows runner: vulkan-1.dll is present, but no device can
+ *            be created, so ggml-vulkan refuses to load. The CPU checks stay mandatory either way.
+ */
+export const VULKAN_SMOKE_MODES = ['required', 'optional']
+
+/**
+ * Verdict of the "vulkan-module-loads" smoke check: "ok", "skip" (no Vulkan loader on the machine),
+ * "warn" (did not load, optional mode) or "fail" (did not load, required mode).
+ */
+export function vulkanSmokeVerdict({ mode = 'required', loaderPresent, moduleLoaded }) {
+  if (!VULKAN_SMOKE_MODES.includes(mode)) {
+    throw new Error(`--vulkan-smoke must be ${VULKAN_SMOKE_MODES.join(' or ')}, got "${mode}"`)
+  }
+  if (!loaderPresent) return { status: 'skip', note: 'no Vulkan loader on this machine' }
+  if (moduleLoaded) return { status: 'ok', note: 'the Vulkan loader exists on this machine' }
+  if (mode === 'required') {
+    return { status: 'fail', note: 'the Vulkan loader exists but the Vulkan module did not load' }
+  }
+  return {
+    status: 'warn',
+    note:
+      'the Vulkan module did not load (no GPU or Vulkan driver on this machine); ' +
+      'it is shipped untested here and the CPU backend checks carry the validation',
+  }
+}
+
 /** Contents of the CMake toolchain file for clang on Windows arm64 (see TARGETS['win32-arm64']). */
 export function windowsArm64ToolchainFile() {
   // Same as ggml's cmake/arm64-windows-llvm.cmake, with a conservative baseline: Armv8.2-A plus

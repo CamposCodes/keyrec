@@ -8,7 +8,9 @@
 //   build      configure, compile and stage one target (host platform only)
 //   sign       sign the staged binaries (gated: needs certificates, see below)
 //   model      download the real test model (SHA-256 from resources/whisper/VERSION.json)
-//   smoke      run the staged whisper-cli: --help, test model, and a real transcription
+//   smoke      run the staged whisper-cli: --help, test model, and a real transcription. The CPU
+//              checks always gate; --vulkan-smoke optional turns a Vulkan module that does not
+//              load (a runner without a GPU, such as GitHub's Windows runner) into a warning
 //   package    inspect, write MANIFEST.json, create the tar.gz and its checksum fragment
 //   aggregate  combine the per-target fragments into SHA256SUMS and binaries.json
 //   all        source + build + model + smoke + package for the host platform
@@ -73,6 +75,8 @@ import {
   TARGET_KEYS,
   TARGETS,
   vcvarsArgument,
+  VULKAN_SMOKE_MODES,
+  vulkanSmokeVerdict,
   windowsArm64ToolchainFile,
 } from './build.targets.mjs'
 
@@ -414,7 +418,18 @@ function vulkanLoaderPresent() {
   )
 }
 
-async function smokeTarget({ key, srcDir, workDir, modelFile }) {
+async function smokeTarget({ key, srcDir, workDir, modelFile, vulkanSmoke = 'required' }) {
+  if (!VULKAN_SMOKE_MODES.includes(vulkanSmoke)) {
+    throw new BuildError(
+      `--vulkan-smoke must be ${VULKAN_SMOKE_MODES.join(' or ')}, got "${vulkanSmoke}"`,
+    )
+  }
+  // With the Vulkan check optional, the real CPU transcription is what proves the binary works.
+  if (vulkanSmoke === 'optional' && !modelFile) {
+    throw new BuildError(
+      '--vulkan-smoke optional needs --model: the real CPU transcription is mandatory',
+    )
+  }
   const { target } = await builtTarget(key, workDir)
   const stageDir = stagePath(workDir, key)
   const exe = path.join(stageDir, target.entry)
@@ -472,12 +487,22 @@ async function smokeTarget({ key, srcDir, workDir, modelFile }) {
     )
     if (gpuRun.code !== 0) warn(`${key}: default-backend run exited ${gpuRun.code}`)
     if (target.vulkan && target.gpuModules.length > 0) {
-      if (vulkanLoaderPresent()) {
-        record('vulkan-module-loads', vulkanLoaded, {
-          note: 'the Vulkan loader exists on this machine',
-        })
+      // --vulkan-smoke optional (the Windows runner, which has no GPU): a module that does not load
+      // is a warning, and the validation rests on the CPU checks (test-model-cpu, real-model-cpu and
+      // the baseline variant), which stay mandatory. See vulkanSmokeVerdict in build.targets.mjs.
+      const verdict = vulkanSmokeVerdict({
+        mode: vulkanSmoke,
+        loaderPresent: vulkanLoaderPresent(),
+        moduleLoaded: vulkanLoaded,
+      })
+      if (verdict.status === 'skip') {
+        log(`  skip vulkan-module-loads: ${verdict.note}`)
+      } else if (verdict.status === 'warn') {
+        results['vulkan-module-loads'] = { ok: false, required: false, note: verdict.note }
+        log(`  WARN vulkan-module-loads: ${verdict.note}`)
+        warn(`${key}: ${verdict.note}`)
       } else {
-        log('  skip vulkan-module-loads: no Vulkan loader on this machine')
+        record('vulkan-module-loads', verdict.status === 'ok', { note: verdict.note })
       }
     }
 
@@ -812,6 +837,7 @@ const COMMON_OPTIONS = {
   work: { type: 'string' },
   out: { type: 'string' },
   backends: { type: 'string', default: 'all' },
+  'vulkan-smoke': { type: 'string', default: 'required' },
   jobs: { type: 'string' },
   model: { type: 'string' },
   clean: { type: 'boolean', default: false },
@@ -840,6 +866,7 @@ function resolveContext(values) {
     jobs: Number(values.jobs ?? os.availableParallelism()),
     clean: values.clean,
     modelFile: values.model ? path.resolve(values.model) : undefined,
+    vulkanSmoke: values['vulkan-smoke'],
   }
 }
 
@@ -852,6 +879,8 @@ Options:  --target <key>      ${TARGET_KEYS.join(' | ')} (default: this machine)
           --out <dir>         where package writes archives (default: <work>/dist)
           --backends <all|cpu>  "cpu" drops the GPU backend, for machines without the Vulkan SDK
           --model <file>      real model for smoke (see "model"); --no-model skips it in "all"
+          --vulkan-smoke <${VULKAN_SMOKE_MODES.join('|')}>  "optional" turns a Vulkan module that does
+                              not load (no GPU) into a warning; the CPU checks stay mandatory
           --jobs <n>          parallel compile jobs
           --clean             delete the build folder first
           aggregate: --in <dir> --out <dir> --repository <owner/repo> --release-tag <tag>

@@ -25,6 +25,7 @@ import {
   getTarget,
   TARGET_KEYS,
   TARGETS,
+  vulkanSmokeVerdict,
   windowsArm64ToolchainFile,
 } from './build.targets.mjs'
 
@@ -621,6 +622,35 @@ describe('build recipes', () => {
   })
 })
 
+describe('vulkan smoke verdict', () => {
+  it('passes when the module loads and skips without a Vulkan loader, in either mode', () => {
+    for (const mode of ['required', 'optional']) {
+      const loaded = vulkanSmokeVerdict({ mode, loaderPresent: true, moduleLoaded: true })
+      assert.equal(loaded.status, 'ok', mode)
+      const absent = vulkanSmokeVerdict({ mode, loaderPresent: false, moduleLoaded: false })
+      assert.equal(absent.status, 'skip', mode)
+    }
+  })
+  it('fails a module that does not load in required mode (the default)', () => {
+    assert.equal(vulkanSmokeVerdict({ loaderPresent: true, moduleLoaded: false }).status, 'fail')
+  })
+  it('only warns in optional mode, pointing at the CPU checks', () => {
+    const verdict = vulkanSmokeVerdict({
+      mode: 'optional',
+      loaderPresent: true,
+      moduleLoaded: false,
+    })
+    assert.equal(verdict.status, 'warn')
+    assert.match(verdict.note, /CPU backend checks/)
+  })
+  it('rejects an unknown mode', () => {
+    assert.throws(
+      () => vulkanSmokeVerdict({ mode: 'off', loaderPresent: true, moduleLoaded: false }),
+      /--vulkan-smoke/,
+    )
+  })
+})
+
 describe('aggregate', () => {
   async function fragments(keys, commit = COMMIT) {
     const dir = await freshDir('aggregate-in')
@@ -801,6 +831,31 @@ describe('whisper-build.yml', () => {
       const container = TARGETS[key].container
       if (container) assert.match(text, new RegExp(`container: ${container}@sha256:[0-9a-f]{64}`))
     }
+  })
+
+  it('uses container-safe paths in the build job', async () => {
+    const text = await readFile(workflowPath, 'utf8')
+    const job = text.slice(text.indexOf('\n  build:\n'), text.indexOf('\n  aggregate:\n'))
+    const code = job
+      .split('\n')
+      .filter((line) => !line.trimStart().startsWith('#'))
+      .join('\n')
+    // In the Linux containers ${{ runner.temp }} is the host path, not the mounted one.
+    assert.doesNotMatch(code, /\$\{\{\s*(runner\.temp|github\.workspace)\s*\}\}/)
+    assert.match(code, /--out whisper-dist\b/)
+    assert.match(code, /path: whisper-dist\/\*/)
+  })
+
+  it('makes the Vulkan smoke check optional on win32-x64 only', async () => {
+    const text = await readFile(workflowPath, 'utf8')
+    const optional = [
+      ...text.matchAll(/- target: (\S+)\n(?:[ \t]+[^-\s][^\n]*\n)*?[ \t]+vulkan_smoke: optional/g),
+    ]
+    assert.deepEqual(
+      optional.map((match) => match[1]),
+      ['win32-x64'],
+    )
+    assert.match(text, /--vulkan-smoke \$\{\{ matrix\.vulkan_smoke \|\| 'required' \}\}/)
   })
 
   it('has empty workflow permissions and a gated, default-off signing step', async () => {
