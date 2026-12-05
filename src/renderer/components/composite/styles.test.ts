@@ -241,7 +241,9 @@ describe('Menu (DESIGN_SPEC 3.6)', () => {
 
   it('slides in from below when it opened above its button', () => {
     expectValue(css, ".kr-menu[data-side='top']", 'animation-name', 'kr-popup-in-up')
-    expect(keyframes(css, 'kr-popup-in-up')).toContain('translatey(calc(var(--shift-toast) * -1))')
+    expect(keyframes(css, 'kr-popup-in-up')).toMatch(
+      /translatey\(calc\(var\(--shift-toast\)\s*\*\s*-1\)\)/,
+    )
   })
 
   it('only fades, over 120ms, with reduced motion', () => {

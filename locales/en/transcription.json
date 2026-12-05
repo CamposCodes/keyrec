@@ -1,0 +1,50 @@
+{
+  "models": {
+    "label": "Transcription model",
+    "notes": {
+      "tiny": "fastest",
+      "base": "balanced",
+      "small": "better",
+      "medium": "best",
+      "largeV3": "max",
+      "other": "custom"
+    },
+    "get": "Get",
+    "getLabel": "Download {name}, {size}",
+    "resumeLabel": "Resume downloading {name}",
+    "cancel": "Cancel download",
+    "delete": "Delete {name}",
+    "downloaded": "Downloaded",
+    "progress": "Downloading {name}",
+    "ready": "Model ready",
+    "readyBody": "{name} · runs on this device",
+    "errors": {
+      "TRX_E_MODEL_DISK": "Not enough free disk space. Free some and press GET again.",
+      "TRX_E_MODEL_CHECKSUM": "Download was damaged and removed. Try again.",
+      "TRX_E_MODEL_DOWNLOAD": "Download stopped. GET picks up where it left off.",
+      "other": "Couldn’t download this model. Try again."
+    },
+    "loadFailed": "Couldn’t read the models."
+  },
+  "language": {
+    "label": "Transcription language",
+    "auto": "Auto-detect",
+    "search": "Search languages",
+    "recent": "Recent",
+    "all": "All languages",
+    "none": "No language matches “{query}”.",
+    "detected": "Detected {language} · {percent} sure",
+    "rerun": "Re-run as…"
+  },
+  "export": {
+    "label": "Export",
+    "format": "Export format",
+    "save": "Save",
+    "saved": "Saved {count} file | Saved {count} files",
+    "failed": "Couldn’t export the transcript."
+  },
+  "speakers": {
+    "me": "Me",
+    "others": "Others"
+  }
+}

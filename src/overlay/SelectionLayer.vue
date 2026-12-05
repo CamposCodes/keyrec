@@ -36,7 +36,7 @@ import {
   type Rect,
   type Size,
 } from '../shared/capture/region'
-import type { OverlayCancelReason, OverlayCommand, OverlaySetup } from '../shared/ipc/overlay'
+import type { OverlayCancelReason, OverlaySetup } from '../shared/ipc/overlay'
 import { useOverlayBridge } from './bridge'
 import {
   beginDrag,
@@ -289,7 +289,11 @@ function confirm(): void {
   const box = rect.value
   if (box === null || !valid.value) {
     // Nothing to confirm yet, or too small to record: Enter does nothing but say why.
-    announce(box === null ? t('overlay.announce.start') : t('overlay.announce.tooSmall', { min: MIN_REGION_PX }))
+    announce(
+      box === null
+        ? t('overlay.announce.start')
+        : t('overlay.announce.tooSmall', { min: MIN_REGION_PX }),
+    )
     return
   }
   // Plain objects: a reactive proxy cannot cross the context bridge.
@@ -327,14 +331,12 @@ function onResize(): void {
   if (rect.value !== null) rect.value = clampInside(rect.value, bounds.value)
 }
 
-function onCommand(command: OverlayCommand): void {
+function onCommand(): void {
   // Another display began a selection.
-  if (command.type === 'clear') {
-    drag = null
-    dragging.value = false
-    hover.value = 'outside'
-    rect.value = null
-  }
+  drag = null
+  dragging.value = false
+  hover.value = 'outside'
+  rect.value = null
 }
 
 // ---------------------------------------------------------------------------------------------

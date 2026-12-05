@@ -74,8 +74,8 @@ describe('SourceRow: the column of Sources', () => {
     expect(wrapper.attributes('role')).toBe('group')
     expect(wrapper.attributes('aria-label')).toBe('Microphone')
     expect(wrapper.get('.kr-source-row__label').text()).toBe('Mic')
-    expect(pin(wrapper).exists()).toBe(true)
-    expect(meter(wrapper).exists()).toBe(true)
+    expect(pin(wrapper).isVisible()).toBe(true)
+    expect(meter(wrapper).isVisible()).toBe(true)
     expect(wrapper.get('.kr-source-row__device').text()).toContain('MacBook Pro Microphone')
   })
 
@@ -331,7 +331,7 @@ describe('SourceRow: the clip LED', () => {
     expect(led(wrapper).classes()).not.toContain('is-lit')
   })
 
-  it('stays out for a channel that is off', async () => {
+  it('stays out for a channel that is off', () => {
     const { wrapper } = mountRow({ enabled: false, reading: loud })
 
     expect(led(wrapper).classes()).not.toContain('is-lit')

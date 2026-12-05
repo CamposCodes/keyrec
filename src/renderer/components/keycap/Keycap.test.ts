@@ -112,8 +112,15 @@ describe('Keycap: variants and sizes (DESIGN_SPEC 3.1)', () => {
     expect(lg.wrapper.classes()).not.toContain('keycap--compact')
   })
 
+  it('has the 36px act cap of DESIGN_SPEC 3.1 (v1.6)', () => {
+    const { wrapper } = mountWithApp(Keycap, { props: { size: 'act' } })
+
+    expect(wrapper.classes()).toContain('keycap--act')
+    expect(wrapper.classes()).not.toContain('keycap--wide')
+  })
+
   it('knows every size of the spec', () => {
-    expect(KEYCAP_SIZES).toEqual(['sm', 'md', 'lg', 'wide'])
+    expect(KEYCAP_SIZES).toEqual(['sm', 'act', 'md', 'lg', 'wide'])
     expect(KEYCAP_VARIANTS).toEqual([
       'neutral',
       'red-rec',

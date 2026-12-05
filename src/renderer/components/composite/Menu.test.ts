@@ -1,5 +1,5 @@
 import type { VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
 import {
@@ -59,12 +59,20 @@ function mountMenu(options: MenuOptions = {}) {
   return { ...app, selects, opens }
 }
 
-const trigger = (wrapper: VueWrapper) => wrapper.get('#trigger')
+const trigger = (wrapper: VueWrapper) => wrapper.get<HTMLButtonElement>('#trigger')
 const menu = (wrapper: VueWrapper) => wrapper.find('[role="menu"]')
-const entries = (wrapper: VueWrapper) => wrapper.findAll('.kr-menu__item')
+const entries = (wrapper: VueWrapper) => wrapper.findAll<HTMLButtonElement>('.kr-menu__item')
 const names = (wrapper: VueWrapper) =>
   entries(wrapper).map((item) => item.find('.kr-menu__label').text())
-const focused = (): string => document.activeElement?.textContent.trim() ?? ''
+const focused = (): string => {
+  const active = document.activeElement
+  return (
+    (active?.matches('.kr-menu__item')
+      ? active.querySelector('.kr-menu__label')
+      : active
+    )?.textContent.trim() ?? ''
+  )
+}
 
 /** Opens the menu with a pointer click (it has a position), or with the keyboard (it has none). */
 async function open(wrapper: VueWrapper, how: 'pointer' | 'keyboard' = 'pointer'): Promise<void> {
@@ -73,6 +81,10 @@ async function open(wrapper: VueWrapper, how: 'pointer' | 'keyboard' = 'pointer'
 
 let layout: LayoutStub | undefined
 let popover: PopoverStub | undefined
+
+beforeEach(() => {
+  popover = stubPopover()
+})
 
 afterEach(() => {
   layout?.restore()
@@ -309,7 +321,7 @@ describe('Menu: the keyboard on the button', () => {
     expect(document.activeElement).toBe(trigger(wrapper).element)
   })
 
-  it('leaves Escape alone while the menu is closed', async () => {
+  it('leaves Escape alone while the menu is closed', () => {
     const { wrapper } = mountMenu()
     const event = keyEvent('keydown', 'Escape')
 
@@ -633,12 +645,11 @@ describe('Menu: where it goes', () => {
   }
 
   it('goes to the top layer when the browser has one', async () => {
-    popover = stubPopover()
     const { wrapper } = placed()
 
     await open(wrapper)
 
-    expect(popover.showPopover).toHaveBeenCalledTimes(1)
+    expect(popover?.showPopover).toHaveBeenCalledTimes(1)
   })
 
   it('is placed under its button, lined up with its start, and says so', async () => {

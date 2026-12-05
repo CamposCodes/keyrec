@@ -96,8 +96,16 @@ export function installObjectUrls(): ObjectUrlStub {
     }),
     revokeObjectURL: vi.fn<(url: string) => void>(),
   }
-  Object.defineProperty(URL, 'createObjectURL', { configurable: true, writable: true, value: stub.createObjectURL })
-  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, writable: true, value: stub.revokeObjectURL })
+  Object.defineProperty(URL, 'createObjectURL', {
+    configurable: true,
+    writable: true,
+    value: stub.createObjectURL,
+  })
+  Object.defineProperty(URL, 'revokeObjectURL', {
+    configurable: true,
+    writable: true,
+    value: stub.revokeObjectURL,
+  })
   return {
     ...stub,
     restore() {

@@ -1,0 +1,50 @@
+{
+  "models": {
+    "label": "Modelo de transcrição",
+    "notes": {
+      "tiny": "o mais rápido",
+      "base": "equilibrado",
+      "small": "melhor",
+      "medium": "ótimo",
+      "largeV3": "máximo",
+      "other": "outro"
+    },
+    "get": "Baixar",
+    "getLabel": "Baixar {name}, {size}",
+    "resumeLabel": "Continuar o download de {name}",
+    "cancel": "Cancelar download",
+    "delete": "Apagar {name}",
+    "downloaded": "Baixado",
+    "progress": "Baixando {name}",
+    "ready": "Modelo pronto",
+    "readyBody": "{name} · roda neste computador",
+    "errors": {
+      "TRX_E_MODEL_DISK": "Falta espaço em disco. Libere espaço e aperte GET de novo.",
+      "TRX_E_MODEL_CHECKSUM": "O download veio corrompido e foi apagado. Tente de novo.",
+      "TRX_E_MODEL_DOWNLOAD": "O download parou. GET continua de onde parou.",
+      "other": "Não foi possível baixar este modelo. Tente de novo."
+    },
+    "loadFailed": "Não foi possível ler os modelos."
+  },
+  "language": {
+    "label": "Idioma da transcrição",
+    "auto": "Detectar",
+    "search": "Buscar idiomas",
+    "recent": "Recentes",
+    "all": "Todos os idiomas",
+    "none": "Nenhum idioma tem “{query}”.",
+    "detected": "Detectado: {language} · {percent} de certeza",
+    "rerun": "Refazer como…"
+  },
+  "export": {
+    "label": "Exportar",
+    "format": "Formato de exportação",
+    "save": "Salvar",
+    "saved": "{count} arquivo salvo | {count} arquivos salvos",
+    "failed": "Não foi possível exportar a transcrição."
+  },
+  "speakers": {
+    "me": "Eu",
+    "others": "Outros"
+  }
+}

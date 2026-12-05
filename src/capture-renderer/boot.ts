@@ -1,8 +1,7 @@
-import type { ErrorEventTarget } from '../shared/errors'
+import { installRendererErrorForwarding, type ErrorEventTarget } from '../shared/errors-core'
 import type { KeyrecApi } from '../shared/ipc/core'
 import { CommandRunner } from './commands'
 import { browserEnvironment, type CaptureEnvironment } from './environment'
-import { installErrorForwarding } from './errors'
 import { CaptureSession } from './session'
 
 // Starts the capture page (CAP-06): the code that the hidden window runs when it loads
@@ -38,7 +37,7 @@ export function startCapturePage(options: CapturePageOptions): CapturePage {
   const { keyrec } = options
   const { recorder } = keyrec
 
-  const forwarder = installErrorForwarding(
+  const forwarder = installRendererErrorForwarding(
     options.window,
     (report) => keyrec.log.rendererError(report),
     { page: options.window.location.pathname },

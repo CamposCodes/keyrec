@@ -1,6 +1,7 @@
 <!--
   SegmentedSource (UI-03): the three capture caps of the source picker, SCREEN, WINDOW and REGION
-  (DESIGN_SPEC 3.4 and 4.2). The chosen cap is latched: down 2px with its green LED.
+  (DESIGN_SPEC 3.4 and 4.2). The chosen cap is latched: down 2px with its green LED. The caps are
+  `act` size (36px, min width 88: DESIGN_SPEC v1.6.1, the mode row of Sources).
 
   <SegmentedSource v-model="source" @select="onSelect" />
 
@@ -85,7 +86,7 @@ function onKeydown(event: KeyboardEvent): void {
       v-for="source in SOURCE_KINDS"
       :key="source"
       role="radio"
-      size="wide"
+      size="act"
       :active="model === source"
       :disabled="disabled"
       :tabindex="source === tabbable ? 0 : -1"

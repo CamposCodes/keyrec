@@ -43,12 +43,9 @@ interface ViewOptions {
 }
 
 function mountView(options: ViewOptions = {}) {
-  const props: Record<string, unknown> = { segments: options.segments ?? SEGMENTS }
-  if (options.searchable !== undefined) props.searchable = options.searchable
-  if (options.lowConfidence !== undefined) props.lowConfidence = options.lowConfidence
-  if (options.query !== undefined) props.query = options.query
-  if (options.activeId !== undefined) props.activeId = options.activeId
-  return mountWithApp(TranscriptView, { attachTo: document.body, props, locale: options.locale })
+  const { locale, ...overrides } = options
+  const props = { ...overrides, segments: options.segments ?? SEGMENTS }
+  return mountWithApp(TranscriptView, { attachTo: document.body, props, locale })
 }
 
 const list = (wrapper: VueWrapper) => wrapper.find('[role="listbox"]')
@@ -193,7 +190,9 @@ describe('TranscriptView: the words that whisper was not sure of', () => {
     expect(unsure(wrapper)).toEqual(['sim'])
     // The unsure one is the second: a plain "sim " before it, and a plain " sim" after it. (Vue puts
     // empty text nodes at the edges of a fragment, which say nothing and are left out.)
-    const parts = [...(inner?.element.childNodes ?? [])].filter((node) => node.textContent !== '')
+    const parts = [...(inner?.element.childNodes ?? [])].filter(
+      (node) => node.nodeType !== Node.COMMENT_NODE && node.textContent !== '',
+    )
     expect(parts.map((node) => node.textContent)).toEqual(['sim ', 'sim', ' sim'])
     expect(parts.map((node) => node.nodeType)).toEqual([
       Node.TEXT_NODE,

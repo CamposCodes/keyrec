@@ -29,7 +29,7 @@ export function findTypeahead(
 ): number {
   if (typed === '') return -1
   const first = typed.charAt(0)
-  const repeated = typed.length > 1 && [...typed].every((character) => character === first)
+  const repeated = typed.length > 1 && typed === first.repeat(typed.length)
   const text = foldText(repeated ? first : typed).folded
   const start = text.length === 1 ? current + 1 : Math.max(current, 0)
   for (let offset = 0; offset < labels.length; offset += 1) {

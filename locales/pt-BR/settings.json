@@ -1,0 +1,82 @@
+{
+  "title": "Ajustes",
+  "back": "Voltar",
+  "sections": {
+    "model": "Modelo",
+    "language": "Idioma",
+    "hotkeys": "Atalhos",
+    "output": "Saída",
+    "general": "Geral",
+    "library": "Biblioteca",
+    "about": "Sobre"
+  },
+  "translate": "Traduzir para o inglês",
+  "translateUnavailable": "Este modelo não traduz.",
+  "hotkeys": {
+    "startStop": "Gravar / Parar",
+    "pause": "Pausar / Retomar",
+    "marker": "Marcador",
+    "showHide": "Mostrar / Esconder",
+    "press": "Aperte as teclas…",
+    "change": "{action}: {combo}. Clique para trocar.",
+    "conflict": "Em uso por outro app. Escolha outra combinação.",
+    "duplicate": "Já é o atalho de {action}. Escolha outra combinação.",
+    "invalid": "Inclua Ctrl, Alt ou ⌘ na combinação.",
+    "updated": "Atalho atualizado",
+    "wayland": "O sistema pede permissão antes de o KEYREC usar atalhos globais."
+  },
+  "output": {
+    "change": "Trocar",
+    "chooseLabel": "Trocar a pasta de saída",
+    "notWritable": "O KEYREC não consegue gravar nessa pasta. Escolha outra.",
+    "invalid": "Essa pasta não pode guardar gravações. Escolha outra."
+  },
+  "general": {
+    "launchAtLogin": "Abrir ao iniciar a sessão",
+    "hidePopup": "Esconder o pop-up na gravação",
+    "appLanguage": "Idioma do app",
+    "countdown": "Contagem",
+    "theme": "Tema",
+    "countdownOff": "desl.",
+    "countdownSeconds": "{count} s",
+    "themeAuto": "Auto",
+    "themeLight": "Claro",
+    "themeDark": "Escuro"
+  },
+  "library": {
+    "recordings": "Gravações",
+    "summary": "{count} · {size}",
+    "title": "Gravações",
+    "search": "Buscar nas gravações e transcrições",
+    "groups": {
+      "today": "Hoje",
+      "week": "Esta semana",
+      "earlier": "Antes"
+    },
+    "words": "{count} palavra | {count} palavras",
+    "details": "{words} · {language}",
+    "notTranscribed": "Não transcrita",
+    "fileMissing": "Arquivo sumiu",
+    "inProgress": "Gravando…",
+    "actions": "Ações de {name}",
+    "openVideo": "Abrir vídeo",
+    "showInFolder": "Mostrar na pasta",
+    "retranscribe": "Transcrever de novo",
+    "trash": "Mover para a Lixeira",
+    "emptyTitle": "Nenhuma gravação ainda",
+    "emptyBody": "Aperte REC ou {shortcut} para fazer a primeira.",
+    "noResults": "Nenhuma transcrição tem “{query}”.",
+    "openFolder": "Abrir pasta de gravações",
+    "actionFailed": "Não deu certo. O arquivo pode ter mudado de lugar.",
+    "retranscribing": "Transcrevendo de novo…"
+  },
+  "about": {
+    "title": "Sobre",
+    "version": "KEYREC {version}",
+    "updates": "Atualizações",
+    "local": "Grava e transcreve neste computador. Nada sai dele.",
+    "downloadNew": "Baixar nova versão",
+    "manual": "O KEYREC se atualiza à mão: baixe a versão mais nova no GitHub e instale por cima desta."
+  },
+  "saveFailed": "Não foi possível salvar esse ajuste. Tente de novo."
+}

@@ -37,7 +37,7 @@
   recording pill is 48px tall, so a menu from the pill needs a window that is taller while it is open.
 -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, toRef, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, toRef, useId, watch } from 'vue'
 import Icon from './Icon.vue'
 import type { IconName } from './icons.ts'
 import type { PopupAlign, PopupSide } from './placement.ts'
@@ -165,6 +165,10 @@ function land(): void {
   ;(target ?? popup.value)?.focus({ preventScroll: true })
   landing = 'menu'
 }
+
+onMounted(() => {
+  if (open.value) land()
+})
 
 // After usePopup's own watcher (same flush, created first), so that the menu is placed and shown.
 watch(

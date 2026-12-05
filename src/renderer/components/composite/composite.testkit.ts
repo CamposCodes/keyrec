@@ -90,7 +90,9 @@ export interface PopoverStub {
 
 /** jsdom has no Popover API. This gives elements `showPopover`, so that a test can see it called. */
 export function stubPopover(): PopoverStub {
-  const showPopover = vi.fn<() => void>()
+  const showPopover = vi.fn(function (this: HTMLElement) {
+    this.style.display = 'block'
+  })
   const previous = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'showPopover')
   Object.defineProperty(HTMLElement.prototype, 'showPopover', {
     configurable: true,

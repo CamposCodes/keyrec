@@ -1,7 +1,6 @@
 import { createApp, type App } from 'vue'
-import { installErrorForwarding } from '../capture-renderer/errors'
 import { createAppI18n } from '../renderer/i18n/index.ts'
-import type { ErrorEventTarget } from '../shared/errors'
+import { installRendererErrorForwarding, type ErrorEventTarget } from '../shared/errors-core'
 import type { KeyrecApi } from '../shared/ipc/core'
 import { OVERLAY_BRIDGE } from './bridge'
 import RegionOverlay from './RegionOverlay.vue'
@@ -45,7 +44,7 @@ export interface OverlayPage {
 export async function startOverlayPage(options: OverlayPageOptions): Promise<OverlayPage> {
   const { keyrec } = options
 
-  const forwarder = installErrorForwarding(
+  const forwarder = installRendererErrorForwarding(
     options.window,
     (report) => keyrec.log.rendererError(report),
     { page: options.window.location.pathname },

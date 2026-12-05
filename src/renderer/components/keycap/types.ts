@@ -14,11 +14,12 @@ export const KEYCAP_VARIANTS = [
 export type KeycapVariant = (typeof KEYCAP_VARIANTS)[number]
 
 /**
- * Heights of DESIGN_SPEC 3.1: `sm` 32, `md` 40, `lg` 56 (the main REC cap). `wide` is the 40px
+ * Heights of DESIGN_SPEC 3.1: `sm` 32, `act` 36 (footer actions and the Sources mode caps, v1.6),
+ * `md` 40, `lg` 56 (the main REC cap). `wide` is the 40px
  * cap whose width follows its legend (min 64, padding 14); the `wide` prop of `Keycap` gives the
  * other heights the same width rule (the `[GET]` cap of a model row is an `sm` wide cap).
  */
-export const KEYCAP_SIZES = ['sm', 'md', 'lg', 'wide'] as const
+export const KEYCAP_SIZES = ['sm', 'act', 'md', 'lg', 'wide'] as const
 export type KeycapSize = (typeof KEYCAP_SIZES)[number]
 
 /**

@@ -29,7 +29,7 @@ const OPTIONS: SelectOption<string>[] = [
 
 interface SelectOptions {
   value?: string | number | null
-  options?: readonly SelectOption<string | number>[]
+  options?: readonly SelectOption[]
   placeholder?: string
   labelledby?: string
   disabled?: boolean
@@ -584,7 +584,7 @@ describe('Select: disabled', () => {
     expect(list(wrapper).exists()).toBe(false)
   })
 
-  it('opens no list through a key even where the event is delivered anyway', async () => {
+  it('opens no list through a key even where the event is delivered anyway', () => {
     const { wrapper } = mountSelect({ disabled: true })
     const event = keyEvent('keydown', 'Enter')
 

@@ -1,0 +1,56 @@
+{
+  "idle": {
+    "settings": "Ajustes",
+    "close": "Fechar",
+    "source": "{kind} · {name}",
+    "sourceButton": "Fontes: {kind}, {name}",
+    "defaultScreen": "Tela 1",
+    "defaultWindow": "Escolha uma janela",
+    "regionName": "Área da tela",
+    "mic": "Mic",
+    "sys": "Sis",
+    "micName": "Microfone",
+    "sysName": "Áudio do sistema",
+    "systemAudio": "Áudio do sistema",
+    "defaultMic": "Microfone padrão",
+    "start": "Começar a gravar",
+    "noSpace": "Sem espaço",
+    "rec": "rec",
+    "startName": "rec, Começar a gravar"
+  },
+  "sources": {
+    "title": "Fontes",
+    "back": "Voltar",
+    "done": "Pronto",
+    "displays": "Telas",
+    "windows": "Janelas",
+    "mode": "Modo"
+  },
+  "unavailable": {
+    "linuxLoopbackDisabled": "Indisponível neste sistema",
+    "osTooOld": "Requer macOS {version} ou mais novo",
+    "osVersionUnknown": "Requer um macOS mais novo",
+    "generic": "Indisponível neste sistema",
+    "label": "Indisponível"
+  },
+  "countdown": {
+    "starts": "A gravação começa…",
+    "cancel": "cancelar",
+    "timer": "A gravação começa em {count}"
+  },
+  "pill": {
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "stop": "Parar",
+    "more": "Mais",
+    "paused": "Pausado",
+    "recording": "Gravando",
+    "muteMic": "Silenciar mic",
+    "unmuteMic": "Reativar mic",
+    "muteSystem": "Silenciar sistema",
+    "unmuteSystem": "Reativar sistema",
+    "marker": "Adicionar marcador",
+    "discard": "Descartar…",
+    "level": "Nível de áudio"
+  }
+}

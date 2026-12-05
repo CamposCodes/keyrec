@@ -5,7 +5,10 @@
 
   Props
     variant     neutral | red-rec | blue-glass | orange | green | amber (status only)
-    size        sm 32 | md 40 | lg 56 | wide (40 tall, width follows the legend, min 64, padding 14)
+    size        sm 32 | act 36 | md 40 | lg 56 | wide (40 tall, width follows the legend, min 64,
+                padding 14). `act` (v1.6) is the footer action cap with a long legend (CONTINUE, RETRY,
+                SAVE, COPY, NEW REC) and the mode caps of Sources: min width 88, padding 12, legend
+                11px / 400 / .08em
     wide        gives sm or lg the same width rule: the [GET] cap of a model row is "sm wide"
     compact     the 30px sm cap of the recording pill (DESIGN_SPEC 4.4)
     active      latched, like a selected source: down 2px with a green LED. Setting it (true or
@@ -194,6 +197,17 @@ const classes = computed(() => [
   --kc-h: 30px;
 }
 
+/* `act` (DESIGN_SPEC 3.1, v1.6): 36px (9 steps of 4pt), min width 88, padding 12, legend 11px/400,
+   tracking .08em. tokens.json has no size token for it yet, so the numbers are the spec's. */
+.keycap--act {
+  --kc-h: 36px;
+  --kc-pad-x: 12px;
+
+  min-width: 88px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
 .keycap--lg {
   --kc-h: var(--size-keycap-lg);
 
@@ -286,6 +300,14 @@ const classes = computed(() => [
   font-size: var(--keycap-legend-size);
   letter-spacing: var(--keycap-legend-tracking);
   line-height: 1;
+}
+
+/* The face is a sprite drawn by border-image, which a contrast check cannot read: it would measure
+   the white legend against the page behind the cap. The legend gets the solid bottom colour of the
+   face, the background DESIGN_SPEC 6 measures it on (white on #D42B21 = 5.0:1). The sprite's dish is
+   that red already, so the cap looks the same. */
+.keycap--red-rec .keycap__legend {
+  background-color: var(--keycap-red-rec-bottom);
 }
 
 .keycap__legend :slotted(svg) {

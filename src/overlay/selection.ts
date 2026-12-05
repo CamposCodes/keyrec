@@ -169,7 +169,11 @@ export function dragTo(drag: Drag, point: Point, bounds: Rect): Rect {
   switch (drag.kind) {
     case 'create': {
       const box = fromCorners(drag.origin, clampPoint(point, bounds))
-      return { ...box, width: Math.max(box.width, MIN_DRAG_DIP), height: Math.max(box.height, MIN_DRAG_DIP) }
+      return {
+        ...box,
+        width: Math.max(box.width, MIN_DRAG_DIP),
+        height: Math.max(box.height, MIN_DRAG_DIP),
+      }
     }
     case 'move':
       return clampInside(

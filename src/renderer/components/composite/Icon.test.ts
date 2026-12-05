@@ -19,7 +19,7 @@ describe('Icon: the drawing', () => {
   it('is an <svg> of the 24x24 viewBox with a 1.75 stroke, round caps and joins, and no fill', () => {
     const svg = mountIcon({ name: 'search' })
 
-    expect(svg.element.tagName.toLowerCase()).toBe('svg')
+    expect((svg.element as SVGSVGElement).tagName.toLowerCase()).toBe('svg')
     expect(svg.attributes()).toMatchObject({
       viewBox: '0 0 24 24',
       fill: 'none',
@@ -40,7 +40,7 @@ describe('Icon: the drawing', () => {
   it('draws the elements of the icon, in the SVG namespace', () => {
     const svg = mountIcon({ name: 'circle-check' })
 
-    const children = [...svg.element.children]
+    const children = [...(svg.element as SVGSVGElement).children]
     expect(children.map((child) => child.tagName.toLowerCase())).toEqual(['circle', 'path'])
     for (const child of children) expect(child.namespaceURI).toBe(SVG_NS)
     expect(children[0]?.getAttribute('r')).toBe('10')
@@ -53,9 +53,9 @@ describe('Icon: the drawing', () => {
       const svg = mountIcon({ name })
 
       const nodes = ICONS[name].nodes
-      expect(svg.element.children).toHaveLength(nodes.length)
+      expect((svg.element as SVGSVGElement).children).toHaveLength(nodes.length)
       nodes.forEach(([tag, attributes], index) => {
-        const child = svg.element.children[index]
+        const child = (svg.element as SVGSVGElement).children[index]
         expect(child?.tagName.toLowerCase()).toBe(tag)
         for (const [attribute, value] of Object.entries(attributes)) {
           expect(child?.getAttribute(attribute), `${name} ${tag} ${attribute}`).toBe(value)
@@ -67,7 +67,7 @@ describe('Icon: the drawing', () => {
   it('draws an empty svg for a name that is not in the registry, instead of failing', () => {
     const svg = mountIcon({ name: 'no-such-icon' as IconName })
 
-    expect(svg.element.children).toHaveLength(0)
+    expect((svg.element as SVGSVGElement).children).toHaveLength(0)
   })
 })
 

@@ -16,21 +16,23 @@ import { useT } from '../../i18n'
 import Keycap from './Keycap.vue'
 import type { KeycapVariant } from './types.ts'
 
-withDefaults(defineProps<{ tagline?: boolean }>(), { tagline: true })
+withDefaults(defineProps<{ tagline?: boolean; compact?: boolean }>(), {
+  tagline: true,
+  compact: false,
+})
 
 const t = useT()
 
 const CAPS: readonly {
   readonly legend: string
   readonly variant: KeycapVariant
-  readonly led?: true
 }[] = [
   { legend: 'K', variant: 'neutral' },
   { legend: 'E', variant: 'neutral' },
   { legend: 'Y', variant: 'neutral' },
-  { legend: 'R', variant: 'blue-glass' },
+  { legend: 'R', variant: 'neutral' },
   { legend: 'E', variant: 'neutral' },
-  { legend: 'C', variant: 'red-rec', led: true },
+  { legend: 'C', variant: 'red-rec' },
 ]
 
 const label = computed(() =>
@@ -39,7 +41,7 @@ const label = computed(() =>
 </script>
 
 <template>
-  <div class="wordmark" role="img" :aria-label="label">
+  <div class="wordmark" :class="{ 'wordmark--compact': compact }" role="img" :aria-label="label">
     <span class="wordmark__caps">
       <Keycap
         v-for="(cap, index) in CAPS"
@@ -47,12 +49,12 @@ const label = computed(() =>
         decorative
         size="sm"
         :variant="cap.variant"
-        :led="cap.led"
+        :led="false"
       >
         {{ cap.legend }}
       </Keycap>
     </span>
-    <span v-if="tagline" class="wordmark__tagline">{{ t('common.app.tagline') }}</span>
+    <span v-if="tagline && !compact" class="wordmark__tagline">{{ t('common.app.tagline') }}</span>
   </div>
 </template>
 
@@ -66,6 +68,18 @@ const label = computed(() =>
 .wordmark__caps {
   display: flex;
   gap: var(--space-2);
+}
+
+/* The compact form of the panel header (DESIGN_SPEC 3.9, v1.5): 20px caps, 3px gap, no tagline. */
+.wordmark--compact .wordmark__caps {
+  gap: 3px;
+}
+
+.wordmark--compact :deep(.keycap) {
+  --kc-h: 20px;
+
+  font-size: 8px;
+  font-weight: 400;
 }
 
 /* type.label with +0.24em tracking, in text.secondary (DESIGN_SPEC 3.9, 6). */

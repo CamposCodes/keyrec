@@ -31,6 +31,8 @@
     "words": "{count} palavra | {count} palavras"
   },
   "errors": {
+    "diskLow": "Deixe pelo menos 500 MiB livres na unidade de gravação e tente novamente.",
+    "diskWrite": "Falha ao salvar a gravação. Verifique a unidade de destino e o espaço livre.",
     "unknown": "Algo deu errado. Tente novamente."
   },
   "language": {

@@ -1,0 +1,19 @@
+{
+  "tooltip": {
+    "idle": "KEYREC",
+    "recording": "KEYREC: recording",
+    "paused": "KEYREC: paused",
+    "transcribing": "KEYREC: transcribing"
+  },
+  "menu": {
+    "start": "Start recording",
+    "stop": "Stop recording",
+    "pause": "Pause",
+    "resume": "Resume",
+    "recent": "Recent",
+    "noRecent": "No recordings yet",
+    "openLast": "Open last transcript",
+    "settings": "Settings…",
+    "quit": "Quit KEYREC"
+  }
+}

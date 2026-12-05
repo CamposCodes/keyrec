@@ -221,7 +221,7 @@ describe('Toast: the time waits for a person who is on it', () => {
     const action = wrapper.get('.kr-toast__action')
     await action.trigger('focusin')
 
-    await action.trigger('focusout', { relatedTarget: wrapper.element })
+    await action.trigger('focusout', { relatedTarget: wrapper.element as HTMLElement })
     tick(60_000)
 
     expect(dismissed).toEqual([])

@@ -1,0 +1,82 @@
+{
+  "title": "Settings",
+  "back": "Back",
+  "sections": {
+    "model": "Model",
+    "language": "Language",
+    "hotkeys": "Hotkeys",
+    "output": "Output",
+    "general": "General",
+    "library": "Library",
+    "about": "About"
+  },
+  "translate": "Translate to English",
+  "translateUnavailable": "This model can’t translate.",
+  "hotkeys": {
+    "startStop": "Start / Stop",
+    "pause": "Pause / Resume",
+    "marker": "Marker",
+    "showHide": "Show / Hide",
+    "press": "Press keys…",
+    "change": "{action}: {combo}. Click to change.",
+    "conflict": "In use by another app. Pick another combo.",
+    "duplicate": "Already used by {action}. Pick another combo.",
+    "invalid": "Add Ctrl, Alt or ⌘ to the combo.",
+    "updated": "Shortcut updated",
+    "wayland": "The desktop asks before KEYREC can use global shortcuts."
+  },
+  "output": {
+    "change": "Change",
+    "chooseLabel": "Change the output folder",
+    "notWritable": "KEYREC can’t write to that folder. Pick another one.",
+    "invalid": "That folder can’t hold recordings. Pick another one."
+  },
+  "general": {
+    "launchAtLogin": "Launch at login",
+    "hidePopup": "Hide pop-up in capture",
+    "appLanguage": "App language",
+    "countdown": "Countdown",
+    "theme": "Theme",
+    "countdownOff": "off",
+    "countdownSeconds": "{count} s",
+    "themeAuto": "Auto",
+    "themeLight": "Light",
+    "themeDark": "Dark"
+  },
+  "library": {
+    "recordings": "Recordings",
+    "summary": "{count} · {size}",
+    "title": "Recordings",
+    "search": "Search recordings and transcripts",
+    "groups": {
+      "today": "Today",
+      "week": "This week",
+      "earlier": "Earlier"
+    },
+    "words": "{count} word | {count} words",
+    "details": "{words} · {language}",
+    "notTranscribed": "Not transcribed",
+    "fileMissing": "File missing",
+    "inProgress": "Recording…",
+    "actions": "Actions for {name}",
+    "openVideo": "Open video",
+    "showInFolder": "Show in folder",
+    "retranscribe": "Re-transcribe",
+    "trash": "Move to Trash",
+    "emptyTitle": "No recordings yet",
+    "emptyBody": "Press REC or {shortcut} to make the first one.",
+    "noResults": "No transcripts match “{query}”.",
+    "openFolder": "Open recordings folder",
+    "actionFailed": "That didn’t work. The file may have moved.",
+    "retranscribing": "Transcribing again…"
+  },
+  "about": {
+    "title": "About",
+    "version": "KEYREC {version}",
+    "updates": "Updates",
+    "local": "Records and transcribes on this computer. Nothing leaves it.",
+    "downloadNew": "Download new version",
+    "manual": "KEYREC updates by hand: download the newest release from GitHub and install it over this one."
+  },
+  "saveFailed": "Couldn’t save that setting. Try again."
+}

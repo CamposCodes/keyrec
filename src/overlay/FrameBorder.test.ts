@@ -41,7 +41,7 @@ describe('the frame around a recording', () => {
     const english = mountWithApp(FrameBorder, {
       props: { outline: { x: 0, y: 0, width: 10, height: 10 } },
     })
-    expect(english.wrapper.element.tagName).toBe('MAIN')
+    expect((english.wrapper.element as HTMLElement).tagName).toBe('MAIN')
     expect(english.wrapper.attributes('aria-label')).toBe('Recording area')
     const portuguese = mountWithApp(FrameBorder, {
       props: { outline: { x: 0, y: 0, width: 10, height: 10 } },
@@ -84,7 +84,10 @@ describe('the root of the overlay page', () => {
   })
 
   it('writes the title in Portuguese when the app is', async () => {
-    mountWithApp(RegionOverlay, { props: { setup: selectSetup({ locale: 'pt-BR' }) }, locale: 'pt-BR' })
+    mountWithApp(RegionOverlay, {
+      props: { setup: selectSetup({ locale: 'pt-BR' }) },
+      locale: 'pt-BR',
+    })
     await nextTick()
     expect(document.title).toBe('Selecionar uma região')
   })

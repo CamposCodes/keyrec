@@ -1,0 +1,118 @@
+/* Shared layout of the pop-up's views (UI-06, UI-07), from the design system's bundle.css
+   (.popup, .hdr, .kr-label, .well, .cd, the pill) and DESIGN_SPEC 4. Every view's root is a
+   .kr-view, which fills the surface's padding box. */
+
+.kr-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  font: var(--type-body);
+  letter-spacing: var(--type-body-tracking);
+}
+
+/* Header: 40px tall, a drag region; its controls opt out (DESIGN_SPEC 5). */
+.kr-view__hdr {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-block-size: var(--size-header-height);
+  margin-block: calc(var(--space-2) * -1);
+  -webkit-app-region: drag;
+}
+
+.kr-view__hdr button,
+.kr-view__hdr a {
+  -webkit-app-region: no-drag;
+}
+
+.kr-view__tools {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.kr-view__title {
+  font: var(--type-title);
+  letter-spacing: var(--type-title-tracking);
+  color: var(--text-primary);
+}
+
+.kr-view__label {
+  font: var(--type-label);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: var(--type-label-transform);
+  color: var(--text-secondary);
+}
+
+.kr-view__caption {
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-tracking);
+  color: var(--text-secondary);
+}
+
+.kr-view__mono {
+  font: var(--type-mono);
+  letter-spacing: var(--type-mono-tracking);
+  /* Secondary, not the tertiary of DESIGN_SPEC 4.2: tertiary is ~3:1, under AA for this 12px hint
+     (DESIGN_SPEC 6), and the axe scan of the launch window holds it to 4.5:1. */
+  color: var(--text-secondary);
+}
+
+.kr-view__foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin-block-start: auto;
+}
+
+/* A text button in the focus colour (Back, Open video, Show in folder). */
+.kr-view__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--focus);
+  font: inherit;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.kr-view__link:disabled {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+.kr-view__link:focus-visible {
+  border-radius: var(--radius-xs);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The sunken well (TranscriptView, permission rows). */
+.kr-view__well {
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.kr-view__ok {
+  color: var(--success);
+}
+
+.kr-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

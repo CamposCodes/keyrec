@@ -1,3 +1,4 @@
+import { cropVideo } from './video/crop'
 import type { AudioSource, RecorderTrack, SourceTrack } from '../shared/capture/vocabulary'
 import type { KeyrecApi } from '../shared/ipc/core'
 import type { CaptureRequest, Levels, Notification, PreparedCapture } from '../shared/ipc/recorder'
@@ -35,11 +36,6 @@ import { TrackRecorder } from './recorders'
 // last the streams themselves, whose tracks are stopped, so that the screen is not shared and the
 // microphone is not in use a moment longer than the recording.
 //
-// Where CAP-10 plugs in. The region crop makes a track of the part of the screen that was chosen,
-// from the screen track that `acquireStreams` returns. It belongs between that call and the recorders
-// in `prepare`, and it needs the region in the request (docs/plan/BACKLOG.md, CAP-10). Nothing of it
-// is here.
-
 /** A chunk about every second (docs/plan/02 section 1). */
 export const TIMESLICE_MS = 1000
 
@@ -71,6 +67,7 @@ export interface CaptureSessionOptions {
 
 /** What a session holds while it is prepared, recording or paused. */
 interface Held {
+  cropSettings?: MediaTrackSettings
   acquired: Acquired | undefined
   mixer: Mixer | undefined
   meters: MeterHandle | undefined
@@ -192,6 +189,31 @@ export class CaptureSession {
         throw new CaptureError('CAP_E_STREAM', 'There is nothing to record: no source is available')
       }
       this.watchEnding(held, acquired)
+      if (request.video?.region && acquired.video) {
+        const crop = cropVideo(
+          acquired.video,
+          request.video.region,
+          request.video.frameRate,
+          (cause) => {
+            this.fail(held, 'CAP_E_STREAM', messageOf(cause))
+          },
+        )
+        held.cleanups.push(crop.dispose)
+        // A silent source may wait indefinitely for its first frame. Let cancel release it.
+        this.held = held
+        try {
+          await crop.ready
+        } finally {
+          if (this.held === held) this.held = undefined
+        }
+        if (overtaken()) throw new SessionCancelledError()
+        held.cropSettings = {
+          width: request.video.region.width,
+          height: request.video.region.height,
+          frameRate: acquired.video.getSettings().frameRate ?? request.video.frameRate,
+        }
+        held.acquired = { ...acquired, video: crop.track }
+      }
 
       if (acquired.mic !== undefined || acquired.system !== undefined) {
         const mixer = await createMixer(this.env, {
@@ -425,7 +447,7 @@ export class CaptureSession {
     }
 
     if (plan.video !== undefined && acquired?.video !== undefined) {
-      const settings = acquired.video.getSettings()
+      const settings = held.cropSettings ?? acquired.video.getSettings()
       add('video', this.env.createStream([acquired.video, ...mixed]), plan.video, {
         videoBitsPerSecond: videoBitsPerSecond(settings.width, settings.height, settings.frameRate),
         ...(mixed.length > 0 ? { audioBitsPerSecond: AUDIO_BITS_PER_SECOND } : {}),
@@ -440,7 +462,7 @@ export class CaptureSession {
 
   private describe(held: Held): PreparedCapture {
     const { acquired } = held
-    const settings = acquired?.video?.getSettings()
+    const settings = held.cropSettings ?? acquired?.video?.getSettings()
     const width = positive(settings?.width)
     const height = positive(settings?.height)
     const frameRate = positive(settings?.frameRate)

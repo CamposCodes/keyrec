@@ -1,0 +1,56 @@
+{
+  "idle": {
+    "settings": "Settings",
+    "close": "Close",
+    "source": "{kind} · {name}",
+    "sourceButton": "Sources: {kind}, {name}",
+    "defaultScreen": "Display 1",
+    "defaultWindow": "Choose a window",
+    "regionName": "Area of the screen",
+    "mic": "Mic",
+    "sys": "Sys",
+    "micName": "Microphone",
+    "sysName": "System audio",
+    "systemAudio": "System Audio",
+    "defaultMic": "Default microphone",
+    "start": "Start recording",
+    "noSpace": "Not enough space",
+    "rec": "rec",
+    "startName": "rec, Start recording"
+  },
+  "sources": {
+    "title": "Sources",
+    "back": "Back",
+    "done": "Done",
+    "displays": "Displays",
+    "windows": "Windows",
+    "mode": "Mode"
+  },
+  "unavailable": {
+    "linuxLoopbackDisabled": "Not available on this system",
+    "osTooOld": "Needs macOS {version} or later",
+    "osVersionUnknown": "Needs a newer macOS",
+    "generic": "Not available on this system",
+    "label": "Unavailable"
+  },
+  "countdown": {
+    "starts": "Recording starts…",
+    "cancel": "cancel",
+    "timer": "Recording starts in {count}"
+  },
+  "pill": {
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "more": "More",
+    "paused": "Paused",
+    "recording": "Recording",
+    "muteMic": "Mute mic",
+    "unmuteMic": "Unmute mic",
+    "muteSystem": "Mute system",
+    "unmuteSystem": "Unmute system",
+    "marker": "Add marker",
+    "discard": "Discard…",
+    "level": "Audio level"
+  }
+}

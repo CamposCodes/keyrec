@@ -52,18 +52,17 @@ interface PickerOptions {
 }
 
 function mountPicker(options: PickerOptions = {}) {
-  const props: Record<string, unknown> = {
+  const { locale, ...overrides } = options
+  const props = {
+    ...overrides,
     source: options.source ?? 'screen',
     sources: options.sources ?? SOURCES,
     mic: options.mic ?? MIC,
     system: options.system ?? SYSTEM,
   }
-  if (options.sourceId !== undefined) props.sourceId = options.sourceId
-  if (options.picker !== undefined) props.picker = options.picker
-  if (options.loading !== undefined) props.loading = options.loading
   return mountWithApp(SourcePicker, {
     attachTo: document.body,
-    locale: options.locale,
+    locale,
     reducedMotion: true,
     props,
   })
@@ -82,11 +81,11 @@ afterEach(() => {
 })
 
 describe('SourcePicker: the structure', () => {
-  it('has the capture label and caps, the grid, and the two audio channels, in that order', () => {
+  it('has the grid, the mode label and caps, and the two audio channels, in that order (v1.6)', () => {
     const { wrapper } = mountPicker()
 
-    expect(wrapper.element.tagName).toBe('SECTION')
-    expect(wrapper.get('.kr-source-picker__label').text()).toBe('Capture')
+    expect((wrapper.element as Element).tagName).toBe('SECTION')
+    expect(wrapper.get('.kr-source-picker__label').text()).toBe('Mode')
     expect(caps(wrapper).map((cap) => cap.text())).toEqual(['Screen', 'Window', 'Region'])
     expect(grid(wrapper).exists()).toBe(true)
     const channels = wrapper.get('[aria-label="Audio"]')
@@ -113,13 +112,13 @@ describe('SourcePicker: the structure', () => {
   it('speaks Brazilian Portuguese', () => {
     const { wrapper } = mountPicker({ locale: 'pt-BR' })
 
-    expect(wrapper.get('.kr-source-picker__label').text()).toBe('Captura')
+    expect(wrapper.get('.kr-source-picker__label').text()).toBe('Modo')
     expect(grid(wrapper).attributes('aria-label')).toBe('Telas')
     expect(rowsOf(wrapper).map((row) => row.get('.kr-source-row__label').text())).toEqual([
       'Mic',
       'Sistema',
     ])
-    expect(wrapper.get('[role="group"][aria-label="Áudio"]').exists()).toBe(true)
+    expect(wrapper.find('[role="group"][aria-label="Áudio"]').exists()).toBe(true)
   })
 
   it('has no static style attribute of its own', () => {

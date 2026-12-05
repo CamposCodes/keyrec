@@ -31,6 +31,8 @@
     "words": "{count} word | {count} words"
   },
   "errors": {
+    "diskLow": "Free at least 500 MiB on the recording drive, then try again.",
+    "diskWrite": "Could not write the recording. Check the destination drive and its free space.",
     "unknown": "Something went wrong. Please try again."
   },
   "language": {

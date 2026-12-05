@@ -70,12 +70,12 @@ describe('SegmentedSource: markup', () => {
     expect(radios(wrapper).map((radio) => radio.text())).toEqual(['Screen', 'Window', 'Region'])
   })
 
-  it('draws every option as a wide neutral cap', () => {
+  it('draws every option as an act-size neutral cap (DESIGN_SPEC v1.6.1)', () => {
     const { wrapper } = mountGroup()
 
     for (const radio of radios(wrapper)) {
       expect(radio.classes()).toEqual(
-        expect.arrayContaining(['keycap', 'keycap--wide', 'keycap--neutral']),
+        expect.arrayContaining(['keycap', 'keycap--act', 'keycap--neutral']),
       )
     }
   })

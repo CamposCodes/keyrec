@@ -50,7 +50,7 @@ async function pointer(
   y: number,
   init: PointerEventInit = {},
 ): Promise<void> {
-  wrapper.element.dispatchEvent(
+  ;(wrapper.element as HTMLElement).dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
       cancelable: true,
@@ -82,7 +82,9 @@ async function press(key: string, init: KeyboardEventInit = {}): Promise<Keyboar
 }
 
 /** The box as the page placed it: its position and size in DIP, from the style that the component binds. */
-function boxOf(wrapper: VueWrapper): { x: number; y: number; width: number; height: number } | null {
+function boxOf(
+  wrapper: VueWrapper,
+): { x: number; y: number; width: number; height: number } | null {
   const element = wrapper.find<HTMLElement>('.kr-region__box')
   if (!element.exists()) return null
   const { style } = element.element
@@ -133,7 +135,7 @@ describe('opening', () => {
 
   it('is a landmark with a name, and keeps the visible hint out of the reading order', async () => {
     const { wrapper } = await open()
-    expect(wrapper.element.tagName).toBe('MAIN')
+    expect((wrapper.element as HTMLElement).tagName).toBe('MAIN')
     expect(wrapper.attributes('aria-label')).toBe('Region selection')
     const hint = wrapper.find('.kr-region__hint')
     expect(hint.attributes('aria-hidden')).toBe('true')
@@ -335,7 +337,7 @@ describe('confirming and cancelling', () => {
 
   it('confirms with a double click', async () => {
     const { wrapper, overlay } = await open()
-    wrapper.element.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    ;(wrapper.element as HTMLElement).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
     await nextTick()
     expect(overlay.confirm).toHaveBeenCalledTimes(1)
   })
@@ -368,7 +370,9 @@ describe('confirming and cancelling', () => {
     await drag(wrapper, [100, 100], [112, 112])
     await press('Enter')
     expect(overlay.confirm).not.toHaveBeenCalled()
-    expect(status(wrapper)).toBe(`Too small. The area must be at least ${MIN_REGION_PX} by ${MIN_REGION_PX} pixels.`)
+    expect(status(wrapper)).toBe(
+      `Too small. The area must be at least ${MIN_REGION_PX} by ${MIN_REGION_PX} pixels.`,
+    )
   })
 
   it('cancels with Escape', async () => {
@@ -381,7 +385,7 @@ describe('confirming and cancelling', () => {
   it('cancels with a right click, and keeps the system menu from opening', async () => {
     const { wrapper, overlay } = await open()
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
-    wrapper.element.dispatchEvent(event)
+    ;(wrapper.element as HTMLElement).dispatchEvent(event)
     await nextTick()
     expect(event.defaultPrevented).toBe(true)
     expect(overlay.cancel).toHaveBeenCalledWith({ reason: 'pointer' })

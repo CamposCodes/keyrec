@@ -35,7 +35,7 @@ describe('Wordmark', () => {
     for (const cap of caps) expect(cap.classes()).toContain('keycap--sm')
   })
 
-  it('makes R blue-glass and C red-rec with its light, and the rest neutral', () => {
+  it('makes only C red-rec, with no light at rest, and the rest neutral (MARCA, v1.6)', () => {
     const { wrapper } = mountWithApp(Wordmark)
 
     const variants = wrapper
@@ -47,12 +47,17 @@ describe('Wordmark', () => {
       'keycap--neutral',
       'keycap--neutral',
       'keycap--neutral',
-      'keycap--blue-glass',
+      'keycap--neutral',
       'keycap--neutral',
       'keycap--red-rec',
     ])
-    expect(wrapper.findAll('.keycap__led')).toHaveLength(1)
-    expect(wrapper.findAll('.keycap')[5]?.find('.keycap__led').exists()).toBe(true)
+    expect(wrapper.findAll('.keycap__led')).toHaveLength(0)
+  })
+
+  it('has a compact form without the tagline for the panel header', () => {
+    const { wrapper } = mountWithApp(Wordmark, { props: { compact: true } })
+    expect(wrapper.classes()).toContain('wordmark--compact')
+    expect(wrapper.find('.wordmark__tagline').exists()).toBe(false)
   })
 
   it('has nothing in it that can take the focus or be clicked', () => {

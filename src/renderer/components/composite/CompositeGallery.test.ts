@@ -196,6 +196,6 @@ describe('CompositeGallery', () => {
     expect(cell(wrapper, 'toast-light-success').get('.kr-toast__title').text()).toBe(
       '1.842 palavras copiadas',
     )
-    expect(cell(wrapper, 'sources-light').get('.kr-source-picker__label').text()).toBe('Captura')
+    expect(cell(wrapper, 'sources-light').get('.kr-source-picker__label').text()).toBe('Modo')
   })
 })

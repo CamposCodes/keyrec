@@ -88,20 +88,45 @@ describe('a new box', () => {
   it('is dragged out from where the pointer went down to where it is, whichever way round', () => {
     const drag = beginDrag(null, { x: 500, y: 400 }, SCREEN)
     expect(drag.kind).toBe('create')
-    expect(dragTo(drag, { x: 800, y: 700 }, SCREEN)).toEqual({ x: 500, y: 400, width: 300, height: 300 })
-    expect(dragTo(drag, { x: 300, y: 250 }, SCREEN)).toEqual({ x: 300, y: 250, width: 200, height: 150 })
+    expect(dragTo(drag, { x: 800, y: 700 }, SCREEN)).toEqual({
+      x: 500,
+      y: 400,
+      width: 300,
+      height: 300,
+    })
+    expect(dragTo(drag, { x: 300, y: 250 }, SCREEN)).toEqual({
+      x: 300,
+      y: 250,
+      width: 200,
+      height: 150,
+    })
   })
 
   it('starts as a speck at the point, so that there is something to see at once', () => {
     const drag = beginDrag(null, { x: 500, y: 400 }, SCREEN)
-    expect(dragTo(drag, { x: 500, y: 400 }, SCREEN)).toEqual({ x: 500, y: 400, width: 1, height: 1 })
+    expect(dragTo(drag, { x: 500, y: 400 }, SCREEN)).toEqual({
+      x: 500,
+      y: 400,
+      width: 1,
+      height: 1,
+    })
   })
 
   it('stays inside the window, also when the pointer goes outside it', () => {
     const drag = beginDrag(null, { x: 1800, y: 1000 }, SCREEN)
-    expect(dragTo(drag, { x: 5000, y: 5000 }, SCREEN)).toEqual({ x: 1800, y: 1000, width: 120, height: 80 })
+    expect(dragTo(drag, { x: 5000, y: 5000 }, SCREEN)).toEqual({
+      x: 1800,
+      y: 1000,
+      width: 120,
+      height: 80,
+    })
     const away = beginDrag(null, { x: -50, y: -50 }, SCREEN)
-    expect(dragTo(away, { x: 100, y: 100 }, SCREEN)).toEqual({ x: 0, y: 0, width: 100, height: 100 })
+    expect(dragTo(away, { x: 100, y: 100 }, SCREEN)).toEqual({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 100,
+    })
   })
 
   it('is what a pointer that goes down outside an existing box starts', () => {
@@ -112,7 +137,12 @@ describe('a new box', () => {
     const picture: Rect = { x: 0, y: 40, width: 1280, height: 720 }
     const drag = beginDrag(null, { x: 100, y: 10 }, picture)
     // The pointer went down on the bar above the picture: the box starts at its edge.
-    expect(dragTo(drag, { x: 300, y: 200 }, picture)).toEqual({ x: 100, y: 40, width: 200, height: 160 })
+    expect(dragTo(drag, { x: 300, y: 200 }, picture)).toEqual({
+      x: 100,
+      y: 40,
+      width: 200,
+      height: 160,
+    })
   })
 })
 
@@ -120,13 +150,28 @@ describe('moving the box', () => {
   it('keeps its size and follows the pointer by what the pointer has moved', () => {
     const drag = beginDrag(BOX, { x: 700, y: 500 }, SCREEN)
     expect(drag.kind).toBe('move')
-    expect(dragTo(drag, { x: 750, y: 480 }, SCREEN)).toEqual({ x: 450, y: 280, width: 600, height: 400 })
+    expect(dragTo(drag, { x: 750, y: 480 }, SCREEN)).toEqual({
+      x: 450,
+      y: 280,
+      width: 600,
+      height: 400,
+    })
   })
 
   it('does not leave the window: the box stops at its edges and keeps its size', () => {
     const drag = beginDrag(BOX, { x: 700, y: 500 }, SCREEN)
-    expect(dragTo(drag, { x: 5000, y: 5000 }, SCREEN)).toEqual({ x: 1320, y: 680, width: 600, height: 400 })
-    expect(dragTo(drag, { x: -5000, y: -5000 }, SCREEN)).toEqual({ x: 0, y: 0, width: 600, height: 400 })
+    expect(dragTo(drag, { x: 5000, y: 5000 }, SCREEN)).toEqual({
+      x: 1320,
+      y: 680,
+      width: 600,
+      height: 400,
+    })
+    expect(dragTo(drag, { x: -5000, y: -5000 }, SCREEN)).toEqual({
+      x: 0,
+      y: 0,
+      width: 600,
+      height: 400,
+    })
   })
 })
 
@@ -142,26 +187,44 @@ describe('resizing the box', () => {
     ['sw', { x: 400, y: 700 }, { x: 500, y: 300, width: 500, height: 500 }],
   ]
 
-  it.each(handles)('moves the edges of the %s handle and keeps the opposite ones', (handle, from, expected) => {
-    const drag = beginDrag(BOX, from, SCREEN)
-    expect(drag).toMatchObject({ kind: 'resize', handle })
-    // Every handle is pulled by (100, 100) DIP.
-    expect(dragTo(drag, { x: from.x + 100, y: from.y + 100 }, SCREEN)).toEqual(expected)
-  })
+  it.each(handles)(
+    'moves the edges of the %s handle and keeps the opposite ones',
+    (handle, from, expected) => {
+      const drag = beginDrag(BOX, from, SCREEN)
+      expect(drag).toMatchObject({ kind: 'resize', handle })
+      // Every handle is pulled by (100, 100) DIP.
+      expect(dragTo(drag, { x: from.x + 100, y: from.y + 100 }, SCREEN)).toEqual(expected)
+    },
+  )
 
   it('turns the box over when a handle goes past the opposite edge', () => {
     const drag = beginDrag(BOX, { x: 1000, y: 500 }, SCREEN)
-    expect(dragTo(drag, { x: 200, y: 500 }, SCREEN)).toEqual({ x: 200, y: 300, width: 200, height: 400 })
+    expect(dragTo(drag, { x: 200, y: 500 }, SCREEN)).toEqual({
+      x: 200,
+      y: 300,
+      width: 200,
+      height: 400,
+    })
   })
 
   it('leaves the other axis alone when an edge handle is dragged diagonally', () => {
     const drag = beginDrag(BOX, { x: 1000, y: 500 }, SCREEN)
-    expect(dragTo(drag, { x: 1100, y: 900 }, SCREEN)).toEqual({ x: 400, y: 300, width: 700, height: 400 })
+    expect(dragTo(drag, { x: 1100, y: 900 }, SCREEN)).toEqual({
+      x: 400,
+      y: 300,
+      width: 700,
+      height: 400,
+    })
   })
 
   it('stops at the edge of the window', () => {
     const drag = beginDrag(BOX, { x: 1000, y: 700 }, SCREEN)
-    expect(dragTo(drag, { x: 9000, y: 9000 }, SCREEN)).toEqual({ x: 400, y: 300, width: 1520, height: 780 })
+    expect(dragTo(drag, { x: 9000, y: 9000 }, SCREEN)).toEqual({
+      x: 400,
+      y: 300,
+      width: 1520,
+      height: 780,
+    })
   })
 })
 
@@ -222,7 +285,10 @@ describe('the arrow keys', () => {
     expect(nudge(BOX, 'ArrowRight', none, SCREEN)).toMatchObject({ x: 401, y: 300 })
     expect(nudge(BOX, 'ArrowLeft', none, SCREEN)).toMatchObject({ x: 399, y: 300 })
     expect(nudge(BOX, 'ArrowUp', none, SCREEN)).toMatchObject({ x: 400, y: 299 })
-    expect(nudge(BOX, 'ArrowDown', { shift: true, alt: false }, SCREEN)).toMatchObject({ x: 400, y: 310 })
+    expect(nudge(BOX, 'ArrowDown', { shift: true, alt: false }, SCREEN)).toMatchObject({
+      x: 400,
+      y: 310,
+    })
     expect(nudge(BOX, 'ArrowDown', none, SCREEN)).toMatchObject({ width: 600, height: 400 })
   })
 
@@ -244,12 +310,25 @@ describe('the arrow keys', () => {
   it('keep the box inside the window, and a resize keeps at least a DIP', () => {
     const corner: Rect = { x: 0, y: 0, width: 100, height: 100 }
     expect(nudge(corner, 'ArrowLeft', { shift: true, alt: false }, SCREEN)).toEqual(corner)
-    expect(nudge({ x: 1820, y: 980, width: 100, height: 100 }, 'ArrowRight', { shift: true, alt: false }, SCREEN))
-      .toEqual({ x: 1820, y: 980, width: 100, height: 100 })
-    expect(nudge({ x: 1820, y: 980, width: 100, height: 100 }, 'ArrowDown', { shift: true, alt: true }, SCREEN))
-      .toEqual({ x: 1820, y: 980, width: 100, height: 100 })
-    expect(nudge({ x: 10, y: 10, width: 4, height: 4 }, 'ArrowLeft', { shift: true, alt: true }, SCREEN))
-      .toEqual({ x: 10, y: 10, width: 1, height: 4 })
+    expect(
+      nudge(
+        { x: 1820, y: 980, width: 100, height: 100 },
+        'ArrowRight',
+        { shift: true, alt: false },
+        SCREEN,
+      ),
+    ).toEqual({ x: 1820, y: 980, width: 100, height: 100 })
+    expect(
+      nudge(
+        { x: 1820, y: 980, width: 100, height: 100 },
+        'ArrowDown',
+        { shift: true, alt: true },
+        SCREEN,
+      ),
+    ).toEqual({ x: 1820, y: 980, width: 100, height: 100 })
+    expect(
+      nudge({ x: 10, y: 10, width: 4, height: 4 }, 'ArrowLeft', { shift: true, alt: true }, SCREEN),
+    ).toEqual({ x: 10, y: 10, width: 1, height: 4 })
   })
 })
 
@@ -270,7 +349,9 @@ describe('the size chip', () => {
 
   it('measures from the top of a picture that does not start at the top of the window', () => {
     const picture: Rect = { x: 0, y: 40, width: 1280, height: 720 }
-    expect(chipPlacement({ x: 10, y: 60, width: 300, height: 200 }, picture).vertical).toBe('inside')
+    expect(chipPlacement({ x: 10, y: 60, width: 300, height: 200 }, picture).vertical).toBe(
+      'inside',
+    )
     expect(chipPlacement({ x: 10, y: 80, width: 300, height: 200 }, picture).vertical).toBe('above')
   })
 })
@@ -282,7 +363,12 @@ describe('the little helpers', () => {
   })
 
   it('makes a rectangle of two corners, whichever way round', () => {
-    expect(fromCorners({ x: 30, y: 40 }, { x: 10, y: 90 })).toEqual({ x: 10, y: 40, width: 20, height: 50 })
+    expect(fromCorners({ x: 30, y: 40 }, { x: 10, y: 90 })).toEqual({
+      x: 10,
+      y: 40,
+      width: 20,
+      height: 50,
+    })
   })
 
   it('moves a rectangle inside another, and makes it smaller if it is bigger', () => {
