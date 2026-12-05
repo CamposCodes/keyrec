@@ -9,11 +9,11 @@
 -->
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useFormat, useLocale, useT } from '../../i18n'
+import { useFormat, useT } from '../../i18n'
 import Icon from '../../components/composite/Icon.vue'
 import Menu from '../../components/composite/Menu.vue'
-import type { MenuEntry } from '../../components/composite/types'
-import { WHISPER_LANGUAGES, type WhisperLanguage } from '../../../shared/transcription/languages'
+import type { WhisperLanguage } from '../../../shared/transcription/languages'
+import { useLanguageMenu } from './languageMenu'
 import './messages'
 
 const props = defineProps<{ language: string; probability: number }>()
@@ -21,7 +21,6 @@ const emit = defineEmits<{ rerun: [language: WhisperLanguage] }>()
 
 const t = useT()
 const format = useFormat()
-const { locale } = useLocale()
 const text = computed(() =>
   t('transcription.language.detected', {
     language: props.language.toUpperCase(),
@@ -29,20 +28,10 @@ const text = computed(() =>
   }),
 )
 
-const items = computed<MenuEntry[]>(() =>
-  WHISPER_LANGUAGES.map((code) => {
-    const name = format.languageName(code)
-    return {
-      type: 'radio' as const,
-      id: code,
-      label: name.charAt(0).toLocaleUpperCase(locale.value) + name.slice(1),
-      checked: code === props.language,
-    }
-  }).sort((a, b) => a.label.localeCompare(b.label, locale.value)),
-)
+const { items, toLanguage } = useLanguageMenu(() => props.language)
 
 function pick(id: string): void {
-  const language = WHISPER_LANGUAGES.find((code) => code === id)
+  const language = toLanguage(id)
   if (language) emit('rerun', language)
 }
 </script>

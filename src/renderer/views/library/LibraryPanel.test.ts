@@ -4,6 +4,7 @@ import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
 import { createContractKeyrec } from '../../../../tests/component/helpers/fakeKeyrec'
 import type { LibraryRecording } from '../../../shared/ipc/library'
 import Menu from '../../components/composite/Menu.vue'
+import { settingsSchema, type Settings } from '../../../shared/settingsSchema'
 import LibraryPanel from './LibraryPanel.vue'
 import { groupOf, groupRecordings } from './groups'
 
@@ -52,7 +53,7 @@ describe('library groups', () => {
 })
 
 describe('LibraryPanel', () => {
-  function setup(items: LibraryRecording[]) {
+  function setup(items: LibraryRecording[], transcription?: Settings['transcription']) {
     const fake = createContractKeyrec({
       library: {
         list: () => Promise.resolve({ items, total: items.length }),
@@ -72,7 +73,10 @@ describe('LibraryPanel', () => {
         open: () => Promise.resolve({ opened: true }),
       },
     })
-    return { ...mountWithApp(LibraryPanel, { keyrec: fake, props: { shortcut: '⌘⇧R' } }), fake }
+    return {
+      ...mountWithApp(LibraryPanel, { keyrec: fake, props: { shortcut: '⌘⇧R', transcription } }),
+      fake,
+    }
   }
 
   it('lists recordings with words and language, or what is missing', async () => {
@@ -144,5 +148,22 @@ describe('LibraryPanel', () => {
     menu.vm.$emit('select', 'transcript')
     await flushPromises()
     expect(fake.keyrec.recording.openRecording).toHaveBeenCalledWith({ recordingId: 'meeting' })
+  })
+  it('re-transcribes in the language picked from the row menu', async () => {
+    const transcription = settingsSchema.parse({}).transcription
+    const { wrapper, fake } = setup([recording('meeting', Date.now())], transcription)
+    await flushPromises()
+    const menu = wrapper.findComponent(Menu)
+    menu.vm.$emit('select', 'retranscribe')
+    await flushPromises()
+    expect(fake.keyrec.trx.start).not.toHaveBeenCalled()
+    expect(menu.props('open')).toBe(true)
+    const ids = (menu.props('items') as readonly { id?: string }[]).map((i) => i.id)
+    expect(ids).toEqual(expect.arrayContaining(['en', 'pt']))
+    menu.vm.$emit('select', 'pt')
+    await flushPromises()
+    expect(fake.keyrec.trx.start).toHaveBeenCalledWith(
+      expect.objectContaining({ recordingId: 'meeting', language: 'pt' }),
+    )
   })
 })

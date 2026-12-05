@@ -11,7 +11,7 @@
   "Open recordings folder". Before the first recording, an empty state.
 -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useFormat, useT } from '../../i18n'
 import Icon from '../../components/composite/Icon.vue'
 import Menu from '../../components/composite/Menu.vue'
@@ -23,6 +23,7 @@ import type { LibraryRecording, LibrarySearchHit } from '../../../shared/ipc/lib
 import type { Settings } from '../../../shared/settingsSchema'
 import { exportTxt } from '../../../shared/transcription/export/txt'
 import { groupRecordings } from './groups'
+import { useLanguageMenu } from '../../features/transcription/languageMenu'
 import '../../features/transcription/messages'
 
 export type LibraryApi = {
@@ -56,6 +57,9 @@ const loaded = ref(false)
 const query = ref('')
 const hits = ref<readonly LibrarySearchHit[] | null>(null)
 const openMenu = ref<string | null>(null)
+/** The row whose menu shows the languages, after "Re-transcribe" was chosen. */
+const languageFor = ref<string | null>(null)
+const languages = useLanguageMenu(() => props.transcription?.language)
 
 const totalBytes = computed(() => items.value.reduce((sum, item) => sum + item.fileSize, 0))
 const groups = computed(() => groupRecordings(items.value))
@@ -118,6 +122,7 @@ function subtitle(item: LibraryRecording): { text: string; tone: 'ok' | 'info' |
 }
 
 function menuItems(item: LibraryRecording): MenuEntry[] {
+  if (languageFor.value === item.id) return languages.items.value
   const missing = item.status !== 'finalized'
   const noText = item.transcript?.status !== 'done'
   return [
@@ -164,12 +169,20 @@ async function run(item: LibraryRecording, action: string): Promise<void> {
       items.value = items.value.filter((other) => other.id !== item.id)
       total.value = Math.max(0, total.value - 1)
       if (hits.value) hits.value = hits.value.filter((hit) => hit.recording.id !== item.id)
-    } else if (action === 'retranscribe' && props.transcription) {
+    } else if (action === 'retranscribe') {
+      // The menu closes after a choice: open it again on the languages (as Done's "Re-run as…").
+      languageFor.value = item.id
+      await nextTick()
+      openMenu.value = item.id
+    } else if (languageFor.value === item.id && props.transcription) {
+      const language = languages.toLanguage(action)
+      if (!language) return
+      languageFor.value = null
       const settings = props.transcription
       await api().trx.start({
         recordingId: item.id,
         model: settings.model,
-        language: settings.language,
+        language,
         translate: settings.translate,
         vad: true,
         speakers: false,
@@ -199,6 +212,7 @@ async function openFolder(): Promise<void> {
 }
 
 function setMenu(id: string, open: boolean): void {
+  if (open) languageFor.value = null
   openMenu.value = open ? id : openMenu.value === id ? null : openMenu.value
 }
 </script>
