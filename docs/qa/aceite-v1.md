@@ -119,8 +119,8 @@ Resumo: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a li
 
 ### D1. Designs externos no projeto
 
-- [ ] **Critério:** os designs que estão fora do repositório foram copiados para `docs/design/`, conforme o `CLAUDE.md` ("nenhuma decisão pode existir só num artefato ou numa conta").
-- **Estado atual:** aberto. O `ANDAMENTO.md` diz "Antes do push faltam: a cópia dos designs externos para `docs/design` (aguardando o caminho do usuário)", e a lista do Coordenador mantém "onde ficam os designs externos" como decisão exclusiva do usuário.
+- [x] **Critério:** os designs que estão fora do repositório foram copiados para `docs/design/`, conforme o `CLAUDE.md` ("nenhuma decisão pode existir só num artefato ou numa conta").
+- **Estado atual:** fechado em 2026-12-05. O usuário confirmou que não há designs fora do projeto: a pasta de design é `docs/design/`. A versão vigente é a v20 (`docs/design/versoes/ATUAL.md`, spec v1.6.3, a mesma do Coordenador). O snapshot `docs/design/versoes/v20/` está commitado, com 341 arquivos versionados, e confere com o `MANIFEST.sha256`: as 340 entradas batem.
 
 ### D2. Código na main
 
