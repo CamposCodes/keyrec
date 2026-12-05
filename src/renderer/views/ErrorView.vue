@@ -37,13 +37,9 @@ const message = computed(() => {
     </div>
     <div class="kr-view__foot">
       <Keycap size="act" @click="send('back')">{{ t('views.error.back') }}</Keycap>
-      <Keycap
-        size="act"
-        variant="blue-glass"
-        :aria-label="t('common.actions.retry')"
-        @click="send('toggleRecording')"
-        >{{ t('views.error.retry') }}</Keycap
-      >
+      <Keycap size="act" variant="blue-glass" @click="send('toggleRecording')">{{
+        t('views.error.retry')
+      }}</Keycap>
     </div>
   </section>
 </template>

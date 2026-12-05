@@ -516,7 +516,7 @@ const librarySummary = computed(() =>
   border: 0;
   border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--focus);
+  color: var(--text-secondary); /* the focus blue is 3.9:1 on the light surface (DESIGN_SPEC 6) */
   font: var(--type-body);
   cursor: pointer;
 }

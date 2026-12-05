@@ -191,6 +191,6 @@ async function allow(kind: PermissionKind, action: string): Promise<void> {
 
 .kr-permissions__caption {
   font: var(--type-caption);
-  color: var(--text-tertiary);
+  color: var(--text-secondary); /* essential text: tertiary is ~3:1 (DESIGN_SPEC 6) */
 }
 </style>

@@ -10,8 +10,8 @@
       "other": "custom"
     },
     "get": "Get",
-    "getLabel": "Download {name}, {size}",
-    "resumeLabel": "Resume downloading {name}",
+    "getLabel": "Get {name}, {size}",
+    "resumeLabel": "Get {name}: resume the download",
     "cancel": "Cancel download",
     "delete": "Delete {name}",
     "downloaded": "Downloaded",

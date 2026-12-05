@@ -286,8 +286,11 @@ function onMenuKeydown(event: KeyboardEvent): void {
   }
 }
 
-function choose(row: Row): void {
+function choose(row: Row, event: MouseEvent): void {
   if (row.disabled) return
+  // A choice from the keys (no pointer position): if the owner opens the menu again at once (the
+  // languages after "Re-transcribe"), the focus lands on the first entry, as a key opening does.
+  if (event.detail === 0) landing = 'first'
   emit('select', row.id)
   close(true)
 }
@@ -335,7 +338,7 @@ function onMenuLeave(): void {
           :aria-checked="row.checked"
           :aria-disabled="row.disabled ? 'true' : undefined"
           :aria-keyshortcuts="row.keyshortcuts"
-          @click="choose(row)"
+          @click="choose(row, $event)"
           @pointerenter="onItemEnter"
         >
           <span v-if="hasChecks" class="kr-menu__check" aria-hidden="true">
@@ -494,7 +497,9 @@ function onMenuLeave(): void {
  */
 .kr-menu__item:focus {
   outline: none;
-  background: var(--focus);
+  /* White on the focus blue itself is 4.499:1 in light and 3.3:1 in dark (UI-11): 28% of the dark
+     ink clears 4.5:1 in both. */
+  background: color-mix(in srgb, var(--focus), var(--text-on-light) 28%);
   color: var(--text-on-color);
 }
 

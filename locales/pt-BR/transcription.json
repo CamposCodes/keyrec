@@ -11,7 +11,7 @@
     },
     "get": "Baixar",
     "getLabel": "Baixar {name}, {size}",
-    "resumeLabel": "Continuar o download de {name}",
+    "resumeLabel": "Baixar {name}: continuar o download",
     "cancel": "Cancelar download",
     "delete": "Apagar {name}",
     "downloaded": "Baixado",

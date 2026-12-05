@@ -14,7 +14,7 @@ import { useT } from '../../i18n'
 import Icon from '../../components/composite/Icon.vue'
 import Keycap from '../../components/keycap/Keycap.vue'
 import type { KeyrecApi } from '../../../shared/ipc/core'
-import { acceleratorFromEvent, acceleratorKeys, acceleratorText, type KeyPlatform } from './hotkeys'
+import { acceleratorFromEvent, acceleratorKeys, type KeyPlatform } from './hotkeys'
 import '../../features/transcription/messages'
 
 const props = withDefaults(
@@ -82,6 +82,8 @@ const caption = computed(() => (invalid.value ? t('settings.hotkeys.invalid') : 
   <div class="kr-hotkey">
     <div class="kr-hotkey__row">
       <span class="kr-hotkey__label">{{ label }}</span>
+      <!-- The combo in the name is the visible caps, word by word: the name contains what is seen
+           (WCAG 2.5.3). -->
       <button
         ref="field"
         type="button"
@@ -93,7 +95,7 @@ const caption = computed(() => (invalid.value ? t('settings.hotkeys.invalid') : 
             ? t('settings.hotkeys.press')
             : t('settings.hotkeys.change', {
                 action: label,
-                combo: acceleratorText(accelerator, platform),
+                combo: keys.join(' '),
               })
         "
         :aria-describedby="caption ? captionId : undefined"
@@ -104,7 +106,11 @@ const caption = computed(() => (invalid.value ? t('settings.hotkeys.invalid') : 
           {{ t('settings.hotkeys.press') }}<span class="kr-hotkey__caret" aria-hidden="true" />
         </span>
         <span v-else class="kr-hotkey__keys" aria-hidden="true">
-          <Keycap v-for="(key, index) in keys" :key="index" size="sm" decorative>{{ key }}</Keycap>
+          <!-- A space between the caps (not drawn in the flex row) keeps the words apart in the text
+               that the accessible name must contain. -->
+          <template v-for="(key, index) in keys" :key="index"
+            >{{ index > 0 ? ' ' : '' }}<Keycap size="sm" decorative>{{ key }}</Keycap></template
+          >
         </span>
       </button>
     </div>

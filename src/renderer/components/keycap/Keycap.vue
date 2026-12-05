@@ -310,6 +310,17 @@ const classes = computed(() => [
   background-color: var(--keycap-red-rec-bottom);
 }
 
+/* Same for blue-glass, whose face tokens are translucent: an opaque deep blue close to the dish of
+   blue.webp (UI-11). White on it is at least 4.7:1, the "dark tint" of DESIGN_SPEC 6. */
+.keycap--blue-glass .keycap__legend {
+  background-color: color-mix(in srgb, var(--focus), var(--text-on-light) 28%);
+}
+
+/* And orange (dark ink), whose sprite a check cannot read either: its opaque skirt colour. */
+.keycap--orange .keycap__legend {
+  background-color: var(--keycap-orange-skirt);
+}
+
 .keycap__legend :slotted(svg) {
   flex: none;
   width: 16px;
@@ -416,6 +427,12 @@ const classes = computed(() => [
 @media (prefers-reduced-motion: reduce) {
   .keycap--lit .keycap__cap {
     animation: none;
+  }
+
+  /* The fades too become the 120ms linear of DESIGN_SPEC 6 (duration.fast is 140ms). */
+  .keycap__cap {
+    transition-duration: var(--duration-release), var(--duration-fade), var(--duration-fade);
+    transition-timing-function: linear;
   }
 }
 

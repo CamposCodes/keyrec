@@ -196,7 +196,12 @@ describe('Menu (DESIGN_SPEC 3.6)', () => {
   })
 
   it('fills the highlighted entry with `focus` at 100% and writes it in white, shortcut and icon too', () => {
-    expectValue(css, '.kr-menu__item:focus', 'background', 'var(--focus)')
+    expectValue(
+      css,
+      '.kr-menu__item:focus',
+      'background',
+      'color-mix(in srgb, var(--focus), var(--text-on-light) 28%)',
+    )
     expectValue(css, '.kr-menu__item:focus', 'color', 'var(--text-on-color)')
     expectValue(css, '.kr-menu__item:focus', 'outline', 'none')
     expectValue(css, '.kr-menu__item:focus .kr-menu__shortcut', 'color', 'inherit')

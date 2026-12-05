@@ -465,7 +465,7 @@ describe('Error', () => {
   it('shows the copy of the code and retries', async () => {
     const { wrapper, api } = mountView(ErrorView, { state: 'error', error: 'CAP_E_DISK_LOW' })
     expect(wrapper.text()).toContain('Less than 500 MB free')
-    await wrapper.get('[aria-label="Retry"]').trigger('click')
+    await wrapper.get('.keycap--blue-glass').trigger('click')
     expect(api.recording.command).toHaveBeenCalledWith('toggleRecording')
   })
 })

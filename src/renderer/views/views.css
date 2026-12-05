@@ -72,7 +72,9 @@
   margin-block-start: auto;
 }
 
-/* A text button in the focus colour (Back, Open video, Show in folder). */
+/* A text button (Back, Open video, Show in folder). The prototype draws Back in the focus blue,
+   which is 3.9:1 on the light surface, under the 4.5:1 of DESIGN_SPEC 6: text-secondary until the
+   design settles it (UI-11). */
 .kr-view__link {
   display: inline-flex;
   align-items: center;
@@ -81,10 +83,14 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--focus);
+  color: var(--text-secondary);
   font: inherit;
   cursor: pointer;
   -webkit-app-region: no-drag;
+}
+
+.kr-view__link:hover:not(:disabled) {
+  color: var(--text-primary);
 }
 
 .kr-view__link:disabled {

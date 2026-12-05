@@ -471,7 +471,8 @@ function setMenu(id: string, open: boolean): void {
   position: absolute;
   inset-inline-end: var(--space-2);
   inset-block-end: var(--space-1);
-  color: var(--text-secondary);
+  /* Secondary falls under 4.5:1 on the sunken thumb of a hovered or active row (UI-11). */
+  color: var(--text-primary);
   font: 400 10px/12px var(--font-mono);
 }
 .kr-library__text {

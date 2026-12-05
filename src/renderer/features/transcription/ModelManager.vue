@@ -216,7 +216,7 @@ watch(
 }
 .kr-model__note {
   overflow: hidden;
-  color: var(--text-tertiary);
+  color: var(--text-secondary); /* essential text: tertiary is ~3:1 (DESIGN_SPEC 6) */
   font: var(--type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;

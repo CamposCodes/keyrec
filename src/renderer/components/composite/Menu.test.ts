@@ -502,6 +502,28 @@ describe('Menu: choosing', () => {
     expect(selects).toEqual(['mute-mic', 'marker'])
   })
 
+  it('lands on the first entry when its owner reopens it right after a choice from the keys', async () => {
+    const { wrapper } = mountMenu({ open: false })
+    await wrapper.setProps({ open: true })
+    await entries(wrapper)[1]?.trigger('click', { detail: 0 })
+    await wrapper.setProps({ open: false })
+
+    await wrapper.setProps({ open: true })
+
+    expect(focused()).toBe('Mute mic')
+  })
+
+  it('lands on the menu itself when the choice before the reopening came from the pointer', async () => {
+    const { wrapper } = mountMenu({ open: false })
+    await wrapper.setProps({ open: true })
+    await entries(wrapper)[1]?.trigger('click', { detail: 1 })
+    await wrapper.setProps({ open: false })
+
+    await wrapper.setProps({ open: true })
+
+    expect(document.activeElement).toBe(menu(wrapper).element)
+  })
+
   it('chooses an on-off entry and a radio entry with the id, leaving the flipping to its owner', async () => {
     const { wrapper, selects } = mountMenu({
       items: [
