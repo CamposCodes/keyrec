@@ -24,7 +24,11 @@ import type { ErrorCode } from '../../shared/errors-core'
 import { isErrorCode } from '../../shared/errors-core'
 import { decodeIpcError } from '../../shared/ipc-error'
 import { exportTxt } from '../../shared/transcription/export/txt'
-import type { ExportFormat, Transcript } from '../../shared/transcription/types'
+import type {
+  ExportFormat,
+  Transcript,
+  TranscriptionLanguage,
+} from '../../shared/transcription/types'
 import Icon from '../components/composite/Icon.vue'
 import TranscriptView from '../components/composite/TranscriptView.vue'
 import LanguageBanner from '../features/transcription/LanguageBanner.vue'
@@ -149,7 +153,8 @@ const wellBody = computed(() => {
   }
   return failedCode.value === null ? null : t(`errors.${failedCode.value}`)
 })
-const failed = computed(() => transcript.value === null && loaded.value)
+// A run started here (RETRY, Re-run as…) is not a failure: the well shows its percent.
+const failed = computed(() => transcript.value === null && loaded.value && running.value === null)
 const words = computed(() =>
   transcript.value
     ? transcript.value.segments.reduce(
@@ -241,17 +246,20 @@ async function getModel(): Promise<void> {
     report(error)
   }
 }
-async function retry(): Promise<void> {
+/** Transcribes the recording again, with the settings or in the language picked in the banner. */
+async function retry(language?: TranscriptionLanguage): Promise<void> {
   const id = recordingId.value
   const options = settings.value?.transcription
   if (id === null || !options) return
   running.value = 0
   runError.value = null
+  // "Re-run as…": the well shows the percent until the new transcript replaces the old one.
+  if (language !== undefined) transcript.value = null
   try {
     await window.keyrec.trx.start({
       recordingId: id,
       model: options.model,
-      language: options.language,
+      language: language ?? options.language,
       translate: options.translate,
       vad: true,
       speakers: false,
@@ -300,7 +308,7 @@ async function retry(): Promise<void> {
       v-if="transcript && (transcript.detectedLanguageProb ?? 1) < 0.5"
       :language="transcript.language"
       :probability="transcript.detectedLanguageProb ?? 0"
-      @rerun="send('openSettings')"
+      @rerun="retry"
     />
     <TranscriptView v-if="transcript" class="kr-done__well" :segments="transcript.segments" />
     <div
@@ -335,7 +343,7 @@ async function retry(): Promise<void> {
           <Keycap v-if="reason === 'failed'" size="act" @click="send('openSettings')">{{
             t('views.done.smallerModel')
           }}</Keycap>
-          <Keycap size="act" variant="blue-glass" @click="retry">{{
+          <Keycap size="act" variant="blue-glass" @click="retry()">{{
             t('views.done.retry')
           }}</Keycap>
         </template>

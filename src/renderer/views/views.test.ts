@@ -252,6 +252,35 @@ describe('Done', () => {
           ?.attributes('disabled'),
       ).toBeDefined()
   })
+
+  it('Re-run as… transcribes again in the language picked, without opening Settings (Jornada 15 G)', async () => {
+    const { wrapper, api, fake } = mountView(DoneView, { state: 'done', recordingId: RID }, (f) => {
+      f.keyrec.trx.get.mockResolvedValue({ ...transcript, detectedLanguageProb: 0.42 })
+      f.keyrec.settings.get.mockResolvedValue(DEFAULT_SETTINGS)
+      f.keyrec.trx.start.mockResolvedValue({ jobId: 'job-2' })
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Detected PT')
+    const link = wrapper.findAll('button').find((b) => b.text().startsWith('Re-run as'))
+    await link?.trigger('click')
+    await flushPromises()
+    const english = wrapper.findAll('[role="menuitemradio"]').find((i) => i.text() === 'English')
+    await english?.trigger('click')
+    await flushPromises()
+    expect(api.recording.command).not.toHaveBeenCalledWith('openSettings')
+    expect(api.trx.start).toHaveBeenCalledWith(
+      expect.objectContaining({ recordingId: RID, language: 'en' }),
+    )
+    fake.emit('trx.onProgress', {
+      jobId: 'job-2',
+      recordingId: RID,
+      stage: 'transcribing',
+      pct: 10,
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Transcribing… 10%')
+    expect(wrapper.text()).not.toContain('Not transcribed')
+  })
 })
 
 describe('Done: not transcribed (Jornada 16)', () => {
