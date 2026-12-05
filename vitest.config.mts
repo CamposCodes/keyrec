@@ -186,7 +186,13 @@ export default defineConfig({
             'scripts/**/*.{test,spec}.ts',
             'tests/unit/**/*.{test,spec}.ts',
           ],
-          exclude: [...configDefaults.exclude, `${rendererDirs}/**`],
+          // scripts/test/scripts.test.ts is a node:test file (no packages), run by CI with
+          // `node --test`, so Vitest must not collect it.
+          exclude: [
+            ...configDefaults.exclude,
+            `${rendererDirs}/**`,
+            'scripts/test/scripts.test.ts',
+          ],
         },
       },
       {

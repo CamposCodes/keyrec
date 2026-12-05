@@ -55,6 +55,8 @@ describe('projects', () => {
       'tests/unit/**/*.{test,spec}.ts',
     ])
     expect(node.exclude).toContain('src/{renderer,capture-renderer,overlay}/**')
+    // A node:test file that CI runs with `node --test` (ci.yml), not Vitest.
+    expect(node.exclude).toContain('scripts/test/scripts.test.ts')
   })
 
   it('runs renderer code and the shared component tests in jsdom', () => {

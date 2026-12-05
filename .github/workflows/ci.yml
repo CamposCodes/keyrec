@@ -159,6 +159,11 @@ jobs:
       - name: Whisper build scripts (node --test)
         run: npm run test:scripts
 
+      # The E2E tooling (scenario coverage and flaky report) has its own node:test file, which
+      # Vitest excludes. Node runs the .ts directly (type stripping).
+      - name: E2E tooling scripts (node --test)
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/test/scripts.test.ts
+
       - name: Build
         run: npm run build
 
