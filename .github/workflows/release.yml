@@ -3,31 +3,45 @@
 #
 # WHAT IT DOES
 #   A tag v<version> (the version in package.json, on main, with a green ci.yml) builds the app on
-#   Windows, macOS and Linux for x64 and arm64, signs it, notarizes it, attests it, and leaves a DRAFT
-#   GitHub release for a human to publish. A draft is invisible to users and to electron-updater, so
-#   publishing it is the last gate. A manual run (workflow_dispatch, from main or a tag) is a DRY RUN:
-#   the same pipeline, which signs whatever secrets exist and publishes nothing. Nothing here has ever
-#   run, because no certificate exists yet (docs/plan/00-decisions.md: signing is for the release phase).
+#   Windows, macOS and Linux for x64 and arm64 and PUBLISHES the GitHub release with the installers
+#   (not a draft, which nobody would see without opening it by hand). Updates are MANUAL
+#   (docs/plan/00-decisions.md, 2026-12-04): the repository is private, and the collaborators
+#   download the new installer from the release page and install it over the old version. The
+#   release is uploaded as a draft first and published only once every file is in it. A pre-release
+#   version (v1.2.3-beta.1) is published as a GitHub pre-release. A manual run (workflow_dispatch,
+#   from main or a tag) is a DRY RUN: the same pipeline, which publishes nothing.
+#
+#   TOKENS. Only the automatic GITHUB_TOKEN of the run (`github.token`, the same token as
+#   secrets.GITHUB_TOKEN) is used, as GH_TOKEN for gh in the publish job. No personal token exists or
+#   is needed. contents: write is granted to the publish job only, plus the whisper call, whose
+#   skipped release job asks for it (a caller must grant what a called workflow asks for anywhere).
+#   electron-builder runs with --publish never and gets no token.
+#
+#   NO CODE SIGNING (docs/plan/00-decisions.md, 2026-12-04). KEYREC ships without Apple and Windows
+#   code signing; the SmartScreen warning on Windows and the Gatekeeper block on macOS are accepted,
+#   and the release notes say how to open the app. A tag build therefore goes out unsigned with a
+#   warning, and never fails because a certificate is missing. The signing steps below stay, gated by
+#   the secrets that exist, so that signing can be switched on later by adding secrets alone.
 #
 #   preflight   mode, tag and version, main, CI status, commit trailers, whisper signing plan
 #   whisper     whisper-build.yml, with sign=true once its secrets exist: whisper-cli for 6 targets,
 #               signed once, here
 #   build x3    per OS: ffmpeg, whisper-cli, bundle, electron-builder (sign, notarize), then every check
-#   finalize    SBOM, SHA256SUMS, GPG, verification, attestations
-#   publish     the draft release (a tag only)
+#   finalize    SBOM, SHA256SUMS, GPG (when its key exists), verification, attestations
+#   publish     the published release (a tag only)
 #
 # FIRST RUN. Run it by hand from main (Actions > Release > Run workflow) with allow_missing_ffmpeg
 # ticked until CAP-15 has pinned a macOS ffmpeg: it builds, checks and uploads UNSIGNED packages, which
-# shows that the pipeline works before a certificate exists. Then add the secrets below and run it
-# again: the same run signs, notarizes and attests. A tag (v0.1.0, with 0.1.0 in package.json) is the
-# release itself, and it ends in a draft that nobody can see until it is published.
+# shows that the pipeline works. A tag (v0.1.0, with 0.1.0 in package.json) is the release itself,
+# and it ends in a published release, from which the collaborators download the installers.
 #
 # GATING. Every signing step is gated by the secrets that exist, and the decision is made by
-# `verify-signatures.ts plan <stage>`, not in YAML. A dry run without secrets builds unsigned
-# packages and says so in the job summary. A tag build never goes out unsigned: a missing or half-set
-# secret fails the stage at its first step, and electron-builder runs with
-# -c.forceCodeSigning=true, which turns a certificate that does not work into an error. A group of
-# secrets that is half set fails a dry run too, because that is a mistake and not a choice.
+# `verify-signatures.ts plan <stage>`, not in YAML. Without secrets a dry run says so with a notice
+# and a tag build with a warning, and both build unsigned packages (decision of 2026-12-04). When a
+# certificate IS configured, electron-builder runs with -c.forceCodeSigning=true, which turns a
+# certificate that does not work into an error. A group of secrets that is half set fails both
+# modes, because that is a mistake and not a choice. The same holds for the GPG key of finalize:
+# without it SHA256SUMS is written and checked, unsigned.
 #
 # SECRETS AND VARIABLES (Settings > Secrets and variables > Actions)
 #   Environment `release` (create it: deployment branches and tags = main and v*, so that no other ref
@@ -90,8 +104,12 @@
 # env of the one step that needs them (`npm ci` and `npm run build`, which run third-party code,
 # see none). Variable values reach shell scripts through env, never through ${{ }} in a script.
 #
-# LATER. PKG-06 adds the Ed25519 signature of latest-linux.yml as a step of `finalize`, before
-# SHA256SUMS is written, with its own secret (file a change request to ARCH-17).
+# UPDATES (PKG-06). Manual, by release (2026-12-04). electron-builder still writes latest*.yml and
+# they still go into the release, so that auto-update can be switched on later without changing this
+# file, but nothing requires them: the app ships with its updater off (src/main/modules/updater.ts,
+# build flag MAIN_VITE_KEYREC_AUTO_UPDATE) and never reads a private repository. Auto-update waits
+# until the product reaches more people and the repository can be public. No Ed25519 signature; the
+# GPG signature of SHA256SUMS stays, when its key exists.
 #
 # Commit messages and release notes carry no Claude co-author trailer (docs/plan/00-decisions.md,
 # 2026-11-28): the preflight scans the commits and `notes` scans the page, and a hit fails the run.
@@ -269,7 +287,7 @@ jobs:
             ffmpeg_args: --target linux-x64 --target linux-arm64
             whisper_args: --target linux-x64 --target linux-arm64
             host_resources: dist/linux-unpacked/resources
-            update_info: latest-linux.yml
+            update_info: latest-linux.yml latest-linux-arm64.yml
             packages: |
               dist/linux-unpacked|keyrec|resources|linux-x64
               dist/linux-arm64-unpacked|keyrec|resources|linux-arm64
@@ -531,12 +549,12 @@ jobs:
       - name: Verify the Windows signatures (signtool verify /pa)
         if: matrix.os == 'windows' && steps.plan_windows.outputs.sign == 'true'
         env:
-          PUBLISHER: ${{ vars.AZURE_TS_PUBLISHER }}
+          AZURE_TS_PUBLISHER: ${{ vars.AZURE_TS_PUBLISHER }}
         run: |
           args=(--app dist/win-unpacked --app dist/win-arm64-unpacked)
           for installer in dist/KEYREC-*-win-*-setup.exe; do args+=(--installer "${installer}"); done
           if [ "${WHISPER_SIGNED}" = "true" ]; then args+=(--whisper-signed); fi
-          if [ -n "${PUBLISHER}" ]; then args+=(--publisher "${PUBLISHER}"); fi
+          if [ -n "${AZURE_TS_PUBLISHER}" ]; then args+=(--publisher "${AZURE_TS_PUBLISHER}"); fi
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts windows "${args[@]}"
 
       - name: Verify the macOS signatures and notarization (codesign, spctl, stapler)
@@ -689,10 +707,11 @@ jobs:
           retention-days: 30
           compression-level: 0
 
-  # A tag only. It creates a DRAFT (or fills the draft of an earlier try) and never touches a release
-  # that is published. A human publishes the draft, which is also when electron-updater sees it.
+  # A tag only. It checks that the installers are there, uploads everything to a draft (a new one, or
+  # the draft of an earlier try) and then publishes it, so the collaborators see it on the release
+  # page (manual updates, 2026-12-04). It never touches a release that is already published.
   publish:
-    name: Draft the GitHub release
+    name: Publish the GitHub release
     needs: [preflight, finalize]
     if: needs.preflight.outputs.mode == 'release'
     runs-on: ubuntu-24.04
@@ -729,7 +748,23 @@ jobs:
           if [ -n "${RELEASE_FINGERPRINT}" ]; then args+=(--fingerprint "${RELEASE_FINGERPRINT}"); fi
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts notes "${args[@]}"
 
-      - name: Create the draft release
+      # What electron-updater reads, per OS. A release without one of them is useless to the
+      # installed apps of that OS, so it is never published.
+      # What the collaborators download: one installer per OS at least. A release without one of them
+      # leaves the people on that OS without the new version, so it is never published.
+      - name: The installers are in the release
+        run: |
+          shopt -s nullglob
+          for pattern in 'KEYREC-*-win-*-setup.exe' 'KEYREC-*-mac-*.dmg' 'KEYREC-*-linux-*.AppImage'; do
+            # shellcheck disable=SC2206 # the pattern is meant to expand
+            found=(release/${pattern})
+            if [ "${#found[@]}" -eq 0 ]; then
+              echo "::error::No release/${pattern}: that OS would have nothing to install."
+              exit 1
+            fi
+          done
+
+      - name: Upload the release as a draft
         run: |
           args=(--repo "${GITHUB_REPOSITORY}" --title "KEYREC ${RELEASE_VERSION}" --notes-file "${RUNNER_TEMP}/notes.md")
           if [ "${RELEASE_PRERELEASE}" = "true" ]; then args+=(--prerelease); fi
@@ -742,4 +777,14 @@ jobs:
             gh release edit "${GITHUB_REF_NAME}" "${args[@]}"
           else
             gh release create "${GITHUB_REF_NAME}" release/* "${args[@]}" --draft --verify-tag
+          fi
+
+      # Last: every file is uploaded, so nobody sees the release half uploaded. A pre-release stays a
+      # pre-release, which GitHub never marks as the latest release.
+      - name: Publish the release (a draft is invisible on the release page)
+        run: |
+          gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --draft=false
+          if [ "$(gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --json isDraft --jq .isDraft)" != "false" ]; then
+            echo "::error::${GITHUB_REF_NAME} is still a draft after publishing."
+            exit 1
           fi

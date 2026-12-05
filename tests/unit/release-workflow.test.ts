@@ -7,7 +7,8 @@ import { detectPackage } from '../../scripts/verify-signatures.guards.ts'
 import { FORBIDDEN_TRAILERS } from '../../scripts/verify-signatures.notes.ts'
 import { PLAN_ENV, type Stage } from '../../scripts/verify-signatures.plan.ts'
 
-// ARCH-17: .github/workflows/release.yml. The workflow cannot run without certificates, so what is
+// ARCH-17: .github/workflows/release.yml. The workflow only runs on GitHub (and releases unsigned since
+// the decision of 2026-12-04, with the signing steps gated by secrets that may appear later), so what is
 // tested here is what can be: that it is built the way docs/plan/01 section 9 and the change requests
 // for ARCH-17 ask (pinned actions, least privilege, secrets only where they are needed, every signing
 // step gated by the plan, forceCodeSigning, the update feed flags, the guards in the right order), and
@@ -88,14 +89,17 @@ const needs = (name: string): string[] => {
 }
 
 const allSteps = (): { jobName: string; step: Step }[] =>
-  Object.keys(release.jobs).flatMap((jobName) => stepsOf(jobName).map((item) => ({ jobName, step: item })))
+  Object.keys(release.jobs).flatMap((jobName) =>
+    stepsOf(jobName).map((item) => ({ jobName, step: item })),
+  )
 
 /** Lines of release.yml that are not comments. */
 const codeLines = releaseText.split('\n').filter((line) => !/^\s*#/.test(line))
 
 const SECRET_REF = /\$\{\{\s*secrets\.([A-Za-z0-9_]+)\s*\}\}/g
 const VAR_REF = /\$\{\{\s*vars\.([A-Za-z0-9_]+)\s*\}\}/g
-const refs = (pattern: RegExp, text: string): string[] => [...text.matchAll(pattern)].map((m) => m[1] ?? '')
+const refs = (pattern: RegExp, text: string): string[] =>
+  [...text.matchAll(pattern)].map((m) => m[1] ?? '')
 
 const OS_STEPS = ['windows', 'macos', 'linux'] as const
 
@@ -110,14 +114,20 @@ describe('release.yml: triggers', () => {
   })
 
   it('has a dry-run input that only lets the macOS build go on without ffmpeg', () => {
-    const inputs = (release.on?.workflow_dispatch as { inputs: Record<string, { type: string; default: unknown }> })
-      .inputs
+    const inputs = (
+      release.on?.workflow_dispatch as {
+        inputs: Record<string, { type: string; default: unknown }>
+      }
+    ).inputs
     expect(Object.keys(inputs)).toEqual(['allow_missing_ffmpeg'])
     expect(inputs.allow_missing_ffmpeg).toMatchObject({ type: 'boolean', default: false })
   })
 
   it('never cancels a release in flight, and one release per ref at a time', () => {
-    expect(release.concurrency).toEqual({ group: 'release-${{ github.ref }}', 'cancel-in-progress': false })
+    expect(release.concurrency).toEqual({
+      group: 'release-${{ github.ref }}',
+      'cancel-in-progress': false,
+    })
   })
 })
 
@@ -144,12 +154,13 @@ describe('release.yml: least privilege', () => {
   it('gives the whisper call exactly what the called workflow asks for anywhere in it', () => {
     // A called workflow cannot ask for more than its caller allows, even in a job that is skipped, so
     // the caller has to grant the permissions of whisper-build.yml's release job.
-    const releaseJob = (yaml.load(whisperText) as { jobs: { release: { permissions: Record<string, string> } } }).jobs
-      .release
+    const releaseJob = (
+      yaml.load(whisperText) as { jobs: { release: { permissions: Record<string, string> } } }
+    ).jobs.release
     expect(job('whisper').permissions).toEqual(releaseJob.permissions)
   })
 
-  it('writes to the repository in two jobs only: the draft release, and the skipped one of the whisper call', () => {
+  it('writes to the repository in two jobs only: the release, and the skipped one of the whisper call', () => {
     const writers = Object.entries(release.jobs)
       .filter(([, value]) => value.permissions?.contents === 'write')
       .map(([name]) => name)
@@ -159,7 +170,8 @@ describe('release.yml: least privilege', () => {
   it('keeps the signing environment out of the jobs that do not sign', () => {
     expect(job('build').environment).toBe('release')
     expect(job('finalize').environment).toBe('release')
-    for (const name of ['preflight', 'whisper', 'publish']) expect(job(name).environment, name).toBeUndefined()
+    for (const name of ['preflight', 'whisper', 'publish'])
+      expect(job(name).environment, name).toBeUndefined()
   })
 })
 
@@ -184,14 +196,19 @@ describe('release.yml: supply chain (the rules at the top of ci.yml)', () => {
     ].join('\n')
     const pinned = (text: string): Map<string, Set<string>> => {
       const map = new Map<string, Set<string>>()
-      for (const [, action = '', sha = ''] of text.matchAll(/uses:\s*([\w.-]+\/[\w./-]+)@([0-9a-f]{40})/g)) {
+      for (const [, action = '', sha = ''] of text.matchAll(
+        /uses:\s*([\w.-]+\/[\w./-]+)@([0-9a-f]{40})/g,
+      )) {
         map.set(action, (map.get(action) ?? new Set<string>()).add(sha))
       }
       return map
     }
     const known = pinned(others)
     for (const [action, shas] of pinned(releaseText)) {
-      expect(known.get(action), `${action} is not pinned anywhere else yet: verify its SHA`).toBeDefined()
+      expect(
+        known.get(action),
+        `${action} is not pinned anywhere else yet: verify its SHA`,
+      ).toBeDefined()
       for (const sha of shas) expect(known.get(action)?.has(sha), `${action}@${sha}`).toBe(true)
     }
   })
@@ -235,7 +252,8 @@ describe('release.yml: supply chain (the rules at the top of ci.yml)', () => {
 
   it('never publishes by itself: electron-builder runs with --publish never, the draft is made by gh', () => {
     for (const { step: item } of allSteps()) {
-      if (item.run?.includes('electron-builder') === true) expect(item.run).toContain('--publish never')
+      if (/(?:^|\s)electron-builder(?:\s|$)/m.test(item.run ?? ''))
+        expect(item.run).toContain('--publish never')
       expect(item.run ?? '').not.toMatch(/--publish\s+(always|onTag|onTagOrDraft)/)
     }
   })
@@ -247,7 +265,13 @@ describe('release.yml: secrets', () => {
       .flat()
       .filter((name) => !name.startsWith('AZURE_TS_') && name !== 'GPG_KEY_FINGERPRINT'),
   )
-  const variableNames = new Set(['AZURE_TS_ENDPOINT', 'AZURE_TS_ACCOUNT', 'AZURE_TS_PROFILE', 'AZURE_TS_PUBLISHER', 'GPG_KEY_FINGERPRINT'])
+  const variableNames = new Set([
+    'AZURE_TS_ENDPOINT',
+    'AZURE_TS_ACCOUNT',
+    'AZURE_TS_PROFILE',
+    'AZURE_TS_PUBLISHER',
+    'GPG_KEY_FINGERPRINT',
+  ])
 
   it('uses only secrets and variables that the plan knows, with the name that it reads them under', () => {
     const used = new Set(refs(SECRET_REF, releaseText))
@@ -272,7 +296,10 @@ describe('release.yml: secrets', () => {
       }
     }
     for (const { jobName, step: item } of allSteps()) {
-      expect(refs(SECRET_REF, JSON.stringify(item.with ?? {})), `${jobName}: ${item.name ?? ''}`).toEqual([])
+      expect(
+        refs(SECRET_REF, JSON.stringify(item.with ?? {})),
+        `${jobName}: ${item.name ?? ''}`,
+      ).toEqual([])
     }
   })
 
@@ -284,7 +311,9 @@ describe('release.yml: secrets', () => {
     for (const { jobName, step: item } of holders) {
       const run = item.run ?? ''
       expect(
-        /verify-signatures\.ts plan /.test(run) || /npx --no-install electron-builder/.test(run) || /gpg --batch --import/.test(run),
+        /verify-signatures\.ts plan /.test(run) ||
+          /npx --no-install electron-builder/.test(run) ||
+          /gpg --batch --import/.test(run),
         `${jobName}: ${item.name ?? ''}`,
       ).toBe(true)
       expect(run, `${jobName}: ${item.name ?? ''}`).not.toMatch(/npm (ci|run|audit|install)/)
@@ -304,7 +333,10 @@ describe('release.yml: secrets', () => {
       const mapped = Object.keys(item.env ?? {}).filter((key) => key !== 'REPO_PRIVATE')
       expect(mapped.sort(), stage).toEqual([...PLAN_ENV[stage]].sort())
     }
-    expect(step('preflight', /^Plan the release/).env).toHaveProperty('REPO_PRIVATE', '${{ github.event.repository.private }}')
+    expect(step('preflight', /^Plan the release/).env).toHaveProperty(
+      'REPO_PRIVATE',
+      '${{ github.event.repository.private }}',
+    )
   })
 
   it('hands the later stages the mode that the preflight decided', () => {
@@ -332,7 +364,8 @@ describe('release.yml: the whisper-cli signing call (CHANGE-REQUESTS "From TRX-0
       attest: false,
     })
     // Only inputs that whisper-build.yml has.
-    for (const key of Object.keys(call.with ?? {})) expect(whisper.on.workflow_call.inputs).toHaveProperty(key)
+    for (const key of Object.keys(call.with ?? {}))
+      expect(whisper.on.workflow_call.inputs).toHaveProperty(key)
   })
 
   it('passes every secret of the called workflow, under its own name, and no other', () => {
@@ -351,8 +384,11 @@ describe('release.yml: the whisper-cli signing call (CHANGE-REQUESTS "From TRX-0
     // That is the artifact that whisper-build.yml uploads.
     expect(whisperText).toMatch(/name:\s*whisper-cli-release\b/)
     const install = step('build', /^Install whisper-cli/).run ?? ''
-    expect(install).toContain('node scripts/fetch-whisper.mjs --manifest resources/whisper/binaries.json --source')
-    const guard = step('build', /^Check whisper-cli against its checksums after packaging/).run ?? ''
+    expect(install).toContain(
+      'node scripts/fetch-whisper.mjs --manifest resources/whisper/binaries.json --source',
+    )
+    const guard =
+      step('build', /^Check whisper-cli against its checksums after packaging/).run ?? ''
     expect(guard).toContain('node scripts/fetch-whisper.mjs --check --target')
     expect(guard).toContain('/whisper"')
   })
@@ -367,12 +403,20 @@ describe('release.yml: the build job', () => {
 
   it('builds Windows, macOS and Linux on runners that are pinned to a version', () => {
     expect(matrix.map((entry) => entry.os)).toEqual([...OS_STEPS])
-    for (const entry of matrix) expect(entry.runner).toMatch(/^(windows-\d+|macos-\d+|ubuntu-\d+\.\d+)$/)
+    for (const entry of matrix)
+      expect(entry.runner).toMatch(/^(windows-\d+|macos-\d+|ubuntu-\d+\.\d+)$/)
     expect(job('build').strategy?.['fail-fast']).toBe(false)
   })
 
   it('names unpacked folders that electron-builder writes, and targets that the pins have', () => {
-    const targets = ['win32-x64', 'win32-arm64', 'darwin-arm64', 'darwin-x64', 'linux-x64', 'linux-arm64']
+    const targets = [
+      'win32-x64',
+      'win32-arm64',
+      'darwin-arm64',
+      'darwin-x64',
+      'linux-x64',
+      'linux-arm64',
+    ]
     for (const entry of matrix) {
       const lines = (entry.packages ?? '').split('\n').filter((line) => line !== '')
       expect(lines).toHaveLength(2)
@@ -386,10 +430,19 @@ describe('release.yml: the build job', () => {
         keys.push(target)
       }
       for (const argument of ['ffmpeg_args', 'whisper_args'] as const) {
-        expect([...(entry[argument] ?? '').matchAll(/--target (\S+)/g)].map((m) => m[1]).sort(), argument).toEqual([...keys].sort())
+        expect(
+          [...(entry[argument] ?? '').matchAll(/--target (\S+)/g)].map((m) => m[1]).sort(),
+          argument,
+        ).toEqual([...keys].sort())
       }
-      expect(entry.host_resources?.startsWith(lines[0]?.split('|')[0] ?? '#') === true || entry.os === 'macos').toBe(true)
-      expect(entry.update_info).toMatch(/^latest(-mac|-linux)?\.yml$/)
+      expect(
+        entry.host_resources?.startsWith(lines[0]?.split('|')[0] ?? '#') === true ||
+          entry.os === 'macos',
+      ).toBe(true)
+      // Linux writes one file per CPU: latest-linux.yml (x64) and latest-linux-arm64.yml.
+      for (const name of (entry.update_info ?? '').split(' ')) {
+        expect(name).toMatch(/^latest(-mac|-linux|-linux-arm64)?\.yml$/)
+      }
       expect(entry.artifact_paths).toContain('dist/latest*.yml')
     }
   })
@@ -402,14 +455,20 @@ describe('release.yml: the build job', () => {
         expect(item.if, name).toContain(`matrix.os == '${os}'`)
       }
     }
-    expect(step('build', /^Verify the Windows signatures/).if).toContain("steps.plan_windows.outputs.sign == 'true'")
-    expect(step('build', /^Verify the macOS signatures/).if).toContain("steps.plan_macos.outputs.sign == 'true'")
+    expect(step('build', /^Verify the Windows signatures/).if).toContain(
+      "steps.plan_windows.outputs.sign == 'true'",
+    )
+    expect(step('build', /^Verify the macOS signatures/).if).toContain(
+      "steps.plan_macos.outputs.sign == 'true'",
+    )
   })
 
   describe('electron-builder (CHANGE-REQUESTS "From ARCH-15" and "From ARCH-16")', () => {
-    const packaging = ['Package and sign \\(Windows\\)', 'Package, sign and notarize \\(macOS\\)', 'Package \\(Linux\\)'].map(
-      (name) => step('build', new RegExp(`^${name}`)),
-    )
+    const packaging = [
+      'Package and sign \\(Windows\\)',
+      'Package, sign and notarize \\(macOS\\)',
+      'Package \\(Linux\\)',
+    ].map((name) => step('build', new RegExp(`^${name}`)))
 
     it('publishes to github CamposCodes/keyrec by -c flags, in every package step, with no publish block in the yml', () => {
       expect(release.env).toMatchObject({ RELEASE_OWNER: 'CamposCodes', RELEASE_REPO: 'keyrec' })
@@ -418,21 +477,30 @@ describe('release.yml: the build job', () => {
         expect(item.run, item.name).toContain('"-c.publish.owner=${RELEASE_OWNER}"')
         expect(item.run, item.name).toContain('"-c.publish.repo=${RELEASE_REPO}"')
       }
-      const config = yaml.load(readFileSync(join(root, 'electron-builder.yml'), 'utf8')) as Record<string, unknown>
+      const config = yaml.load(readFileSync(join(root, 'electron-builder.yml'), 'utf8')) as Record<
+        string,
+        unknown
+      >
       expect(config).not.toHaveProperty('publish')
     })
 
     it('forces code signing, but only when the plan says that this OS is signed', () => {
       for (const item of packaging.slice(0, 2)) {
-        expect(item.run, item.name).toMatch(/if \[ "\$\{KEYREC_SIGN\}" = "true" \]; then\n\s+args\+=\("-c\.forceCodeSigning=true"\)/)
-        expect(item.env?.KEYREC_SIGN, item.name).toMatch(/^\$\{\{ steps\.plan_(windows|macos)\.outputs\.sign \}\}$/)
+        expect(item.run, item.name).toMatch(
+          /if \[ "\$\{KEYREC_SIGN\}" = "true" \]; then\n\s+args\+=\("-c\.forceCodeSigning=true"\)/,
+        )
+        expect(item.env?.KEYREC_SIGN, item.name).toMatch(
+          /^\$\{\{ steps\.plan_(windows|macos)\.outputs\.sign \}\}$/,
+        )
       }
       expect(packaging[2]?.run).not.toContain('forceCodeSigning')
     })
 
     it('does not look for a macOS identity or notarize when the plan says unsigned', () => {
       const run = step('build', /^Package, sign and notarize/).run ?? ''
-      expect(run).toMatch(/else\n\s+# An unsigned dry run[^\n]*\n\s+export CSC_IDENTITY_AUTO_DISCOVERY=false/)
+      expect(run).toMatch(
+        /else\n\s+# An unsigned dry run[^\n]*\n\s+export CSC_IDENTITY_AUTO_DISCOVERY=false/,
+      )
     })
 
     it('gives notarytool the PATH of the .p8 key that it asks for, writes it readable by its owner only, and removes it', () => {
@@ -460,15 +528,33 @@ describe('release.yml: the build job', () => {
       for (const name of azure?.required ?? []) expect(passed, name).toContain(name)
       // The other flags are properties of this version's configuration too.
       const github = scheme.definitions.GithubOptions
-      for (const name of ['provider', 'owner', 'repo']) expect(Object.keys(github?.properties ?? {})).toContain(name)
-      expect(Object.keys(scheme.properties)).toEqual(expect.arrayContaining(['forceCodeSigning', 'publish']))
+      for (const name of ['provider', 'owner', 'repo'])
+        expect(Object.keys(github?.properties ?? {})).toContain(name)
+      expect(Object.keys(scheme.properties)).toEqual(
+        expect.arrayContaining(['forceCodeSigning', 'publish']),
+      )
     })
 
     it('uses the variable names that electron-builder 26.18.1 reads for signing and notarizing', () => {
-      const sources = ['out/mac/MacTargetHelper.js', 'out/winPackager.js', 'out/codeSign/windowsSignToolManager.js']
-        .map((file) => readFileSync(join(root, 'node_modules', 'app-builder-lib', ...file.split('/')), 'utf8'))
+      const sources = [
+        'out/mac/MacTargetHelper.js',
+        'out/winPackager.js',
+        'out/codeSign/windowsSignToolManager.js',
+      ]
+        .map((file) =>
+          readFileSync(join(root, 'node_modules', 'app-builder-lib', ...file.split('/')), 'utf8'),
+        )
         .join('\n')
-      for (const name of ['APPLE_API_KEY', 'APPLE_API_KEY_ID', 'APPLE_API_ISSUER', 'APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD', 'APPLE_TEAM_ID', 'WIN_CSC_KEY_PASSWORD', 'WIN_CSC_LINK']) {
+      for (const name of [
+        'APPLE_API_KEY',
+        'APPLE_API_KEY_ID',
+        'APPLE_API_ISSUER',
+        'APPLE_ID',
+        'APPLE_APP_SPECIFIC_PASSWORD',
+        'APPLE_TEAM_ID',
+        'WIN_CSC_KEY_PASSWORD',
+        'WIN_CSC_LINK',
+      ]) {
         expect(sources, name).toContain(name)
       }
     })
@@ -506,18 +592,26 @@ describe('release.yml: the build job', () => {
     it('fetches ffmpeg with the script of CAP-02, and lets only a dry run go without it', () => {
       const run = step('build', /^Fetch the pinned ffmpeg/).run ?? ''
       expect(run).toContain('npm run fetch:ffmpeg -- "${args[@]}"')
-      expect(run).toContain('if [ "${ALLOW_MISSING_FFMPEG}" = "true" ]; then args+=(--allow-missing); fi')
-      expect(job('build').env?.ALLOW_MISSING_FFMPEG).toBe('${{ inputs.allow_missing_ffmpeg == true }}')
+      expect(run).toContain(
+        'if [ "${ALLOW_MISSING_FFMPEG}" = "true" ]; then args+=(--allow-missing); fi',
+      )
+      expect(job('build').env?.ALLOW_MISSING_FFMPEG).toBe(
+        '${{ inputs.allow_missing_ffmpeg == true }}',
+      )
     })
 
     it('reads the fuses of every unpacked app with the release profile, after signing', () => {
       const run = step('build', /^Check the Electron fuses/).run ?? ''
-      expect(run).toContain('build/afterPack-fuses.ts --check "${dir}/${executable}" --profile release')
+      expect(run).toContain(
+        'build/afterPack-fuses.ts --check "${dir}/${executable}" --profile release',
+      )
       expect(run).not.toContain('--profile e2e')
     })
 
     it('scans the bundle before it is packaged and the packages after, for the seam marker and placeholders', () => {
-      expect(step('build', /^Guard the bundle/).run).toContain('verify-signatures.ts guards --bundle out --config package.json --config electron-builder.yml')
+      expect(step('build', /^Guard the bundle/).run).toContain(
+        'verify-signatures.ts guards --bundle out --config package.json --config electron-builder.yml',
+      )
       const run = step('build', /^Guard the packages/).run ?? ''
       expect(run).toContain('--package "${dir}"')
       expect(run).toContain('--update-info "${name}"')
@@ -526,7 +620,9 @@ describe('release.yml: the build job', () => {
     })
 
     it('verifies the signatures of each OS with the script, only when the plan signed that OS', () => {
-      expect(step('build', /^Verify the Windows signatures/).run).toContain('verify-signatures.ts windows')
+      expect(step('build', /^Verify the Windows signatures/).run).toContain(
+        'verify-signatures.ts windows',
+      )
       const mac = step('build', /^Verify the macOS signatures/).run ?? ''
       expect(mac).toContain('verify-signatures.ts macos')
       expect(mac).toContain('--zip')
@@ -549,7 +645,9 @@ describe('release.yml: finalize and publish', () => {
     const names = stepsOf('finalize').map((item) => item.name ?? '')
     const index = (pattern: RegExp): number => names.findIndex((name) => pattern.test(name))
     expect(index(/^Write SHA256SUMS/)).toBeLessThan(index(/^Sign the Linux packages/))
-    expect(index(/^Sign the Linux packages/)).toBeLessThan(index(/^Verify the checksums and the GPG signatures/))
+    expect(index(/^Sign the Linux packages/)).toBeLessThan(
+      index(/^Verify the checksums and the GPG signatures/),
+    )
     const sign = step('finalize', /^Sign the Linux packages/)
     expect(sign.if).toBe("steps.plan.outputs.gpg == 'true'")
     expect(sign.id).toBe('gpg')
@@ -570,7 +668,9 @@ describe('release.yml: finalize and publish', () => {
 
   it('makes the SBOM from the lockfile, with the native components added', () => {
     const run = step('finalize', /^Software bill of materials/).run ?? ''
-    expect(run).toContain('npm sbom --sbom-format cyclonedx --sbom-type application --package-lock-only')
+    expect(run).toContain(
+      'npm sbom --sbom-format cyclonedx --sbom-type application --package-lock-only',
+    )
     expect(run).toContain('verify-signatures.ts sbom')
   })
 
@@ -578,15 +678,63 @@ describe('release.yml: finalize and publish', () => {
     expect(step('finalize', /^Gather the release files/).run).toContain('comes from two builds')
   })
 
-  it('drafts the release for a tag only, never touches a published one, and writes notes without trailers', () => {
+  it('publishes the release for a tag only, never touches a published one, and writes notes without trailers', () => {
     expect(job('publish').if).toBe("needs.preflight.outputs.mode == 'release'")
     expect(needs('publish').sort()).toEqual(['finalize', 'preflight'])
-    const create = step('publish', /^Create the draft release/).run ?? ''
+    const create = step('publish', /^Upload the release as a draft/).run ?? ''
     expect(create).toContain('gh release create')
     expect(create).toContain('--draft --verify-tag')
     expect(create).toContain('A published release is never changed.')
     expect(create).not.toMatch(/--draft=false|--latest/)
     expect(step('publish', /^Write the release notes/).run).toContain('verify-signatures.ts notes')
+  })
+
+  // PKG-06, manual updates (2026-12-04): the collaborators download the installers from the release
+  // page, where a draft does not show. It is published last, once every file is uploaded. The
+  // latest*.yml files still go in, but nothing requires them: the app's updater is off.
+  it('publishes the draft, last, after checking that an installer of every OS is in it', () => {
+    const steps = stepsOf('publish')
+    const names = steps.map((item) => item.name ?? '')
+    const installers = names.findIndex((n) => n.startsWith('The installers are in the release'))
+    const upload = names.findIndex((n) => n.startsWith('Upload the release as a draft'))
+    const publish = names.findIndex((n) => n.startsWith('Publish the release'))
+    expect(installers).toBeGreaterThan(-1)
+    expect(installers).toBeLessThan(upload)
+    expect(upload).toBeLessThan(publish)
+    expect(publish).toBe(names.length - 1)
+    const check = steps[installers]?.run ?? ''
+    for (const pattern of [
+      'KEYREC-*-win-*-setup.exe',
+      'KEYREC-*-mac-*.dmg',
+      'KEYREC-*-linux-*.AppImage',
+    ])
+      expect(check).toContain(pattern)
+    expect(check).not.toMatch(/latest[\w-]*\.yml/)
+    const run = steps[publish]?.run ?? ''
+    expect(run).toContain(
+      'gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --draft=false',
+    )
+    expect(run).toContain('--json isDraft --jq .isDraft)" != "false"')
+    expect(run).not.toContain('--prerelease=false')
+  })
+
+  it('publishes with the automatic GITHUB_TOKEN only: no personal token, none for electron-builder', () => {
+    expect(job('publish').env?.GH_TOKEN).toBe('${{ github.token }}')
+    expect(codeLines.join('\n')).not.toMatch(/secrets\.(GH_TOKEN|GITHUB_TOKEN|[A-Z_]*PAT[A-Z_]*)\b/)
+    for (const { step: item } of allSteps()) {
+      if (!/npx --no-install electron-builder/.test(item.run ?? '')) continue
+      expect(Object.keys(item.env ?? {})).not.toContain('GH_TOKEN')
+      expect(Object.keys(item.env ?? {})).not.toContain('GITHUB_TOKEN')
+      expect(item.run).toContain('--publish never')
+    }
+  })
+
+  it('never fails a tag for a missing certificate (no code signing, decision of 2026-12-04)', () => {
+    expect(releaseText).toContain('NO CODE SIGNING (docs/plan/00-decisions.md, 2026-12-04)')
+    // forceCodeSigning only ever follows the plan, which says sign=false when no certificate exists.
+    const forcing = codeLines.filter((line) => line.includes('forceCodeSigning'))
+    expect(forcing.length).toBeGreaterThan(0)
+    for (const line of forcing) expect(line.trim()).toBe('args+=("-c.forceCodeSigning=true")')
   })
 
   it('is the last link of the chain: preflight, whisper, build, finalize, publish', () => {
@@ -609,9 +757,15 @@ describe('release.yml: the preflight', () => {
       'ci.yml passed for this commit',
       'No Claude co-author trailer in the commits to release',
     ])
-    expect(step('preflight', /^The tagged commit is on main/).run).toContain('git merge-base --is-ancestor "${GITHUB_SHA}" origin/main')
-    expect(step('preflight', /^ci\.yml passed/).run).toContain('--workflow ci.yml --commit "${GITHUB_SHA}" --status success')
-    expect(step('preflight', /^No Claude co-author trailer/).run).toContain('verify-signatures.ts trailers')
+    expect(step('preflight', /^The tagged commit is on main/).run).toContain(
+      'git merge-base --is-ancestor "${GITHUB_SHA}" origin/main',
+    )
+    expect(step('preflight', /^ci\.yml passed/).run).toContain(
+      '--workflow ci.yml --commit "${GITHUB_SHA}" --status success',
+    )
+    expect(step('preflight', /^No Claude co-author trailer/).run).toContain(
+      'verify-signatures.ts trailers',
+    )
     for (const name of [/^The tagged commit/, /^ci\.yml passed/]) {
       expect(step('preflight', name).if).toBe("steps.plan.outputs.mode == 'release'")
     }
@@ -638,7 +792,11 @@ describe('release.yml: the decisions are written down', () => {
       forceCodeSigning: boolean
     }
     expect(config.mac.signIgnore).toEqual(['/Contents/Resources/whisper/'])
-    expect(config.mac.signIgnore.some((pattern) => new RegExp(pattern).test('/Contents/Resources/bin/darwin-arm64/ffmpeg'))).toBe(false)
+    expect(
+      config.mac.signIgnore.some((pattern) =>
+        new RegExp(pattern).test('/Contents/Resources/bin/darwin-arm64/ffmpeg'),
+      ),
+    ).toBe(false)
     expect(config.forceCodeSigning).toBe(false)
   })
 
