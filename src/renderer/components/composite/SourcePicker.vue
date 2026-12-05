@@ -1,6 +1,7 @@
 <!--
   SourcePicker (UI-12): the body of the Sources screen (DESIGN_SPEC 3.4 and 4.2, "Teclas e canais"):
-  v1.6 order: the grid of screens or windows (with its label), the MODE caps, the two audio channels.
+  order of the Jornada v19 prototype: the CAPTURE label and the mode caps, the grid of screens or
+  windows (named for assistive technology only), the two audio channels.
   The header ("Back", "Sources") and the DONE cap belong to the view.
 
   <SourcePicker v-model:source="source" v-model:source-id="chosen" v-model:mic="mic"
@@ -139,9 +140,11 @@ function update(channel: 'mic' | 'system', changes: Partial<AudioChannel>): void
 
 <template>
   <section class="kr-source-picker">
-    <span v-if="showGrid" class="kr-source-picker__grid-label" aria-hidden="true">{{
-      gridLabel
-    }}</span>
+    <div class="kr-source-picker__capture">
+      <span class="kr-source-picker__label">{{ t('composite.sources.capture') }}</span>
+      <SegmentedSource v-model="source" @select="emit('select', $event)" />
+    </div>
+
     <div
       v-if="showGrid"
       ref="grid"
@@ -171,11 +174,6 @@ function update(channel: 'mic' | 'system', changes: Partial<AudioChannel>): void
     </div>
     <p v-else-if="showEmpty" class="kr-source-picker__note" role="status">{{ emptyText }}</p>
     <p v-else-if="showPortal" class="kr-source-picker__note">{{ t('composite.sources.portal') }}</p>
-
-    <div class="kr-source-picker__capture">
-      <span class="kr-source-picker__label">{{ t('composite.sources.capture') }}</span>
-      <SegmentedSource v-model="source" @select="emit('select', $event)" />
-    </div>
 
     <div class="kr-source-picker__channels" role="group" :aria-label="t('composite.sources.audio')">
       <SourceRow
@@ -226,8 +224,7 @@ function update(channel: 'mic' | 'system', changes: Partial<AudioChannel>): void
   gap: var(--space-3);
 }
 
-.kr-source-picker__label,
-.kr-source-picker__grid-label {
+.kr-source-picker__label {
   color: var(--text-secondary);
   font: var(--type-label);
   letter-spacing: var(--type-label-tracking);
