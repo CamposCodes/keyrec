@@ -4,7 +4,7 @@
 // the decision comes back as step outputs. KEYREC is released WITHOUT Apple and Windows code signing
 // (docs/plan/00-decisions.md, 2026-12-04: the SmartScreen and Gatekeeper warnings are accepted), so a
 // missing group of secrets is never fatal: a tag build (RELEASE_MODE=release) goes out unsigned and
-// says so with a warning, a dry run (a manual run, which publishes nothing) with a notice. Whatever
+// says so with a warning, a dry run (RELEASE_MODE=dry-run, a local run of a stage) with a notice. Whatever
 // secrets exist are still used. A half-set group of secrets fails in both modes: that is a mistake,
 // and a run that quietly skipped the signing would hide it.
 import { type Env, OFFICIAL_REPOSITORY, UsageError } from './verify-signatures.shared.ts'
@@ -76,9 +76,16 @@ function group(env: Env, names: readonly string[]): Group {
   }
 }
 
-/** `release` for a pushed tag, `dry-run` for everything else: a manual run never publishes. */
+/**
+ * `release` for a run of a tag: a pushed tag, or a manual run (workflow_dispatch) started from a tag,
+ * which planPreflight then holds to its tag input. Anything else, a branch above all, is `dry-run`,
+ * and planPreflight refuses it: release.yml only ever releases a tag (REL-WIN, 2026-12-05).
+ */
 export function releaseMode(env: Env): ReleaseMode {
-  return env.GITHUB_EVENT_NAME === 'push' && env.GITHUB_REF_TYPE === 'tag' ? 'release' : 'dry-run'
+  if (env.GITHUB_REF_TYPE !== 'tag') return 'dry-run'
+  return env.GITHUB_EVENT_NAME === 'push' || env.GITHUB_EVENT_NAME === 'workflow_dispatch'
+    ? 'release'
+    : 'dry-run'
 }
 
 /** The mode that the preflight job decided, passed on to the later stages. */
@@ -218,6 +225,13 @@ export function planPreflight(env: Env, packageVersion: string): Plan {
   const mode = releaseMode(env)
   if (mode === 'release') {
     const tag = env.GITHUB_REF_NAME ?? ''
+    // A manual run names the tag twice, as the ref it was started from and as its input, so that a
+    // run of the wrong ref cannot pass for the release of a tag.
+    if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && (env.RELEASE_TAG ?? '') !== tag) {
+      plan.problems.push(
+        `A manual run releases the tag it was started from: its tag input "${env.RELEASE_TAG ?? ''}" is not "${tag}". Start it from the tag ("Use workflow from" > Tags) and give the same tag.`,
+      )
+    }
     if (!SEMVER_TAG.test(tag)) {
       plan.problems.push(`The tag "${tag}" is not a version tag such as v1.2.3 or v1.2.3-beta.1.`)
     } else if (tag !== `v${packageVersion}`) {
@@ -231,12 +245,9 @@ export function planPreflight(env: Env, packageVersion: string): Plan {
       )
     }
   } else {
-    const ref = env.GITHUB_REF ?? ''
-    if (ref !== 'refs/heads/main' && !ref.startsWith('refs/tags/')) {
-      plan.problems.push(
-        `A dry run starts from main or from a tag, not from "${ref}": the signing secrets are for those refs only.`,
-      )
-    }
+    plan.problems.push(
+      `A release runs only for an existing version tag (a pushed v* tag, or a manual run started from that tag), not for "${env.GITHUB_REF ?? ''}" (${env.GITHUB_EVENT_NAME ?? 'no event'}). There is no dry run of release.yml.`,
+    )
   }
 
   // whisper-build.yml has ONE sign switch for its four Windows and macOS targets, and signs with a

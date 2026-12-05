@@ -367,7 +367,10 @@ export function parseGpgStatus(output: string): GpgStatus {
   }
 }
 
-/** What the GPG key signs: every Linux package, and the checksums of the whole release. */
+/**
+ * What the GPG key signs: the checksums of the whole release, and every Linux package once there are
+ * some again (v1 is Windows only, docs/plan/00-decisions.md 2026-12-04, so a release has none).
+ */
 export function linuxSigned(name: string): boolean {
   return /\.(appimage|deb|rpm)$/i.test(name) || name === 'SHA256SUMS'
 }
@@ -389,14 +392,8 @@ export function verifyLinux(options: LinuxOptions, run: Run): Check[] {
         .map((entry) => entry.name)
         .sort()
     : []
-  if (!files.includes('SHA256SUMS') || files.length < 2) {
-    return [
-      check(
-        'the release has SHA256SUMS and at least one Linux package to verify',
-        false,
-        files.join(', '),
-      ),
-    ]
+  if (!files.includes('SHA256SUMS')) {
+    return [check('the release has SHA256SUMS to verify', false, files.join(', '))]
   }
   const checks: Check[] = []
   // A key ring with the public key and nothing else: what a person who downloads the release has.

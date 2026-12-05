@@ -782,15 +782,27 @@ describe('verifyLinux', () => {
     ])
   })
 
-  it('fails a release with no key file, with no SHA256SUMS and with no package', () => {
+  it('fails a release with no key file and with no SHA256SUMS', () => {
     const run = gpg(() => ok(gpgGood())).run
     const { dir } = release()
     expect(failed(verifyLinux({ dir, key: join(dir, 'missing.asc') }, run))).toHaveLength(1)
     const bare = tempDir()
     const key = put(join(bare, 'key.asc'))
-    put(join(bare, 'SHA256SUMS'))
+    put(join(bare, 'KEYREC-1.0.0-win-x64-setup.exe'))
     expect(failed(verifyLinux({ dir: bare, key }, run))).toEqual([
-      'the release has SHA256SUMS and at least one Linux package to verify',
+      'the release has SHA256SUMS to verify',
     ])
+  })
+
+  it('verifies SHA256SUMS alone when the release has no Linux package (v1 is Windows only)', () => {
+    const run = gpg(() => ok(gpgGood())).run
+    const bare = tempDir()
+    const key = put(join(bare, 'key.asc'))
+    put(join(bare, 'KEYREC-1.0.0-win-x64-setup.exe'))
+    put(join(bare, 'SHA256SUMS'))
+    put(join(bare, 'SHA256SUMS.asc'))
+    const checks = verifyLinux({ dir: bare, key, fingerprint: FINGERPRINT }, run)
+    expect(failed(checks)).toEqual([])
+    expect(checks.some((item) => item.name.includes('SHA256SUMS'))).toBe(true)
   })
 })

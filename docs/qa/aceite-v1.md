@@ -132,19 +132,18 @@ Resumo: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a li
 - [ ] **Critério:** o usuário disparou o `whisper-build` com `release_tag`, a execução passou nos alvos da v1, e o usuário commitou `resources/whisper/binaries.json` (agentes não geram nem editam esse arquivo).
 - **Estado atual:** aberto. `resources/whisper/` só tem `VERSION.json`. A única execução (2026-11-29) falhou em três alvos. A correção do workflow está no disco desde 2026-12-05, sem commit e sem nova execução (`ANDAMENTO.md`).
 
-### D4. FFmpeg espelhado
+### D4. FFmpeg num release que não expira
 
-- [ ] **Critério:** os quatro arquivos do pin espelhados num lugar que não expira, antes de 2026-12-11, e o download do CI funcionando depois que o release diário sumir. Passo a passo em `docs/qa/ffmpeg-espelho.md`.
-- **Estado atual:** aberto. `resources/ffmpeg/VERSION.json` tem `"mirrors": []` (linha 102). O release upstream `autobuild-2026-11-28-13-45` ainda existe em 2026-12-05. Atenção: o repositório é privado (`gh repo view`: `PRIVATE`) e o `fetch-ffmpeg.mjs` baixa sem token, então um espelho no próprio `CamposCodes/keyrec` não funciona como `mirrors` sem mudar os workflows (opções no `ffmpeg-espelho.md`).
+- [x] **Critério:** os arquivos do pin num lugar que não expira, e o download do CI funcionando depois que o release diário antigo sumir. Detalhes em `docs/qa/ffmpeg-espelho.md`.
+- **Estado atual:** resolvido pela opção C (decisão de 2026-12-05, tarefa REL-WIN). O pin passou para `autobuild-2026-11-30-12-45` (`n9.1-7-gb19b76de55`), o último release de novembro, que o FFmpeg-Builds guarda por 24 meses. `"mirrors": []` fica vazio. Checksums copiados do `checksums.sha256` oficial do release; fetch conferido nos dois alvos Windows.
 
 ### D5. Release publicada, com notas de como abrir sem assinatura
 
 - [ ] **Critério:** uma tag `v*` gerou uma Release **publicada** (não rascunho) com os instaladores de Windows e o `SHA256SUMS`, e as notas explicam como abrir o app sem assinatura e como atualizar por cima.
 - **Estado atual:** aberto pela metade.
-  - As notas estão prontas no código: `scripts/verify-signatures.notes.ts`, `buildReleaseNotes`, linhas 128 a 141, escreve a seção "Unsigned builds" ("SmartScreen says "Windows protected your PC". Choose **More info**, then **Run anyway**.") e a seção "Updating" (instalar por cima, sem auto-update). O `release.yml` usa esse texto (linhas 745 a 769, `--notes-file`).
+  - As notas estão prontas no código: `scripts/verify-signatures.notes.ts`, `buildReleaseNotes`, linhas 128 a 141, escreve a seção "Unsigned builds" ("SmartScreen says "Windows protected your PC". Choose **More info**, then **Run anyway**.") e a seção "Updating" (instalar por cima, sem auto-update). O `release.yml` usa esse texto (job `publish`, passos "Write the release notes" e "Upload the release as a draft", `--notes-file`).
   - Não existe nenhuma Release (`gh release list --repo CamposCodes/keyrec` vazio).
-  - O `ANDAMENTO.md` registra uma ação do usuário pendente no GitHub: criar o environment `release` (os jobs de build e de checksums usam `environment: release`, `release.yml` linhas 238 e 588). Num repositório privado isso pode exigir plano pago; sem ele, é preciso tirar `environment: release` desses jobs.
-  - O `release.yml` ainda monta macOS e Linux além do Windows. Fora do escopo da v1, mas o macOS não tem ffmpeg fixado (CAP-15), e uma tag não monta sem ele.
+  - Desde 2026-12-05 (REL-WIN) o `release.yml` não usa environment em nenhum job (não há mais environment `release` para criar), roda só por tag `v*` (o `workflow_dispatch` só refaz a release de uma tag que já existe, iniciado dessa tag e com ela no input `tag`) e monta só Windows; macOS e Linux voltam na fase 2.
 
 ### D6. `ANDAMENTO.md` limpo
 

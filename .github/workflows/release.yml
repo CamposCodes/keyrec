@@ -3,13 +3,21 @@
 #
 # WHAT IT DOES
 #   A tag v<version> (the version in package.json, on main, with a green ci.yml) builds the app on
-#   Windows, macOS and Linux for x64 and arm64 and PUBLISHES the GitHub release with the installers
-#   (not a draft, which nobody would see without opening it by hand). Updates are MANUAL
+#   Windows for x64 and arm64 and PUBLISHES the GitHub release with the installers (not a draft,
+#   which nobody would see without opening it by hand). Updates are MANUAL
 #   (docs/plan/00-decisions.md, 2026-12-04): the repository is private, and the collaborators
 #   download the new installer from the release page and install it over the old version. The
 #   release is uploaded as a draft first and published only once every file is in it. A pre-release
-#   version (v1.2.3-beta.1) is published as a GitHub pre-release. A manual run (workflow_dispatch,
-#   from main or a tag) is a DRY RUN: the same pipeline, which publishes nothing.
+#   version (v1.2.3-beta.1) is published as a GitHub pre-release.
+#
+#   ONLY A TAG RELEASES. The run starts on the push of a v* tag. A manual run (workflow_dispatch)
+#   exists only to release a tag that already exists again (after a failed run, say): it has to be
+#   started FROM that tag ("Use workflow from" > Tags) and given the same tag as its `tag` input; the
+#   preflight refuses anything else, so no branch is ever built or released. There is no dry run.
+#
+#   V1 IS WINDOWS ONLY (docs/plan/00-decisions.md, 2026-12-04). macOS and Linux come in the second
+#   phase: their builds left this workflow (the macOS signing decision below stays for then), and
+#   coming back means a matrix entry per OS, its steps, and its installer in the publish check.
 #
 #   TOKENS. Only the automatic GITHUB_TOKEN of the run (`github.token`, the same token as
 #   secrets.GITHUB_TOKEN) is used, as GH_TOKEN for gh in the publish job. No personal token exists or
@@ -26,44 +34,42 @@
 #   preflight   mode, tag and version, main, CI status, commit trailers, whisper signing plan
 #   whisper     whisper-build.yml, with sign=true once its secrets exist: whisper-cli for 6 targets,
 #               signed once, here
-#   build x3    per OS: ffmpeg, whisper-cli, bundle, electron-builder (sign, notarize), then every check
+#   build       Windows: ffmpeg, whisper-cli, bundle, electron-builder (sign), then every check
 #   finalize    SBOM, SHA256SUMS, GPG (when its key exists), verification, attestations
-#   publish     the published release (a tag only)
+#   publish     the published release
 #
-# FIRST RUN. Run it by hand from main (Actions > Release > Run workflow) with allow_missing_ffmpeg
-# ticked until CAP-15 has pinned a macOS ffmpeg: it builds, checks and uploads UNSIGNED packages, which
-# shows that the pipeline works. A tag (v0.1.0, with 0.1.0 in package.json) is the release itself,
-# and it ends in a published release, from which the collaborators download the installers.
+# FIRST RUN. A tag (v0.1.0, with 0.1.0 in package.json, on main) is the release itself, and it ends in
+# a published release, from which the collaborators download the installers. A run that failed for a
+# passing reason (a runner, the network) is repeated by hand from the same tag; a fix in the code is a
+# new version and a new tag, because a run builds the files of its tag.
 #
 # GATING. Every signing step is gated by the secrets that exist, and the decision is made by
-# `verify-signatures.ts plan <stage>`, not in YAML. Without secrets a dry run says so with a notice
-# and a tag build with a warning, and both build unsigned packages (decision of 2026-12-04). When a
-# certificate IS configured, electron-builder runs with -c.forceCodeSigning=true, which turns a
-# certificate that does not work into an error. A group of secrets that is half set fails both
-# modes, because that is a mistake and not a choice. The same holds for the GPG key of finalize:
+# `verify-signatures.ts plan <stage>`, not in YAML. Without secrets the run says so with a warning
+# and builds unsigned packages (decision of 2026-12-04). When a certificate IS configured,
+# electron-builder runs with -c.forceCodeSigning=true, which turns a certificate that does not work
+# into an error. A group of secrets that is half set fails the run, because that is a mistake and not
+# a choice. The same holds for the GPG key of finalize:
 # without it SHA256SUMS is written and checked, unsigned.
 #
 # SECRETS AND VARIABLES (Settings > Secrets and variables > Actions)
-#   Environment `release` (create it: deployment branches and tags = main and v*, so that no other ref
-#   can reach the secrets; required reviewers are optional, and ask once for the build jobs and once
-#   for finalize). The build jobs and finalize use it.
+#   No job uses a GitHub environment: every secret and variable is a repository one, and only a v* tag
+#   can start a run that reaches them (the trigger above and the preflight).
 #     Windows, Azure Trusted Signing (preferred): secrets AZURE_TENANT_ID, AZURE_CLIENT_ID,
 #       AZURE_CLIENT_SECRET; variables AZURE_TS_ENDPOINT, AZURE_TS_ACCOUNT, AZURE_TS_PROFILE and
 #       AZURE_TS_PUBLISHER (the publisher name, as the certificate has it)
 #     Windows, certificate file: WIN_CSC_LINK (base64 of the .pfx) and WIN_CSC_KEY_PASSWORD
-#     macOS: CSC_LINK (base64 of the Developer ID Application .p12) and CSC_KEY_PASSWORD, and for
-#       notarytool either APPLE_API_KEY_P8 (the text of the .p8 key), APPLE_API_KEY_ID and
-#       APPLE_API_ISSUER, or APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID
-#     Linux: GPG_PRIVATE_KEY (armored), GPG_PASSPHRASE if it has one, and the variable
+#     SHA256SUMS: GPG_PRIVATE_KEY (armored), GPG_PASSPHRASE if it has one, and the variable
 #       GPG_KEY_FINGERPRINT (the 40 digits, which the signatures must come from)
-#   Repository secrets, because whisper-build.yml is a reusable workflow and a reusable workflow
-#   cannot read the environment secrets of its caller: WHISPER_SIGN_PFX_BASE64 and
+#     macOS (phase 2, unused here): CSC_LINK and CSC_KEY_PASSWORD, and the notarytool credentials
+#       that `verify-signatures.ts plan macos` lists.
+#   whisper-build.yml, a reusable workflow, gets its own: WHISPER_SIGN_PFX_BASE64 and
 #   WHISPER_SIGN_PFX_PASSWORD (Windows), WHISPER_SIGN_IDENTITY, WHISPER_SIGN_P12_BASE64 and
-#   WHISPER_SIGN_P12_PASSWORD (macOS). They are the same certificates as above, under these names;
+#   WHISPER_SIGN_P12_PASSWORD (macOS). They are the code signing certificates, under these names;
 #   WHISPER_SIGN_IDENTITY is the full name, for example "Developer ID Application: Name (TEAMID)".
 #   Also set a tag ruleset for v* (only maintainers may create them).
 #
-# DECISION: macOS whisper-cli signing (it was open in docs/plan/00-decisions.md, "Pending/assumed")
+# DECISION: macOS whisper-cli signing (it was open in docs/plan/00-decisions.md, "Pending/assumed";
+#   it applies again when macOS comes back in phase 2)
 #   whisper-cli and its libraries stay in `mac.signIgnore` of electron-builder.yml, and they are
 #   signed ONCE, by the whisper-build job above (Developer ID Application, hardened runtime, secure
 #   timestamp, the same Team ID as the app), before they reach the bundle. Reasons:
@@ -79,14 +85,14 @@
 #   `verify-signatures.ts macos` proves the result on the .app, the .zip and the .dmg: every Mach-O
 #   file under Contents/Resources has the Team ID of the app, the hardened runtime and a secure
 #   timestamp, then spctl and stapler check the notarization. The one thing that cannot be checked
-#   without a certificate is that notarytool accepts the whisper binaries; the first dry run with
+#   without a certificate is that notarytool accepts the whisper binaries; the first macOS build with
 #   secrets is the test (CAP-13 repeats it by hand on a real Mac).
 #   Windows follows the same rule (win.signExts excludes whisper-cli and its DLLs).
 #   CHANGE REQUEST to TRX-04: whisper-build.yml signs with a PFX and a P12 only, through ONE sign switch.
 #   With Azure Trusted Signing on Windows (no PFX exists there) it needs an Azure step and one switch
 #   per platform; until then a release needs the PFX secrets above, and the preflight says so.
 #
-# WHAT THE BUILD CHECKS, in this order, per OS (a failure stops the job)
+# WHAT THE BUILD CHECKS, in this order (a failure stops the job)
 #   npm ci and `npm audit signatures`; fetch:ffmpeg; fetch-whisper from the whisper job of this run;
 #   `npm run build` with no secret in its environment, then the seam scan of out/; electron-builder
 #   (the only step that holds signing secrets), with --publish never and
@@ -95,8 +101,8 @@
 #   verify:package; the release fuse profile of every unpacked app (build/afterPack-fuses.ts --check
 #   --profile release, after signing); fetch-whisper --check on the packaged folder; the guards (no
 #   `.invalid` placeholder, no test seam or stub contract in app.asar, the update feed, latest*.yml);
-#   the packaged ffmpeg; then signtool, or codesign, spctl and stapler.
-#   Linux has no OS signature: finalize signs the packages and SHA256SUMS with GPG.
+#   the packaged ffmpeg; then signtool, when the plan signed.
+#   finalize signs SHA256SUMS with GPG, when its key exists.
 #
 # SUPPLY CHAIN, as in ci.yml: third-party actions pinned by full commit SHA ("# vX.Y.Z" is what
 # Dependabot reads), workflow permissions empty and each job asks for what it needs, no cache of
@@ -120,12 +126,14 @@ on:
   push:
     tags:
       - "v*"
+  # Only to release an existing tag again: start it from that tag and give the same tag here. The
+  # preflight refuses a run from a branch, and a tag that differs from the ref of the run.
   workflow_dispatch:
     inputs:
-      allow_missing_ffmpeg:
-        description: Dry run only. Build the macOS packages without ffmpeg, which has no LGPL build for macOS until CAP-15 pins one. A tag never builds without it.
-        type: boolean
-        default: false
+      tag:
+        description: The v* tag to release, the same one as in "Use workflow from" (Tags). A run from a branch is refused.
+        type: string
+        required: true
 
 permissions: {}
 
@@ -178,12 +186,23 @@ jobs:
         id: plan
         env:
           REPO_PRIVATE: ${{ github.event.repository.private }}
+          # The tag input of a manual run (empty for a pushed tag): it must name the ref of the run.
+          RELEASE_TAG: ${{ inputs.tag }}
           WHISPER_SIGN_PFX_BASE64: ${{ secrets.WHISPER_SIGN_PFX_BASE64 }}
           WHISPER_SIGN_PFX_PASSWORD: ${{ secrets.WHISPER_SIGN_PFX_PASSWORD }}
           WHISPER_SIGN_IDENTITY: ${{ secrets.WHISPER_SIGN_IDENTITY }}
           WHISPER_SIGN_P12_BASE64: ${{ secrets.WHISPER_SIGN_P12_BASE64 }}
           WHISPER_SIGN_P12_PASSWORD: ${{ secrets.WHISPER_SIGN_P12_PASSWORD }}
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts plan preflight
+
+      - name: The tag exists and is the commit being built
+        if: steps.plan.outputs.mode == 'release'
+        run: |
+          tagged="$(git rev-parse --quiet --verify "refs/tags/${GITHUB_REF_NAME}^{commit}" || true)"
+          if [ -z "${tagged}" ] || [ "${tagged}" != "${GITHUB_SHA}" ]; then
+            echo "::error::The tag ${GITHUB_REF_NAME} does not exist here or is not ${GITHUB_SHA}. Release an existing tag."
+            exit 1
+          fi
 
       - name: The tagged commit is on main
         if: steps.plan.outputs.mode == 'release'
@@ -235,7 +254,6 @@ jobs:
     name: Build (${{ matrix.name }})
     needs: [preflight, whisper]
     runs-on: ${{ matrix.runner }}
-    environment: release
     timeout-minutes: 90
     permissions:
       contents: read
@@ -243,9 +261,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # v1 is Windows only (docs/plan/00-decisions.md, 2026-12-04). macOS and Linux come back in
+          # phase 2, each with its own entry here, its steps (behind matrix.os) and its installer in
+          # the check of the publish job.
           # os               picks the steps below that belong to one OS
-          # ffmpeg_args      what `npm run fetch:ffmpeg` installs: both CPUs (macOS has no pinned build
-          #                  yet, CAP-15, so a tag fails there until a maintainer pins it)
+          # ffmpeg_args      what `npm run fetch:ffmpeg` installs: both CPUs
           # whisper_args     the whisper-cli folders to install from the whisper job
           # host_resources   resources/ of the unpacked app that this runner can execute (its own CPU)
           # update_info      the update metadata that electron-builder must have written
@@ -265,43 +285,10 @@ jobs:
               dist/KEYREC-*-win-*-setup.exe
               dist/KEYREC-*-win-*-setup.exe.blockmap
               dist/latest*.yml
-          - name: macOS
-            os: macos
-            runner: macos-15
-            ffmpeg_args: --target darwin-arm64 --target darwin-x64
-            whisper_args: --target darwin-arm64 --target darwin-x64
-            host_resources: dist/mac-arm64/KEYREC.app/Contents/Resources
-            update_info: latest-mac.yml
-            packages: |
-              dist/mac|KEYREC.app|KEYREC.app/Contents/Resources|darwin-x64
-              dist/mac-arm64|KEYREC.app|KEYREC.app/Contents/Resources|darwin-arm64
-            artifact_paths: |
-              dist/KEYREC-*-mac-*.dmg
-              dist/KEYREC-*-mac-*.dmg.blockmap
-              dist/KEYREC-*-mac-*.zip
-              dist/KEYREC-*-mac-*.zip.blockmap
-              dist/latest*.yml
-          - name: Linux
-            os: linux
-            runner: ubuntu-24.04
-            ffmpeg_args: --target linux-x64 --target linux-arm64
-            whisper_args: --target linux-x64 --target linux-arm64
-            host_resources: dist/linux-unpacked/resources
-            update_info: latest-linux.yml latest-linux-arm64.yml
-            packages: |
-              dist/linux-unpacked|keyrec|resources|linux-x64
-              dist/linux-arm64-unpacked|keyrec|resources|linux-arm64
-            artifact_paths: |
-              dist/KEYREC-*-linux-*.AppImage
-              dist/KEYREC-*-linux-*.AppImage.blockmap
-              dist/keyrec_*.deb
-              dist/keyrec-*.rpm
-              dist/latest*.yml
     env:
       RELEASE_MODE: ${{ needs.preflight.outputs.mode }}
       WHISPER_SIGNED: ${{ needs.preflight.outputs.whisper_sign }}
       RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
-      ALLOW_MISSING_FFMPEG: ${{ inputs.allow_missing_ffmpeg == true }}
     steps:
       - name: Disable CRLF conversion (Windows)
         if: matrix.os == 'windows'
@@ -337,20 +324,6 @@ jobs:
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts plan windows
 
-      - name: Plan the signing and notarization (macOS)
-        id: plan_macos
-        if: matrix.os == 'macos'
-        env:
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts plan macos
-
       - name: Confirm npm verifies TLS and uses the official registry
         run: |
           strict_ssl="$(npm config get strict-ssl)"
@@ -374,22 +347,14 @@ jobs:
       - name: Verify registry signatures and provenance
         run: npm audit signatures
 
-      # electron-builder builds the rpm target with rpmbuild, which the rpm package provides.
-      - name: Install rpm (Linux)
-        if: matrix.os == 'linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends rpm
-
       # The archives are checked against resources/ffmpeg/VERSION.json before a byte of them is read as
-      # an archive, and again file by file once extracted. A tag has no --allow-missing: macOS fails
-      # here until CAP-15 has pinned an LGPL build.
+      # an archive, and again file by file once extracted. No --allow-missing: every target of the
+      # matrix has a pinned LGPL build.
       - name: Fetch the pinned ffmpeg
         env:
           FFMPEG_ARGS: ${{ matrix.ffmpeg_args }}
         run: |
           read -r -a args <<< "${FFMPEG_ARGS}"
-          if [ "${ALLOW_MISSING_FFMPEG}" = "true" ]; then args+=(--allow-missing); fi
           npm run fetch:ffmpeg -- "${args[@]}"
 
       # The binaries of this very run, signed once by the whisper job (see the header). Every archive
@@ -449,51 +414,8 @@ jobs:
           fi
           npx --no-install electron-builder "${args[@]}"
 
-      - name: Package, sign and notarize (macOS)
-        if: matrix.os == 'macos'
-        env:
-          KEYREC_SIGN: ${{ steps.plan_macos.outputs.sign }}
-          KEYREC_NOTARY: ${{ steps.plan_macos.outputs.notary }}
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          args=(--mac --x64 --arm64 --publish never
-            "-c.publish.provider=github" "-c.publish.owner=${RELEASE_OWNER}" "-c.publish.repo=${RELEASE_REPO}")
-          if [ "${KEYREC_SIGN}" = "true" ]; then
-            args+=("-c.forceCodeSigning=true")
-            # electron-builder notarizes by itself when it finds one complete set of credentials, and
-            # reads the Apple ID set first. The API key wants the PATH of the .p8 file.
-            if [ "${KEYREC_NOTARY}" = "api-key" ]; then
-              key_file="${RUNNER_TEMP}/AuthKey_${APPLE_API_KEY_ID}.p8"
-              (umask 077 && printf '%s' "${APPLE_API_KEY_P8}" > "${key_file}")
-              trap 'rm -f "${key_file}"' EXIT
-              export APPLE_API_KEY="${key_file}"
-              unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
-            fi
-          else
-            # An unsigned dry run: no identity is looked for and nothing is notarized.
-            export CSC_IDENTITY_AUTO_DISCOVERY=false
-          fi
-          unset APPLE_API_KEY_P8
-          npx --no-install electron-builder "${args[@]}"
-
-      - name: Package (Linux)
-        if: matrix.os == 'linux'
-        run: |
-          npx --no-install electron-builder --linux --x64 --arm64 --publish never \
-            "-c.publish.provider=github" "-c.publish.owner=${RELEASE_OWNER}" "-c.publish.repo=${RELEASE_REPO}"
-
       - name: Check the package contents
-        run: |
-          args=()
-          if [ "${ALLOW_MISSING_FFMPEG}" = "true" ]; then args+=(--allow-missing ffmpeg); fi
-          npm run verify:package -- "${args[@]}"
+        run: npm run verify:package
 
       # The locked "release" profile of docs/plan/01 section 4, read from the final output, after
       # signing. KEYREC_FUSE_PROFILE is never set in this workflow.
@@ -541,10 +463,7 @@ jobs:
       - name: Run the packaged ffmpeg
         env:
           RESOURCES: ${{ matrix.host_resources }}
-        run: |
-          args=()
-          if [ "${ALLOW_MISSING_FFMPEG}" = "true" ]; then args+=(--allow-missing); fi
-          npm run fetch:ffmpeg -- --smoke --out "${RESOURCES}/bin" "${args[@]}"
+        run: npm run fetch:ffmpeg -- --smoke --out "${RESOURCES}/bin"
 
       - name: Verify the Windows signatures (signtool verify /pa)
         if: matrix.os == 'windows' && steps.plan_windows.outputs.sign == 'true'
@@ -557,18 +476,6 @@ jobs:
           if [ -n "${AZURE_TS_PUBLISHER}" ]; then args+=(--publisher "${AZURE_TS_PUBLISHER}"); fi
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts windows "${args[@]}"
 
-      - name: Verify the macOS signatures and notarization (codesign, spctl, stapler)
-        if: matrix.os == 'macos' && steps.plan_macos.outputs.sign == 'true'
-        env:
-          KEYREC_NOTARY: ${{ steps.plan_macos.outputs.notary }}
-        run: |
-          shopt -s nullglob
-          args=(--app dist/mac/KEYREC.app --app dist/mac-arm64/KEYREC.app)
-          for zip in dist/KEYREC-*-mac-*.zip; do args+=(--zip "${zip}"); done
-          for dmg in dist/KEYREC-*-mac-*.dmg; do args+=(--dmg "${dmg}"); done
-          if [ "${KEYREC_NOTARY}" != "none" ]; then args+=(--notarized); fi
-          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts macos "${args[@]}"
-
       - name: Upload the release files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -579,13 +486,12 @@ jobs:
           # The packages are compressed already.
           compression-level: 0
 
-  # Everything that needs all three builds: SBOM, checksums, GPG, the check of the signatures, the
+  # Everything that needs the builds: SBOM, checksums, GPG, the check of the signatures, the
   # attestations. It does not build anything and has no write access to the repository.
   finalize:
     name: Checksums, SBOM, GPG and attestations
     needs: [preflight, build]
     runs-on: ubuntu-24.04
-    environment: release
     timeout-minutes: 30
     permissions:
       contents: read
@@ -646,9 +552,10 @@ jobs:
       - name: Write SHA256SUMS
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts checksums --dir release --write
 
-      # GATED by the plan. The key lives in this job and in no other. Each package and SHA256SUMS
-      # get a detached, armored signature, and the public key goes into the release.
-      - name: Sign the Linux packages and SHA256SUMS with GPG
+      # GATED by the plan. The key lives in this job and in no other. SHA256SUMS (and each Linux
+      # package, once phase 2 brings them back) gets a detached, armored signature, and the public key
+      # goes into the release.
+      - name: Sign SHA256SUMS with GPG
         id: gpg
         if: steps.plan.outputs.gpg == 'true'
         env:
@@ -707,9 +614,9 @@ jobs:
           retention-days: 30
           compression-level: 0
 
-  # A tag only. It checks that the installers are there, uploads everything to a draft (a new one, or
-  # the draft of an earlier try) and then publishes it, so the collaborators see it on the release
-  # page (manual updates, 2026-12-04). It never touches a release that is already published.
+  # The tag of the run only. It checks that the installers are there, uploads everything to a draft
+  # (a new one, or the draft of an earlier try) and then publishes it, so the collaborators see it on
+  # the release page (manual updates, 2026-12-04). It never touches a release that is already published.
   publish:
     name: Publish the GitHub release
     needs: [preflight, finalize]
@@ -748,14 +655,13 @@ jobs:
           if [ -n "${RELEASE_FINGERPRINT}" ]; then args+=(--fingerprint "${RELEASE_FINGERPRINT}"); fi
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-signatures.ts notes "${args[@]}"
 
-      # What electron-updater reads, per OS. A release without one of them is useless to the
-      # installed apps of that OS, so it is never published.
-      # What the collaborators download: one installer per OS at least. A release without one of them
-      # leaves the people on that OS without the new version, so it is never published.
+      # What the collaborators download: the Windows installers (v1 is Windows only; phase 2 adds the
+      # macOS .dmg and the Linux .AppImage here). A release without them leaves the people without the
+      # new version, so it is never published.
       - name: The installers are in the release
         run: |
           shopt -s nullglob
-          for pattern in 'KEYREC-*-win-*-setup.exe' 'KEYREC-*-mac-*.dmg' 'KEYREC-*-linux-*.AppImage'; do
+          for pattern in 'KEYREC-*-win-x64-setup.exe' 'KEYREC-*-win-arm64-setup.exe'; do
             # shellcheck disable=SC2206 # the pattern is meant to expand
             found=(release/${pattern})
             if [ "${#found[@]}" -eq 0 ]; then

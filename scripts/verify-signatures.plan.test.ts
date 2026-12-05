@@ -50,13 +50,17 @@ const WHISPER_MAC = [
 ] as const
 
 describe('the mode of a run', () => {
-  it('is a release only for a pushed tag', () => {
+  it('is a release only for a tag: a pushed one, or a manual run started from one', () => {
     expect(releaseMode({ GITHUB_EVENT_NAME: 'push', GITHUB_REF_TYPE: 'tag' })).toBe('release')
-    expect(releaseMode({ GITHUB_EVENT_NAME: 'push', GITHUB_REF_TYPE: 'branch' })).toBe('dry-run')
-    // A manual run never publishes, even when it is started from a tag.
     expect(releaseMode({ GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF_TYPE: 'tag' })).toBe(
+      'release',
+    )
+    // A branch never releases, whatever started the run.
+    expect(releaseMode({ GITHUB_EVENT_NAME: 'push', GITHUB_REF_TYPE: 'branch' })).toBe('dry-run')
+    expect(releaseMode({ GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF_TYPE: 'branch' })).toBe(
       'dry-run',
     )
+    expect(releaseMode({ GITHUB_EVENT_NAME: 'schedule', GITHUB_REF_TYPE: 'tag' })).toBe('dry-run')
     expect(releaseMode({})).toBe('dry-run')
   })
 
@@ -114,29 +118,41 @@ describe('plan preflight', () => {
     ).toBe('false')
   })
 
-  describe('a dry run', () => {
-    const dryRun = {
-      GITHUB_EVENT_NAME: 'workflow_dispatch',
-      GITHUB_REF_TYPE: 'branch',
-      GITHUB_REF: 'refs/heads/main',
-      GITHUB_REF_NAME: 'main',
-      GITHUB_REPOSITORY: 'CamposCodes/keyrec',
-    }
+  describe('a manual run (workflow_dispatch)', () => {
+    const manualRun = { ...tagRun, GITHUB_EVENT_NAME: 'workflow_dispatch', RELEASE_TAG: 'v0.1.0' }
 
-    it('starts from main or from a tag, because the secrets are for those refs', () => {
-      expect(planPreflight({ ...dryRun, ...signing }, '0.1.0').problems).toEqual([])
-      expect(
-        planPreflight({ ...dryRun, ...signing, GITHUB_REF: 'refs/tags/v0.1.0' }, '0.1.0').problems,
-      ).toEqual([])
-      const branch = planPreflight({ ...dryRun, GITHUB_REF: 'refs/heads/feature' }, '0.1.0')
-      expect(problems(branch)).toMatch(/starts from main or from a tag/)
+    it('releases the tag it was started from, when its tag input names the same tag', () => {
+      const plan = planPreflight({ ...manualRun, ...signing }, '0.1.0')
+      expect(plan.problems).toEqual([])
+      expect(plan.outputs).toMatchObject({ mode: 'release', version: '0.1.0' })
     })
 
-    it('does not need the tag to match, and goes on unsigned without whisper secrets', () => {
-      const plan = planPreflight(dryRun, '0.1.0')
-      expect(plan.problems).toEqual([])
-      expect(plan.outputs).toMatchObject({ mode: 'dry-run', whisper_sign: 'false' })
-      expect(plan.warnings.join(' ')).toMatch(/builds it unsigned/)
+    it.each([
+      ['another tag as input', { RELEASE_TAG: 'v0.0.9' }],
+      ['no tag input', { RELEASE_TAG: undefined }],
+    ])('refuses %s', (_name, change) => {
+      const plan = planPreflight({ ...manualRun, ...signing, ...change }, '0.1.0')
+      expect(problems(plan)).toMatch(/releases the tag it was started from/)
+    })
+
+    it('never builds a branch, not even main, and has no dry run', () => {
+      for (const ref of ['main', 'feature']) {
+        const plan = planPreflight(
+          {
+            ...manualRun,
+            ...signing,
+            GITHUB_REF_TYPE: 'branch',
+            GITHUB_REF: `refs/heads/${ref}`,
+            GITHUB_REF_NAME: ref,
+          },
+          '0.1.0',
+        )
+        expect(problems(plan), ref).toMatch(/runs only for an existing version tag/)
+        expect(plan.outputs.mode).toBe('dry-run')
+      }
+      expect(problems(planPreflight({ ...tagRun, GITHUB_REF_TYPE: 'branch' }, '0.1.0'))).toMatch(
+        /no dry run of release\.yml/,
+      )
     })
   })
 
@@ -145,21 +161,12 @@ describe('plan preflight', () => {
       expect(planPreflight({ ...tagRun, ...signing }, '0.1.0').outputs.whisper_sign).toBe('true')
     })
 
-    it('is off with one platform only, a warning in both modes', () => {
+    it('is off with one platform only, which is a warning', () => {
       const windowsOnly = setEnv(WHISPER_WIN)
       const macOnly = setEnv(WHISPER_MAC)
-      const dryRun = {
-        ...tagRun,
-        GITHUB_EVENT_NAME: 'workflow_dispatch',
-        GITHUB_REF_TYPE: 'branch',
-        GITHUB_REF: 'refs/heads/main',
-      }
       for (const secrets of [windowsOnly, macOnly]) {
-        const dry = planPreflight({ ...dryRun, ...secrets }, '0.1.0')
-        expect(dry.problems).toEqual([])
-        expect(dry.outputs.whisper_sign).toBe('false')
-        expect(dry.warnings.join(' ')).toMatch(/all four Windows and macOS targets or none/)
         const release = planPreflight({ ...tagRun, ...secrets }, '0.1.0')
+        expect(release.warnings.join(' ')).toMatch(/all four Windows and macOS targets or none/)
         expect(release.problems).toEqual([])
         expect(release.outputs.whisper_sign).toBe('false')
         expect(release.warnings.join(' ')).toMatch(/this release ships it unsigned/)
@@ -177,17 +184,8 @@ describe('plan preflight', () => {
     it.each([
       ['WHISPER_SIGN_PFX_BASE64', without(WHISPER_WIN, 'WHISPER_SIGN_PFX_PASSWORD')],
       ['WHISPER_SIGN_IDENTITY', without(WHISPER_MAC, 'WHISPER_SIGN_P12_PASSWORD')],
-    ])('fails a half-set group, even in a dry run (%s without its partner)', (_name, names) => {
-      const plan = planPreflight(
-        {
-          ...tagRun,
-          GITHUB_EVENT_NAME: 'workflow_dispatch',
-          GITHUB_REF_TYPE: 'branch',
-          GITHUB_REF: 'refs/heads/main',
-          ...setEnv(names),
-        },
-        '0.1.0',
-      )
+    ])('fails a half-set group (%s without its partner)', (_name, names) => {
+      const plan = planPreflight({ ...tagRun, ...setEnv(names) }, '0.1.0')
       expect(problems(plan)).toMatch(/half configured/)
     })
   })

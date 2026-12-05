@@ -2,7 +2,7 @@
 
 A atualização do KEYREC é manual, por Release (docs/plan/00-decisions.md, 2026-12-04). O repositório `CamposCodes/keyrec` é privado. Os colaboradores baixam o instalador da versão nova na página da Release e instalam por cima da versão que já têm. O atualizador automático fica adiado até o produto sair para mais pessoas e o repositório poder ser público. O código existe, mas fica desligado sem a flag de build `MAIN_VITE_KEYREC_AUTO_UPDATE=1` (`src/main/modules/updater.ts`).
 
-A v1 é só Windows. macOS e Linux são fase 2 e opcionais: rode a seção 8 só se tiver uma máquina e quiser antecipar.
+A v1 é só Windows. macOS e Linux são fase 2: o `release.yml` da v1 só gera os instaladores de Windows, então a seção 8 só vale quando a fase 2 os trouxer de volta.
 
 Este roteiro prova:
 
@@ -94,9 +94,9 @@ Não é um caminho suportado, mas deve ser seguro. Instale `KEYREC-0.1.0-win-<ar
 
 Anote: versão N-1, versão N, a arquitetura (x64 ou arm64), se cada passo passou e o que o log mostrou. Uma falha no passo 3.4 bloqueia a release: perder gravações, configurações ou modelos, ou o app ainda mostrar a versão antiga.
 
-## 8. macOS e Linux (fase 2, opcional)
+## 8. macOS e Linux (fase 2)
 
-Não são obrigatórios na v1. Se testar:
+Não fazem parte da v1: as Releases da v1 não têm `.dmg`, AppImage, deb nem rpm (o `release.yml` só monta Windows). Quando a fase 2 os trouxer de volta:
 
 - macOS: abra o `.dmg`, arraste o app para Aplicativos e libere em **Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim**. Logs em `~/Library/Logs/KEYREC`. No macOS o modo de instalação é manual.
 - Linux: AppImage (`chmod +x`), deb (`sudo apt install ./keyrec_0.1.1_amd64.deb`) ou rpm (`sudo dnf upgrade ./keyrec-0.1.1.x86_64.rpm`). Logs em `~/.config/KEYREC/logs`. Confira com `sha256sum --check --ignore-missing SHA256SUMS`.
