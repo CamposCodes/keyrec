@@ -43,15 +43,27 @@ export function tally(reports: Report[]): Tally[] {
     }
   }
   return [...byKey.values()]
-    .map(({ passedRuns, ...entry }) => ({ ...entry, flaky: entry.failedRuns > 0 && passedRuns > 0 }))
+    .map(({ passedRuns, ...entry }) => ({
+      ...entry,
+      flaky: entry.failedRuns > 0 && passedRuns > 0,
+    }))
     .sort((a, b) => a.key.localeCompare(b.key))
 }
 
 export function markdown(tallies: Tally[]): string {
   const flaky = tallies.filter((entry) => entry.flaky)
   if (flaky.length === 0) return ''
-  const rows = flaky.map((entry) => `| ${entry.key.replaceAll('|', '\\|')} | ${entry.failedRuns}/${entry.runs} |`)
-  return [`## Flaky tests (${flaky.length})`, '', '| Test | Failed runs |', '| --- | --- |', ...rows, ''].join('\n')
+  const rows = flaky.map(
+    (entry) => `| ${entry.key.replaceAll('|', '\\|')} | ${entry.failedRuns}/${entry.runs} |`,
+  )
+  return [
+    `## Flaky tests (${flaky.length})`,
+    '',
+    '| Test | Failed runs |',
+    '| --- | --- |',
+    ...rows,
+    '',
+  ].join('\n')
 }
 
 if (import.meta.main) {

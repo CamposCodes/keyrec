@@ -42,6 +42,7 @@ if (import.meta.main) {
     specFiles('tests/e2e').map((file) => readFileSync(file, 'utf8')),
   )
   console.log(`E2E scenarios: ${ids.length - missing.length}/${ids.length} covered by a spec.`)
-  for (const id of missing) console.log(`${reportOnly ? '::warning::' : '::error::'}No E2E spec names ${id}`)
+  for (const id of missing)
+    console.log(`${reportOnly ? '::warning::' : '::error::'}No E2E spec names ${id}`)
   if (missing.length > 0 && !reportOnly) process.exit(1)
 }

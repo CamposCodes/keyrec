@@ -74,9 +74,9 @@ for (const theme of ['light', 'dark'] as const) {
       await page.evaluate(() => document.fonts.ready)
       expect(await page.evaluate(() => document.fonts.check('16px Sora'))).toBe(true)
 
-      const found = await page.locator('[data-screen]').evaluateAll((els) =>
-        els.map((el) => el.getAttribute('data-screen')),
-      )
+      const found = await page
+        .locator('[data-screen]')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('data-screen')))
       expect(found).toEqual([...SCREENS])
 
       mkdirSync(REFERENCE, { recursive: true })

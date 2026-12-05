@@ -27,7 +27,11 @@ test.beforeEach(async ({ app, workDir, userDataDir }) => {
 test.describe('whisper ok', () => {
   test.use({ testConfig: { ...WIN, binaries: { ...WIN.binaries, whisper: 'ok' } } })
 
-  test('SM-19 SM-21 finalizing hands the WAV to whisper and Done shows the transcript', async ({ popup, machine, stubs }) => {
+  test('SM-19 SM-21 finalizing hands the WAV to whisper and Done shows the transcript', async ({
+    popup,
+    machine,
+    stubs,
+  }) => {
     await recordAndStop(popup, machine)
     await machine.waitFor('done', { timeout: 60_000 })
     expect(await stubs.calls('whisper-cli')).not.toHaveLength(0)
@@ -38,7 +42,11 @@ test.describe('whisper ok', () => {
 test.describe('whisper slow', () => {
   test.use({ testConfig: { ...WIN, binaries: { ...WIN.binaries, whisper: 'slow' } } })
 
-  test('SM-22 cancelling the transcription ends in Done and keeps the recording', async ({ popup, workDir, machine }) => {
+  test('SM-22 cancelling the transcription ends in Done and keeps the recording', async ({
+    popup,
+    workDir,
+    machine,
+  }) => {
     await recordAndStop(popup, machine)
     await machine.waitFor('transcribing', { timeout: 30_000 })
     await popup.getByRole('button', { name: /cancel/iu }).click()
@@ -46,7 +54,12 @@ test.describe('whisper slow', () => {
     expect((await manifests(workDir))[0]?.data.state).toBe('finalized')
   })
 
-  test('FR-10 quitting during transcription leaves no whisper process', async ({ app, popup, machine, stubs }) => {
+  test('FR-10 quitting during transcription leaves no whisper process', async ({
+    app,
+    popup,
+    machine,
+    stubs,
+  }) => {
     await recordAndStop(popup, machine)
     await machine.waitFor('transcribing', { timeout: 30_000 })
     await expect.poll(async () => (await stubs.calls('whisper-cli')).length).toBeGreaterThan(0)
@@ -60,7 +73,11 @@ for (const mode of ['crash', 'badjson'] as const) {
   test.describe(`whisper ${mode}`, () => {
     test.use({ testConfig: { ...WIN, binaries: { ...WIN.binaries, whisper: mode } } })
 
-    test(`SM-23 FR-09 whisper ${mode} ends with a TRX error and keeps the recording`, async ({ popup, workDir, machine }) => {
+    test(`SM-23 FR-09 whisper ${mode} ends with a TRX error and keeps the recording`, async ({
+      popup,
+      workDir,
+      machine,
+    }) => {
       await recordAndStop(popup, machine)
       await expect.poll(() => machine.state(), { timeout: 60_000 }).toMatch(/^(done|error)$/u)
       const snap = await snapshot(popup)

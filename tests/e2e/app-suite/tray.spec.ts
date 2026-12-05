@@ -24,13 +24,22 @@ async function startRecording(popup: Page): Promise<void> {
 }
 
 test('TR-01: the tray icon changes with the state of the machine', async ({
+  app,
   popup,
   machine,
+  workDir,
   seams,
 }) => {
   await machine.waitFor('idle')
   const idle = (await tray(seams))?.image?.hash
   expect(idle).toBeTruthy()
+  // Same setup as recordClip, so the outcome does not depend on the default model or Videos folder.
+  await app.evaluate(({ app }, dir) => {
+    app.setPath('videos', dir)
+  }, workDir)
+  await popup.evaluate(() =>
+    window.keyrec.settings.set({ transcription: { enabled: false, model: 'tiny-q5_1' } }),
+  )
   await startRecording(popup)
   await machine.waitFor('recording', { timeout: 20_000 })
   await expect.poll(async () => (await tray(seams))?.image?.hash).not.toBe(idle)
