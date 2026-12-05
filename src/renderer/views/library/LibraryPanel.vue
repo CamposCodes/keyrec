@@ -6,8 +6,8 @@
   recordings grouped by date (Today, This week, Earlier), 48px rows: a thumbnail well with the
   duration, the name, and words · language, or what is missing. A click on a row (or on a search
   hit) opens the Done view of that recording (`recording.openRecording`, Jornada 19: "linha: abre 15
-  Concluído"), which loads its transcript. ⋯ opens the actions: open the
-  video, show it in its folder, transcribe again, move to the Trash (never a delete). At the foot,
+  Concluído"), which loads its transcript. ⋯ opens the actions (Jornada 19): open the transcript
+  (the same Done), open the video, copy the transcript (`trx.get` then `clipboard.writeText`), show it in its folder, transcribe again, move to the Trash (never a delete). At the foot,
   "Open recordings folder". Before the first recording, an empty state.
 -->
 <script setup lang="ts">
@@ -21,13 +21,15 @@ import type { MenuEntry } from '../../components/composite/types'
 import type { KeyrecApi } from '../../../shared/ipc/core'
 import type { LibraryRecording, LibrarySearchHit } from '../../../shared/ipc/library'
 import type { Settings } from '../../../shared/settingsSchema'
+import { exportTxt } from '../../../shared/transcription/export/txt'
 import { groupRecordings } from './groups'
 import '../../features/transcription/messages'
 
 export type LibraryApi = {
   library: Pick<KeyrecApi['library'], 'list' | 'search' | 'open' | 'reveal' | 'trash'>
   paths: Pick<KeyrecApi['paths'], 'openOutputDir'>
-  trx: Pick<KeyrecApi['trx'], 'start'>
+  trx: Pick<KeyrecApi['trx'], 'start' | 'get'>
+  clipboard: Pick<KeyrecApi['clipboard'], 'writeText'>
   recording: Pick<KeyrecApi['recording'], 'openRecording'>
 }
 
@@ -117,9 +119,12 @@ function subtitle(item: LibraryRecording): { text: string; tone: 'ok' | 'info' |
 
 function menuItems(item: LibraryRecording): MenuEntry[] {
   const missing = item.status !== 'finalized'
+  const noText = item.transcript?.status !== 'done'
   return [
+    { id: 'transcript', label: t('settings.library.openTranscript'), disabled: missing || noText },
     { id: 'open', label: t('settings.library.openVideo'), icon: 'play', disabled: missing },
     { id: 'reveal', label: t('settings.library.showInFolder'), icon: 'folder', disabled: missing },
+    { id: 'copy', label: t('settings.library.copyTranscript'), icon: 'copy', disabled: noText },
     {
       id: 'retranscribe',
       label: t('settings.library.retranscribe'),
@@ -132,7 +137,24 @@ function menuItems(item: LibraryRecording): MenuEntry[] {
 
 async function run(item: LibraryRecording, action: string): Promise<void> {
   try {
-    if (action === 'open') {
+    if (action === 'transcript') {
+      await openDone(item)
+    } else if (action === 'copy') {
+      const transcript = await api().trx.get({ recordingId: item.id })
+      if (!transcript) throw new Error('no transcript')
+      await api().clipboard.writeText(
+        exportTxt(transcript, {
+          speakerLabels: { me: t('views.done.me'), others: t('views.done.others') },
+        }),
+      )
+      const count = item.transcript?.wordCount ?? 0
+      show({
+        tone: 'success',
+        title: t('settings.library.copied', {
+          words: t('settings.library.words', { count: format.number(count) }, count),
+        }),
+      })
+    } else if (action === 'open') {
       const { opened } = await api().library.open({ id: item.id })
       if (!opened) throw new Error('not opened')
     } else if (action === 'reveal') {

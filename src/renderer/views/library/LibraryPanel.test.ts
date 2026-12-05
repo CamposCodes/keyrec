@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
 import { createContractKeyrec } from '../../../../tests/component/helpers/fakeKeyrec'
 import type { LibraryRecording } from '../../../shared/ipc/library'
+import Menu from '../../components/composite/Menu.vue'
 import LibraryPanel from './LibraryPanel.vue'
 import { groupOf, groupRecordings } from './groups'
 
@@ -110,5 +111,38 @@ describe('LibraryPanel', () => {
     await flushPromises()
     expect(empty.wrapper.text()).toContain('No recordings yet')
     expect(empty.wrapper.text()).toContain('⌘⇧R')
+  })
+  it('opens and copies the transcript from the row actions', async () => {
+    const { wrapper, fake } = setup([
+      recording('meeting', Date.now()),
+      recording('standup', Date.now(), { transcript: null }),
+    ])
+    fake.keyrec.trx.get.mockResolvedValue({
+      version: 1,
+      recordingId: 'meeting',
+      model: 'base',
+      language: 'pt',
+      translated: false,
+      durationMs: 767_000,
+      createdAt: '2026-11-27T10:00:00.000Z',
+      segments: [{ id: 0, startMs: 2000, endMs: 5000, text: 'Bom dia a todos.' }],
+    })
+    await flushPromises()
+    const menus = wrapper.findAllComponents(Menu)
+    const menu = menus[0]
+    if (!menu || !menus[1]) throw new Error('no menus')
+    const disabled = (menus[1].props('items') as readonly { id?: string; disabled?: boolean }[])
+      .filter((i) => i.disabled)
+      .map((i) => i.id)
+    expect(disabled).toEqual(expect.arrayContaining(['transcript', 'copy']))
+    menu.vm.$emit('select', 'copy')
+    await flushPromises()
+    expect(fake.keyrec.trx.get).toHaveBeenCalledWith({ recordingId: 'meeting' })
+    expect(fake.keyrec.clipboard.writeText).toHaveBeenCalledWith(
+      expect.stringContaining('Bom dia a todos.'),
+    )
+    menu.vm.$emit('select', 'transcript')
+    await flushPromises()
+    expect(fake.keyrec.recording.openRecording).toHaveBeenCalledWith({ recordingId: 'meeting' })
   })
 })
