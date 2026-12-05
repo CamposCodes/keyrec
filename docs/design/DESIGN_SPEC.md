@@ -1,5 +1,7 @@
 # KEYREC Design Spec v1.6
 
+> **v1.6.3 (2026-12-05):** contrast values in 6 now record what `tests/e2e/a11y/contrast.spec.ts` measures (tertiary 2.88:1 in light, orange legend 5.36:1, green legend 8.27:1). Accessibility wins over the prototype: text links (Back, `.kr-view__link`) are `text.secondary`, not focus blue (3.9:1); the highlighted menu item uses `color-mix(focus, text-on-light 28%)` under white text (3.6); blue and orange cap legends sit on an opaque face (6). The settings button uses the `settings-2` sliders icon, never a gear (3.9). Recording warnings under the pill: microphone disconnected, with and without system audio, and low disk space about 10 min ahead (4.4, Jornada 12). The `hard-drive` icon is in the asset index. The prototype Wordmark follows MARCA.md v1.6 (neutral R, no LED at rest).
+
 > **v1.6.2 (2026-12-05):** recovery notice with Discard and Recover (3.7); shortcut hints always `text.secondary` (3.6, 6); Enter in region selection confirms and returns to Sources with the region kept (4.2, Jornada 08); pill ⋯ menu: Mute mic, Add marker, Discard (4.4); Settings Format webm/mp4 and Quality high/medium/low (4.8); Library row menu: Open transcript, Open video, Show in folder, Copy transcript, Re-transcribe… (picks the language), Move to Trash (Jornada 19).
 
 > **v1.6.1 (2026-11-30):** pill order: the main controls sit at the two ends, pause/resume at the far left and the stop cap (the recording light) at the far right; the ⋯ menu follows the pause cap and the readouts (time, meter) fill the middle (4.4, 4.5). Sources: the mode caps use the `act` size (36 px) under a MODE label, after the thumbnails (4.2). The green cap is retired; forward actions use the blue cap. The opening film shows the LED on the c as a brand demonstration only (MARCA.md §6). Final review: the pause legend is drawn as two bars and the paused ■ has no glow (4.4, 4.5); the countdown adds a ripple per beat and a red last second (4.3); the no-space block also veils the shortcut and stops the meters (4.1); decision caps in notices and in Done (failed) put the neutral alternative first and the blue primary last; a disabled orange cap (COPY) looks exactly like the disabled neutral cap next to it (SAVE), not a faded orange.
@@ -298,7 +300,7 @@ Rules:
 ### 3.6 Menu (`Menu`)
 - `surface.raised` with vibrancy, `radius.md`, `shadow.menu`, 4px padding, minimum width 180.
 - Items are 26px tall, `radius.sm`, 8px horizontal padding, using `type.body`.
-- Hover: `focus` background at 100% with white text (macOS style).
+- Hover and keyboard highlight (v1.6.3): background `color-mix(in srgb, focus, text-on-light 28%)` with white text. White on plain `focus` fails AA, so the macOS-style plain blue is not used.
 - Shortcut hints go on the right in `type.mono` `text.secondary` (never tertiary).
 - Separators: 1px `border.hairline` with 4px vertical margin.
 
@@ -318,7 +320,7 @@ Rules:
 
 ### 3.9 Smaller parts
 - **`ProgressBar`:** 4px tall, `radius.pill`, track `surface.sunken`, fill `color.info`. In indeterminate mode a 30% segment loops every 1.2s.
-- **`IconButton`:** 28×28, flat, `radius.sm`. Hover: `surface.sunken`.
+- **`IconButton`:** 28×28, flat, `radius.sm`. Hover: `surface.sunken`. The settings button uses the registered `settings` icon, which is Lucide `settings-2` (two sliders), never a gear (v1.6.3).
 - **`Select`:** 28px tall, `radius.sm`, `surface.sunken`, chevron on the right.
 - **`KeyComboField`:** shows the combo as a row of `sm` neutral keycaps (e.g. `⌘` `⇧` `R`). On click it says "Press keys…" with a blinking caret.
 - **`Wordmark`:** 6 keycaps K E Y R E C. K E Y R E are `neutral`, C is `red-rec`; its LED exists only while recording (off at rest, blinking while recording, steady with reduced motion; MARCA.md §2, v1.6). `wordmark(tag, led='off'|'blink')`. Full form: `sm` caps, 4px gap, tagline below in `type.label` with +0.24em tracking, `text.secondary`. Compact form (panel header): 20px caps, 3px gap, no tagline.
@@ -394,6 +396,9 @@ Each digit is a cap that "presses" once per second. v1.6 adds a thin progress ri
 ```
 - Position rule (v1.6.1): the main controls sit at the two ends, with the focus on the right. `[II]` (or `[▶]`) at the far left, then `⋯` as far left as possible, the readouts (timer, meter) in the middle, and the lit `[■]` (the recording light and the stop button) at the far right, where the eye lands. Stop never moves between recording and paused. The `⋯` menu opens under the `⋯`. The blink/pulse of the lit `[■]` is unchanged.
 - `radius.pill`. There is no REC dot: the `[■]` cap (sm red-rec, 30px) is lit. It is the recording light and the stop button.
+- Warnings while recording (v1.6.3, Jornada 12) show as a warning toast right under the pill; no new visual:
+  - Microphone disconnected (icon `mic-off`), title "Microphone disconnected" / "Microfone desconectado". With system audio on: "Recording continues with system audio." / "A gravação continua com o áudio do sistema." With system audio off: "Recording continues without sound." / "A gravação continua sem som."
+  - Low disk space (icon `hard-drive`), shown about 10 min of recording before the disk is full: "Low disk space" / "Pouco espaço em disco", body "About N min of recording left." / "Restam cerca de N min de gravação."
 - The timer uses `timerSm`. Both meters are merged into one 8-bar meter (38px wide).
 - `[II]` is an `sm` neutral cap at 30px. Its legend is drawn as two bars (SVG, `currentColor`), not the text "II", because cap legends are lowercased.
 - Padding 0 6 0 12, gap 6, children never shrink, `⋯` button 24px wide.
@@ -525,9 +530,11 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
 - **Contrast:**
   - Body text is at least 4.5:1 against the surface solid fallback (`#1C1C1E` on `#ECEBE8` ≈ 15:1; `#F2F2F4` on `#161618` ≈ 17:1).
   - `text.secondary` is at least 4.5:1.
-  - `text.tertiary` is used only for text ≥ 14px bold or non-essential text (placeholders, timestamps). Shortcut hints always use `text.secondary`.
+  - Essential text is always at least AA (4.5:1).
+  - `text.tertiary` measures 2.88:1 in light (v1.6.3, measured), so it is decorative or non-essential only (placeholders, timestamps, disabled). Shortcut hints always use `text.secondary`.
+  - Text links (Back, `.kr-view__link`) use `text.secondary`. Focus blue on the surface is 3.9:1, so it marks focus rings only, never link text (v1.6.3).
   - v1.1: the 10px uppercase section labels use `text.secondary`, not `text.tertiary` (tertiary is ~3:1).
-  - Legends on caps: white on `#D42B21` = 5.0:1; `#2A1300` on orange ≥ 7:1; `#1A2E0A` on green ≥ 9:1. Blue-glass always sits on a dark tint so white text stays ≥ 4.5:1. Test it over the worst-case background, and make the face opaque at 0.85 when "Reduce transparency" is on.
+  - Legends on caps: white on `#D42B21` = 5.0:1; `#2A1300` on orange = 5.36:1 on the darker face (measured, v1.6.3; was "≥ 7"); `#1A2E0A` on green = 8.27:1 (measured; was "≥ 9"; green is retired from the UI). Blue and orange caps that carry a legend have an opaque face (v1.6.3), so white text on blue stays ≥ 4.5:1 whatever is behind the window. Test it over the worst-case background, and make the face opaque at 0.85 when "Reduce transparency" is on.
 - **Focus:** a visible `:focus-visible` ring that is `0 0 0 2px surface, 0 0 0 4px color.focus`, follows the element radius plus 2, and has no animation. On keycaps the ring wraps the face and wall.
 - **Keyboard:** every action is reachable with Tab/Shift-Tab. Arrow keys move within segmented controls and model lists. Space/Enter presses a cap and shows the pressed visual.
 - **Screen readers:**

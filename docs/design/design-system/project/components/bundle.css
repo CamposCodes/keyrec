@@ -40,7 +40,7 @@ body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:
 .menu{width:200px;box-sizing:border-box;padding:var(--space-2);border-radius:var(--radius-md);background:var(--surface-raised);box-shadow:var(--shadow-menu)}
 .mi{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);height:26px;padding:0 var(--space-4);border-radius:var(--radius-sm);color:var(--text-primary)}
 .mi kbd{font:400 12px/18px var(--font-mono);color:var(--text-tertiary)}
-.mi:hover,.mi.hover{background:var(--focus);color:#fff}
+.mi:hover,.mi.hover{background:color-mix(in srgb,var(--focus),var(--text-on-light,#2A2A2A) 28%);color:#fff}
 .mi:hover kbd,.mi.hover kbd{color:#fff}
 .mi.dis{color:var(--text-tertiary)}
 .sep{height:1px;margin:var(--space-2) 0;background:var(--border-hairline)}
@@ -49,7 +49,7 @@ body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:
 .toast .ic{color:var(--tone);margin-top:1px}
 .toast b{display:block;font-weight:500;line-height:18px}
 .toast p{margin:2px 0 0;font-size:11px;line-height:14px;color:var(--text-secondary)}
-.toast a{color:var(--focus);text-decoration:none;font-weight:500}
+.toast a{color:var(--text-secondary);text-decoration:none;font-weight:500}
 /* toast de decisão: botões à direita, ação primária por último (extrema direita) */
 .toast .acts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:var(--space-2) var(--space-4);margin-top:var(--space-2)}
 .toast .acts a{display:inline-flex;align-items:center;min-height:28px;padding:0 var(--space-2);border-radius:6px;cursor:pointer}

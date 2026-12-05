@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v20 · 2026-12-05
+
+v1.6.3: contraste medido, links text-secondary, menu color-mix, teclas azuis opacas, wordmark sem R azul e sem LED no protótipo, ícone settings-2, avisos de microfone e disco na Jornada 12, hard-drive no índice
+
+Pasta: `versoes/v20/` · site offline: `versoes/v20/site/index.html`
+
 ## v19 · 2026-12-05
 
 DESIGN_SPEC v1.6.2: aviso de recuperação Discard/Recover, dicas de atalho em text-secondary, Enter na região volta a Sources, menu da pílula, formato e qualidade, ações da Biblioteca

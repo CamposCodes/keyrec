@@ -154,6 +154,7 @@
         "copy.svg",
         "download.svg",
         "folder.svg",
+        "hard-drive.svg",
         "info.svg",
         "mic-off.svg",
         "mic.svg",
@@ -220,6 +221,12 @@
           "name": "folder.svg",
           "blob": "7ab68a3f04201f9c839678a508049728",
           "size": 321,
+          "type": "image/svg+xml"
+        },
+        "hard-drive.svg": {
+          "name": "hard-drive.svg",
+          "blob": null,
+          "size": 390,
           "type": "image/svg+xml"
         },
         "info.svg": {
