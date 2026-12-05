@@ -1,10 +1,3 @@
-<!--
-  Idle (UI-06, DESIGN_SPEC 4.1, Jornada v19 prototype): 360×236. Header with the full Wordmark and
-  its tagline, ⚙ and ✕, then a hairline; the source summary in a well (opens Sources); the MIC and
-  SYS rows, pin, label and device on the left and the meter on the right; REC (lg red cap), "Start recording" and the hotkey.
-  An unavailable system audio (capture.caps) disables the pin, cuts the meter and puts the reason in
-  place of the device name.
--->
 <script setup lang="ts">
 import { computed, onMounted, shallowRef } from 'vue'
 import type { CaptureSource } from '../../shared/ipc/capture-sources'
@@ -70,7 +63,7 @@ function setSys(on: boolean): void {
 <template>
   <section class="kr-view kr-idle" :class="{ 'is-blocked': blocked }">
     <header class="kr-view__hdr">
-      <Wordmark />
+      <Wordmark compact />
       <span class="kr-view__tools">
         <IconButton
           class="kr-veilable"
@@ -85,7 +78,6 @@ function setSys(on: boolean): void {
         </IconButton>
       </span>
     </header>
-    <div class="kr-idle__rule" aria-hidden="true" />
 
     <div class="kr-idle__body kr-veilable">
       <button
@@ -95,23 +87,24 @@ function setSys(on: boolean): void {
         :disabled="blocked"
         @click="send('selectSource')"
       >
-        <span class="kr-view__label">{{ kindLabel }}</span>
+        <Icon name="monitor" />
+        <span>{{ kindLabel }}</span>
         <span class="kr-idle__dot" aria-hidden="true">·</span>
         <b>{{ sourceName }}</b>
         <Icon name="chevron-down" />
       </button>
 
       <div class="kr-idle__row">
-        <PinSwitch
-          :model-value="micOn"
-          size="sm"
-          :label="t('capture.idle.micName')"
-          :disabled="blocked"
-          @update:model-value="setMic"
-        />
         <span class="kr-view__label kr-idle__tag">{{ t('capture.idle.mic') }}</span>
         <span class="kr-idle__device">{{ t('capture.idle.defaultMic') }}</span>
         <span class="kr-idle__pair">
+          <PinSwitch
+            :model-value="micOn"
+            size="sm"
+            :label="t('capture.idle.micName')"
+            :disabled="blocked"
+            @update:model-value="setMic"
+          />
           <LevelMeter
             :level="levels.mic.level.value"
             :peak="levels.mic.peak.value"
@@ -122,18 +115,18 @@ function setSys(on: boolean): void {
       </div>
 
       <div class="kr-idle__row" :class="{ 'is-unavailable': sysReason !== null }">
-        <PinSwitch
-          :model-value="sysOn"
-          size="sm"
-          :label="t('capture.idle.sysName')"
-          :disabled="blocked || sysReason !== null"
-          @update:model-value="setSys"
-        />
         <span class="kr-view__label kr-idle__tag">{{ t('capture.idle.sys') }}</span>
         <span class="kr-idle__device" :class="{ 'is-reason': sysReason !== null }">{{
           sysReason ?? t('capture.idle.systemAudio')
         }}</span>
         <span class="kr-idle__pair">
+          <PinSwitch
+            :model-value="sysOn"
+            size="sm"
+            :label="t('capture.idle.sysName')"
+            :disabled="blocked || sysReason !== null"
+            @update:model-value="setSys"
+          />
           <span class="kr-idle__meter" :class="{ 'is-cut': sysReason !== null }">
             <LevelMeter
               :level="levels.system.level.value"
@@ -157,6 +150,12 @@ function setSys(on: boolean): void {
     </div>
 
     <div class="kr-idle__foot">
+      <div class="kr-idle__action-label">
+        <b class="kr-idle__start">{{
+          blocked ? t('capture.idle.noSpace') : t('capture.idle.start')
+        }}</b>
+        <span class="kr-view__mono kr-veilable">{{ shortcut }}</span>
+      </div>
       <Keycap
         class="kr-veilable"
         variant="red-rec"
@@ -166,10 +165,6 @@ function setSys(on: boolean): void {
         @click="send('toggleRecording')"
         >{{ t('capture.idle.rec') }}</Keycap
       >
-      <b class="kr-idle__start">{{
-        blocked ? t('capture.idle.noSpace') : t('capture.idle.start')
-      }}</b>
-      <span class="kr-view__mono kr-veilable">{{ shortcut }}</span>
     </div>
   </section>
 </template>
@@ -185,25 +180,35 @@ function setSys(on: boolean): void {
   gap: var(--space-3);
 }
 
-.kr-idle__rule {
-  flex: none;
-  block-size: 1px;
-  margin-inline: calc(-1 * var(--space-6));
-  background: var(--border-hairline);
+.kr-idle .kr-view__hdr {
+  min-block-size: 28px;
+  margin: 0;
 }
-
-/* The source sits in a well (prototype .sel): the kind as a label, a dot, the name and a chevron. */
+.kr-idle .kr-view__tools {
+  gap: var(--space-4);
+}
+.kr-idle__row .pin-switch {
+  block-size: 32px;
+  margin: 0;
+}
+.kr-idle__row .pin-switch__pin {
+  inset-block: -6px;
+}
+.kr-idle__action-label {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
 .kr-idle__source {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   block-size: 26px;
   margin: 0;
-  padding: 0 var(--space-3);
+  padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
-  background:
-    linear-gradient(var(--surface-sunken), var(--surface-sunken)), var(--surface-well-base);
+  background: transparent;
   color: var(--text-secondary);
   font: inherit;
   text-align: start;
@@ -294,6 +299,7 @@ function setSys(on: boolean): void {
   display: flex;
   align-items: center;
   gap: var(--space-5);
+  justify-content: space-between;
   margin-block-start: auto;
 }
 
