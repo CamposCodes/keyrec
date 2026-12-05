@@ -118,18 +118,29 @@ describe('plan', () => {
     expect(s.summary).toContain('| notary | api-key |')
   })
 
-  it('exits 1 and prints an error annotation when a release has no secret, and still writes the outputs', () => {
-    const s = session({ RELEASE_MODE: 'release' })
+  it('exits 1 and prints an error annotation when a release has a half-set secret, and still writes the outputs', () => {
+    const s = session({ RELEASE_MODE: 'release', WIN_CSC_LINK: 'x' })
     expect(main(['plan', 'windows'], s.ctx)).toBe(1)
-    expect(text(s.lines)).toMatch(/::error::Windows code signing is not configured/)
+    expect(text(s.lines)).toMatch(/::error::The Windows certificate is half configured/)
     expect(s.output).toBe('sign=false\nmethod=none\n')
     expect(s.summary).toContain('**Problem:**')
+  })
+
+  it('exits 0 for a release without secrets, with a warning: releases are unsigned (2026-12-04)', () => {
+    const s = session({ RELEASE_MODE: 'release' })
+    expect(main(['plan', 'windows'], s.ctx)).toBe(0)
+    expect(text(s.lines)).toMatch(
+      /::warning::Windows code signing is not configured: this release goes out unsigned/,
+    )
+    expect(s.output).toBe('sign=false\nmethod=none\n')
   })
 
   it('exits 0 for a dry run without secrets, with a notice, and an unsigned plan', () => {
     const s = session({ RELEASE_MODE: 'dry-run' })
     expect(main(['plan', 'finalize'], s.ctx)).toBe(0)
-    expect(text(s.lines)).toMatch(/::notice::The GPG signing key is not configured: this dry run goes on unsigned/)
+    expect(text(s.lines)).toMatch(
+      /::notice::The GPG signing key is not configured: this dry run goes on unsigned/,
+    )
     expect(s.output).toBe('gpg=false\nexpected_fingerprint=\n')
   })
 
@@ -157,7 +168,15 @@ describe('plan', () => {
       'mode=release\nversion=0.3.0\nprerelease=false\nattest=true\nwhisper_sign=true\n',
     )
     // The same run with a tag that is not the version.
-    const wrong = session({ GITHUB_EVENT_NAME: 'push', GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v0.4.0', GITHUB_REPOSITORY: 'CamposCodes/keyrec' }, { cwd: root })
+    const wrong = session(
+      {
+        GITHUB_EVENT_NAME: 'push',
+        GITHUB_REF_TYPE: 'tag',
+        GITHUB_REF_NAME: 'v0.4.0',
+        GITHUB_REPOSITORY: 'CamposCodes/keyrec',
+      },
+      { cwd: root },
+    )
     expect(main(['plan', 'preflight'], wrong.ctx)).toBe(1)
     expect(text(wrong.lines)).toContain('does not match version 0.3.0')
   })
@@ -173,16 +192,26 @@ describe('plan', () => {
 
 describe('trailers', () => {
   const log = (messages: readonly string[]): string =>
-    messages.map((message, index) => `${String(index).padStart(40, '0')}\u001f${message}\n\u001e`).join('\n')
+    messages
+      .map((message, index) => `${String(index).padStart(40, '0')}\u001f${message}\n\u001e`)
+      .join('\n')
 
   it('passes a history without Claude trailers', () => {
-    const s = session({}, { stdin: log(['feat: a', 'fix: b\n\nCo-authored-by: Ana <ana@example.org>']) })
+    const s = session(
+      {},
+      { stdin: log(['feat: a', 'fix: b\n\nCo-authored-by: Ana <ana@example.org>']) },
+    )
     expect(main(['trailers', '--stdin'], s.ctx)).toBe(0)
-    expect(text(s.lines)).toContain('ok   no commit to release carries a Claude co-author trailer (2 checked)')
+    expect(text(s.lines)).toContain(
+      'ok   no commit to release carries a Claude co-author trailer (2 checked)',
+    )
   })
 
   it('fails a history that has one, and annotates it', () => {
-    const s = session({}, { stdin: log(['feat: a', 'fix: b\n\nClaude-Session: https://claude.ai/code/session_01x']) })
+    const s = session(
+      {},
+      { stdin: log(['feat: a', 'fix: b\n\nClaude-Session: https://claude.ai/code/session_01x']) },
+    )
     expect(main(['trailers', '--stdin'], s.ctx)).toBe(1)
     expect(text(s.lines)).toMatch(/FAIL no commit to release carries a Claude co-author trailer/)
     expect(text(s.lines)).toMatch(/::error::/)
@@ -204,24 +233,44 @@ describe('trailers', () => {
 describe('notes', () => {
   function release(): string {
     const dir = tempDir()
-    for (const name of ['KEYREC-0.1.0-win-x64-setup.exe', 'keyrec_0.1.0_amd64.deb', 'SHA256SUMS']) put(join(dir, name))
+    for (const name of ['KEYREC-0.1.0-win-x64-setup.exe', 'keyrec_0.1.0_amd64.deb', 'SHA256SUMS'])
+      put(join(dir, name))
     return dir
   }
-  const gitWith = (subjects: readonly string[]): Run => (_command, args) =>
-    args[0] === 'describe'
-      ? { status: 0, stdout: 'v0.0.9\n', stderr: '' }
-      : {
-          status: 0,
-          stdout: subjects.map((subject, index) => `${String(index + 1).padStart(40, 'a')}\u001f${subject}\n\u001e`).join('\n'),
-          stderr: '',
-        }
+  const gitWith =
+    (subjects: readonly string[]): Run =>
+    (_command, args) =>
+      args[0] === 'describe'
+        ? { status: 0, stdout: 'v0.0.9\n', stderr: '' }
+        : {
+            status: 0,
+            stdout: subjects
+              .map(
+                (subject, index) =>
+                  `${String(index + 1).padStart(40, 'a')}\u001f${subject}\n\u001e`,
+              )
+              .join('\n'),
+            stderr: '',
+          }
 
   it('writes the notes with the files, the fingerprint and the commit subjects', () => {
     const dir = release()
     const out = join(tempDir(), 'notes.md')
     const s = session({}, { run: gitWith(['feat: record the screen', 'fix: pause']) })
     const code = main(
-      ['notes', '--dir', dir, '--version', '0.1.0', '--repository', 'CamposCodes/keyrec', '--fingerprint', 'ABCDEF', '--out', out],
+      [
+        'notes',
+        '--dir',
+        dir,
+        '--version',
+        '0.1.0',
+        '--repository',
+        'CamposCodes/keyrec',
+        '--fingerprint',
+        'ABCDEF',
+        '--out',
+        out,
+      ],
       s.ctx,
     )
     expect(code).toBe(0)
@@ -236,7 +285,10 @@ describe('notes', () => {
     const dir = release()
     const out = join(tempDir(), 'notes.md')
     const s = session({}, { run: gitWith(['Generated with Claude Code']) })
-    const code = main(['notes', '--dir', dir, '--version', '0.1.0', '--repository', 'a/b', '--out', out], s.ctx)
+    const code = main(
+      ['notes', '--dir', dir, '--version', '0.1.0', '--repository', 'a/b', '--out', out],
+      s.ctx,
+    )
     expect(code).toBe(1)
     expect(text(s.lines)).toContain('the release notes carry no Claude co-author trailer')
     expect(readIfThere(out)).toBe('')
@@ -247,8 +299,13 @@ describe('guards', () => {
   it('scans a bundle and a configuration file, and exits 1 on the seam marker', () => {
     const dir = tempDir()
     put(join(dir, 'out', 'main', 'index.js'), 'ok')
-    const config = put(join(dir, 'package.json'), '{"homepage":"https://github.com/CamposCodes/keyrec"}')
-    expect(main(['guards', '--bundle', join(dir, 'out'), '--config', config], session().ctx)).toBe(0)
+    const config = put(
+      join(dir, 'package.json'),
+      '{"homepage":"https://github.com/CamposCodes/keyrec"}',
+    )
+    expect(main(['guards', '--bundle', join(dir, 'out'), '--config', config], session().ctx)).toBe(
+      0,
+    )
     put(join(dir, 'out', 'main', 'index.js'), 'x __KEYREC_TEST_SEAM__ x')
     const s = session()
     expect(main(['guards', '--bundle', join(dir, 'out')], s.ctx)).toBe(1)
@@ -258,8 +315,18 @@ describe('guards', () => {
   it('checks update metadata for the version it is given', () => {
     const dir = tempDir()
     put(join(dir, 'latest.yml'), 'version: 0.1.0\n')
-    expect(main(['guards', '--dist', dir, '--update-info', 'latest.yml', '--version', '0.1.0'], session().ctx)).toBe(0)
-    expect(main(['guards', '--dist', dir, '--update-info', 'latest.yml', '--version', '0.2.0'], session().ctx)).toBe(1)
+    expect(
+      main(
+        ['guards', '--dist', dir, '--update-info', 'latest.yml', '--version', '0.1.0'],
+        session().ctx,
+      ),
+    ).toBe(0)
+    expect(
+      main(
+        ['guards', '--dist', dir, '--update-info', 'latest.yml', '--version', '0.2.0'],
+        session().ctx,
+      ),
+    ).toBe(1)
   })
 })
 
@@ -271,7 +338,9 @@ describe('checksums', () => {
     const s = session()
     expect(main(['checksums', '--dir', dir, '--write'], s.ctx)).toBe(0)
     expect(text(s.lines)).toContain('wrote SHA256SUMS for 2 files')
-    expect(readFileSync(join(dir, 'SHA256SUMS'), 'utf8').split('\n').filter(Boolean)).toHaveLength(2)
+    expect(readFileSync(join(dir, 'SHA256SUMS'), 'utf8').split('\n').filter(Boolean)).toHaveLength(
+      2,
+    )
     expect(main(['checksums', '--dir', dir], session().ctx)).toBe(0)
     writeFileSync(join(dir, 'b.dmg'), 'changed')
     expect(main(['checksums', '--dir', dir], session().ctx)).toBe(1)
@@ -287,23 +356,36 @@ describe('the signature commands', () => {
     }
     const installer = put(join(tempDir(), 'a-setup.exe'))
     const windows = session({}, { run })
-    expect(main(['windows', '--installer', installer, '--signtool', 'signtool-x'], windows.ctx)).toBe(1)
+    expect(
+      main(['windows', '--installer', installer, '--signtool', 'signtool-x'], windows.ctx),
+    ).toBe(1)
     expect(calls).toEqual([`signtool-x verify /pa /v ${installer}`])
     expect(windows.summary).toContain('**FAIL**')
   })
 
   it('refuses a macOS run with nothing to verify, and a Linux run with no key file', () => {
     expect(main(['macos', '--notarized'], session().ctx)).toBe(1)
-    expect(main(['linux', '--dir', tempDir(), '--key', join(tempDir(), 'missing.asc')], session().ctx)).toBe(1)
+    expect(
+      main(['linux', '--dir', tempDir(), '--key', join(tempDir(), 'missing.asc')], session().ctx),
+    ).toBe(1)
   })
 })
 
 describe('sbom', () => {
   it('adds ffmpeg and whisper-cli from the pins of the checkout to the npm SBOM', () => {
     const root = tempDir()
-    put(join(root, 'resources', 'whisper', 'VERSION.json'), JSON.stringify({ whisperCpp: { tag: 'v1.9.6', commit: 'a'.repeat(40) } }))
-    put(join(root, 'resources', 'ffmpeg', 'VERSION.json'), JSON.stringify({ pin: { ffmpegVersion: '9.1' } }))
-    const npm = put(join(root, 'npm.cdx.json'), JSON.stringify({ bomFormat: 'CycloneDX', components: [{ name: 'electron' }] }))
+    put(
+      join(root, 'resources', 'whisper', 'VERSION.json'),
+      JSON.stringify({ whisperCpp: { tag: 'v1.9.6', commit: 'a'.repeat(40) } }),
+    )
+    put(
+      join(root, 'resources', 'ffmpeg', 'VERSION.json'),
+      JSON.stringify({ pin: { ffmpegVersion: '9.1' } }),
+    )
+    const npm = put(
+      join(root, 'npm.cdx.json'),
+      JSON.stringify({ bomFormat: 'CycloneDX', components: [{ name: 'electron' }] }),
+    )
     const out = join(root, 'KEYREC-0.1.0-sbom.cdx.json')
     const s = session({}, { cwd: root })
     expect(main(['sbom', '--in', npm, '--out', out], s.ctx)).toBe(0)
@@ -320,7 +402,9 @@ describe('sbom', () => {
     put(join(root, 'resources', 'whisper', 'VERSION.json'), '{}')
     put(join(root, 'resources', 'ffmpeg', 'VERSION.json'), '{}')
     const npm = put(join(root, 'npm.cdx.json'), '{"components":[]}')
-    expect(main(['sbom', '--in', npm, '--out', join(root, 'out.json')], session({}, { cwd: root }).ctx)).toBe(1)
+    expect(
+      main(['sbom', '--in', npm, '--out', join(root, 'out.json')], session({}, { cwd: root }).ctx),
+    ).toBe(1)
   })
 })
 
@@ -330,13 +414,26 @@ describe('the file itself, run by Node as release.yml runs it', () => {
   // A clean environment: on a CI runner the real GITHUB_OUTPUT and GITHUB_STEP_SUMMARY would receive what
   // the subprocess writes, and the secrets of the job must not leak into it either.
   const base = Object.fromEntries(
-    ['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'windir', 'TEMP', 'TMP', 'HOME', 'USERPROFILE'].flatMap((key) => {
+    [
+      'PATH',
+      'Path',
+      'SystemRoot',
+      'SYSTEMROOT',
+      'windir',
+      'TEMP',
+      'TMP',
+      'HOME',
+      'USERPROFILE',
+    ].flatMap((key) => {
       const value = process.env[key]
       return value === undefined ? [] : [[key, value]]
     }),
   )
 
-  function node(args: readonly string[], env: Record<string, string>): { status: number | null; stdout: string; stderr: string } {
+  function node(
+    args: readonly string[],
+    env: Record<string, string>,
+  ): { status: number | null; stdout: string; stderr: string } {
     const result = spawnSync(
       process.execPath,
       ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', script, ...args],
@@ -354,8 +451,9 @@ describe('the file itself, run by Node as release.yml runs it', () => {
     expect(result.stdout).toContain('::notice::macOS code signing is not configured')
   })
 
-  it('exits 1 for a release without secrets, and 2 for a command that does not exist', () => {
-    expect(node(['plan', 'windows'], { RELEASE_MODE: 'release' }).status).toBe(1)
+  it('exits 1 for a half-set secret, 0 for an unsigned release, 2 for an unknown command', () => {
+    expect(node(['plan', 'windows'], { RELEASE_MODE: 'release', WIN_CSC_LINK: 'x' }).status).toBe(1)
+    expect(node(['plan', 'windows'], { RELEASE_MODE: 'release' }).status).toBe(0)
     const unknown = node(['nothing'], {})
     expect(unknown.status).toBe(2)
     expect(unknown.stdout).toContain('unknown command "nothing"')

@@ -25,7 +25,8 @@ function fakeGit(handlers: Record<string, RunResult>): { run: Run; calls: string
     calls.push([command, ...args])
     const key = args[0] ?? ''
     const answer = handlers[key]
-    if (command !== 'git' || answer === undefined) throw new Error(`unexpected ${command} ${args.join(' ')}`)
+    if (command !== 'git' || answer === undefined)
+      throw new Error(`unexpected ${command} ${args.join(' ')}`)
     return answer
   }
   return { run, calls }
@@ -44,7 +45,10 @@ describe('findForbiddenTrailers', () => {
     ['a lower-case trailer', 'fix\n\nco-authored-by: claude <noreply@anthropic.com>'],
     ['a trailer naming Anthropic', 'fix\n\nCo-authored-by: Some Bot <bot@anthropic.com>'],
     ['a session trailer', 'fix\n\nClaude-Session: https://claude.ai/code/session_01AbC'],
-    ['a generated-with line', 'fix\n\nGenerated with [Claude Code](https://claude.com/claude-code)'],
+    [
+      'a generated-with line',
+      'fix\n\nGenerated with [Claude Code](https://claude.com/claude-code)',
+    ],
     ['a plain generated-with line', 'fix\n\nGenerated with Claude Code'],
     ['a link to a session', 'see https://claude.ai/code/session_01AbC for details'],
   ])('flags %s', (_name, message) => {
@@ -72,7 +76,10 @@ describe('parseGitLog', () => {
   it('splits the records of git log, whatever the messages hold', () => {
     const commits = parseGitLog(
       gitLog([
-        { hash: 'a'.repeat(40), message: 'feat: one\n\nBody line.\n\nCo-authored-by: Ana <a@example.org>' },
+        {
+          hash: 'a'.repeat(40),
+          message: 'feat: one\n\nBody line.\n\nCo-authored-by: Ana <a@example.org>',
+        },
         { hash: 'b'.repeat(40), message: 'fix: two' },
       ]),
     )
@@ -89,7 +96,9 @@ describe('parseGitLog', () => {
 
 describe('checkTrailers', () => {
   it('passes a history without trailers and counts what it checked', () => {
-    const [result] = checkTrailers(parseGitLog(gitLog([{ hash: 'c'.repeat(40), message: 'feat: ok' }])))
+    const [result] = checkTrailers(
+      parseGitLog(gitLog([{ hash: 'c'.repeat(40), message: 'feat: ok' }])),
+    )
     expect(result?.ok).toBe(true)
     expect(result?.name).toContain('1 checked')
   })
@@ -117,10 +126,20 @@ describe('commitsToRelease', () => {
     })
     expect(commitsToRelease(run).map(({ subject }) => subject)).toEqual(['feat: new'])
     expect(calls.find((call) => call[1] === 'describe')).toEqual([
-      'git', 'describe', '--tags', '--abbrev=0', '--match', 'v*', 'HEAD^',
+      'git',
+      'describe',
+      '--tags',
+      '--abbrev=0',
+      '--match',
+      'v*',
+      'HEAD^',
     ])
     expect(calls.find((call) => call[1] === 'log')).toEqual([
-      'git', 'log', '--no-merges', GIT_LOG_FORMAT, 'v0.1.0..HEAD',
+      'git',
+      'log',
+      '--no-merges',
+      GIT_LOG_FORMAT,
+      'v0.1.0..HEAD',
     ])
   })
 
@@ -139,7 +158,9 @@ describe('commitsToRelease', () => {
 
   it('fails loudly when git does, instead of passing an unchecked history', () => {
     const { run } = fakeGit({ describe: ok('v0.1.0'), log: fail('fatal: bad revision') })
-    expect(() => commitsToRelease(run)).toThrow(/git log v0\.1\.0\.\.HEAD failed: fatal: bad revision/)
+    expect(() => commitsToRelease(run)).toThrow(
+      /git log v0\.1\.0\.\.HEAD failed: fatal: bad revision/,
+    )
   })
 
   it('asks git for the tag before the commit it is given', () => {
@@ -171,18 +192,32 @@ describe('buildReleaseNotes', () => {
   })
 
   it('lists the downloads by platform and leaves the metadata out of that list', () => {
-    expect(notes).toContain('- **Windows:** `KEYREC-0.1.0-win-arm64-setup.exe`, `KEYREC-0.1.0-win-x64-setup.exe`')
-    expect(notes).toContain('- **macOS:** `KEYREC-0.1.0-mac-arm64.dmg`, `KEYREC-0.1.0-mac-arm64.zip`')
-    expect(notes).toContain('- **Linux:** `KEYREC-0.1.0-linux-x86_64.AppImage`, `keyrec-0.1.0.x86_64.rpm`, `keyrec_0.1.0_amd64.deb`')
+    expect(notes).toContain(
+      '- **Windows:** `KEYREC-0.1.0-win-arm64-setup.exe`, `KEYREC-0.1.0-win-x64-setup.exe`',
+    )
+    expect(notes).toContain(
+      '- **macOS:** `KEYREC-0.1.0-mac-arm64.dmg`, `KEYREC-0.1.0-mac-arm64.zip`',
+    )
+    expect(notes).toContain(
+      '- **Linux:** `KEYREC-0.1.0-linux-x86_64.AppImage`, `keyrec-0.1.0.x86_64.rpm`, `keyrec_0.1.0_amd64.deb`',
+    )
     expect(notes).not.toContain('`latest.yml`')
   })
 
   it('says how to verify the download, with the repository and the key fingerprint', () => {
     expect(notes).toContain('gh attestation verify <file> --repo CamposCodes/keyrec')
     expect(notes).toContain('sha256sum --check --ignore-missing SHA256SUMS')
-    expect(notes).toContain('spctl -a -t exec -vv /Applications/KEYREC.app')
     expect(notes).toContain('0123456789ABCDEF0123456789ABCDEF01234567')
     expect(notes).toContain('KEYREC-0.1.0-sbom.cdx.json')
+  })
+
+  it('says the builds are not code signed and how to open them (decision of 2026-12-04)', () => {
+    expect(notes).toContain('### Unsigned builds')
+    expect(notes).toContain('**More info**, then **Run anyway**')
+    expect(notes).toContain('**Open Anyway**')
+    expect(notes).toContain('### Updating')
+    expect(notes).toMatch(/does not update itself yet\. Download the installer/)
+    expect(notes).not.toMatch(/Authenticode signed|Notarized Developer ID/)
   })
 
   it('lists the changes', () => {

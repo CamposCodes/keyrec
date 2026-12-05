@@ -63,7 +63,8 @@ async function makeAsar(dest: string, files: Readonly<Record<string, string>>): 
   await createPackageWithOptions(source, dest, { unpack: '*.node' })
 }
 
-const FEED = 'owner: CamposCodes\nrepo: keyrec\nprovider: github\nupdaterCacheDirName: keyrec-updater\n'
+const FEED =
+  'owner: CamposCodes\nrepo: keyrec\nprovider: github\nupdaterCacheDirName: keyrec-updater\n'
 
 interface AppOptions {
   asar?: Readonly<Record<string, string>>
@@ -100,7 +101,8 @@ async function makeApp(folder: string, options: AppOptions = {}): Promise<string
 }
 
 describe('the seam rules (a copy of the ones in tests/unit/testing/build.test.ts)', () => {
-  const flagged = (text: string): string[] => scanText('bundle.js', text, SEAM_RULES).map((f) => f.rule)
+  const flagged = (text: string): string[] =>
+    scanText('bundle.js', text, SEAM_RULES).map((f) => f.rule)
 
   it.each([
     ['the seam marker', "const tag = '__KEYREC_TEST_SEAM__'"],
@@ -172,7 +174,11 @@ describe('guardBundle (out/, before it goes into app.asar)', () => {
   })
 
   it('finds the marker in a chunk, in a renderer page and in a JSON file', () => {
-    for (const where of [['main', 'chunk-1.js'], ['renderer', 'index.html'], ['main', 'data.json']]) {
+    for (const where of [
+      ['main', 'chunk-1.js'],
+      ['renderer', 'index.html'],
+      ['main', 'data.json'],
+    ]) {
       const dir = tempDir()
       put(join(dir, 'main', 'index.js'), 'ok')
       put(join(dir, ...where), 'x __keyrecTest x')
@@ -189,7 +195,10 @@ describe('guardBundle (out/, before it goes into app.asar)', () => {
 describe('guardConfigFiles', () => {
   it('passes files without a placeholder, fails one with it, and fails a missing file', () => {
     const dir = tempDir()
-    const good = put(join(dir, 'package.json'), '{"homepage":"https://github.com/CamposCodes/keyrec"}')
+    const good = put(
+      join(dir, 'package.json'),
+      '{"homepage":"https://github.com/CamposCodes/keyrec"}',
+    )
     const bad = put(join(dir, 'electron-builder.yml'), 'homepage: https://owner.invalid\n')
     const checks = guardConfigFiles([good, bad, join(dir, 'nothing.yml')])
     expect(checks.map((item) => item.ok)).toEqual([true, false, false])
@@ -201,7 +210,11 @@ describe('the asar reader', () => {
   it('reads every packed file of an archive that @electron/asar wrote, byte for byte', async () => {
     const dir = tempDir()
     const big = 'a'.repeat(300_000) + '\n' + 'b'.repeat(70_000)
-    const files = { ...ASAR_FILES, 'out/main/big.js': big, 'node_modules/x/lib/index.js': 'module.exports = 1' }
+    const files = {
+      ...ASAR_FILES,
+      'out/main/big.js': big,
+      'node_modules/x/lib/index.js': 'module.exports = 1',
+    }
     const archive = join(dir, 'app.asar')
     await makeAsar(archive, { ...files, 'node_modules/x/prebuilds/win32-x64.node': 'ELF-ish' })
     const asar = openAsar(archive)
@@ -230,7 +243,11 @@ describe('readUpdateFeed', () => {
   it('reads the app-update.yml that electron-builder wrote for the publish flags of release.yml', () => {
     // Verbatim from a real `electron-builder --win nsis --publish never -c.publish.provider=github
     // -c.publish.owner=CamposCodes -c.publish.repo=keyrec` run (26.18.1).
-    expect(readUpdateFeed(FEED)).toEqual({ provider: 'github', owner: 'CamposCodes', repo: 'keyrec' })
+    expect(readUpdateFeed(FEED)).toEqual({
+      provider: 'github',
+      owner: 'CamposCodes',
+      repo: 'keyrec',
+    })
   })
 
   it('reads quoted values, and answers nothing for a file without a feed', () => {
@@ -246,14 +263,23 @@ describe('readUpdateFeed', () => {
 
 describe('guardPackage', () => {
   it('passes an unpacked app of each platform', async () => {
-    for (const folder of ['win-unpacked', 'win-arm64-unpacked', 'mac', 'mac-arm64', 'linux-unpacked', 'linux-arm64-unpacked']) {
+    for (const folder of [
+      'win-unpacked',
+      'win-arm64-unpacked',
+      'mac',
+      'mac-arm64',
+      'linux-unpacked',
+      'linux-arm64-unpacked',
+    ]) {
       const dir = await makeApp(folder)
       expect(failed(guardPackage(dir, { whisperSigned: true })), folder).toEqual([])
     }
   })
 
   it('knows where the resources of each layout are', () => {
-    expect(resourcesOf('d/win-unpacked', { platform: 'win32', arch: 'x64' })).toBe(join('d', 'win-unpacked', 'resources'))
+    expect(resourcesOf('d/win-unpacked', { platform: 'win32', arch: 'x64' })).toBe(
+      join('d', 'win-unpacked', 'resources'),
+    )
     expect(resourcesOf('d/mac-arm64', { platform: 'darwin', arch: 'arm64' })).toBe(
       join('d', 'mac-arm64', 'KEYREC.app', 'Contents', 'Resources'),
     )
@@ -289,22 +315,31 @@ describe('guardPackage', () => {
   it('fails an app without app.asar, and one whose archive has no out/ files', async () => {
     const dir = await makeApp('win-unpacked')
     rmSync(join(dir, 'resources', 'app.asar'))
-    expect(failed(guardPackage(dir, { whisperSigned: false }))).toEqual([expect.stringContaining('has resources/app.asar')])
+    expect(failed(guardPackage(dir, { whisperSigned: false }))).toEqual([
+      expect.stringContaining('has resources/app.asar'),
+    ])
     const hollow = await makeApp('win-unpacked', { asar: { 'package.json': '{}' } })
-    expect(failed(guardPackage(hollow, { whisperSigned: false })).join(' ')).toContain('app.asar holds no test seam')
+    expect(failed(guardPackage(hollow, { whisperSigned: false })).join(' ')).toContain(
+      'app.asar holds no test seam',
+    )
   })
 
   describe('the update feed (publish github CamposCodes/keyrec, given to electron-builder as -c flags)', () => {
     it('fails an app without app-update.yml, which would never find an update', async () => {
       const dir = await makeApp('win-unpacked', { feed: null })
-      expect(failed(guardPackage(dir, { whisperSigned: false }))).toEqual([expect.stringContaining('app-update.yml exists')])
+      expect(failed(guardPackage(dir, { whisperSigned: false }))).toEqual([
+        expect.stringContaining('app-update.yml exists'),
+      ])
     })
 
     it.each([
       ['another owner', 'owner: someone\nrepo: keyrec\nprovider: github\n'],
       ['another repository', 'owner: CamposCodes\nrepo: other\nprovider: github\n'],
       ['another provider', 'provider: generic\nurl: https://updates.example.org\n'],
-      ['a feed with a placeholder owner', 'owner: keyrec.invalid\nrepo: keyrec\nprovider: github\n'],
+      [
+        'a feed with a placeholder owner',
+        'owner: keyrec.invalid\nrepo: keyrec\nprovider: github\n',
+      ],
     ])('fails %s', async (_name, feed) => {
       const dir = await makeApp('win-unpacked', { feed })
       expect(failed(guardPackage(dir, { whisperSigned: false })).length).toBeGreaterThan(0)
@@ -324,7 +359,9 @@ describe('guardPackage', () => {
         },
       })
       const checks = guardPackage(dir, { whisperSigned: false })
-      expect(checks.find((item) => !item.ok)?.detail).toContain('whisper/binaries.json: a placeholder host')
+      expect(checks.find((item) => !item.ok)?.detail).toContain(
+        'whisper/binaries.json: a placeholder host',
+      )
     })
   })
 
@@ -356,7 +393,9 @@ describe('guardPackage', () => {
     })
 
     it('does not ask Linux for a signature, which it does not have', async () => {
-      const dir = await makeApp('linux-unpacked', { whisperManifest: { signing: { signed: false, method: null } } })
+      const dir = await makeApp('linux-unpacked', {
+        whisperManifest: { signing: { signed: false, method: null } },
+      })
       expect(failed(guardPackage(dir, { whisperSigned: true }))).toEqual([])
     })
   })
@@ -370,7 +409,9 @@ describe('guardDist (the electron-builder output folder)', () => {
     const dir = tempDir()
     put(join(dir, 'latest.yml'), latest('0.1.0'))
     put(join(dir, 'latest-mac.yml'), latest('0.1.0'))
-    expect(failed(guardDist(dir, { updateInfo: ['latest.yml', 'latest-mac.yml'], version: '0.1.0' }))).toEqual([])
+    expect(
+      failed(guardDist(dir, { updateInfo: ['latest.yml', 'latest-mac.yml'], version: '0.1.0' })),
+    ).toEqual([])
   })
 
   it('fails metadata of another version, a missing file and a placeholder', () => {
@@ -435,7 +476,7 @@ describe('SHA256SUMS', () => {
   it('fails a file that changed after the sums were written', () => {
     const dir = release()
     writeChecksums(dir)
-    writeFileSync(join(dir, 'KEYREC-0.1.0-mac-arm64.dmg'), 'tampered');
+    writeFileSync(join(dir, 'KEYREC-0.1.0-mac-arm64.dmg'), 'tampered')
     const checks = verifyChecksums(dir)
     expect(failed(checks)).toEqual(['every checksum in SHA256SUMS matches its file'])
     expect(checks.at(-1)?.detail).toContain('KEYREC-0.1.0-mac-arm64.dmg')
@@ -464,7 +505,10 @@ describe('SHA256SUMS', () => {
   it('parses the formats of sha256sum and shasum, and refuses paths and repeats', () => {
     const digest = 'a'.repeat(64)
     expect(parseChecksums(`${digest}  one.exe\n${digest} *two.dmg\n\n`)).toEqual({
-      entries: new Map([['one.exe', digest], ['two.dmg', digest]]),
+      entries: new Map([
+        ['one.exe', digest],
+        ['two.dmg', digest],
+      ]),
       problems: [],
     })
     const bad = parseChecksums(`${digest}  dir/one.exe\n${digest}  a\n${digest}  a\nzzz\n`)

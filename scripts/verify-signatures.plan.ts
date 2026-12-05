@@ -1,10 +1,12 @@
 // What each stage of the release signs, decided from the secrets that exist (task ARCH-17).
 //
 // release.yml maps its secrets to environment variables and runs `verify-signatures.ts plan <stage>`;
-// the decision comes back as step outputs. A tag build (RELEASE_MODE=release) fails on a missing or a
-// half-set secret and never goes out unsigned. A dry run (a manual run, which publishes nothing) signs
-// what it can and says what it skipped. A half-set group of secrets fails in both modes: that is a
-// mistake, and a dry run that quietly skipped the signing would hide it.
+// the decision comes back as step outputs. KEYREC is released WITHOUT Apple and Windows code signing
+// (docs/plan/00-decisions.md, 2026-12-04: the SmartScreen and Gatekeeper warnings are accepted), so a
+// missing group of secrets is never fatal: a tag build (RELEASE_MODE=release) goes out unsigned and
+// says so with a warning, a dry run (a manual run, which publishes nothing) with a notice. Whatever
+// secrets exist are still used. A half-set group of secrets fails in both modes: that is a mistake,
+// and a run that quietly skipped the signing would hide it.
 import { type Env, OFFICIAL_REPOSITORY, UsageError } from './verify-signatures.shared.ts'
 
 export type ReleaseMode = 'release' | 'dry-run'
@@ -92,13 +94,13 @@ const SEMVER_TAG =
   /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/
 
 /**
- * What "nothing to sign with" means. A tag build has to be signed, so it is a problem. A dry run goes
- * on unsigned and says so.
+ * What "nothing to sign with" means. Code signing is not required (decision of 2026-12-04), so a tag
+ * build goes on unsigned with a warning in its log, and a dry run with a notice.
  */
 function absent(plan: Plan, mode: ReleaseMode, what: string, how: string): void {
   if (mode === 'release') {
-    plan.problems.push(
-      `${what} is not configured, and a release is never published unsigned. ${how}`,
+    plan.warnings.push(
+      `${what} is not configured: this release goes out unsigned (docs/plan/00-decisions.md, 2026-12-04). ${how}`,
     )
   } else {
     plan.notices.push(`${what} is not configured: this dry run goes on unsigned. ${how}`)
@@ -247,8 +249,11 @@ export function planPreflight(env: Env, packageVersion: string): Plan {
   if (plan.problems.length === 0 && !whisperSign) {
     const how =
       'whisper-build.yml signs all four Windows and macOS targets or none: WHISPER_SIGN_PFX_BASE64 and WHISPER_SIGN_PFX_PASSWORD for Windows, WHISPER_SIGN_IDENTITY, WHISPER_SIGN_P12_BASE64 and WHISPER_SIGN_P12_PASSWORD for macOS (repository secrets, because a reusable workflow cannot read environment secrets). Without them whisper-cli is unsigned and Apple refuses to notarize the app.'
+    // Unsigned releases are the decision of 2026-12-04, so a release goes on with whisper-cli unsigned.
     if (mode === 'release') {
-      plan.problems.push(`whisper-cli signing is not configured. ${how}`)
+      plan.warnings.push(
+        `whisper-cli signing is not configured: this release ships it unsigned. ${how}`,
+      )
     } else {
       plan.warnings.push(
         `whisper-cli signing is not configured: this dry run builds it unsigned. ${how}`,

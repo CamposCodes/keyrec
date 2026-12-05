@@ -12,8 +12,9 @@ import {
 import { UsageError } from './verify-signatures.shared.ts'
 
 // ARCH-17: what each stage of the release signs, decided from the secrets that exist. "Every signing
-// step is gated cleanly" is this file: no secret at all is a notice in a dry run and a failure in a
-// release, a half-set group of secrets is a failure in both, and a complete group switches the step on.
+// step is gated cleanly" is this file: no secret at all is a notice in a dry run and a warning in a
+// release (no code signing, docs/plan/00-decisions.md 2026-12-04: a release goes out unsigned), a
+// half-set group of secrets is a failure in both, and a complete group switches the step on.
 
 /** An environment in which exactly these variables are set. */
 function setEnv(
@@ -108,9 +109,9 @@ describe('plan preflight', () => {
     expect(plan.problems).toEqual([])
     expect(plan.outputs).toMatchObject({ prerelease: 'true', attest: 'false' })
     expect(planPreflight({ ...tagRun, ...signing }, '0.1.0').outputs.attest).toBe('true')
-    expect(planPreflight({ ...tagRun, ...signing, REPO_PRIVATE: undefined }, '0.1.0').outputs.attest).toBe(
-      'false',
-    )
+    expect(
+      planPreflight({ ...tagRun, ...signing, REPO_PRIVATE: undefined }, '0.1.0').outputs.attest,
+    ).toBe('false')
   })
 
   describe('a dry run', () => {
@@ -144,24 +145,33 @@ describe('plan preflight', () => {
       expect(planPreflight({ ...tagRun, ...signing }, '0.1.0').outputs.whisper_sign).toBe('true')
     })
 
-    it('is off in a dry run with one platform only, and a failure in a release', () => {
+    it('is off with one platform only, a warning in both modes', () => {
       const windowsOnly = setEnv(WHISPER_WIN)
       const macOnly = setEnv(WHISPER_MAC)
-      const dryRun = { ...tagRun, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF_TYPE: 'branch', GITHUB_REF: 'refs/heads/main' }
+      const dryRun = {
+        ...tagRun,
+        GITHUB_EVENT_NAME: 'workflow_dispatch',
+        GITHUB_REF_TYPE: 'branch',
+        GITHUB_REF: 'refs/heads/main',
+      }
       for (const secrets of [windowsOnly, macOnly]) {
         const dry = planPreflight({ ...dryRun, ...secrets }, '0.1.0')
         expect(dry.problems).toEqual([])
         expect(dry.outputs.whisper_sign).toBe('false')
         expect(dry.warnings.join(' ')).toMatch(/all four Windows and macOS targets or none/)
-        expect(problems(planPreflight({ ...tagRun, ...secrets }, '0.1.0'))).toMatch(
-          /whisper-cli signing is not configured/,
-        )
+        const release = planPreflight({ ...tagRun, ...secrets }, '0.1.0')
+        expect(release.problems).toEqual([])
+        expect(release.outputs.whisper_sign).toBe('false')
+        expect(release.warnings.join(' ')).toMatch(/this release ships it unsigned/)
       }
     })
 
-    it('fails a release without any whisper secret, and says where they must live', () => {
+    it('lets a release go on without any whisper secret, and says where they would live', () => {
       const plan = planPreflight(tagRun, '0.1.0')
-      expect(problems(plan)).toMatch(/repository secrets, because a reusable workflow cannot read environment secrets/)
+      expect(plan.problems).toEqual([])
+      expect(plan.warnings.join(' ')).toMatch(
+        /repository secrets, because a reusable workflow cannot read environment secrets/,
+      )
     })
 
     it.each([
@@ -202,13 +212,14 @@ describe('plan windows', () => {
     expect(plan.notices.join(' ')).toMatch(/both configured/)
   })
 
-  it('goes on unsigned in a dry run and fails a release, when there is nothing', () => {
+  it('goes on unsigned in a dry run and in a release, when there is nothing', () => {
     const dry = planWindows({}, 'dry-run')
     expect(dry.problems).toEqual([])
     expect(dry.outputs).toEqual({ sign: 'false', method: 'none' })
     expect(dry.notices.join(' ')).toMatch(/goes on unsigned/)
     const release = planWindows({}, 'release')
-    expect(problems(release)).toMatch(/never published unsigned/)
+    expect(release.problems).toEqual([])
+    expect(release.warnings.join(' ')).toMatch(/this release goes out unsigned/)
     expect(release.outputs.sign).toBe('false')
   })
 
@@ -226,7 +237,10 @@ describe('plan windows', () => {
   })
 
   it('names what is missing', () => {
-    const plan = planWindows(setEnv(without([...AZURE, ...AZURE_VARS], 'AZURE_TS_PUBLISHER')), 'release')
+    const plan = planWindows(
+      setEnv(without([...AZURE, ...AZURE_VARS], 'AZURE_TS_PUBLISHER')),
+      'release',
+    )
     expect(problems(plan)).toContain('AZURE_TS_PUBLISHER')
   })
 
@@ -250,16 +264,19 @@ describe('plan macos', () => {
   })
 
   it('prefers the API key when both are complete', () => {
-    expect(planMacos(setEnv([...MAC_CERT, ...API_KEY, ...APPLE_ID]), 'release').outputs.notary).toBe(
-      'api-key',
-    )
+    expect(
+      planMacos(setEnv([...MAC_CERT, ...API_KEY, ...APPLE_ID]), 'release').outputs.notary,
+    ).toBe('api-key')
   })
 
-  it('goes on unsigned in a dry run and fails a release, when there is nothing', () => {
+  it('goes on unsigned in a dry run and in a release, when there is nothing', () => {
     const dry = planMacos({}, 'dry-run')
     expect(dry.problems).toEqual([])
     expect(dry.outputs).toEqual({ sign: 'false', notary: 'none' })
-    expect(problems(planMacos({}, 'release'))).toMatch(/never published unsigned/)
+    const release = planMacos({}, 'release')
+    expect(release.problems).toEqual([])
+    expect(release.outputs).toEqual({ sign: 'false', notary: 'none' })
+    expect(release.warnings.join(' ')).toMatch(/this release goes out unsigned/)
   })
 
   it('warns about a signed dry run without notarization, and fails a release without it', () => {
@@ -273,7 +290,9 @@ describe('plan macos', () => {
   it('refuses notarization credentials without a certificate', () => {
     for (const names of [API_KEY, APPLE_ID]) {
       for (const mode of ['dry-run', 'release'] as const) {
-        expect(problems(planMacos(setEnv(names), mode))).toMatch(/notarizes only an app that it signed/)
+        expect(problems(planMacos(setEnv(names), mode))).toMatch(
+          /notarizes only an app that it signed/,
+        )
       }
     }
   })
@@ -294,7 +313,11 @@ describe('plan finalize', () => {
 
   it('signs with GPG when the key exists, and carries the expected fingerprint on', () => {
     const plan = planFinalize(
-      { GPG_PRIVATE_KEY: 'key', GPG_PASSPHRASE: 'pass', GPG_KEY_FINGERPRINT: FINGERPRINT.toLowerCase() },
+      {
+        GPG_PRIVATE_KEY: 'key',
+        GPG_PASSPHRASE: 'pass',
+        GPG_KEY_FINGERPRINT: FINGERPRINT.toLowerCase(),
+      },
       'release',
     )
     expect(plan.problems).toEqual([])
@@ -303,7 +326,10 @@ describe('plan finalize', () => {
 
   it('accepts a fingerprint written in groups, and a key without a passphrase', () => {
     const plan = planFinalize(
-      { GPG_PRIVATE_KEY: 'key', GPG_KEY_FINGERPRINT: '0123 4567 89AB CDEF 0123 4567 89AB CDEF 0123 4567' },
+      {
+        GPG_PRIVATE_KEY: 'key',
+        GPG_KEY_FINGERPRINT: '0123 4567 89AB CDEF 0123 4567 89AB CDEF 0123 4567',
+      },
       'release',
     )
     expect(plan.problems).toEqual([])
@@ -311,17 +337,20 @@ describe('plan finalize', () => {
     expect(plan.notices.join(' ')).toMatch(/without a passphrase/)
   })
 
-  it('skips GPG in a dry run and fails a release, when there is no key', () => {
+  it('skips GPG in a dry run and, with a warning, in a release, when there is no key', () => {
     const dry = planFinalize({}, 'dry-run')
     expect(dry.problems).toEqual([])
     expect(dry.outputs.gpg).toBe('false')
-    expect(problems(planFinalize({}, 'release'))).toMatch(/never published unsigned/)
+    const release = planFinalize({}, 'release')
+    expect(release.problems).toEqual([])
+    expect(release.outputs.gpg).toBe('false')
+    expect(release.warnings.join(' ')).toMatch(/this release goes out unsigned/)
   })
 
   it('refuses a fingerprint that is not one, and a fingerprint without a key', () => {
-    expect(problems(planFinalize({ GPG_PRIVATE_KEY: 'key', GPG_KEY_FINGERPRINT: 'ABCD' }, 'dry-run'))).toMatch(
-      /not a full fingerprint/,
-    )
+    expect(
+      problems(planFinalize({ GPG_PRIVATE_KEY: 'key', GPG_KEY_FINGERPRINT: 'ABCD' }, 'dry-run')),
+    ).toMatch(/not a full fingerprint/)
     expect(problems(planFinalize({ GPG_KEY_FINGERPRINT: FINGERPRINT }, 'dry-run'))).toMatch(
       /GPG_PRIVATE_KEY is not/,
     )
@@ -338,8 +367,12 @@ describe('PLAN_ENV (the variables that release.yml maps for each stage)', () => 
     expect(planWindows(setEnv(PLAN_ENV.windows), 'release').problems).toEqual([])
     expect(planMacos(setEnv(PLAN_ENV.macos), 'release').problems).toEqual([])
     expect(
-      planFinalize(setEnv(PLAN_ENV.finalize, { GPG_KEY_FINGERPRINT: '0123456789ABCDEF0123456789ABCDEF01234567' }), 'release')
-        .problems,
+      planFinalize(
+        setEnv(PLAN_ENV.finalize, {
+          GPG_KEY_FINGERPRINT: '0123456789ABCDEF0123456789ABCDEF01234567',
+        }),
+        'release',
+      ).problems,
     ).toEqual([])
     const preflight = planPreflight(
       {

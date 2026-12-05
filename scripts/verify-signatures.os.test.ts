@@ -102,7 +102,8 @@ describe('parseSigntoolSigner', () => {
   })
 
   it('does not take the certificate of the timestamp server for the signer', () => {
-    const noChain = 'The signature is timestamped: x\nTimestamp Verified by:\n    Issued to: Some Timestamp CA\n'
+    const noChain =
+      'The signature is timestamped: x\nTimestamp Verified by:\n    Issued to: Some Timestamp CA\n'
     expect(parseSigntoolSigner(noChain)).toBeUndefined()
   })
 
@@ -113,7 +114,9 @@ describe('parseSigntoolSigner', () => {
 
 describe('findSigntool', () => {
   it('takes SIGNTOOL_PATH when it is set', () => {
-    expect(findSigntool({ SIGNTOOL_PATH: 'C:\\tools\\signtool.exe' })).toBe('C:\\tools\\signtool.exe')
+    expect(findSigntool({ SIGNTOOL_PATH: 'C:\\tools\\signtool.exe' })).toBe(
+      'C:\\tools\\signtool.exe',
+    )
   })
 
   it('takes the newest Windows SDK that has an x64 signtool, and falls back to the PATH', () => {
@@ -122,7 +125,9 @@ describe('findSigntool', () => {
     put(join(kits, '10.0.19041.0', 'x64', 'signtool.exe'))
     put(join(kits, '10.0.22621.0', 'x64', 'signtool.exe'))
     put(join(kits, '10.0.26100.0', 'arm64', 'signtool.exe'))
-    expect(findSigntool({ 'ProgramFiles(x86)': programFiles })).toBe(join(kits, '10.0.22621.0', 'x64', 'signtool.exe'))
+    expect(findSigntool({ 'ProgramFiles(x86)': programFiles })).toBe(
+      join(kits, '10.0.22621.0', 'x64', 'signtool.exe'),
+    )
     expect(findSigntool({ 'ProgramFiles(x86)': tempDir() })).toBe('signtool')
   })
 })
@@ -138,26 +143,37 @@ describe('windowsTargets', () => {
     return app
   }
   const relative = (app: string, files: readonly string[]): string[] =>
-    files.map((file) => file.slice(app.length + 1).split('\\').join('/'))
+    files.map((file) =>
+      file
+        .slice(app.length + 1)
+        .split('\\')
+        .join('/'),
+    )
 
   it('is the installers, the app and ffmpeg, plus whisper-cli once the whisper build has signed it', () => {
     const app = unpackedApp()
-    expect(relative(app, windowsTargets({ installers: [], apps: [app], whisperSigned: false }))).toEqual([
-      'KEYREC.exe',
-      'resources/bin/win32-x64/ffmpeg.exe',
-    ])
-    expect(relative(app, windowsTargets({ installers: [], apps: [app], whisperSigned: true }))).toEqual([
+    expect(
+      relative(app, windowsTargets({ installers: [], apps: [app], whisperSigned: false })),
+    ).toEqual(['KEYREC.exe', 'resources/bin/win32-x64/ffmpeg.exe'])
+    expect(
+      relative(app, windowsTargets({ installers: [], apps: [app], whisperSigned: true })),
+    ).toEqual([
       'KEYREC.exe',
       'resources/bin/win32-x64/ffmpeg.exe',
       'resources/whisper/win32-x64/ggml-base.dll',
       'resources/whisper/win32-x64/whisper-cli.exe',
     ])
-    expect(windowsTargets({ installers: ['a-setup.exe'], apps: [], whisperSigned: true })).toEqual(['a-setup.exe'])
+    expect(windowsTargets({ installers: ['a-setup.exe'], apps: [], whisperSigned: true })).toEqual([
+      'a-setup.exe',
+    ])
   })
 })
 
 describe('verifyWindows', () => {
-  const options = (files: readonly string[], extra: Partial<Parameters<typeof verifyWindows>[0]> = {}) => ({
+  const options = (
+    files: readonly string[],
+    extra: Partial<Parameters<typeof verifyWindows>[0]> = {},
+  ) => ({
     installers: files,
     apps: [],
     whisperSigned: false,
@@ -176,7 +192,9 @@ describe('verifyWindows', () => {
     const installer = put(join(tempDir(), 'a-setup.exe'))
     const checks = verifyWindows(
       options([installer]),
-      fakeRun(() => fail('SignTool Error: A certificate chain could not be built to a trusted root authority.')).run,
+      fakeRun(() =>
+        fail('SignTool Error: A certificate chain could not be built to a trusted root authority.'),
+      ).run,
     )
     expect(failed(checks)).toHaveLength(1)
     expect(checks[0]?.detail).toContain('certificate chain could not be built')
@@ -184,19 +202,24 @@ describe('verifyWindows', () => {
 
   it('fails a signature without a timestamp, which stops being valid when the certificate expires', () => {
     const installer = put(join(tempDir(), 'a-setup.exe'))
-    const noTimestamp = SIGNTOOL_OUTPUT.replace(/The signature is timestamped[\s\S]*?Successfully/, 'Successfully')
-    expect(failed(verifyWindows(options([installer]), fakeRun(() => ok(noTimestamp)).run))).toEqual([
-      expect.stringContaining('the signature has a timestamp'),
-    ])
+    const noTimestamp = SIGNTOOL_OUTPUT.replace(
+      /The signature is timestamped[\s\S]*?Successfully/,
+      'Successfully',
+    )
+    expect(failed(verifyWindows(options([installer]), fakeRun(() => ok(noTimestamp)).run))).toEqual(
+      [expect.stringContaining('the signature has a timestamp')],
+    )
   })
 
   it('checks the publisher when it is given one', () => {
     const installer = put(join(tempDir(), 'a-setup.exe'))
     const run = fakeRun(() => ok(SIGNTOOL_OUTPUT)).run
-    expect(failed(verifyWindows(options([installer], { publisher: 'Example Publisher' }), run))).toEqual([])
-    expect(failed(verifyWindows(options([installer], { publisher: 'Someone Else' }), run))).toEqual([
-      expect.stringContaining('signed by Someone Else'),
-    ])
+    expect(
+      failed(verifyWindows(options([installer], { publisher: 'Example Publisher' }), run)),
+    ).toEqual([])
+    expect(failed(verifyWindows(options([installer], { publisher: 'Someone Else' }), run))).toEqual(
+      [expect.stringContaining('signed by Someone Else')],
+    )
   })
 
   it('fails a file that is not there and a run with nothing to verify, and a signtool that is not there', () => {
@@ -204,7 +227,12 @@ describe('verifyWindows', () => {
     expect(failed(verifyWindows(options([join(tempDir(), 'gone.exe')]), run))).toHaveLength(1)
     expect(failed(verifyWindows(options([]), run))).toEqual(['there are Windows files to verify'])
     const installer = put(join(tempDir(), 'a-setup.exe'))
-    const missing = fakeRun(() => ({ status: null, stdout: '', stderr: '', error: 'spawn signtool ENOENT' })).run
+    const missing = fakeRun(() => ({
+      status: null,
+      stdout: '',
+      stderr: '',
+      error: 'spawn signtool ENOENT',
+    })).run
     const [result] = verifyWindows(options([installer]), missing)
     expect(result?.ok).toBe(false)
     expect(result?.detail).toBe('spawn signtool ENOENT')
@@ -262,7 +290,12 @@ describe('parseCodesign', () => {
 
   it('reads an ad hoc signature, which has no team, no timestamp and no runtime', () => {
     const info = parseCodesign(CODESIGN_ADHOC)
-    expect(info).toMatchObject({ authorities: [], hardenedRuntime: false, timestamp: false, adhoc: true })
+    expect(info).toMatchObject({
+      authorities: [],
+      hardenedRuntime: false,
+      timestamp: false,
+      adhoc: true,
+    })
     expect(info.teamId).toBeUndefined()
   })
 
@@ -320,7 +353,17 @@ function macApp(options: { whisper?: boolean } = {}): string {
   const resources = join(app, 'Contents', 'Resources')
   put(join(resources, 'app.asar'), 'archive')
   put(join(resources, 'bin', 'darwin-arm64', 'ffmpeg'), MACH_O)
-  put(join(resources, 'app.asar.unpacked', 'node_modules', 'better-sqlite3', 'prebuilds', 'darwin-arm64.node'), MACH_O)
+  put(
+    join(
+      resources,
+      'app.asar.unpacked',
+      'node_modules',
+      'better-sqlite3',
+      'prebuilds',
+      'darwin-arm64.node',
+    ),
+    MACH_O,
+  )
   if (options.whisper !== false) {
     put(join(resources, 'whisper', 'darwin-arm64', 'whisper-cli'), MACH_O)
     put(join(resources, 'whisper', 'darwin-arm64', 'libggml.dylib'), MACH_O)
@@ -352,7 +395,9 @@ describe('verifyMacApp', () => {
     expect(calls).toContain(`codesign --verify --deep --strict --verbose=2 ${app}`)
     expect(calls).toContain(`spctl -a -t exec -vv ${app}`)
     expect(calls).toContain(`xcrun stapler validate ${app}`)
-    const nested = calls.filter((call) => call.startsWith('codesign --verify --strict --verbose=2 '))
+    const nested = calls.filter((call) =>
+      call.startsWith('codesign --verify --strict --verbose=2 '),
+    )
     expect(nested.map((call) => call.split(/[\\/]/).at(-1)).sort()).toEqual([
       'darwin-arm64.node',
       'ffmpeg',
@@ -369,7 +414,9 @@ describe('verifyMacApp', () => {
 
   it('fails an app that Gatekeeper accepts but not as a notarized one', () => {
     const run = fakeRun(
-      macPrograms((command) => (command === 'spctl' ? ok('', 'accepted\nsource=Developer ID') : undefined)),
+      macPrograms((command) =>
+        command === 'spctl' ? ok('', 'accepted\nsource=Developer ID') : undefined,
+      ),
     ).run
     expect(failed(verifyMacApp(macApp(), 'KEYREC.app', { notarized: true }, run))).toEqual([
       expect.stringContaining('spctl -a -t exec accepts it as a notarized'),
@@ -377,9 +424,17 @@ describe('verifyMacApp', () => {
   })
 
   it('fails an app that spctl rejects and one whose ticket is not stapled', () => {
-    const rejected = fakeRun(macPrograms((command) => (command === 'spctl' ? fail('rejected\nsource=Unnotarized Developer ID') : undefined))).run
+    const rejected = fakeRun(
+      macPrograms((command) =>
+        command === 'spctl' ? fail('rejected\nsource=Unnotarized Developer ID') : undefined,
+      ),
+    ).run
     expect(failed(verifyMacApp(macApp(), 'a', { notarized: true }, rejected))).toHaveLength(1)
-    const noTicket = fakeRun(macPrograms((command) => (command === 'xcrun' ? fail('does not have a ticket stapled to it') : undefined))).run
+    const noTicket = fakeRun(
+      macPrograms((command) =>
+        command === 'xcrun' ? fail('does not have a ticket stapled to it') : undefined,
+      ),
+    ).run
     expect(failed(verifyMacApp(macApp(), 'a', { notarized: true }, noTicket))).toEqual([
       expect.stringContaining('stapler validate'),
     ])
@@ -399,7 +454,11 @@ describe('verifyMacApp', () => {
   })
 
   it('fails an app signed ad hoc, which is what electron-builder 26 makes without a certificate', () => {
-    const run = fakeRun(macPrograms((command, args) => (command === 'codesign' && args[0] === '-dvv' ? ok('', CODESIGN_ADHOC) : undefined))).run
+    const run = fakeRun(
+      macPrograms((command, args) =>
+        command === 'codesign' && args[0] === '-dvv' ? ok('', CODESIGN_ADHOC) : undefined,
+      ),
+    ).run
     const [, signature] = verifyMacApp(macApp(), 'a', { notarized: false }, run)
     expect(signature?.ok).toBe(false)
     expect(signature?.detail).toContain('ad hoc signature')
@@ -424,34 +483,66 @@ describe('verifyMacApp', () => {
     })
 
     it('fails whisper-cli that was signed without the hardened runtime or a timestamp', () => {
-      const weak = CODESIGN_APP.replace('flags=0x10000(runtime)', 'flags=0x0(none)').replace(/^Timestamp=.*\n/m, '')
-      const [problem] = verifyMacApp(macApp(), 'a', { notarized: true }, whisperAs(weak)).filter((item) => !item.ok)
+      const weak = CODESIGN_APP.replace('flags=0x10000(runtime)', 'flags=0x0(none)').replace(
+        /^Timestamp=.*\n/m,
+        '',
+      )
+      const [problem] = verifyMacApp(macApp(), 'a', { notarized: true }, whisperAs(weak)).filter(
+        (item) => !item.ok,
+      )
       expect(problem?.detail).toBe('no hardened runtime, no secure timestamp')
     })
 
     it('fails whisper-cli that is not signed at all, which is what notarization refuses', () => {
       const run = fakeRun(
         macPrograms((command, args) =>
-          command === 'codesign' && args[0] === '--verify' && args[1] === '--strict' && args[2] === '--verbose=2' && args[3]?.includes('whisper-cli') === true
+          command === 'codesign' &&
+          args[0] === '--verify' &&
+          args[1] === '--strict' &&
+          args[2] === '--verbose=2' &&
+          args[3]?.includes('whisper-cli') === true
             ? fail('code object is not signed at all')
             : undefined,
         ),
       ).run
-      const [problem] = verifyMacApp(macApp(), 'a', { notarized: true }, run).filter((item) => !item.ok)
+      const [problem] = verifyMacApp(macApp(), 'a', { notarized: true }, run).filter(
+        (item) => !item.ok,
+      )
       expect(problem?.name).toContain('whisper-cli is signed')
       expect(problem?.detail).toContain('not signed at all')
     })
 
     it('fails a bundle that has no whisper-cli at all', () => {
-      const [problem] = verifyMacApp(macApp({ whisper: false }), 'a', { notarized: false }, fakeRun(macPrograms()).run).filter(
-        (item) => !item.ok,
-      )
+      const [problem] = verifyMacApp(
+        macApp({ whisper: false }),
+        'a',
+        { notarized: false },
+        fakeRun(macPrograms()).run,
+      ).filter((item) => !item.ok)
       expect(problem?.name).toContain('whisper-cli is in the bundle')
     })
 
     it('uses the Team ID that it is given instead of the one of the app', () => {
-      expect(failed(verifyMacApp(macApp(), 'a', { notarized: false, teamId: 'ZZZZZ99999' }, fakeRun(macPrograms()).run)).length).toBeGreaterThan(0)
-      expect(failed(verifyMacApp(macApp(), 'a', { notarized: false, teamId: TEAM }, fakeRun(macPrograms()).run))).toEqual([])
+      expect(
+        failed(
+          verifyMacApp(
+            macApp(),
+            'a',
+            { notarized: false, teamId: 'ZZZZZ99999' },
+            fakeRun(macPrograms()).run,
+          ),
+        ).length,
+      ).toBeGreaterThan(0)
+      expect(
+        failed(
+          verifyMacApp(
+            macApp(),
+            'a',
+            { notarized: false, teamId: TEAM },
+            fakeRun(macPrograms()).run,
+          ),
+        ),
+      ).toEqual([])
     })
   })
 })
@@ -463,21 +554,55 @@ describe('verifyMacos (the app, the zip that the updater downloads, the disk ima
     const { run, calls } = fakeRun((command, args) => {
       if (command === 'ditto') {
         const destination = args.at(-1) ?? ''
-        put(join(destination, 'KEYREC.app', 'Contents', 'Resources', 'whisper', 'darwin-arm64', 'whisper-cli'), MACH_O)
+        put(
+          join(
+            destination,
+            'KEYREC.app',
+            'Contents',
+            'Resources',
+            'whisper',
+            'darwin-arm64',
+            'whisper-cli',
+          ),
+          MACH_O,
+        )
         return ok()
       }
       if (command === 'hdiutil' && args[0] === 'attach') {
         const mountpoint = args[args.indexOf('-mountpoint') + 1] ?? ''
-        put(join(mountpoint, 'KEYREC.app', 'Contents', 'Resources', 'whisper', 'darwin-arm64', 'whisper-cli'), MACH_O)
+        put(
+          join(
+            mountpoint,
+            'KEYREC.app',
+            'Contents',
+            'Resources',
+            'whisper',
+            'darwin-arm64',
+            'whisper-cli',
+          ),
+          MACH_O,
+        )
         return ok()
       }
       if (command === 'hdiutil') return ok()
       return programs(command, args)
     })
-    const checks = verifyMacos({ apps: [app], zips: ['KEYREC-0.1.0-mac-arm64.zip'], dmgs: ['KEYREC-0.1.0-mac-arm64.dmg'], notarized: true }, run)
+    const checks = verifyMacos(
+      {
+        apps: [app],
+        zips: ['KEYREC-0.1.0-mac-arm64.zip'],
+        dmgs: ['KEYREC-0.1.0-mac-arm64.dmg'],
+        notarized: true,
+      },
+      run,
+    )
     expect(failed(checks)).toEqual([])
-    expect(calls.filter((call) => call.startsWith('ditto -x -k KEYREC-0.1.0-mac-arm64.zip '))).toHaveLength(1)
-    expect(calls.filter((call) => call.startsWith('hdiutil attach -nobrowse -readonly -mountpoint '))).toHaveLength(1)
+    expect(
+      calls.filter((call) => call.startsWith('ditto -x -k KEYREC-0.1.0-mac-arm64.zip ')),
+    ).toHaveLength(1)
+    expect(
+      calls.filter((call) => call.startsWith('hdiutil attach -nobrowse -readonly -mountpoint ')),
+    ).toHaveLength(1)
     expect(calls.filter((call) => call.startsWith('hdiutil detach -force '))).toHaveLength(1)
     // Checks of each container say which one they are about.
     expect(checks.some((item) => item.name.startsWith('KEYREC-0.1.0-mac-arm64.zip: '))).toBe(true)
@@ -487,19 +612,25 @@ describe('verifyMacos (the app, the zip that the updater downloads, the disk ima
   it('fails a zip that does not hold the app, a dmg that does not mount, and a folder that is not there', () => {
     const { run, calls } = fakeRun((command, args) => {
       if (command === 'ditto') return ok()
-      if (command === 'hdiutil' && args[0] === 'attach') return fail('hdiutil: attach failed - image not recognized')
+      if (command === 'hdiutil' && args[0] === 'attach')
+        return fail('hdiutil: attach failed - image not recognized')
       throw new Error(`unexpected ${command}`)
     })
-    const checks = verifyMacos({ apps: [join(tempDir(), 'KEYREC.app')], zips: ['a.zip'], dmgs: ['a.dmg'], notarized: true }, run)
+    const checks = verifyMacos(
+      { apps: [join(tempDir(), 'KEYREC.app')], zips: ['a.zip'], dmgs: ['a.dmg'], notarized: true },
+      run,
+    )
     expect(failed(checks)).toHaveLength(3)
     // A dmg that never mounted is not detached.
     expect(calls.some((call) => call.startsWith('hdiutil detach'))).toBe(false)
   })
 
   it('fails a run with nothing to verify', () => {
-    expect(failed(verifyMacos({ apps: [], zips: [], dmgs: [], notarized: true }, fakeRun(macPrograms()).run))).toEqual([
-      'there are macOS files to verify',
-    ])
+    expect(
+      failed(
+        verifyMacos({ apps: [], zips: [], dmgs: [], notarized: true }, fakeRun(macPrograms()).run),
+      ),
+    ).toEqual(['there are macOS files to verify'])
   })
 })
 
@@ -520,7 +651,11 @@ const gpgGood = (fingerprint = FINGERPRINT): string =>
 
 describe('parseGpgStatus', () => {
   it('accepts a good signature and reads the fingerprint of the primary key', () => {
-    expect(parseGpgStatus(gpgGood())).toEqual({ good: true, fingerprint: FINGERPRINT, problems: [] })
+    expect(parseGpgStatus(gpgGood())).toEqual({
+      good: true,
+      fingerprint: FINGERPRINT,
+      problems: [],
+    })
   })
 
   it('reads the primary key rather than the subkey that signed', () => {
@@ -534,7 +669,10 @@ describe('parseGpgStatus', () => {
     ['an expired key', '[GNUPG:] EXPKEYSIG 89ABCDEF01234567 Example'],
     ['a revoked key', '[GNUPG:] REVKEYSIG 89ABCDEF01234567 Example'],
     ['an expired signature', '[GNUPG:] EXPSIG 89ABCDEF01234567 Example'],
-    ['an unknown key', '[GNUPG:] ERRSIG 89ABCDEF01234567 22 10 00 1764412800 9 -\n[GNUPG:] NO_PUBKEY 89ABCDEF01234567'],
+    [
+      'an unknown key',
+      '[GNUPG:] ERRSIG 89ABCDEF01234567 22 10 00 1764412800 9 -\n[GNUPG:] NO_PUBKEY 89ABCDEF01234567',
+    ],
   ])('refuses %s, even next to a good-looking line', (_name, line) => {
     const status = parseGpgStatus(`${gpgGood()}\n${line}`)
     expect(status.good).toBe(false)
@@ -550,10 +688,20 @@ describe('parseGpgStatus', () => {
 
 describe('linuxSigned', () => {
   it('covers the Linux packages and SHA256SUMS, and nothing else', () => {
-    for (const name of ['KEYREC-0.1.0-linux-x86_64.AppImage', 'keyrec_0.1.0_amd64.deb', 'keyrec-0.1.0.x86_64.rpm', 'SHA256SUMS']) {
+    for (const name of [
+      'KEYREC-0.1.0-linux-x86_64.AppImage',
+      'keyrec_0.1.0_amd64.deb',
+      'keyrec-0.1.0.x86_64.rpm',
+      'SHA256SUMS',
+    ]) {
       expect(linuxSigned(name), name).toBe(true)
     }
-    for (const name of ['KEYREC-0.1.0-win-x64-setup.exe', 'latest-linux.yml', 'SHA256SUMS.asc', 'keyrec.deb.asc']) {
+    for (const name of [
+      'KEYREC-0.1.0-win-x64-setup.exe',
+      'latest-linux.yml',
+      'SHA256SUMS.asc',
+      'keyrec.deb.asc',
+    ]) {
       expect(linuxSigned(name), name).toBe(false)
     }
   })
@@ -562,7 +710,11 @@ describe('linuxSigned', () => {
 describe('verifyLinux', () => {
   function release(missingSignature?: string): { dir: string; key: string } {
     const dir = tempDir()
-    for (const name of ['KEYREC-0.1.0-linux-x86_64.AppImage', 'keyrec_0.1.0_amd64.deb', 'SHA256SUMS']) {
+    for (const name of [
+      'KEYREC-0.1.0-linux-x86_64.AppImage',
+      'keyrec_0.1.0_amd64.deb',
+      'SHA256SUMS',
+    ]) {
       put(join(dir, name), name)
       if (name !== missingSignature) put(join(dir, `${name}.asc`), 'signature')
     }
@@ -594,7 +746,9 @@ describe('verifyLinux', () => {
 
   it('fails a package whose signature is bad', () => {
     const { dir, key } = release()
-    const run = gpg((file) => (file.endsWith('.deb') ? ok('[GNUPG:] BADSIG 89ABCDEF01234567 x', '') : ok(gpgGood()))).run
+    const run = gpg((file) =>
+      file.endsWith('.deb') ? ok('[GNUPG:] BADSIG 89ABCDEF01234567 x', '') : ok(gpgGood()),
+    ).run
     expect(failed(verifyLinux({ dir, key }, run))).toEqual(['keyrec_0.1.0_amd64.deb: gpg --verify'])
   })
 
@@ -608,7 +762,10 @@ describe('verifyLinux', () => {
   it('fails a signature from another key than the one that is expected', () => {
     const { dir, key } = release()
     const other = 'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'
-    const checks = verifyLinux({ dir, key, fingerprint: FINGERPRINT.toLowerCase() }, gpg(() => ok(gpgGood(other))).run)
+    const checks = verifyLinux(
+      { dir, key, fingerprint: FINGERPRINT.toLowerCase() },
+      gpg(() => ok(gpgGood(other))).run,
+    )
     expect(failed(checks)).toHaveLength(3)
     expect(checks.find((item) => !item.ok)?.detail).toBe(`signer: ${other}`)
   })
@@ -620,7 +777,9 @@ describe('verifyLinux', () => {
       if (args.includes('--import')) return fail('gpg: no valid OpenPGP data found.')
       throw new Error('must not verify')
     }).run
-    expect(failed(verifyLinux({ dir, key }, run))).toEqual(['gpg imports the public key of the release'])
+    expect(failed(verifyLinux({ dir, key }, run))).toEqual([
+      'gpg imports the public key of the release',
+    ])
   })
 
   it('fails a release with no key file, with no SHA256SUMS and with no package', () => {

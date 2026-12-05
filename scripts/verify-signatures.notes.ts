@@ -119,15 +119,26 @@ export function buildReleaseNotes(input: NotesInput): string {
     '',
     '1. Checksums. Linux: `sha256sum --check --ignore-missing SHA256SUMS`. macOS: `shasum -a 256 --check --ignore-missing SHA256SUMS`. Windows (PowerShell): `Get-FileHash <file> -Algorithm SHA256`.',
     `2. Provenance, for any file: \`gh attestation verify <file> --repo ${input.repository}\`.`,
-    '3. Windows installers are Authenticode signed: `Get-AuthenticodeSignature <file>` says Valid.',
-    '4. The macOS app is signed and notarized: `spctl -a -t exec -vv /Applications/KEYREC.app` says `source=Notarized Developer ID`.',
     ...(fingerprint === ''
       ? []
       : [
-          `5. Linux packages and \`SHA256SUMS\` are signed with the GPG key \`${fingerprint}\`. Check that fingerprint, then \`gpg --import keyrec-release-key.asc\` and \`gpg --verify SHA256SUMS.asc SHA256SUMS\` (or \`<package>.asc <package>\`).`,
+          `3. Linux packages and \`SHA256SUMS\` are signed with the GPG key \`${fingerprint}\`. Check that fingerprint, then \`gpg --import keyrec-release-key.asc\` and \`gpg --verify SHA256SUMS.asc SHA256SUMS\` (or \`<package>.asc <package>\`).`,
         ]),
     '',
     `The software bill of materials is \`KEYREC-${input.version}-sbom.cdx.json\` (CycloneDX).`,
+    '',
+    '### Unsigned builds',
+    '',
+    // docs/plan/00-decisions.md, 2026-12-04: no Apple or Windows code signing, warnings accepted.
+    'KEYREC is not code signed for Windows or macOS, so the system warns the first time it opens. Check the checksum above first.',
+    '',
+    '- **Windows:** SmartScreen says "Windows protected your PC". Choose **More info**, then **Run anyway**.',
+    '- **macOS:** the app is not notarized and macOS refuses to open it. Open **System Settings > Privacy & Security** and choose **Open Anyway** for KEYREC.',
+    '',
+    '### Updating',
+    '',
+    // docs/plan/00-decisions.md, 2026-12-04: updates are manual, by release; auto-update comes later.
+    'KEYREC does not update itself yet. Download the installer for your system from this page and install it over the version you have: your recordings and settings stay.',
     '',
     '### What changed',
     '',

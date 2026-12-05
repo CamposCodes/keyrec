@@ -11,8 +11,9 @@
 //   plan <stage>   What a stage of the release signs, decided from the secrets that exist. Stages:
 //                  preflight, windows, macos, finalize. The workflow maps its secrets to environment
 //                  variables (PLAN_ENV in verify-signatures.plan.ts) and reads the decision back from
-//                  the step outputs. A tag build fails on a missing or half-set secret, a dry run signs
-//                  what it can and says what it skipped.
+//                  the step outputs. Both modes sign what they can and fail on a half-set secret; a
+//                  missing one is a warning on a tag (releases are unsigned, decision of 2026-12-04)
+//                  and a notice in a dry run.
 //   trailers       Fails when a commit of the release carries a Claude co-author trailer
 //                  (docs/plan/00-decisions.md, 2026-11-28).
 //   notes          Writes the release notes from the file names, the key fingerprint and the commit
