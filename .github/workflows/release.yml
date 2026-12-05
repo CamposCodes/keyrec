@@ -529,17 +529,23 @@ jobs:
           pattern: build-*
           path: ${{ runner.temp }}/builds
 
+      # download-artifact puts a single artifact straight into builds/ and several into one folder each
+      # (builds/build-<os>/), so the files are found at any depth. v1 has one build, Windows.
       - name: Gather the release files
         run: |
           mkdir release
-          for file in "${RUNNER_TEMP}"/builds/*/*; do
+          while IFS= read -r -d '' file; do
             name="$(basename "${file}")"
             if [ -e "release/${name}" ]; then
               echo "::error::${name} comes from two builds."
               exit 1
             fi
             cp "${file}" "release/${name}"
-          done
+          done < <(find "${RUNNER_TEMP}/builds" -type f -print0)
+          if [ -z "$(ls -A release)" ]; then
+            echo "::error::No release file was downloaded from the builds."
+            exit 1
+          fi
           ls -l release
 
       # npm lists the npm packages (Electron among them, which stands for Chromium and Node, and
