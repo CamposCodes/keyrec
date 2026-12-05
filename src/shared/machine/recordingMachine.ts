@@ -1,0 +1,208 @@
+import { assign, setup } from 'xstate'
+import type { ErrorCode } from '../errors'
+
+type NavigationState = 'idle' | 'sourceSelect' | 'done'
+type RecordingEvent =
+  | { type: 'permissionsRequired' | 'ready' | 'selectSource' | 'selectRegion' | 'back' }
+  | { type: 'openSettings' | 'prepared' | 'cancelled' | 'newRecording' }
+  | { type: 'started' | 'paused' | 'resumed' | 'stop' | 'trackEnded'; at: number }
+  | { type: 'flushed'; complete: boolean }
+  | {
+      type: 'finalized'
+      recordingId: string | null
+      videoPath: string | null
+      wavPath: string | null
+      transcribe: boolean
+    }
+  | { type: 'transcribed' }
+  | { type: 'notTranscribed'; code: ErrorCode }
+  | { type: 'openRecording'; recordingId: string }
+  | { type: 'failed'; code: ErrorCode }
+
+interface RecordingContext {
+  returnTo: NavigationState
+  startedAt: number
+  pauses: { wallStart: number; wallEnd: number | null; mediaOffset: number }[]
+  partial: boolean
+  videoPath: string | null
+  wavPath: string | null
+  recordingId: string | null
+  /** Why the recording of `done` has no transcript (Done "not transcribed", Jornada 16), or null. */
+  transcriptError: ErrorCode | null
+  error: ErrorCode | null
+}
+
+const initialContext = (): RecordingContext => ({
+  returnTo: 'idle',
+  startedAt: 0,
+  pauses: [],
+  partial: false,
+  videoPath: null,
+  wavPath: null,
+  recordingId: null,
+  transcriptError: null,
+  error: null,
+})
+
+/** Done for a recording of the library: its id, and nothing of the session that ended before. */
+const openRecording = assign<RecordingContext, RecordingEvent, undefined, RecordingEvent, never>(
+  ({ event }) =>
+    event.type === 'openRecording'
+      ? {
+          recordingId: event.recordingId,
+          transcriptError: null,
+          partial: false,
+          videoPath: null,
+          wavPath: null,
+        }
+      : {},
+)
+
+// The main process sends confirmations from the recorder. In particular, "prepared" means
+// that the streams are open and "cancelled" means that their owner has released them.
+// A transcription that fails or cannot start (no model, no whisper-cli) ends the session at `done`
+// all the same, through "notTranscribed" with its code: the video is saved, and Done says why it has
+// no transcript (Jornada 16). "openRecording" shows Done for a recording of the library (the tray,
+// a row of the library), from the states where nothing records.
+export const recordingMachine = setup({
+  // XState infers action context and event payloads from this compile-time declaration.
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+  types: {} as { context: RecordingContext; events: RecordingEvent },
+  actions: {
+    rememberView: assign({ returnTo: (_, params: { view: NavigationState }) => params.view }),
+    closePause: assign(({ context, event }) => {
+      const pause = context.pauses.at(-1)
+      if (!pause || pause.wallEnd !== null || !('at' in event)) return {}
+      return {
+        pauses: [
+          ...context.pauses.slice(0, -1),
+          { ...pause, wallEnd: Math.max(pause.wallStart, event.at) },
+        ],
+      }
+    }),
+  },
+}).createMachine({
+  id: 'recordingSession',
+  initial: 'boot',
+  context: initialContext,
+  on: { failed: { target: '.error', actions: assign({ error: ({ event }) => event.code }) } },
+  states: {
+    boot: { on: { permissionsRequired: 'permissions', ready: 'idle' } },
+    permissions: { on: { ready: 'idle' } },
+    idle: {
+      entry: assign(initialContext),
+      on: {
+        selectSource: 'sourceSelect',
+        prepared: 'countdown',
+        openSettings: {
+          target: 'settings',
+          actions: { type: 'rememberView', params: { view: 'idle' } },
+        },
+        openRecording: { target: 'done', actions: openRecording },
+      },
+    },
+    sourceSelect: {
+      on: {
+        back: 'idle',
+        selectRegion: 'regionSelect',
+        prepared: 'countdown',
+        openSettings: {
+          target: 'settings',
+          actions: { type: 'rememberView', params: { view: 'sourceSelect' } },
+        },
+      },
+    },
+    regionSelect: { on: { cancelled: 'idle', back: 'sourceSelect', prepared: 'countdown' } },
+    countdown: {
+      on: {
+        cancelled: 'idle',
+        started: { target: 'recording', actions: assign({ startedAt: ({ event }) => event.at }) },
+      },
+    },
+    recording: {
+      on: {
+        paused: {
+          target: 'paused',
+          actions: assign(({ context, event }) => {
+            const previous = context.pauses.at(-1)
+            const resumedAt = previous?.wallEnd ?? context.startedAt
+            const wallStart = Math.max(event.at, resumedAt)
+            const mediaOffset = (previous?.mediaOffset ?? 0) + wallStart - resumedAt
+            return { pauses: [...context.pauses, { wallStart, wallEnd: null, mediaOffset }] }
+          }),
+        },
+        stop: 'stopping',
+        trackEnded: 'stopping',
+      },
+    },
+    paused: {
+      on: {
+        resumed: { target: 'recording', actions: 'closePause' },
+        stop: { target: 'stopping', actions: 'closePause' },
+        trackEnded: { target: 'stopping', actions: 'closePause' },
+      },
+    },
+    stopping: {
+      on: {
+        flushed: {
+          target: 'finalizing',
+          actions: assign({ partial: ({ event }) => !event.complete }),
+        },
+      },
+    },
+    finalizing: {
+      on: {
+        finalized: [
+          {
+            guard: ({ event }) => event.transcribe && event.wavPath !== null,
+            target: 'transcribing',
+            actions: assign(({ event }) => ({
+              recordingId: event.recordingId,
+              videoPath: event.videoPath,
+              wavPath: event.wavPath,
+            })),
+          },
+          {
+            target: 'done',
+            actions: assign(({ event }) => ({
+              recordingId: event.recordingId,
+              videoPath: event.videoPath,
+              wavPath: event.wavPath,
+            })),
+          },
+        ],
+      },
+    },
+    transcribing: {
+      on: {
+        transcribed: 'done',
+        cancelled: 'done',
+        notTranscribed: {
+          target: 'done',
+          actions: assign({ transcriptError: ({ event }) => event.code }),
+        },
+      },
+    },
+    done: {
+      on: {
+        newRecording: 'idle',
+        openRecording: { target: 'done', actions: openRecording },
+        openSettings: {
+          target: 'settings',
+          actions: { type: 'rememberView', params: { view: 'done' } },
+        },
+      },
+    },
+    error: { on: { back: 'idle', newRecording: 'idle' } },
+    settings: {
+      on: {
+        openRecording: { target: 'done', actions: openRecording },
+        back: [
+          { guard: ({ context }) => context.returnTo === 'sourceSelect', target: 'sourceSelect' },
+          { guard: ({ context }) => context.returnTo === 'done', target: 'done' },
+          { target: 'idle' },
+        ],
+      },
+    },
+  },
+})

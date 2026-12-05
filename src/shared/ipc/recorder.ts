@@ -87,6 +87,22 @@ export const gainSchema = z.number().min(MIN_GAIN).max(MAX_GAIN)
 // What to capture
 // ---------------------------------------------------------------------------------------------
 
+const evenPixel = z.int().min(0).max(32768).multipleOf(2)
+const cropRegionSchema = z
+  .strictObject({
+    x: evenPixel,
+    y: evenPixel,
+    width: evenPixel.min(32),
+    height: evenPixel.min(32),
+    displayWidth: z.int().positive().max(32768),
+    displayHeight: z.int().positive().max(32768),
+  })
+  .refine(
+    (region) =>
+      region.x + region.width <= region.displayWidth &&
+      region.y + region.height <= region.displayHeight,
+  )
+
 /**
  * What a recording is made of. A source that is `null` is not recorded.
  *
@@ -103,7 +119,12 @@ export const gainSchema = z.number().min(MIN_GAIN).max(MAX_GAIN)
  */
 export const captureRequestSchema = z
   .strictObject({
-    video: z.strictObject({ frameRate: z.int().min(1).max(MAX_FRAME_RATE) }).nullable(),
+    video: z
+      .strictObject({
+        frameRate: z.int().min(1).max(MAX_FRAME_RATE),
+        region: cropRegionSchema.optional(),
+      })
+      .nullable(),
     mic: z
       .strictObject({
         deviceId: z.string().min(1).max(512).optional(),

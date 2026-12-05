@@ -8,7 +8,7 @@ import { defineContract, defineSamples } from './core'
 // Main side: src/main/capture/region.ts (the controller that the recording machine, CAP-09, uses) and
 // src/main/ipc/handlers/overlay.ts. Page side: src/overlay. This file is imported by main, the
 // preload and, for its TYPES only, the page: the page keeps zod out of its bundle (the production
-// policy has no 'unsafe-eval' and zod probes for it, see src/capture-renderer/errors.ts), and its
+// policy has no 'unsafe-eval' and zod probes for it, see src/shared/errors-core.ts), and its
 // numbers come from src/shared/capture/region.ts, which imports nothing.
 //
 // Nobody else calls these channels. The handlers check that the caller is one of the overlay windows

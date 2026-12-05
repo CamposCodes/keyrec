@@ -116,8 +116,12 @@ describe('the setup of a page', () => {
       ).toBe(true)
     }
     expect(
-      overlaySetupSchema.safeParse({ mode: 'select', locale: 'fr', scaleFactor: 1, initialBox: false })
-        .success,
+      overlaySetupSchema.safeParse({
+        mode: 'select',
+        locale: 'fr',
+        scaleFactor: 1,
+        initialBox: false,
+      }).success,
     ).toBe(false)
     expect(overlaySetupSchema.safeParse({ mode: 'record', locale }).success).toBe(false)
   })

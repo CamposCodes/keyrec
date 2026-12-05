@@ -592,7 +592,9 @@ describe('a still frame in a window of another shape', () => {
     const whole = { x: 0, y: 0, width: 800, height: 600, scale: 1 }
     expect(containFit({ width: 800, height: 600 }, { width: 0, height: 0 })).toEqual(whole)
     expect(containFit({ width: 800, height: 600 }, { width: 100, height: 0 })).toEqual(whole)
-    expect(containFit({ width: 800, height: 600 }, { width: Number.NaN, height: 50 })).toEqual(whole)
+    expect(containFit({ width: 800, height: 600 }, { width: Number.NaN, height: 50 })).toEqual(
+      whole,
+    )
   })
 
   it('maps a rectangle of the window onto the picture and back', () => {

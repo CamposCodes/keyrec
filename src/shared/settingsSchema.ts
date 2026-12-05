@@ -2,6 +2,15 @@ import { z } from 'zod'
 import { acceleratorSchema, canonicalAccelerator } from './accelerator'
 import { DEFAULT_LANGUAGE_SETTING, LANGUAGE_SETTINGS } from './i18n/locales'
 import { LANGUAGE_AUTO, modelNameSchema, transcriptionLanguageSchema } from './transcription/types'
+import {
+  COUNTDOWN_SECONDS,
+  HOTKEY_ACTIONS,
+  THEME_SETTINGS,
+  UPDATE_CHANNELS,
+  type HotkeyAction,
+} from './settingsVocabulary'
+
+export * from './settingsVocabulary'
 
 // The settings of KEYREC (STO-01): the one description of what a person can configure, shared by main
 // (which stores and validates it), the preload and the renderers (which read and change it over the
@@ -56,21 +65,6 @@ export const SETTINGS_SCHEMA_VERSION = 1
 // ---------------------------------------------------------------------------------------------
 // Vocabulary
 // ---------------------------------------------------------------------------------------------
-
-/** What the theme knob offers: follow the OS, or force one. The same words as UI-01's `ThemePreference`. */
-export const THEME_SETTINGS = ['system', 'light', 'dark'] as const
-export type ThemeSetting = (typeof THEME_SETTINGS)[number]
-
-/** The countdown knob of the settings screen (docs/design/DESIGN_SPEC.md 4.8): off, 3, 5 or 10 s. */
-export const COUNTDOWN_SECONDS = [0, 3, 5, 10] as const
-export type CountdownSeconds = (typeof COUNTDOWN_SECONDS)[number]
-
-export const UPDATE_CHANNELS = ['stable', 'beta'] as const
-export type UpdateChannel = (typeof UPDATE_CHANNELS)[number]
-
-/** The actions that have a global hotkey, in the order the settings screen lists them. */
-export const HOTKEY_ACTIONS = ['startStop', 'pause', 'marker', 'showHide'] as const
-export type HotkeyAction = (typeof HOTKEY_ACTIONS)[number]
 
 /** The hotkeys of docs/design/DESIGN_SPEC.md section 5. */
 export const DEFAULT_HOTKEYS: Readonly<Record<HotkeyAction, string>> = {

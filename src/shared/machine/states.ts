@@ -1,0 +1,16 @@
+export const RECORDING_STATES = [
+  'boot',
+  'permissions',
+  'idle',
+  'sourceSelect',
+  'regionSelect',
+  'countdown',
+  'recording',
+  'paused',
+  'stopping',
+  'finalizing',
+  'transcribing',
+  'done',
+  'error',
+  'settings',
+] as const

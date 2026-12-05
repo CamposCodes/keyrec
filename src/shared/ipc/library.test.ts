@@ -54,7 +54,7 @@ describe('the library IPC domain', () => {
     expect(checkSamples({ './library.ts': libraryDomain })).toEqual([])
   })
 
-  it('declares three reads and three actions on a recording, and no event', () => {
+  it('declares three reads, three actions on a recording, and the crash recovery notice', () => {
     expect([...registry.invoke.keys()]).toEqual([
       'library.list',
       'library.get',
@@ -62,10 +62,11 @@ describe('the library IPC domain', () => {
       'library.open',
       'library.reveal',
       'library.trash',
+      'library.takeRecovered',
     ])
-    expect([...registry.events.keys()]).toEqual([])
+    expect([...registry.events.keys()]).toEqual(['library.recovered'])
     expect(expectedApiKeys(registry)).toEqual({
-      library: ['get', 'list', 'open', 'reveal', 'search', 'trash'],
+      library: ['get', 'list', 'onRecovered', 'open', 'reveal', 'search', 'takeRecovered', 'trash'],
     })
   })
 })

@@ -223,6 +223,28 @@ const searchRequestSchema = z.strictObject({
  */
 const recordingRequestSchema = z.strictObject({ id: recordingIdSchema })
 
+/** The most recovered recordings that one notice lists. */
+export const MAX_RECOVERED = 20
+
+/**
+ * The recordings that the crash recovery of the last start brought back (CAP-12): KEYREC closed while
+ * they were being recorded, and their `.part` files were remuxed into the library. For the notice of
+ * the pop-up (Jornada 06, "Recording recovered"). No path, as everywhere here.
+ */
+export const recoveredSchema = z.strictObject({
+  recordings: z
+    .array(
+      z.strictObject({
+        id: recordingIdSchema,
+        durationMs: countSchema,
+        /** The end of the recording could not be read: what is there is shorter than what was recorded. */
+        truncated: z.boolean(),
+      }),
+    )
+    .max(MAX_RECOVERED),
+})
+export type LibraryRecovered = z.infer<typeof recoveredSchema>
+
 export const contract = defineContract({
   invoke: {
     /** Recordings, newest first, a page at a time. */
@@ -274,6 +296,15 @@ export const contract = defineContract({
       request: recordingRequestSchema,
       response: z.void(),
     },
+    /**
+     * The recovered recordings that no page has been told about yet, and forgets them: a pop-up that
+     * loads after the recovery finished asks once, and the notice is shown once. Empty most of the time.
+     */
+    'library.takeRecovered': { request: z.void(), response: recoveredSchema },
+  },
+  events: {
+    /** The startup recovery brought recordings back. A page shows the notice from `takeRecovered`. */
+    'library.recovered': { payload: recoveredSchema },
   },
 })
 
@@ -380,6 +411,20 @@ export const samples = defineSamples(contract, {
   'library.trash': {
     valid: [{ id: '6f1b2c8e-3d4a-4c5b-9e7f-0a1b2c3d4e5f' }, { id: 'rec-001' }],
     invalid: NOT_A_RECORDING_REQUEST,
+  },
+  'library.takeRecovered': { valid: [undefined], invalid: [null, {}, 'all'] },
+  'library.recovered': {
+    valid: [
+      { recordings: [] },
+      { recordings: [{ id: 'rec-001', durationMs: 511_000, truncated: false }] },
+    ],
+    invalid: [
+      null,
+      {},
+      { recordings: [{ id: '../x', durationMs: 1, truncated: false }] },
+      { recordings: [{ id: 'rec-001', durationMs: -1, truncated: false }] },
+      { recordings: [{ id: 'rec-001', durationMs: 1, truncated: false, path: '/x.webm' }] },
+    ],
   },
 })
 

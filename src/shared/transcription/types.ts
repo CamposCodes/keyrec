@@ -1,5 +1,8 @@
 import { z } from 'zod'
 import { errorCodeSchema } from '../errors'
+import { LANGUAGE_AUTO, WHISPER_LANGUAGES, type WhisperLanguage } from './languages'
+
+export { LANGUAGE_AUTO, WHISPER_LANGUAGES, type WhisperLanguage } from './languages'
 
 // Transcription types (TRX-03): the vocabulary that main, the preload and the renderer share for
 // transcripts, jobs and models. The channels that carry them are in src/shared/ipc/trx.ts. This
@@ -75,34 +78,7 @@ export const modelQuantizationSchema = z.enum(MODEL_QUANTIZATIONS)
 // Languages
 // ---------------------------------------------------------------------------------------------
 
-/**
- * The languages whisper.cpp knows (`g_lang` in src/whisper.cpp at the pinned tag: 100, the plan
- * said 99), in the order of their ids, so the position of a code is its language id. The names
- * are not here: the picker shows them with `Intl.DisplayNames`.
- */
-// prettier-ignore
-export const WHISPER_LANGUAGES = [
-  'en', 'zh', 'de', 'es', 'ru', 'ko', 'fr', 'ja', 'pt', 'tr',
-  'pl', 'ca', 'nl', 'ar', 'sv', 'it', 'id', 'hi', 'fi', 'vi',
-  'he', 'uk', 'el', 'ms', 'cs', 'ro', 'da', 'hu', 'ta', 'no',
-  'th', 'ur', 'hr', 'bg', 'lt', 'la', 'mi', 'ml', 'cy', 'sk',
-  'te', 'fa', 'lv', 'bn', 'sr', 'az', 'sl', 'kn', 'et', 'mk',
-  'br', 'eu', 'is', 'hy', 'ne', 'mn', 'bs', 'kk', 'sq', 'sw',
-  'gl', 'mr', 'pa', 'si', 'km', 'sn', 'yo', 'so', 'af', 'oc',
-  'ka', 'be', 'tg', 'sd', 'gu', 'am', 'yi', 'lo', 'uz', 'fo',
-  'ht', 'ps', 'tk', 'nn', 'mt', 'sa', 'lb', 'my', 'bo', 'tl',
-  'mg', 'as', 'tt', 'haw', 'ln', 'ha', 'ba', 'jw', 'su', 'yue',
-] as const
-
-/** A language whisper can decode: the code of one entry of `WHISPER_LANGUAGES`. */
-export type WhisperLanguage = (typeof WHISPER_LANGUAGES)[number]
 export const whisperLanguageSchema = z.enum(WHISPER_LANGUAGES)
-
-/**
- * Let whisper detect the language from the first 30 s (`-l auto`). Pass it always: the binary's own
- * default is English.
- */
-export const LANGUAGE_AUTO = 'auto'
 
 /**
  * What a job is asked to decode: a language code, or `auto`. A locale such as `pt-BR` is refused,

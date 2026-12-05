@@ -38,7 +38,7 @@ describe('error registry', () => {
   it('has unique codes: the object has exactly as many keys as the source declares', () => {
     // A duplicate key in an object literal silently keeps the last one at runtime. TypeScript
     // rejects it, but a test run does not typecheck, so count the declarations in the source.
-    const source = readFileSync(new URL('./errors.ts', import.meta.url), 'utf8')
+    const source = readFileSync(new URL('./errors-core.ts', import.meta.url), 'utf8')
     const start = source.indexOf('export const ERROR_REGISTRY = {')
     const end = source.indexOf('} as const satisfies Record<string, ErrorInfo>')
     expect(start).toBeGreaterThan(-1)

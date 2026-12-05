@@ -1,0 +1,178 @@
+import { z } from 'zod'
+import { errorCodeSchema } from '../errors'
+import { RECORDING_STATES } from '../machine/states'
+import { recordingIdSchema } from '../transcription/types'
+import { captureSourceIdSchema } from './capture-sources'
+import { defineContract, defineSamples } from './core'
+import { levelsSchema } from './recorder'
+
+// The `recording` IPC domain (CAP-09, navigation by UI-02/UI-06/UI-07). The actor of the recording
+// machine runs in main; the pop-up mirrors its snapshot and sends commands. The snapshot carries what
+// the views draw and nothing that names a file: no path crosses to the page.
+//
+//   startedAt / pausedMs / pausedAt   the timer of the pill: elapsed = (pausedAt ?? now) - startedAt
+//                                     - pausedMs, in wall-clock milliseconds of the same machine
+//   countdownEndsAt                   when the countdown ends (wall clock), or null outside it
+//   countdownSec                      the length of the countdown, for its ring
+//   source                            what the next recording captures (Sources, 4.2)
+//   recordingId                       the library id of the recording of Done (trx.get): the one
+//                                     that was just finalized, or the one `recording.openRecording`
+//                                     opened
+//   transcriptError                   why that recording has no transcript (Done "not transcribed",
+//                                     Jornada 16: no model, whisper failed), or null
+//
+// `recording.levels` carries what the capture meters read (the `recorder.levels` of the capture
+// window, passed on by main at most 20 times a second), for the meters of Idle and of the pill. A key
+// is there for each source that is open.
+
+export const SOURCE_KINDS = ['screen', 'window', 'region'] as const
+const sourceSchema = z.strictObject({
+  kind: z.enum(SOURCE_KINDS),
+  /** The `sources.list` id of the chosen screen or window, or null for the default. */
+  id: captureSourceIdSchema.nullable(),
+})
+export type RecordingSource = z.infer<typeof sourceSchema>
+
+const wallClock = z.number().nonnegative()
+
+const snapshotSchema = z.strictObject({
+  state: z.enum(RECORDING_STATES),
+  revision: z.int().nonnegative(),
+  partial: z.boolean(),
+  error: errorCodeSchema.nullable(),
+  recordingId: z.string().min(1).max(64).nullable(),
+  transcriptError: errorCodeSchema.nullable(),
+  startedAt: wallClock.nullable(),
+  pausedMs: z.number().nonnegative(),
+  pausedAt: wallClock.nullable(),
+  countdownEndsAt: wallClock.nullable(),
+  countdownSec: z.int().nonnegative().max(60),
+  source: sourceSchema,
+})
+export type RecordingSnapshot = z.infer<typeof snapshotSchema>
+
+/**
+ * Commands of the pop-up. The first three drive the capture (also reachable by hotkey); the others
+ * only move between views of the machine:
+ *   selectSource  Idle → Sources        back          Sources/Settings/Error → where it came from
+ *   openSettings  → Settings            newRecording  Done → Idle
+ *   continue      Permissions → Idle, once both grants are there
+ *   hide          the ✕ of a panel: hides the pop-up (the tray brings it back)
+ */
+export const RECORDING_COMMANDS = [
+  'toggleRecording',
+  'togglePause',
+  'startRegion',
+  'selectSource',
+  'back',
+  'openSettings',
+  'newRecording',
+  'continue',
+  'hide',
+] as const
+export type RecordingCommand = (typeof RECORDING_COMMANDS)[number]
+
+export const contract = defineContract({
+  invoke: {
+    'recording.getSnapshot': { request: z.void(), response: snapshotSchema },
+    'recording.command': { request: z.enum(RECORDING_COMMANDS), response: z.void() },
+    /** Chooses what the next recording captures. `region` opens the crosshair overlay at once. */
+    'recording.chooseSource': { request: sourceSchema, response: z.void() },
+    /**
+     * Shows Done for a recording of the library (a row of the library). Does nothing while a
+     * recording runs or the machine is busy: only Idle, Done and Settings can open it.
+     */
+    'recording.openRecording': {
+      request: z.strictObject({ recordingId: recordingIdSchema }),
+      response: z.void(),
+    },
+  },
+  events: {
+    'recording.changed': { payload: snapshotSchema },
+    'recording.levels': { payload: levelsSchema },
+  },
+})
+
+const idle: RecordingSnapshot = {
+  state: 'idle',
+  revision: 1,
+  partial: false,
+  error: null,
+  recordingId: null,
+  transcriptError: null,
+  startedAt: null,
+  pausedMs: 0,
+  pausedAt: null,
+  countdownEndsAt: null,
+  countdownSec: 3,
+  source: { kind: 'screen', id: null },
+}
+export const samples = defineSamples(contract, {
+  'recording.getSnapshot': { valid: [undefined], invalid: [null, {}, 'idle'] },
+  'recording.command': {
+    valid: [...RECORDING_COMMANDS],
+    invalid: [null, {}, 'finalized', 'failed'],
+  },
+  'recording.chooseSource': {
+    valid: [
+      { kind: 'screen', id: null },
+      { kind: 'window', id: 'window:42:0' },
+      { kind: 'region', id: null },
+    ],
+    invalid: [null, {}, { kind: 'tab', id: null }, { kind: 'screen' }, { kind: 'screen', id: '' }],
+  },
+  'recording.openRecording': {
+    valid: [{ recordingId: '0b7e4c52-5a58-4b0a-9a35-2d6f6f3c1a11' }],
+    invalid: [
+      null,
+      {},
+      '0b7e4c52-5a58-4b0a-9a35-2d6f6f3c1a11',
+      { recordingId: '' },
+      { recordingId: '../etc/passwd' },
+      { recordingId: 'rec-1', videoPath: 'private.webm' },
+    ],
+  },
+  'recording.levels': {
+    valid: [
+      {},
+      { mic: { rms: -20, peak: -6 } },
+      { mic: { rms: -100, peak: -100 }, system: { rms: -30, peak: -12 } },
+    ],
+    invalid: [
+      null,
+      { mic: { rms: 'loud', peak: 0 } },
+      { mic: { rms: Number.NaN, peak: 0 } },
+      { tab: { rms: 0, peak: 0 } },
+    ],
+  },
+  'recording.changed': {
+    valid: [
+      idle,
+      { ...idle, state: 'error', error: 'CAP_E_STREAM' },
+      { ...idle, state: 'paused', startedAt: 1000, pausedMs: 200, pausedAt: 5000 },
+      { ...idle, state: 'done', recordingId: '0b7e4c52-5a58-4b0a-9a35-2d6f6f3c1a11' },
+      {
+        ...idle,
+        state: 'done',
+        recordingId: '0b7e4c52-5a58-4b0a-9a35-2d6f6f3c1a11',
+        transcriptError: 'TRX_E_MODEL_MISSING',
+      },
+    ],
+    invalid: [
+      null,
+      {},
+      { ...idle, revision: -1 },
+      { ...idle, state: 'unknown' },
+      { ...idle, videoPath: 'private.webm' },
+      { ...idle, pausedMs: -1 },
+      { ...idle, transcriptError: 'NO_MODEL' },
+      { ...idle, source: { kind: 'tab', id: null } },
+    ],
+  },
+})
+
+declare module './core' {
+  interface IpcContracts {
+    recording: typeof contract
+  }
+}
