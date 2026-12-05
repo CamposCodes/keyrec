@@ -154,15 +154,17 @@ function setEnabled(value: boolean): void {
           class="kr-source-row__device kr-source-row__device--button"
           :aria-label="t('composite.sources.deviceButton', { channel: name, device: shownName })"
         >
-          <span class="kr-source-row__device-name">{{ shownName }}</span>
+          <span class="kr-source-row__device-name" data-overflow="ellipsis">{{ shownName }}</span>
           <Icon name="chevron-down" :size="12" />
         </button>
       </template>
     </Menu>
     <span v-else class="kr-source-row__device">
-      <span class="kr-source-row__device-name">{{
-        layout === 'row' && note !== undefined ? note : shownName
-      }}</span>
+      <span
+        class="kr-source-row__device-name"
+        :data-overflow="layout === 'row' && note !== undefined ? undefined : 'ellipsis'"
+        >{{ layout === 'row' && note !== undefined ? note : shownName }}</span
+      >
     </span>
     <div
       v-if="layout === 'column' && note !== undefined"
@@ -246,6 +248,8 @@ function setEnabled(value: boolean): void {
   letter-spacing: var(--type-caption-tracking);
 }
 
+/* A device name can be of any length: it is cut with an ellipsis, which data-overflow="ellipsis"
+   declares (05-test-strategy 4.3). The full name is in the button's label. */
 .kr-source-row__device-name {
   min-inline-size: 0;
   overflow: hidden;

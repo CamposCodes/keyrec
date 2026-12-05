@@ -178,7 +178,7 @@ Unit tests cover 100% of states **and transitions**: they walk the machine defin
 
 ### 4.3 Pop-up states × themes (visual + axe + i18n)
 
-Every state below gets: a visual baseline in light and dark (V), an axe scan in light and dark (A), and a pt-BR render with an overflow check (no element's scrollWidth > clientWidth for text nodes) (E).
+Every state below gets: a visual baseline in light and dark (V), an axe scan in light and dark (A), and a pt-BR render with an overflow check (no element's scrollWidth > clientWidth for text nodes; the one exception is a value of any length, a device name or a path, which is cut with an ellipsis and marked `data-overflow="ellipsis"`) (E).
 
 idle · sourceSelect (screen tab, window tab, audio rows) · regionSelect overlay · countdown (3, 2, 1) · recording pill · paused pill · processing (determinate, indeterminate) · done (with transcript, empty transcript, search active) · settings (each section scrolled into view) · permissions (mac rows, Win/Linux model pick) · error (disk, permission, transcription) · toast (info, error) · recovery prompt · model manager (not downloaded, downloading, resumable, checksum failed, installed). Reduced-motion and forced-colors variants are taken for idle, recording pill and done.
 

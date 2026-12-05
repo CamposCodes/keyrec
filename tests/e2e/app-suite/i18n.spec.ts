@@ -39,10 +39,13 @@ function overflowing(page: Page): Promise<string[]> {
         const hasText = [...element.childNodes].some(
           (node) => node.nodeType === Node.TEXT_NODE && (node.textContent?.trim() ?? '') !== '',
         )
+        // A value of any length (a device name, a path) may be cut with an ellipsis when it says so
+        // with data-overflow="ellipsis" (05 section 4.3). Every other text must fit its box.
         return (
           hasText &&
           element.scrollWidth > element.clientWidth + 1 &&
-          getComputedStyle(element).overflowX !== 'visible'
+          getComputedStyle(element).overflowX !== 'visible' &&
+          element.dataset.overflow !== 'ellipsis'
         )
       })
       .map(
@@ -118,13 +121,7 @@ for (const language of ['en', 'pt-BR'] as const) {
   })
 }
 
-// The audio row of Sources cuts the device name with an ellipsis
-// ("span.kr-source-row__device-name: Fake Default Audio Input"), which the overflow rule of 05
-// section 4.3 forbids. A blanket exception for text-overflow: ellipsis would also hide the pt-BR
-// .kr-model__note cut below, so it was reverted. Fix the row in
-// src/renderer/components/composite/SourceRow.vue, or amend 05 section 4.3 to allow ellipsis on
-// device names and paths (and exempt them by class here), then remove the fixme.
-test.fixme('I18N-03: no text overflows its box in English', async ({ popup, machine }) => {
+test('I18N-03: no text overflows its box in English', async ({ popup, machine }) => {
   await machine.waitFor('idle')
   await useLanguage(popup, 'en')
   await visitViews(popup, machine, async (state) => {
@@ -132,11 +129,7 @@ test.fixme('I18N-03: no text overflows its box in English', async ({ popup, mach
   })
 })
 
-// The model manager of Settings cuts the pt-BR note of a model with an ellipsis
-// ("span.kr-model__note: o mais rápido"), which the overflow rule of 05 section 4.3 forbids.
-// Fix in src/renderer/features/transcription/ModelManager.vue (.kr-model__note) or shorten the pt-BR
-// string in locales/pt-BR/transcription.json, then remove the fixme.
-test.fixme('I18N-03: no text overflows its box in pt-BR', async ({ popup, machine }) => {
+test('I18N-03: no text overflows its box in pt-BR', async ({ popup, machine }) => {
   await machine.waitFor('idle')
   await useLanguage(popup, 'pt-BR')
   await visitViews(popup, machine, async (state) => {

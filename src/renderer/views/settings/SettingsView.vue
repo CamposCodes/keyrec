@@ -326,9 +326,12 @@ const librarySummary = computed(() =>
         <section class="kr-settings__section">
           <h2 class="t-label kr-settings__label">{{ t('settings.sections.output') }}</h2>
           <div class="kr-settings__row kr-settings__row--tall">
-            <span class="t-mono kr-settings__folder" data-testid="output-dir">{{
-              outputDir?.path ?? ''
-            }}</span>
+            <span
+              class="t-mono kr-settings__folder"
+              data-testid="output-dir"
+              data-overflow="ellipsis"
+              >{{ outputDir?.path ?? '' }}</span
+            >
             <Keycap
               size="sm"
               wide
