@@ -109,10 +109,15 @@ const displayIdSchema = z
   .regex(/^[A-Za-z0-9._:-]{1,64}$/, 'must be a display id: letters, digits, ".", "_", ":" or "-"')
 
 // What the window manager (UI-05) means by x and y is its own business: the schema only keeps two
-// whole numbers that no real desktop leaves. Reads are clamped to the screen by the reader.
+// whole numbers that no real desktop leaves. The other three say the size of the work area and the
+// scale of the display when the place was saved; the reader uses a place only while they still hold.
+// They are optional, so a file written before them still loads, and its entries are just not used.
 const positionSchema = z.strictObject({
   x: z.int().min(-100_000).max(100_000),
   y: z.int().min(-100_000).max(100_000),
+  areaWidth: z.int().min(1).max(100_000).optional(),
+  areaHeight: z.int().min(1).max(100_000).optional(),
+  scale: z.number().min(0.25).max(10).optional(),
 })
 
 // ---------------------------------------------------------------------------------------------

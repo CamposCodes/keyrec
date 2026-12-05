@@ -4,6 +4,7 @@ import { createMemoryLogger, type MemoryLogger } from '../log'
 import { createMemorySettingsService, type MemorySettings } from '../services/settings.testkit'
 import type { Clock } from './animation'
 import type { WindowOptions } from './factory'
+import type { Position } from './geometry'
 import type { PlatformHost } from './platform'
 import { PopupManager, type PopupDeps, type PopupScreen } from './popup'
 
@@ -264,8 +265,13 @@ export class FakeWindow extends Emitter {
 // The desktop
 // ---------------------------------------------------------------------------------------------
 
-export function display(id: number, bounds: Rectangle, workArea: Rectangle = bounds): Display {
-  return { id, bounds, workArea, scaleFactor: 1 } as unknown as Display
+export function display(
+  id: number,
+  bounds: Rectangle,
+  workArea: Rectangle = bounds,
+  scaleFactor = 1,
+): Display {
+  return { id, bounds, workArea, scaleFactor } as unknown as Display
 }
 
 /** A 1920×1080 primary display with a 40px taskbar at the bottom. */
@@ -437,7 +443,7 @@ export interface Harness {
   /** `start()`, then the page is ready: the window is made and can be shown. */
   startReady(): FakeWindow
   /** The settings now: what the window remembered, for instance. */
-  positions(): Record<string, { x: number; y: number }>
+  positions(): Record<string, Position>
 }
 
 export function createHarness(options: HarnessOptions = {}): Harness {

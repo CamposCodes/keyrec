@@ -1,6 +1,7 @@
-import type { Rectangle } from 'electron'
+import type { Display, Rectangle } from 'electron'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { SettingsPatch } from '../../shared/settingsSchema'
+import type { Position } from './geometry'
 import {
   BLUR_TOGGLE_GRACE_MS,
   CLOSE_LOOP_LIMIT,
@@ -17,6 +18,7 @@ import {
   createHarness,
   display,
   LINUX_WAYLAND,
+  LEFT,
   LINUX_X11,
   MACOS,
   PRIMARY,
@@ -32,10 +34,30 @@ import {
 // header of popup.ts has a test here. Numbers are DIPs on a 1920×1080 display with a 40px taskbar
 // (its work area is 1920×1040), which is `PRIMARY` of the testkit.
 
-/** The settings of a window that was dragged to the top centre of display 1 (anchor 960, 100). */
-const NEAR_THE_TOP: SettingsPatch = { window: { positions: { '1': { x: 960, y: 100 } } } }
+/** A place that a person gave the pill on `on` (display 1 unless said), as the manager saves it. */
+function pillAt(anchorX: number, anchorY: number, on: Display = PRIMARY): Position {
+  const area = on.workArea
+  return {
+    x: anchorX - area.x,
+    y: anchorY - area.y,
+    areaWidth: area.width,
+    areaHeight: area.height,
+    scale: on.scaleFactor,
+  }
+}
 
-const IDLE_AT_TOP = bounds(780, 100, 360, 236)
+/** The settings of a pill that was dragged to the top centre of display 1, 100px down (anchor 960, 100). */
+const NEAR_THE_TOP: SettingsPatch = { window: { positions: { '1': pillAt(960, 100) } } }
+
+/** The idle panel in the centre of the work area of display 1. */
+const IDLE_CENTRED = bounds(780, 402, 360, 236)
+/** The pill at its default: the top centre of display 1, 12px down. */
+const PILL_DEFAULT = bounds(836, 12, 248, 48)
+/** The pill where `NEAR_THE_TOP` put it. */
+const PILL_NEAR_THE_TOP = bounds(836, 100, 248, 48)
+
+const toasts = (height: number) => ({ menu: 0, toasts: height })
+const menu = (height: number) => ({ menu: height, toasts: 0 })
 
 function bounds(x: number, y: number, width: number, height: number): Rectangle {
   return { x, y, width, height }
@@ -336,152 +358,152 @@ describe('a page that does not load', () => {
 
 // =============================================================================================
 
-describe('where a window opens that nobody has put anywhere', () => {
-  it('goes to the corner of the tray on Windows: bottom right, above the taskbar', () => {
-    const h = createHarness({ host: WINDOWS_11 })
+describe('where a panel opens', () => {
+  it('is the centre of the work area, both ways, clear of the taskbar', () => {
+    const h = createHarness()
     h.startReady()
     h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(1552, 796, 360, 236))
+    expect(h.window.bounds).toEqual(IDLE_CENTRED)
   })
 
   it.each([
+    ['Windows', WINDOWS_11],
     ['macOS', MACOS],
     ['Linux', LINUX_X11],
-  ])('goes to the top right on %s, under the menu bar', (_name, host) => {
+  ])('is the same centre on %s', (_name, host) => {
     const h = createHarness({ host })
     h.startReady()
     h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(1552, 8, 360, 236))
+    expect(h.window.bounds).toEqual(IDLE_CENTRED)
   })
 
-  it('opens under an icon in the menu bar, 8px away, centred on it', () => {
-    const h = createHarness({ host: MACOS })
-    h.startReady()
-    h.manager.show({ trayBounds: bounds(1300, 0, 24, 24) })
-    expect(h.window.bounds).toEqual(bounds(1132, 32, 360, 236))
-  })
-
-  it('opens above an icon in the taskbar, 8px away', () => {
-    const h = createHarness({ host: WINDOWS_11 })
-    h.startReady()
-    h.manager.show({ trayBounds: bounds(1700, 1048, 32, 32) })
-    expect(h.window.bounds).toEqual(bounds(1536, 804, 360, 236))
-  })
-
-  it('pushes a window that would stick out beside an icon at the edge back inside the work area', () => {
-    const h = createHarness({ host: WINDOWS_11 })
-    h.startReady()
-    h.manager.show({ trayBounds: bounds(1890, 1048, 30, 32) })
-    expect(h.window.bounds).toEqual(bounds(1560, 804, 360, 236))
-  })
-
-  it('opens on the display of the icon', () => {
-    const h = createHarness({ host: WINDOWS_11, displays: [PRIMARY, RIGHT] })
+  it('is the centre of the display of the tray icon, not a place next to the icon', () => {
+    const h = createHarness({ displays: [PRIMARY, RIGHT] })
     h.startReady()
     h.manager.show({ trayBounds: bounds(3000, 1000, 24, 24) })
-    expect(h.window.bounds).toEqual(bounds(2832, 756, 360, 236))
+    expect(h.window.bounds).toEqual(bounds(2380, 394, 360, 236))
   })
 
-  it('ignores an icon that has no area: the system could not place it', () => {
-    const h = createHarness({ host: WINDOWS_11 })
+  it('ignores an icon that has no area, and uses the display of the pointer', () => {
+    const h = createHarness({ displays: [PRIMARY, RIGHT] })
+    h.screen.cursor = { x: 2000, y: 100 }
     h.startReady()
     h.manager.show({ trayBounds: bounds(0, 0, 0, 0) })
-    expect(h.window.bounds).toEqual(bounds(1552, 796, 360, 236))
+    expect(h.window.bounds).toEqual(bounds(2380, 394, 360, 236))
   })
 
-  it('opens on the display of the pointer when nothing points at an icon, as a hotkey needs', () => {
-    const h = createHarness({ host: WINDOWS_11, displays: [PRIMARY, RIGHT] })
+  it('is on the display of the pointer when nothing points at an icon, as a hotkey needs', () => {
+    const h = createHarness({ displays: [PRIMARY, RIGHT] })
     h.screen.cursor = { x: 2000, y: 100 }
     h.startReady()
     h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(2832, 780, 360, 236))
+    expect(h.window.bounds).toEqual(bounds(2380, 394, 360, 236))
   })
 
-  it('opens on the primary display when the pointer cannot be read, as on Wayland', () => {
-    const h = createHarness({ host: WINDOWS_11, displays: [PRIMARY, RIGHT] })
+  it('is on the primary display when the pointer cannot be read, as on Wayland', () => {
+    const h = createHarness({ displays: [PRIMARY, RIGHT] })
     h.screen.cursor = { x: 2000, y: 100 }
     h.screen.cursorUnavailable = true
     h.startReady()
     h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(1552, 796, 360, 236))
+    expect(h.window.bounds).toEqual(IDLE_CENTRED)
   })
 
-  it('opens a hotkey show next to the icon it was last opened from, when that icon is on the display', () => {
-    const h = createHarness({ host: WINDOWS_11 })
+  it('is centred on a display with a negative origin, a monitor on the left', () => {
+    const h = createHarness({ displays: [PRIMARY, LEFT] })
+    h.screen.cursor = { x: -100, y: 500 }
     h.startReady()
-    h.manager.show({ trayBounds: bounds(1700, 1048, 32, 32) })
-    h.manager.hide()
-
     h.manager.show()
-
-    expect(h.window.bounds).toEqual(bounds(1536, 804, 360, 236))
+    expect(h.window.bounds).toEqual(bounds(-820, 494, 360, 236))
   })
 
-  it('does not use the icon of one display for a show on another', () => {
-    const h = createHarness({ host: WINDOWS_11, displays: [PRIMARY, RIGHT] })
+  it('never uses a remembered place, old or new', () => {
+    for (const saved of [{ x: 100, y: 100 }, pillAt(400, 300)]) {
+      const h = createHarness({ settings: { window: { positions: { '1': saved } } } })
+      h.startReady()
+      h.manager.show()
+      expect(h.window.bounds).toEqual(IDLE_CENTRED)
+    }
+  })
+
+  it('opens at the size of the state it was told about before it existed, centred', () => {
+    const h = createHarness()
+    h.manager.setState('sourceSelect')
     h.startReady()
-    h.manager.show({ trayBounds: bounds(1700, 1048, 32, 32) })
-    h.manager.hide()
-    h.screen.cursor = { x: 2000, y: 100 }
-
     h.manager.show()
-
-    expect(h.window.bounds).toEqual(bounds(2832, 780, 360, 236))
+    expect(h.window.bounds).toEqual(bounds(780, 320, 360, 400))
   })
 
-  it('puts the pill at the top centre, 12px down, and does not take focus', () => {
+  it('always opens centred, even after a person dragged it, and the drag is not saved', () => {
+    const h = shownIn('idle', { settings: {} })
+    h.window.drag({ x: 100, y: 100 })
+    h.clock.advance(MOVE_SETTLE_MS)
+    // It stays where it was dragged for now.
+    expect(h.window.bounds).toEqual(bounds(100, 100, 360, 236))
+    expect(h.positions()).toEqual({})
+    expect(h.settings.store.writes).toHaveLength(0)
+
+    h.manager.hide()
+    h.manager.show()
+    expect(h.window.bounds).toEqual(IDLE_CENTRED)
+  })
+
+  it('keeps the place a person dragged it to for a change of size, until it is placed again', () => {
+    const h = shownIn('idle')
+    h.window.drag({ x: 100, y: 100 })
+    h.clock.advance(MOVE_SETTLE_MS)
+
+    h.manager.setState('sourceSelect')
+    h.clock.advance(RESIZE_DURATION_MS + 50)
+    expect(h.window.bounds).toEqual(bounds(100, 100, 360, 400))
+
+    h.manager.hide()
+    h.manager.show()
+    expect(h.window.bounds).toEqual(bounds(780, 320, 360, 400))
+  })
+
+  it('is centred again when its size changes and nobody dragged it', () => {
+    const h = shownIn('idle')
+    h.manager.setState('settings')
+    h.clock.advance(RESIZE_DURATION_MS + 50)
+    expect(h.window.bounds).toEqual(bounds(780, 260, 360, 520))
+  })
+
+  it('keeps its top on screen when it is taller than the work area', () => {
+    const short = display(1, PRIMARY.bounds, bounds(0, 0, 1920, 400))
+    const h = shownIn('settings', { displays: [short] })
+    expect(h.window.bounds).toEqual(bounds(780, 0, 360, 520))
+  })
+})
+
+describe('where the pill goes', () => {
+  it('is the top centre, 12px down, when nobody placed it, and it does not take focus', () => {
     const h = createHarness()
     h.startReady()
     h.manager.setState('recording')
 
-    expect(h.window.bounds).toEqual(bounds(836, 12, 248, 48))
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
     expect(h.window.callsLike('show')).toEqual(['showInactive'])
   })
 
-  it('opens at the size of the state it was told about before it existed', () => {
-    const h = createHarness({ settings: NEAR_THE_TOP })
-    h.manager.setState('sourceSelect')
-    h.startReady()
-    h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 400))
-  })
-})
-
-describe('the place that a person gave the window', () => {
-  it('is where it opens, and it beats the icon', () => {
-    const h = createHarness({ settings: NEAR_THE_TOP })
-    h.startReady()
-    h.manager.show({ trayBounds: bounds(1700, 1048, 32, 32) })
-    expect(h.window.bounds).toEqual(IDLE_AT_TOP)
-  })
-
-  it('is read against the work area of its display', () => {
-    const h = createHarness({
-      displays: [PRIMARY, RIGHT],
-      settings: { window: { positions: { '2': { x: 640, y: 50 } } } },
-    })
+  it('is the top centre of the display of the pointer', () => {
+    const h = createHarness({ displays: [PRIMARY, RIGHT] })
     h.screen.cursor = { x: 2000, y: 100 }
     h.startReady()
-    h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(2380, 50, 360, 236))
+    h.manager.setState('recording')
+    expect(h.window.bounds).toEqual(bounds(2436, 12, 248, 48))
   })
 
-  it('is pulled back inside the work area when it is off the display now', () => {
-    const h = createHarness({ settings: { window: { positions: { '1': { x: 5000, y: 5000 } } } } })
+  it('is where a person dragged it before, once that place is checked', () => {
+    const h = createHarness({ settings: { window: { positions: { '1': pillAt(400, 300) } } } })
     h.startReady()
-    h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(1560, 804, 360, 236))
+    h.manager.setState('recording')
+    expect(h.window.bounds).toEqual(bounds(276, 300, 248, 48))
   })
 
-  it('is ignored under Wayland, where an app cannot place a window', () => {
-    const h = createHarness({ host: LINUX_WAYLAND, settings: NEAR_THE_TOP })
-    h.startReady()
-    h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(1552, 8, 360, 236))
-  })
-
-  it('is saved when the window stops moving, and not on every step of a drag', () => {
-    const h = shownIn('idle')
+  it('is saved per display when a person drags it, with the work area and the scale, once it stops', () => {
+    const scaled = display(1, PRIMARY.bounds, PRIMARY.workArea, 1.25)
+    const h = shownIn('recording', { displays: [scaled, RIGHT] })
     const before = h.settings.store.writes.length
 
     h.window.drag({ x: 500, y: 300 })
@@ -492,38 +514,98 @@ describe('the place that a person gave the window', () => {
 
     h.clock.advance(1)
 
-    // The anchor is the middle of the top edge: 520 + 180, 310.
-    expect(h.positions()).toEqual({ '1': { x: 700, y: 310 } })
+    // The anchor is the middle of the top edge: 520 + 124, 310.
+    expect(h.positions()).toEqual({
+      '1': { x: 644, y: 310, areaWidth: 1920, areaHeight: 1040, scale: 1.25 },
+    })
     expect(h.settings.store.writes).toHaveLength(before + 1)
   })
 
-  it('is where the window opens next, and where a change of size keeps it', () => {
-    const h = shownIn('idle')
-    h.window.drag({ x: 500, y: 300 })
-    h.clock.advance(MOVE_SETTLE_MS)
-    h.manager.hide()
-
-    h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(500, 300, 360, 236))
-
-    h.manager.setState('sourceSelect')
-    h.clock.advance(RESIZE_DURATION_MS + 50)
-    expect(h.window.bounds).toEqual(bounds(500, 300, 360, 400))
-  })
-
-  it('is kept per display', () => {
-    const h = shownIn('idle', { displays: [PRIMARY, RIGHT], settings: {} })
+  it('is saved for the display it was dragged to, relative to its work area', () => {
+    const h = shownIn('recording', { displays: [PRIMARY, RIGHT], settings: {} })
     h.window.drag({ x: 2400, y: 200 })
     h.clock.advance(MOVE_SETTLE_MS)
-    expect(h.positions()).toEqual({ '2': { x: 660, y: 200 } })
+    expect(h.positions()).toEqual({ '2': pillAt(2524, 200, RIGHT) })
   })
 
+  it('goes back to the dragged place the next time the window becomes the pill', () => {
+    const h = shownIn('recording')
+    h.window.drag({ x: 500, y: 300 })
+    h.clock.advance(MOVE_SETTLE_MS)
+
+    h.manager.setState('done')
+    h.clock.advance(RESIZE_DURATION_MS + 50)
+    expect(h.window.bounds).toEqual(bounds(780, 280, 360, 480))
+
+    h.manager.setState('recording')
+    h.clock.advance(RESIZE_DURATION_MS + 50)
+    expect(h.window.bounds).toEqual(bounds(500, 300, 248, 48))
+  })
+
+  it('goes to the default when the scale of the display changed since the drag', () => {
+    const scaled = display(1, PRIMARY.bounds, PRIMARY.workArea, 1.5)
+    const h = createHarness({
+      displays: [scaled],
+      settings: { window: { positions: { '1': pillAt(400, 300) } } },
+    })
+    h.startReady()
+    h.manager.setState('recording')
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+  })
+
+  it('goes to the default when the work area changed size since the drag', () => {
+    const smaller = display(1, PRIMARY.bounds, bounds(0, 0, 1920, 1000))
+    const h = createHarness({
+      displays: [smaller],
+      settings: { window: { positions: { '1': pillAt(400, 300) } } },
+    })
+    h.startReady()
+    h.manager.setState('recording')
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+  })
+
+  it('ignores an older place, saved without the work area and the scale', () => {
+    const h = createHarness({ settings: { window: { positions: { '1': { x: 400, y: 300 } } } } })
+    h.startReady()
+    h.manager.setState('recording')
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+  })
+
+  it('goes to the default, not pulled in, when the place is partly outside the work area', () => {
+    // 1020 + 48 would cover 28px of the taskbar, which starts at 1040.
+    const h = createHarness({ settings: { window: { positions: { '1': pillAt(400, 1020) } } } })
+    h.startReady()
+    h.manager.setState('recording')
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+  })
+
+  it('ignores a remembered place under Wayland, where an app cannot place a window', () => {
+    const h = createHarness({
+      host: LINUX_WAYLAND,
+      settings: { window: { positions: { '1': pillAt(400, 300) } } },
+    })
+    h.startReady()
+    h.manager.setState('recording')
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+  })
+
+  it('pushes a pill that grew for its toasts back inside the work area, as a last resort', () => {
+    const h = shownIn('recording', {
+      settings: { window: { positions: { '1': pillAt(960, 980) } } },
+    })
+    expect(h.window.bounds).toEqual(bounds(836, 980, 248, 48))
+    h.manager.setPillSpace(toasts(70))
+    expect(h.window.bounds).toEqual(bounds(820, 908, 280, 132))
+  })
+})
+
+describe('the place that a person gave the pill', () => {
   it('keeps the places of displays that are not connected, but never more than the settings hold', () => {
     // The most the settings schema accepts is 32 displays, and none of these is connected.
     const others = Object.fromEntries(
       Array.from({ length: 32 }, (_, index) => [String(100 + index), { x: index, y: index }]),
     )
-    const h = shownIn('idle', { settings: { window: { positions: others } } })
+    const h = shownIn('recording', { settings: { window: { positions: others } } })
     expect(Object.keys(h.positions())).toHaveLength(32)
 
     h.window.drag({ x: 500, y: 300 })
@@ -531,17 +613,17 @@ describe('the place that a person gave the window', () => {
 
     const after = h.positions()
     expect(Object.keys(after)).toHaveLength(32)
-    expect(after['1']).toEqual({ x: 680, y: 300 })
+    expect(after['1']).toEqual(pillAt(624, 300))
     // The first of the displays that are not connected made room.
     expect(after['100']).toBeUndefined()
     expect(after['101']).toEqual({ x: 1, y: 1 })
   })
 
   it('keeps the place of a display that is not connected while there is room', () => {
-    const h = shownIn('idle', { settings: { window: { positions: { '9': { x: 5, y: 6 } } } } })
+    const h = shownIn('recording', { settings: { window: { positions: { '9': { x: 5, y: 6 } } } } })
     h.window.drag({ x: 500, y: 300 })
     h.clock.advance(MOVE_SETTLE_MS)
-    expect(h.positions()).toEqual({ '1': { x: 680, y: 300 }, '9': { x: 5, y: 6 } })
+    expect(h.positions()).toEqual({ '1': pillAt(624, 300), '9': { x: 5, y: 6 } })
   })
 
   it('is not saved for the moves that the window makes itself', () => {
@@ -550,6 +632,8 @@ describe('the place that a person gave the window', () => {
     h.clock.advance(RESIZE_DURATION_MS + 50)
     h.manager.setState('recording')
     h.clock.advance(RESIZE_DURATION_MS + 50)
+    h.manager.setPillSpace(menu(96))
+    h.manager.setPillSpace(menu(0))
     h.manager.setState('done')
     h.clock.advance(RESIZE_DURATION_MS + 50)
     h.clock.advance(MOVE_SETTLE_MS * 2)
@@ -559,7 +643,7 @@ describe('the place that a person gave the window', () => {
   })
 
   it('is not saved for a move that lands where the window was put', () => {
-    const h = shownIn('idle', { settings: {} })
+    const h = shownIn('recording', { settings: {} })
     const placed = h.window.getContentBounds()
     h.window.drag({ x: placed.x + 1, y: placed.y })
     h.clock.advance(MOVE_SETTLE_MS)
@@ -567,7 +651,7 @@ describe('the place that a person gave the window', () => {
   })
 
   it('is not saved for a window that is hidden by the time the move settles', () => {
-    const h = shownIn('idle', { settings: {} })
+    const h = shownIn('recording', { settings: {} })
     h.window.drag({ x: 100, y: 100 })
     h.manager.hide()
     h.clock.advance(MOVE_SETTLE_MS)
@@ -575,14 +659,14 @@ describe('the place that a person gave the window', () => {
   })
 
   it('is not saved under Wayland, where the position that Electron reports is not the person’s', () => {
-    const h = shownIn('idle', { host: LINUX_WAYLAND, settings: {} })
+    const h = shownIn('recording', { host: LINUX_WAYLAND, settings: {} })
     h.window.drag({ x: 100, y: 100 })
     h.clock.advance(MOVE_SETTLE_MS)
     expect(h.positions()).toEqual({})
   })
 
   it('does not take the window down when it cannot be saved: it logs and carries on', () => {
-    const h = shownIn('idle', { settings: {} })
+    const h = shownIn('recording', { settings: {} })
     h.settings.store.writeError = new Error('disk full')
 
     h.window.drag({ x: 500, y: 300 })
@@ -598,7 +682,73 @@ describe('the place that a person gave the window', () => {
     h.settings.store.writeError = undefined
     h.window.drag({ x: 520, y: 320 })
     h.clock.advance(MOVE_SETTLE_MS)
-    expect(h.positions()).toEqual({ '1': { x: 700, y: 320 } })
+    expect(h.positions()).toEqual({ '1': pillAt(644, 320) })
+  })
+})
+
+describe('resetPosition', () => {
+  const TWO_PLACES: SettingsPatch = {
+    window: { positions: { '1': pillAt(400, 300), '2': pillAt(2200, 200, RIGHT) } },
+  }
+
+  it('forgets the places on every display and puts a visible pill at its default, without a morph', () => {
+    const h = shownIn('recording', { displays: [PRIMARY, RIGHT], settings: TWO_PLACES })
+    expect(h.window.bounds).toEqual(bounds(276, 300, 248, 48))
+    const from = moves(h).length
+
+    h.manager.resetPosition()
+
+    expect(h.positions()).toEqual({})
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+    expect(moves(h, from)).toEqual(['setBounds:248x48@836,12'])
+    // Its own move is not taken for a drag.
+    h.clock.advance(MOVE_SETTLE_MS)
+    expect(h.positions()).toEqual({})
+  })
+
+  it('leaves a panel where it is, and the next pill goes to the default', () => {
+    const h = shownIn('idle', { settings: TWO_PLACES })
+    const before = h.window.calls.length
+
+    h.manager.resetPosition()
+
+    expect(h.window.calls).toHaveLength(before)
+    expect(h.positions()).toEqual({})
+    h.manager.setState('recording')
+    h.clock.advance(RESIZE_DURATION_MS + 50)
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+  })
+
+  it('does not move a hidden window, and the next show of the pill is at the default', () => {
+    const h = shownIn('recording', { settings: TWO_PLACES })
+    h.manager.hide()
+    const before = h.window.calls.length
+
+    h.manager.resetPosition()
+
+    expect(h.window.calls).toHaveLength(before)
+    h.manager.show()
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+  })
+
+  it('does not save a drag that had not settled yet', () => {
+    const h = shownIn('recording', { settings: {} })
+    h.window.drag({ x: 500, y: 300 })
+    h.manager.resetPosition()
+    h.clock.advance(MOVE_SETTLE_MS)
+    expect(h.positions()).toEqual({})
+  })
+
+  it('logs and carries on when the settings cannot be written', () => {
+    const h = shownIn('recording', { settings: TWO_PLACES })
+    h.settings.store.writeError = new Error('disk full')
+    expect(() => {
+      h.manager.resetPosition()
+    }).not.toThrow()
+    expect(h.log.records.find((record) => record.level === 'warn')?.msg).toBe(
+      'The pop-up positions could not be cleared',
+    )
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
   })
 })
 
@@ -608,18 +758,20 @@ describe('the size of each state', () => {
   it.each(POPUP_STATES.filter((state) => state !== 'regionSelect'))(
     'takes the size of %s from the table, whatever it was before',
     (state) => {
-      const h = shownIn('idle')
+      const h = shownIn('idle', { settings: {} })
       h.manager.setState(state)
       h.clock.advance(RESIZE_DURATION_MS + 50)
 
-      const layoutWidth = state === 'recording' || state === 'paused' ? 248 : 360
-      expect(h.window.bounds.width).toBe(layoutWidth)
-      expect(h.window.bounds.y).toBe(100)
+      const pill = state === 'recording' || state === 'paused'
+      const { width, height, y } = h.window.bounds
+      expect(width).toBe(pill ? 248 : 360)
       expect(centreX(h.window.bounds)).toBe(960)
+      // A panel is centred both ways. The pill hangs 12px below the top.
+      expect(y).toBe(pill ? 12 : (1040 - height) / 2)
     },
   )
 
-  it('morphs in 360 ms, keeping the top centre, through sizes in between', () => {
+  it('morphs in 360 ms, centred, through sizes in between', () => {
     const h = shownIn('idle')
     const from = moves(h).length
     h.manager.setState('sourceSelect')
@@ -631,45 +783,46 @@ describe('the size of each state', () => {
     expect(early.height).toBeGreaterThan(236)
     expect(middle.height).toBeGreaterThan(early.height)
     expect(middle.height).toBeLessThan(400)
-    expect([early.x, early.y, early.width]).toEqual([780, 100, 360])
+    expect([early.x, early.width]).toEqual([780, 360])
+    expect(early.y).toBeLessThan(402)
+    expect(middle.y).toBeGreaterThan(320)
 
     h.clock.advance(RESIZE_DURATION_MS - 240 + 16)
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 400))
+    expect(h.window.bounds).toEqual(bounds(780, 320, 360, 400))
     expect(moves(h, from).length).toBeGreaterThan(10)
     expect(h.clock.pending).toBeLessThanOrEqual(1)
   })
 
-  it('morphs between a panel and the pill with the centre kept, once the person has placed it', () => {
+  it('morphs between a centred panel and the place a person gave the pill', () => {
     const h = shownIn('idle')
     h.manager.setState('recording')
     h.clock.advance(100)
     expect(Math.abs(centreX(h.window.bounds) - 960)).toBeLessThanOrEqual(1)
     h.clock.advance(RESIZE_DURATION_MS)
-    expect(h.window.bounds).toEqual(bounds(836, 100, 248, 48))
+    expect(h.window.bounds).toEqual(PILL_NEAR_THE_TOP)
 
     h.manager.setState('paused')
     h.clock.advance(RESIZE_DURATION_MS)
-    expect(h.window.bounds).toEqual(bounds(836, 100, 248, 48))
+    expect(h.window.bounds).toEqual(PILL_NEAR_THE_TOP)
 
     h.manager.setState('done')
     h.clock.advance(RESIZE_DURATION_MS + 50)
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 480))
+    expect(h.window.bounds).toEqual(bounds(780, 280, 360, 480))
   })
 
-  it('moves a window that nobody placed to the default of the form it changes to', () => {
-    const h = createHarness({ host: WINDOWS_11 })
+  it('moves between the centre of a panel and the default of the pill when nobody placed it', () => {
+    const h = createHarness()
     h.startReady()
-    h.manager.show({ trayBounds: bounds(1700, 1048, 32, 32) })
-    expect(h.window.bounds).toEqual(bounds(1536, 804, 360, 236))
+    h.manager.show()
+    expect(h.window.bounds).toEqual(IDLE_CENTRED)
 
     h.manager.setState('recording')
     h.clock.advance(RESIZE_DURATION_MS + 50)
-    expect(h.window.bounds).toEqual(bounds(836, 12, 248, 48))
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
 
     h.manager.setState('done')
     h.clock.advance(RESIZE_DURATION_MS + 50)
-    // Back to a panel, which goes where the tray icon is: above it, so its bottom edge is 8px up.
-    expect(h.window.bounds).toEqual(bounds(1536, 560, 360, 480))
+    expect(h.window.bounds).toEqual(bounds(780, 280, 360, 480))
   })
 
   it('does not move at all between two states of the same size', () => {
@@ -686,10 +839,10 @@ describe('the size of each state', () => {
     const before = moves(h).length
 
     h.manager.setState('sourceSelect')
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 400))
+    expect(h.window.bounds).toEqual(bounds(780, 320, 360, 400))
     h.clock.advance(RESIZE_DURATION_MS + 50)
 
-    expect(moves(h, before)).toEqual(['setBounds:360x400@780,100'])
+    expect(moves(h, before)).toEqual(['setBounds:360x400@780,320'])
   })
 
   it('takes over from where it is when the state changes in the middle of a morph', () => {
@@ -707,46 +860,33 @@ describe('the size of each state', () => {
     expect(h.window.bounds.height).toBeLessThan(480)
 
     h.clock.advance(RESIZE_DURATION_MS + 50)
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 480))
-  })
-
-  it('stays inside the work area when a state is taller than the room under the window', () => {
-    const h = shownIn('idle', { settings: { window: { positions: { '1': { x: 960, y: 900 } } } } })
-    expect(h.window.bounds).toEqual(bounds(780, 804, 360, 236))
-
-    h.manager.setState('settings')
-    h.clock.advance(RESIZE_DURATION_MS + 50)
-
-    expect(h.window.bounds).toEqual(bounds(780, 520, 360, 520))
+    expect(h.window.bounds).toEqual(bounds(780, 280, 360, 480))
   })
 
   it('corrects a size that the system did not honour, from the size of the content', () => {
-    const h = createHarness({ settings: NEAR_THE_TOP })
+    const h = createHarness()
     h.startReady()
     // A frameless Windows window with a thick frame came out 2 DIPs wider and 1 taller.
     h.window.extraSize = { width: 2, height: 1 }
 
     h.manager.show()
 
-    expect(h.window.callsLike('setBounds')).toEqual(['setBounds:360x236@780,100'])
-    expect(h.window.callsLike('setContentBounds')).toEqual(['setContentBounds:360x236@780,100'])
-    expect(h.window.bounds).toEqual(IDLE_AT_TOP)
+    expect(h.window.callsLike('setBounds')).toEqual(['setBounds:360x236@780,402'])
+    expect(h.window.callsLike('setContentBounds')).toEqual(['setContentBounds:360x236@780,402'])
+    expect(h.window.bounds).toEqual(IDLE_CENTRED)
     expect(h.log.records.find((record) => record.level === 'debug')?.msg).toBe(
       'The pop-up was not given the size it was asked for, so it is corrected',
     )
   })
 
   it('leaves a size that is within a pixel of what was asked for', () => {
-    const h = createHarness({ settings: NEAR_THE_TOP })
+    const h = createHarness()
     h.startReady()
     h.window.extraSize = { width: 1, height: 1 }
     h.manager.show()
     expect(h.window.callsLike('setContentBounds')).toEqual([])
   })
 })
-
-const toasts = (height: number) => ({ menu: 0, toasts: height })
-const menu = (height: number) => ({ menu: height, toasts: 0 })
 
 describe('the toasts under the pill (Jornada 12)', () => {
   /** The pill at the top centre of display 1, as nobody placed it: 248x48 at (836, 12). */
@@ -904,7 +1044,7 @@ describe('a window that is hidden when the state changes', () => {
 
     expect(h.window.isVisible()).toBe(true)
     expect(h.window.calls.at(-1)).toBe('showInactive')
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 220))
+    expect(h.window.bounds).toEqual(bounds(780, 410, 360, 220))
   })
 
   it('stays hidden for idle, which is where the machine goes after a dismissal', () => {
@@ -924,7 +1064,7 @@ describe('a window that is hidden when the state changes', () => {
 
     expect(h.window.isVisible()).toBe(true)
     expect(h.window.callsLike('show')).toEqual(['showInactive'])
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 480))
+    expect(h.window.bounds).toEqual(bounds(780, 280, 360, 480))
   })
 
   it('hides for the region overlays, and comes back when the state leaves them', () => {
@@ -935,7 +1075,7 @@ describe('a window that is hidden when the state changes', () => {
 
     h.manager.setState('sourceSelect')
     expect(h.window.isVisible()).toBe(true)
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 400))
+    expect(h.window.bounds).toEqual(bounds(780, 320, 360, 400))
   })
 
   it('does not show for the overlays, even when the page becomes ready later', () => {
@@ -1225,10 +1365,10 @@ describe('toggling', () => {
   })
 
   it('passes the tray bounds on to the show', () => {
-    const h = createHarness({ host: WINDOWS_11 })
+    const h = createHarness({ displays: [PRIMARY, RIGHT] })
     h.startReady()
-    h.manager.toggle({ trayBounds: bounds(1700, 1048, 32, 32) })
-    expect(h.window.bounds).toEqual(bounds(1536, 804, 360, 236))
+    h.manager.toggle({ trayBounds: bounds(3000, 1000, 24, 24) })
+    expect(h.window.bounds).toEqual(bounds(2380, 394, 360, 236))
   })
 })
 
@@ -1357,56 +1497,88 @@ describe('closing', () => {
 // =============================================================================================
 
 describe('displays that change', () => {
-  it('puts a visible window back where the person had it on the display that is left, clamped', () => {
-    const h = shownIn('idle', {
+  it('centres a visible panel on the display that is left when its display goes', () => {
+    const h = shownIn('idle', { displays: [PRIMARY, RIGHT] })
+    h.screen.cursor = { x: 2000, y: 100 }
+    h.manager.hide()
+    h.manager.show()
+    expect(h.window.bounds).toEqual(bounds(2380, 394, 360, 236))
+
+    h.screen.change([PRIMARY])
+
+    expect(h.window.bounds).toEqual(IDLE_CENTRED)
+  })
+
+  it('centres a panel again in a work area that changed size', () => {
+    const h = shownIn('idle')
+    const smaller = display(1, PRIMARY.bounds, bounds(0, 0, 1920, 800))
+    h.screen.change([smaller])
+    expect(h.window.bounds).toEqual(bounds(780, 282, 360, 236))
+  })
+
+  it('leaves a panel that a person dragged where it is while its display is there', () => {
+    const h = shownIn('idle')
+    h.window.drag({ x: 100, y: 100 })
+    h.clock.advance(MOVE_SETTLE_MS)
+    h.screen.change([PRIMARY, RIGHT])
+    expect(h.window.bounds).toEqual(bounds(100, 100, 360, 236))
+  })
+
+  it('leaves a centred panel where it is when another display is added', () => {
+    const h = shownIn('idle')
+    h.screen.change([PRIMARY, RIGHT])
+    expect(h.window.bounds).toEqual(IDLE_CENTRED)
+  })
+
+  it('leaves a pill whose place still holds where it is', () => {
+    const h = shownIn('recording')
+    expect(h.window.bounds).toEqual(PILL_NEAR_THE_TOP)
+    h.screen.change([PRIMARY, RIGHT])
+    expect(h.window.bounds).toEqual(PILL_NEAR_THE_TOP)
+  })
+
+  it('sends the pill to its default when the scale of its display changes', () => {
+    const h = shownIn('recording')
+    h.screen.change([display(1, PRIMARY.bounds, PRIMARY.workArea, 1.5)])
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+  })
+
+  it('sends the pill to its default when the work area of its display changes', () => {
+    const h = shownIn('recording')
+    h.screen.change([display(1, PRIMARY.bounds, bounds(0, 0, 1920, 1000))])
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+  })
+
+  it('puts the pill at the default of the display that is left when its display goes', () => {
+    const h = shownIn('recording', {
+      displays: [PRIMARY, RIGHT],
+      settings: { window: { positions: { '2': pillAt(2200, 200, RIGHT) } } },
+    })
+    h.screen.cursor = { x: 2000, y: 100 }
+    h.manager.hide()
+    h.manager.show()
+    expect(h.window.bounds).toEqual(bounds(2076, 200, 248, 48))
+
+    h.screen.change([PRIMARY])
+
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+  })
+
+  it('puts the pill where a person left it on the display that is left, when that still holds', () => {
+    const h = shownIn('recording', {
       displays: [PRIMARY, RIGHT],
       settings: {
-        window: { positions: { '1': { x: 100, y: 200 }, '2': { x: 640, y: 50 } } },
+        window: { positions: { '1': pillAt(400, 300), '2': pillAt(2200, 200, RIGHT) } },
       },
     })
     h.screen.cursor = { x: 2000, y: 100 }
     h.manager.hide()
     h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(2380, 50, 360, 236))
+    expect(h.window.bounds).toEqual(bounds(2076, 200, 248, 48))
 
     h.screen.change([PRIMARY])
 
-    // Display 1's remembered anchor is (100, 200): its left half would be off the display.
-    expect(h.window.bounds).toEqual(bounds(0, 200, 360, 236))
-  })
-
-  it('puts it at the default of the display that is left when nothing was remembered there', () => {
-    const h = shownIn('idle', {
-      host: WINDOWS_11,
-      displays: [PRIMARY, RIGHT],
-      settings: { window: { positions: { '2': { x: 640, y: 50 } } } },
-    })
-    h.screen.cursor = { x: 2000, y: 100 }
-    h.manager.hide()
-    h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(2380, 50, 360, 236))
-
-    h.screen.change([PRIMARY])
-
-    expect(h.window.bounds).toEqual(bounds(1552, 796, 360, 236))
-  })
-
-  it('clamps a window into a work area that became smaller', () => {
-    const h = shownIn('idle', { settings: { window: { positions: { '1': { x: 960, y: 700 } } } } })
-    expect(h.window.bounds).toEqual(bounds(780, 700, 360, 236))
-
-    const smaller = display(1, PRIMARY.bounds, bounds(0, 0, 1920, 800))
-    h.screen.change([smaller])
-
-    expect(h.window.bounds).toEqual(bounds(780, 564, 360, 236))
-  })
-
-  it('leaves a window that still fits where it is', () => {
-    const h = shownIn('idle')
-    const before = h.window.calls.length
-    h.screen.change([PRIMARY, RIGHT])
-    expect(h.window.bounds).toEqual(IDLE_AT_TOP)
-    expect(h.window.calls.length).toBeGreaterThanOrEqual(before)
+    expect(h.window.bounds).toEqual(bounds(276, 300, 248, 48))
   })
 
   it('does nothing to a window that is hidden: the next show works it out again', () => {
@@ -1418,20 +1590,18 @@ describe('displays that change', () => {
 
     expect(h.window.calls).toHaveLength(before)
     h.manager.show()
-    expect(h.window.bounds).toEqual(IDLE_AT_TOP)
+    expect(h.window.bounds).toEqual(IDLE_CENTRED)
   })
 
-  it('opens on a display that is left, at a place that was remembered for a display that is gone', () => {
+  it('opens the pill on a display that is left at its default, when only a gone display had a place', () => {
     const h = createHarness({
-      host: WINDOWS_11,
       displays: [PRIMARY, RIGHT],
-      settings: { window: { positions: { '2': { x: 640, y: 50 } } } },
+      settings: { window: { positions: { '2': pillAt(2200, 200, RIGHT) } } },
     })
     h.startReady()
     h.screen.change([PRIMARY])
-    h.manager.show()
-    // Display 2 is not connected any more, and nothing is remembered for display 1: the default.
-    expect(h.window.bounds).toEqual(bounds(1552, 796, 360, 236))
+    h.manager.setState('recording')
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
   })
 
   it('stops listening when the window is disposed', () => {

@@ -18,9 +18,7 @@ import {
   POPUP_LAYOUTS,
   POPUP_STATES,
   RESIZE_DURATION_MS,
-  SCREEN_GAP,
   TOAST_WIDTH,
-  TRAY_GAP,
   pillShape,
   roundPillSpace,
   withPillSpace,
@@ -68,10 +66,8 @@ describe('the window sizes of the plan', () => {
     expect(PANEL_WIDTH).toBe(360)
     expect([PILL_WIDTH, PILL_HEIGHT]).toEqual([248, 48])
     expect(IDLE_HEIGHT).toBe(236)
-    expect(TRAY_GAP).toBe(8)
     expect(PILL_TOP_GAP).toBe(12)
     expect(RESIZE_DURATION_MS).toBe(360)
-    expect(SCREEN_GAP).toBeGreaterThan(0)
   })
 
   it('keeps the idle height in step with --size-idle-height of tokens.css', () => {

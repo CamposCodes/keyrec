@@ -50,12 +50,6 @@ export const MAX_PILL_SPACE = 400
 /** Height of the idle panel, which is `--size-idle-height` of tokens.css (the pins need 28px rows). */
 export const IDLE_HEIGHT = 236
 
-/** Gap between the pop-up and the tray icon it opens from (DESIGN_SPEC 5: "8px gap"). */
-export const TRAY_GAP = 8
-
-/** Gap between a pop-up that has no tray icon to open from and the edges of the work area. */
-export const SCREEN_GAP = 8
-
 /** The pill sits at the top centre of the display, this far below the menu bar (DESIGN_SPEC 5). */
 export const PILL_TOP_GAP = 12
 

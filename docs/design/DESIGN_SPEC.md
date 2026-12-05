@@ -508,9 +508,9 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
   - Pill: 248×48
   - Size changes use `setBounds` animated over 360ms, keeping the top-center anchor.
 - **Position:**
-  - First open: the pop-up anchors under the tray icon, 8px gap (macOS menu bar), or above the tray (Windows taskbar).
-  - After the user drags it, the position is remembered per display.
-  - The pill defaults to top-center, 12px below the menu bar.
+  - (2026-12-05, product owner) Panels always open centered in the work area of their display (the tray icon's display, else the pointer's). A panel's position is never remembered.
+  - The pill defaults to top-center, 12px below the top of the work area. A bottom-center option is planned.
+  - After the user drags the pill, its position is remembered per display, together with the work area size and the display scale. It is used only while the display, its work area and its scale are unchanged and the pill fits inside the work area; otherwise the pill goes back to its default. The work area keeps it clear of the taskbar and the menu bar.
 - **Drag regions:** the header (40px) and the pill background use `-webkit-app-region: drag`. All interactive elements use `no-drag`.
 - **Tray / menu bar:**
   - 16×16 colored icon, the same on every OS: a small c keycap. Closed (pop-up hidden): white cap, no LED. Open: red cap, no LED. Recording: red cap, LED blinking (1600 ms; reduced motion keeps it steady), plus the elapsed time as the macOS tray title. Transcribing: red cap with a loading arc (3/4 ring, 1.6 px stroke, white on a dark-red disc) turning where the LED sits, at most 4 fps; reduced motion: the arc stays still. Ship PNG/ICO at 16, 32 and 48 px; no template image.
