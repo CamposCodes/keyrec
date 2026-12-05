@@ -41,3 +41,13 @@
 - Assinatura Ed25519 do latest-linux.yml/AppImage: adiada. O SHA256SUMS segue assinado com GPG quando a chave existir (opcional, sem secret obrigatório).
 - PKG-08: o critério "signed update succeeds; unsigned fails" sai. Vale instalar N por cima de N-1 manualmente, com builds não assinadas (docs/qa/update-n-1.md).
 - Repositório CamposCodes/keyrec continua PRIVADO. Atualização é MANUAL: os colaboradores baixam o instalador na página da Release e instalam por cima. O auto-update fica implementado, mas dormente: o módulo só liga o electron-updater com a flag de build MAIN_VITE_KEYREC_AUTO_UPDATE=1, que nenhuma build usa; o app não tem token e não consulta o GitHub. Ligar o auto-update é tarefa futura, quando o produto sair para mais pessoas e o repositório puder ser público. Sem Ed25519 e sem assinatura.
+
+## Decisões de 2026-12-04 (escopo do produto)
+- v1 sai só para Windows. macOS e Linux ficam para a segunda fase; QA manual em Mac e Linux fica fora da v1.
+- Linux: sem captura de áudio do sistema na v1 (opção desabilitada com explicação). Confirma a decisão de 2026-11-28.
+- Sem assinatura de código (Apple, Windows, binários do whisper no macOS) e sem chave Ed25519. Não fazer trabalho de assinatura nem de chave.
+- Auto-update (PKG-06, electron-updater) é trabalho futuro, não atual: não construir nem ligar atualizador.
+- Links externos abrem só github.com.
+- FFmpeg só LGPL-3.0+: nunca `--enable-gpl` nem `--enable-nonfree`. Substitui o "ASSUMED" de 2026-11-28.
+- Binários do whisper: só o usuário dispara o workflow `whisper-build` e só o usuário commita `resources/whisper/binaries.json`. Agentes nunca geram nem editam esse arquivo.
+- Design vive só em `docs/design/`. Sem Figma: DES-01 e a paridade com frames do Figma saem do escopo. A paridade visual usa o protótipo local.
