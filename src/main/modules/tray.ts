@@ -6,6 +6,7 @@ import { createLogger } from '../log'
 import { getLibrary } from '../services/library'
 import { getSettingsService } from '../services/settings'
 import { TRAY_FRAME_FILES } from '../tray/assets'
+import { buildTrayImage } from '../tray/image'
 import { TrayManager } from '../tray/manager'
 import { getPopup } from '../windows/popup'
 import { getRecordingActor, openRecording } from './recording'
@@ -26,12 +27,7 @@ const images = new Map<string, Electron.NativeImage>()
 function frameImage(frame: string): Electron.NativeImage {
   const cached = images.get(frame)
   if (cached) return cached
-  const files = TRAY_FRAME_FILES[frame]
-  const image = nativeImage.createEmpty()
-  if (files) {
-    image.addRepresentation({ scaleFactor: 1, buffer: readFileSync(files[0]) })
-    image.addRepresentation({ scaleFactor: 2, buffer: readFileSync(files[1]) })
-  }
+  const image = buildTrayImage(nativeImage, TRAY_FRAME_FILES[frame], process.platform, readFileSync)
   images.set(frame, image)
   return image
 }
