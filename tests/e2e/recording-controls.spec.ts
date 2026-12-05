@@ -1,5 +1,5 @@
 import { glob, readFile, stat } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fault } from './fixtures/faults'
 import { expect, test } from './fixtures/app'
 
@@ -213,11 +213,14 @@ test('the ⋯ menu channels: mute the microphone, add a marker, and discard the 
   await machine.waitFor('recording')
   await popup.evaluate(() => window.keyrec.recording.discard())
   await machine.waitFor('idle')
-  const trashed = (await seams.shell.calls('trashItem')).map((call) => String(call.args[0]))
   const discarded = (await sessionManifests()).find((path) => path !== kept)
   expect(discarded).toBeDefined()
-  expect(trashed.map((path) => path.toLowerCase())).toContain(
-    join(dirname(discarded ?? ''), 'manifest.json').toLowerCase(),
-  )
+  // By the session folder and the file name: the work folder can be a short 8.3 path on Windows
+  // (RUNNER~1 on the GitHub runner) where the app gives the long one (runneradmin).
+  const session = basename(dirname(discarded ?? ''))
+  const trashed = (await seams.shell.calls('trashItem')).map((call) => String(call.args[0]))
+  expect(
+    trashed.filter((path) => basename(dirname(path)) === session).map((path) => basename(path)),
+  ).toContain('manifest.json')
   expect((await popup.evaluate(() => window.keyrec.library.list({}))).totalCount).toBe(before)
 })
