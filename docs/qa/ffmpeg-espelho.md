@@ -1,148 +1,38 @@
-# Espelhar os arquivos do FFmpeg (prazo: 2026-12-11)
+# Espelho dos arquivos do FFmpeg: resolvido pela opção C (2026-12-05)
 
-## Por que isso é urgente
+## Situação
 
-O KEYREC usa um FFmpeg LGPL pronto, baixado de um release diário do projeto FFmpeg-Builds: `autobuild-2026-11-28-13-45`. Esse projeto apaga os releases diários antigos. Ele guarda só os 14 mais novos e o último de cada mês (campo `durability.risk` de `resources/ffmpeg/VERSION.json`). Pela conta do próprio arquivo, o nosso release some por volta de 2026-12-12. Depois disso, `npm run fetch:ffmpeg` não consegue mais baixar os arquivos e os workflows `ci.yml`, `release.yml` e `nightly.yml` falham no passo "Fetch the pinned ffmpeg".
+O pin antigo (`autobuild-2026-11-28-13-45`, `n9.1-6-gb2efecda3d`) era um release diário do FFmpeg-Builds, que seria apagado por volta de 2026-12-12. O prazo de 2026-12-11 para espelhar deixou de existir: em 2026-12-05 o decisor do projeto escolheu a **opção C** (trocar o pin), e ela foi feita na tarefa REL-WIN.
 
-O espelho é uma cópia exata dos mesmos arquivos num lugar que não expira. Faça até **2026-12-11**.
+- Pin novo: release `autobuild-2026-11-30-12-45` do FFmpeg-Builds (antigo BtbN/FFmpeg-Builds; o GitHub redireciona as URLs antigas), FFmpeg 9.1, `n9.1-7-gb19b76de55`, variante `lgpl` estática.
+- É o último release de novembro de 2026. O `util/prunetags.sh` do FFmpeg-Builds guarda o último release de cada um dos últimos 24 meses, então este fica até por volta de 2028-11 (campo `durability` de `resources/ffmpeg/VERSION.json`).
+- `pin.mirrors` fica vazio. Não há espelho do KEYREC e nenhum workflow mudou por causa disso.
+- Os SHA-256 dos arquivos compactados vieram só do `checksums.sha256` anexado ao release (o próprio arquivo bate com o digest que o GitHub mostra para ele). Os tamanhos são os do GitHub. Os SHA-256 dos binários de dentro foram tirados dos arquivos extraídos, depois que o arquivo compactado bateu com o checksum oficial.
+- A linha de configure dos quatro builds é igual à do pin antigo, menos `--extra-version` (20261128 virou 20261130): `--enable-version3`, sem `--enable-gpl` e sem `--enable-nonfree`. O código-fonte tem um commit a mais no branch release/9.1 (`avcodec/libx265: set has_b_frames`), que não entra neste build, porque o libx265 está desligado.
 
-Conferido em 2026-12-05: o release `autobuild-2026-11-28-13-45` ainda existe no GitHub, com os dois zips de Windows (`gh release view autobuild-2026-11-28-13-45 --repo FFmpeg-Builds/FFmpeg-Builds`).
+## Antes de 2028-10: trocar o pin de novo
 
-## Como o download funciona hoje
+O release fica guardado 24 meses, não para sempre. Antes de por volta de 2028-10, ou antes disso se sair um 9.1.x ou uma correção de segurança, troque o pin para o **último release de um mês** (nunca um diário), seguindo `durability.rePin` do `VERSION.json`:
+
+1. Ler o `checksums.sha256` do release novo (`gh release download <tag> --repo BtbN/FFmpeg-Builds -p checksums.sha256`) e copiar dele os SHA-256. Nunca calcular o checksum à mão como fonte.
+2. Atualizar `VERSION.json` (pin e `platforms`), `licenses/ffmpeg/NOTICE.txt`, `tests/fixtures/ffmpeg/version.txt` com a entrada dele em `tests/fixtures/catalog.json`, `tests/unit/stubs/ffprobe-stub.test.ts` e `docs/plan/deps-audit.md`, seção 8.3.
+3. Conferir: `npm run fetch:ffmpeg -- --target win32-x64 --force`, `npm run fetch:ffmpeg -- --smoke`, `npm run fetch:ffmpeg -- --target win32-arm64 --out <pasta temporária>` e os testes de `scripts/fetch-ffmpeg.test.ts` e de `tests/unit/stubs/`.
+
+## Como o download funciona
 
 Tudo isto está em `scripts/fetch-ffmpeg.mjs` e em `resources/ffmpeg/VERSION.json`:
 
-- O pin fica em `VERSION.json`. Para cada plataforma, `platforms.<alvo>` tem `asset` (nome do arquivo), `url`, `bytes` e `sha256` do arquivo compactado, além do SHA-256 de cada binário de dentro dele.
-- O script tenta primeiro `platforms.<alvo>.url`. Se falhar, tenta cada endereço de `pin.mirrors`, montando a URL assim: `<endereço do espelho>` + `<asset>` (`new URL(platform.asset, base)`, perto da linha 1185).
-- Qualquer arquivo baixado, venha de onde vier, só é aceito se o tamanho e o SHA-256 baterem com o pin. Por isso o espelho não precisa ser "confiável": um arquivo errado é recusado.
-- Regras de `pin.mirrors` (`parsePin`, perto da linha 255): uma lista de textos, cada um começando com `https://` e **terminando com `/`**. Fora disso o script para com erro 2.
-- `--download-only <pasta>` baixa e confere os arquivos, guarda numa pasta e não instala nada. É o modo feito para montar o espelho.
-- `--source <pasta ou URL https>` troca a origem: em vez do pin e dos espelhos, usa só aquela pasta ou aquele endereço.
-- O script baixa **sem login**: só manda o cabeçalho `user-agent`, sem token (perto da linha 1073).
+- Para cada plataforma, `platforms.<alvo>` tem `asset` (nome do arquivo), `url`, `bytes` e `sha256` do arquivo compactado, além do tamanho e do SHA-256 de cada binário de dentro dele e da linha de configure que o binário tem de trazer.
+- O script tenta primeiro `platforms.<alvo>.url` e depois cada endereço de `pin.mirrors` (`<endereço>` + `<asset>`). Um arquivo só é aceito se o tamanho e o SHA-256 baterem com o pin, venha de onde vier, por isso um espelho não precisa ser confiável.
+- `pin.mirrors` é uma lista de URLs `https://` que **terminam com `/`**. Fora disso o script para com erro 2.
+- `--download-only <pasta>` baixa e confere os arquivos compactados e não instala nada. `--source <pasta ou URL https>` usa só aquela origem. `--out <pasta>` instala noutra pasta, e assim dá para conferir um alvo que não é o desta máquina (o win32-arm64, por exemplo) sem mexer em `resources/bin`.
+- O script baixa **sem login** (só manda `user-agent`).
 
-## Quais arquivos espelhar
+## Se um dia quiser um espelho
 
-São quatro, os quatro alvos com `strategy: "prebuilt"`. Os dois de macOS são `build-from-source` e ficam de fora (CAP-15, fase 2). Para a v1 (só Windows), os críticos são os dois primeiros, mas espelhe os quatro: o `ci.yml` e o `release.yml` ainda baixam os de Linux.
+Não é preciso agora. Se for preciso (por exemplo, se o FFmpeg-Builds mudar a regra de limpeza):
 
-| Alvo        | Onde ler o nome, o tamanho e o SHA-256                              |
-| ----------- | ------------------------------------------------------------------- |
-| win32-x64   | `VERSION.json` > `platforms.win32-x64.asset`, `.bytes`, `.sha256`   |
-| win32-arm64 | `VERSION.json` > `platforms.win32-arm64.asset`, `.bytes`, `.sha256` |
-| linux-x64   | `VERSION.json` > `platforms.linux-x64.asset`, `.bytes`, `.sha256`   |
-| linux-arm64 | `VERSION.json` > `platforms.linux-arm64.asset`, `.bytes`, `.sha256` |
-
-Não espelhe os `alternativeSharedBuild` (variantes "shared"): o app não usa.
-
-Não copie checksums deste documento nem de outro lugar. O único valor que vale é o do `VERSION.json`, e o script confere sozinho.
-
-## Problema antes de começar: o repositório é privado
-
-O próprio `VERSION.json` (`durability.mitigation`) sugere publicar o espelho como release do `CamposCodes/keyrec` e pôr `https://github.com/CamposCodes/keyrec/releases/download/<tag>/` em `pin.mirrors`. Mas o repositório é **privado** (conferido em 2026-12-05 com `gh repo view CamposCodes/keyrec --json visibility`: `PRIVATE`). Arquivos de release de repositório privado só baixam com login, e o `fetch-ffmpeg.mjs` baixa sem token. Na prática:
-
-- A **cópia** fica guardada e protegida contra a exclusão upstream. Isso já resolve o risco de perder os arquivos.
-- O endereço em `pin.mirrors` **não funciona sozinho** enquanto o repositório for privado: o download sem login recebe 404 e o script passa para o próximo endereço.
-
-Escolha um caminho (decisão sua; anote em `docs/plan/00-decisions.md`):
-
-- **Opção A, espelho privado + `--source`:** publique o release no `CamposCodes/keyrec` (passos 1 a 4). Nos workflows, antes do "Fetch the pinned ffmpeg", um passo baixa os arquivos com `gh release download <tag> --repo CamposCodes/keyrec --dir <pasta>`, e o fetch roda com `--source <pasta>`. Isso exige mudar `ci.yml`, `release.yml` e `nightly.yml`, que são do REC: peça como CHANGE REQUEST. Localmente, faça o mesmo à mão.
-- **Opção B, espelho público:** publique os quatro arquivos num repositório **público** só para isso, sob a conta `CamposCodes` (a licença LGPL permite redistribuir; leve junto `licenses/ffmpeg/`). Aí o endereço em `pin.mirrors` funciona sem mudar nenhum workflow.
-- **Opção C, trocar o pin:** antes de 2026-12-11, mude o pin para o último release de novembro (`autobuild-2026-11-30-*`), que o FFmpeg-Builds guarda por 24 meses, seguindo `durability.rePin` do `VERSION.json`. É trabalho de código e de testes (pin, `licenses/ffmpeg/NOTICE.txt`, fixture `tests/fixtures/ffmpeg/version.txt`, `docs/plan/deps-audit.md`), não só de espelho. Mesmo assim, vale espelhar.
-
-Os passos abaixo valem para as três opções: guardar a cópia é sempre o primeiro passo.
-
-## Passo a passo
-
-Pré-requisitos: Node do projeto, `gh` logado numa conta que pode criar releases no `CamposCodes/keyrec` (`gh auth status`), cerca de 1 GB livre e internet.
-
-### 1. Baixar e conferir os quatro arquivos
-
-Na raiz do repositório:
-
-```powershell
-node scripts/fetch-ffmpeg.mjs --all --download-only C:\ffmpeg-espelho
-```
-
-- O script baixa de `platforms.<alvo>.url`, confere tamanho e SHA-256 contra o `VERSION.json` e guarda em `C:\ffmpeg-espelho`.
-- Esperado: quatro arquivos, dois `.zip` (Windows) e dois `.tar.xz` (Linux), com os nomes iguais aos campos `asset`. Qualquer erro de checksum faz o script parar: não continue sem resolver.
-
-Para conferir à mão: `Get-FileHash C:\ffmpeg-espelho\* -Algorithm SHA256` e compare com o `sha256` de cada alvo no `VERSION.json`.
-
-### 2. Guardar o código-fonte correspondente
-
-O `VERSION.json` pede anexar também um `git archive` do código do FFmpeg e dos scripts de build. Isso mantém barata a oferta de código-fonte do `licenses/ffmpeg/NOTICE.txt`. Os commits estão no `VERSION.json`:
-
-- FFmpeg: `pin.sourceCommit` (repositório `https://github.com/FFmpeg/FFmpeg`).
-- Scripts de build: `pin.buildScripts.commit` (repositório `pin.buildScripts.repository`).
-
-Exemplo, numa pasta temporária fora do projeto:
-
-```powershell
-git clone --filter=blob:none https://github.com/FFmpeg/FFmpeg.git ffmpeg-src
-git -C ffmpeg-src archive --format=tar.gz -o C:\ffmpeg-espelho\ffmpeg-source-<sourceCommit>.tar.gz <sourceCommit>
-git clone https://github.com/FFmpeg-Builds/FFmpeg-Builds.git ffmpeg-builds
-git -C ffmpeg-builds archive --format=tar.gz -o C:\ffmpeg-espelho\ffmpeg-builds-<buildScripts.commit>.tar.gz <buildScripts.commit>
-```
-
-Troque `<sourceCommit>` e `<buildScripts.commit>` pelos valores do `VERSION.json`.
-
-### 3. Escolher o nome da tag
-
-O `VERSION.json` sugere `ffmpeg-<describe sem o "n">-<buildExtraVersion>`, que hoje dá `ffmpeg-9.1-6-gb2efecda3d-20261128`. Monte a partir de `pin.describe` e `pin.buildExtraVersion`, para o nome continuar certo se o pin mudar.
-
-Cuidado: essa tag não pode começar com `v`, para o `release.yml` (que dispara em tags `v*`) não confundir com uma versão do app.
-
-### 4. Publicar o release do espelho
-
-```powershell
-gh release create <tag> --repo CamposCodes/keyrec --latest=false --title "ffmpeg <ffmpegVersion> LGPL build mirror" --notes "Cópia exata dos arquivos de <pin.releaseUrl>. SHA-256 em resources/ffmpeg/VERSION.json." C:\ffmpeg-espelho\*
-```
-
-- `<ffmpegVersion>` e `<pin.releaseUrl>` vêm do `VERSION.json`.
-- Confira na página do release que os quatro arquivos e os dois `.tar.gz` de fonte estão lá, com os mesmos tamanhos de `platforms.<alvo>.bytes`.
-- O `--latest=false` impede que o espelho apareça como "Latest" na página de Releases: ele não é uma versão do app.
-
-Na opção B, troque `--repo CamposCodes/keyrec` pelo repositório público.
-
-### 5. Testar o espelho antes de mexer no pin
-
-Simule a origem nova, sem tocar no `VERSION.json`:
-
-- Opção A (privado):
-  ```powershell
-  gh release download <tag> --repo CamposCodes/keyrec --dir C:\ffmpeg-teste --pattern "ffmpeg-n*"
-  node scripts/fetch-ffmpeg.mjs --all --download-only C:\ffmpeg-teste2 --source C:\ffmpeg-teste
-  ```
-- Opção B (público):
-  ```powershell
-  node scripts/fetch-ffmpeg.mjs --all --download-only C:\ffmpeg-teste2 --source https://github.com/<conta>/<repo>/releases/download/<tag>/
-  ```
-
-Esperado: o script aceita os quatro arquivos, sem erro de checksum.
-
-### 6. Preencher `pin.mirrors` (opção B; na opção A, só se o repositório ficar público um dia)
-
-Em `resources/ffmpeg/VERSION.json`, troque `"mirrors": []` por:
-
-```json
-"mirrors": ["https://github.com/<conta>/<repo>/releases/download/<tag>/"]
-```
-
-- A barra no fim é obrigatória.
-- Rode `node scripts/fetch-ffmpeg.mjs --all --force` e os testes do script (`npx vitest run scripts/fetch-ffmpeg.test.ts`). Os testes de `pin.mirrors` usam um pin de exemplo, não o arquivo real, então não devem quebrar.
-- Para provar o espelho, rode com `--pin` apontando para uma cópia do `VERSION.json` em que as `url` foram trocadas por um endereço `https://` que não existe (precisa ser https, senão o script recusa antes de tentar): o script tem que cair no espelho e aceitar os arquivos.
-- `VERSION.json` é um arquivo do REC (CAP-02). Faça a mudança junto com ele, ou peça como CHANGE REQUEST.
-
-Na opção A, não preencha `mirrors` com o endereço privado: ele só faria cada download tentar e falhar mais uma vez. Registre o endereço do release privado num campo de texto do `durability` (por exemplo uma nota), para ninguém perder a cópia.
-
-### 7. Registrar
-
-- [ ] Release do espelho publicado (tag e repositório): \_\_\_\_\_\_
-- [ ] Quatro arquivos com os tamanhos do `VERSION.json` e os dois arquivos de fonte anexados.
-- [ ] Teste do passo 5 passou.
-- [ ] Opção escolhida (A, B ou C) anotada em `docs/plan/00-decisions.md`.
-- [ ] `pin.mirrors` preenchido (opção B), ou CHANGE REQUEST dos workflows aberto (opção A), ou novo pin feito (opção C).
-- [ ] `docs/plan/ANDAMENTO.md` atualizado: tirar o espelhamento das pendências.
-
-## Depois do prazo
-
-Se 2026-12-11 passar sem espelho e o release diário sumir, os arquivos com esses SHA-256 não existem mais em lugar nenhum. A única saída é a opção C (novo pin), com todo o trabalho de testes e licença que ela pede.
+1. `node scripts/fetch-ffmpeg.mjs --all --download-only C:\ffmpeg-espelho` baixa e confere os quatro arquivos `prebuilt`.
+2. Publique os arquivos num release cuja tag **não** comece com `v` (o `release.yml` dispara em tags `v*`), com `--latest=false`. Junte um `git archive` de `pin.sourceCommit` e de `pin.buildScripts.commit`, que deixam barata a oferta de código-fonte do `licenses/ffmpeg/NOTICE.txt`.
+3. O repositório `CamposCodes/keyrec` é privado, e o script baixa sem token: um espelho ali não funciona em `pin.mirrors`. Use um repositório público (a LGPL permite redistribuir; leve `licenses/ffmpeg/` junto), ou baixe com `gh release download` e passe `--source <pasta>`.
+4. Ponha o endereço em `pin.mirrors` (com a barra no fim) e rode `npx vitest run scripts/fetch-ffmpeg.test.ts`.

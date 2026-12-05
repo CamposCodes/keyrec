@@ -1,13 +1,17 @@
 {
   "schemaVersion": 1,
   "component": "ffmpeg (LGPL build only)",
-  "verifiedAt": "2026-11-28",
-  "verifiedBy": "CAP-02 (a DEP-AMEND of ARCH-01's file; commands and numbers in docs/plan/deps-audit.md section 8.3)",
+  "verifiedAt": "2026-12-05",
+  "verifiedBy": "REL-WIN (re-pin to the month-end release, option C of docs/qa/ffmpeg-espelho.md; the CAP-02 analysis in docs/plan/deps-audit.md section 8.3 still applies, the build differs by one source commit and the build date)",
   "status": "pinned",
-  "statusReason": "FFmpeg 9.1 (2026-11-20) is the newest stable release, and FFmpeg-Builds publishes LGPL builds of its release branch since autobuild-2026-11-28-13-45, so the interim 8.1.3 pin of ARCH-01 is replaced (the decision of 2026-11-28 in docs/plan/00-decisions.md: re-pin in CAP-02 if LGPL 9.1 builds exist). The pinned tag is a daily one and will be pruned: see durability. 9.0.3 was released the same day (2026-11-28) and a 9.1.1 will follow, so this pin is to be renewed from the month-end snapshot.",
+  "statusReason": "FFmpeg 9.1 (2026-11-20) is the newest stable release. The pin is the 9.1 LGPL build of autobuild-2026-11-30-12-45, the last FFmpeg-Builds release of November 2026, which util/prunetags.sh keeps for 24 months (until about 2028-11), so no KEYREC mirror is needed (option C of docs/qa/ffmpeg-espelho.md, decided 2026-12-05). It replaces the CAP-02 pin of 2026-11-28 (n9.1-6-gb2efecda3d, autobuild-2026-11-28-13-45), a daily tag that is pruned around 2026-12-12; the source differs by one release-branch commit (avcodec/libx265: set has_b_frames, which is not in this build: libx265 is disabled) and the configure lines are the same apart from --extra-version.",
   "supersedes": {
-    "version": "8.1.3 (n8.1.3-41-ga8029b6528, autobuild-2026-11-27-12-42)",
-    "why": "interim pin: no 9.1 LGPL build existed on 2026-11-27. Its tag is pruned around 2026-12-11 and ffmpeg.org lists the fixes for CVE-2026-12706, -30997, -66038, -70629 and -70631 under 9.0 and git master only, not under any 8.1.x release."
+    "version": "9.1 (n9.1-6-gb2efecda3d, autobuild-2026-11-28-13-45)",
+    "why": "daily tag, pruned by FFmpeg-Builds around 2026-12-12. Same release branch and the same configure lines (except --extra-version=20261128); one commit older.",
+    "before": {
+      "version": "8.1.3 (n8.1.3-41-ga8029b6528, autobuild-2026-11-27-12-42)",
+      "why": "interim pin: no 9.1 LGPL build existed on 2026-11-27. Its tag is pruned around 2026-12-11 and ffmpeg.org lists the fixes for CVE-2026-12706, -30997, -66038, -70629 and -70631 under 9.0 and git master only, not under any 8.1.x release."
+    }
   },
   "upstream": {
     "source": "https://ffmpeg.org/download.html (read 2026-11-28)",
@@ -47,7 +51,8 @@
       "fixCommitCheck": {
         "method": "GitHub compare API on FFmpeg/FFmpeg, 2026-11-28: every CVE line dated 2025 or 2026 on the page lists a fix commit on master (the second hash of \"release-branch hash / master hash\", or the only hash of a master or 9.0 line); each was tested for being an ancestor of the pinned commit",
         "pinnedCommit": "b2efecda3dee39d2c66c6600ee2852961a103761",
-        "result": "39 master-side commits for 32 CVEs: 37 are ancestors of the pinned commit. The other 2 are the release-branch commits that the page lists alone for CVE-2025-1594 (aacenc_tns, AAC encoder); its master fix, bedfb6eca4 (2025-07-15, \"aacenc_tns: clamp filter direction energy measurement\"), is in the history of libavcodec/aacenc_tns.c at the pinned commit. So every vulnerability on the page is fixed in the pinned source, including the five that 8.1.3 lacked."
+        "result": "39 master-side commits for 32 CVEs: 37 are ancestors of the pinned commit. The other 2 are the release-branch commits that the page lists alone for CVE-2025-1594 (aacenc_tns, AAC encoder); its master fix, bedfb6eca4 (2025-07-15, \"aacenc_tns: clamp filter direction energy measurement\"), is in the history of libavcodec/aacenc_tns.c at the pinned commit. So every vulnerability on the page is fixed in the pinned source, including the five that 8.1.3 lacked.",
+        "rePinNote": "The check above was run against b2efecda3dee39d2c66c6600ee2852961a103761 (2026-11-28). The current pin, b19b76de5528db185d0887a931957afbb16d3194, is that commit plus one release-branch commit (GitHub compare API, 2026-12-05: ahead by 1, behind by 0), so every commit found there is an ancestor of it too."
       },
       "assessment": "No CVE on the page is listed as open for 9.1, and every fix it lists is in the pinned source. FFmpeg only ever reads files that KEYREC wrote (WebM from MediaRecorder, its own WAV and MP4), so exposure is low in any case."
     },
@@ -63,17 +68,17 @@
   },
   "pin": {
     "provider": "FFmpeg-Builds/FFmpeg-Builds (moved from BtbN/FFmpeg-Builds; GitHub redirects the old URLs)",
-    "release": "autobuild-2026-11-28-13-45",
-    "releaseUrl": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-11-28-13-45",
-    "releasePublishedAt": "2026-11-28T13:46:40Z",
+    "release": "autobuild-2026-11-30-12-45",
+    "releaseUrl": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-11-30-12-45",
+    "releasePublishedAt": "2026-11-30T12:46:47Z",
     "variant": "lgpl (static)",
     "ffmpegVersion": "9.1",
-    "describe": "n9.1-6-gb2efecda3d",
-    "buildExtraVersion": "20261128",
-    "sourceCommit": "b2efecda3dee39d2c66c6600ee2852961a103761",
-    "sourceCommitDate": "2026-11-27T14:47:51Z",
-    "sourceCommitUrl": "https://github.com/FFmpeg/FFmpeg/commit/b2efecda3dee39d2c66c6600ee2852961a103761",
-    "sourceBranch": "release/9.1 (6 commits after tag n9.1: libmp3lame via pkg-config, http clean EOF, cbs_lcevc residuals, two lcevcdec fixes, cafdec priming and remainder range check)",
+    "describe": "n9.1-7-gb19b76de55",
+    "buildExtraVersion": "20261130",
+    "sourceCommit": "b19b76de5528db185d0887a931957afbb16d3194",
+    "sourceCommitDate": "2026-11-27T22:26:19Z",
+    "sourceCommitUrl": "https://github.com/FFmpeg/FFmpeg/commit/b19b76de5528db185d0887a931957afbb16d3194",
+    "sourceBranch": "release/9.1 (7 commits after tag n9.1: libmp3lame via pkg-config, http clean EOF, cbs_lcevc residuals, two lcevcdec fixes, cafdec priming and remainder range check, libx265 has_b_frames)",
     "baseTag": {
       "name": "n9.1",
       "tagObject": "9d106a4c5a139fac2a62c349817017191217a9d8",
@@ -87,17 +92,17 @@
       "gpg": "Good signature (gpg --verify, throw-away keyring, 2026-11-28) from FFmpeg release signing key <ffmpeg-devel@ffmpeg.org>, fingerprint FCF986EA15E6E293A5644F10B4322F04D67658D8 (the same fingerprint is printed on https://ffmpeg.org/download.html); the tarball was signed on 2026-11-19"
     },
     "checksumsFile": {
-      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/checksums.sha256",
+      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/checksums.sha256",
       "bytes": 5712,
-      "sha256": "69157c6a4c22bd7d8c40f90b47bebe3db67ac1951a58ed11ffa9576b18d26a7e",
-      "note": "Equals the GitHub asset digest of checksums.sha256."
+      "sha256": "12562bc1a450a00acd788df0968a0c7178925c2c55f96148fef061206a7a391b",
+      "note": "Equals the GitHub asset digest of checksums.sha256. The archive SHA-256 values of platforms.* are copied from this file (downloaded 2026-12-05); their sizes are the GitHub asset sizes."
     },
     "buildScripts": {
       "repository": "https://github.com/FFmpeg-Builds/FFmpeg-Builds",
-      "tag": "autobuild-2026-11-28-13-45",
+      "tag": "autobuild-2026-11-30-12-45",
       "commit": "c749f2e6531ef8ff4b83c5babe7af739d5243aa6",
       "commitDate": "2026-11-28T13:28:50Z",
-      "note": "The commit that the release tag points to (\"Use lzma2 level 9 instead of 9e\"). Its scripts.d/ pins the source of every library that is linked in, which is the corresponding source of the static binaries (see licenses/ffmpeg/NOTICE.txt)."
+      "note": "The commit that the release tag points to (\"Use lzma2 level 9 instead of 9e\"; the same commit as autobuild-2026-11-28-13-45). Its scripts.d/ pins the source of every library that is linked in, which is the corresponding source of the static binaries (see licenses/ffmpeg/NOTICE.txt)."
     },
     "mirrors": []
   },
@@ -139,13 +144,13 @@
   "platforms": {
     "win32-x64": {
       "strategy": "prebuilt",
-      "asset": "ffmpeg-n9.1-6-gb2efecda3d-win64-lgpl-9.1.zip",
-      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/ffmpeg-n9.1-6-gb2efecda3d-win64-lgpl-9.1.zip",
-      "bytes": 178485301,
-      "sha256": "6c8da3e2eb3cd3f9260c54789a555292b69594e08c8198d0c73d8cbac1e75ee2",
-      "hashAgreement": "locally computed == checksums.sha256 (FFmpeg-Builds) == GitHub asset digest; byte size equals GitHub asset size (checked 2026-11-28)",
+      "asset": "ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-9.1.zip",
+      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-9.1.zip",
+      "bytes": 178485182,
+      "sha256": "b6542fbb6d391bab3c52f77210e2403b3804b90241c3099f8497d8f4ca772536",
+      "hashAgreement": "checksums.sha256 (FFmpeg-Builds) == GitHub asset digest == SHA-256 of the downloaded archive; byte size equals GitHub asset size (checked 2026-12-05)",
       "archiveLayout": {
-        "topDirectory": "ffmpeg-n9.1-6-gb2efecda3d-win64-lgpl-9.1",
+        "topDirectory": "ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-9.1",
         "format": "zip",
         "binaries": [
           "bin/ffmpeg.exe",
@@ -159,14 +164,14 @@
       "binaries": {
         "ffmpeg.exe": {
           "bytes": 138398208,
-          "sha256": "6d90ca5d926ad3c1e9c7d86b40ce780ae771342a49d36ea8d3d1087b5ac9663d"
+          "sha256": "4924d3c588793824472614caa2f081bdf59c76bcec7fd9f2943b5a70858f6722"
         },
         "ffprobe.exe": {
           "bytes": 138182656,
-          "sha256": "0c1a4e2439a66cd3daf123435ff6691328ccaa0a11909b0aa7bd802ce378b1fd"
+          "sha256": "e37e57a0d53700409361302f3559ea75e410786eaaf5962020e90a04dda739d8"
         }
       },
-      "embeddedVersion": "n9.1-6-gb2efecda3d-20261128",
+      "embeddedVersion": "n9.1-7-gb19b76de55-20261130",
       "configure": {
         "enableGpl": false,
         "enableNonfree": false,
@@ -179,7 +184,7 @@
           "--disable-libxavs2",
           "--disable-libxvid"
         ],
-        "line": "--prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=x86_64-w64-mingw32- --arch=x86_64 --target-os=mingw32 --enable-version3 --disable-debug --disable-w32threads --enable-pthreads --enable-iconv --enable-zlib --enable-libxml2 --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-libvorbis --enable-librav1e --enable-librsvg --disable-libxcb --disable-xlib --disable-libpulse --enable-gmp --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-liboapv --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --disable-librubberband --enable-schannel --enable-sdl2 --enable-libsnappy --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --disable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs=-lgomp --extra-ldflags=-pthread --extra-ldexeflags= --cc=x86_64-w64-mingw32-gcc --cxx=x86_64-w64-mingw32-g++ --ar=x86_64-w64-mingw32-gcc-ar --ranlib=x86_64-w64-mingw32-gcc-ranlib --nm=x86_64-w64-mingw32-gcc-nm --extra-version=20261128"
+        "line": "--prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=x86_64-w64-mingw32- --arch=x86_64 --target-os=mingw32 --enable-version3 --disable-debug --disable-w32threads --enable-pthreads --enable-iconv --enable-zlib --enable-libxml2 --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-libvorbis --enable-librav1e --enable-librsvg --disable-libxcb --disable-xlib --disable-libpulse --enable-gmp --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-liboapv --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --disable-librubberband --enable-schannel --enable-sdl2 --enable-libsnappy --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --disable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs=-lgomp --extra-ldflags=-pthread --extra-ldexeflags= --cc=x86_64-w64-mingw32-gcc --cxx=x86_64-w64-mingw32-g++ --ar=x86_64-w64-mingw32-gcc-ar --ranlib=x86_64-w64-mingw32-gcc-ranlib --nm=x86_64-w64-mingw32-gcc-nm --extra-version=20261130"
       },
       "h264EncoderNamesFoundInBinary": {
         "found": [
@@ -194,22 +199,22 @@
         "note": "Static string scan of the binary (nothing executed), minus libx264 and libx265, whose names also occur in the --disable-libx264 and --disable-libx265 of the configure line. A missing name is not proof of absence, and a found one is not proof of presence: the configure line is the authoritative list of enabled features. For win32-x64 the list was confirmed by running `ffmpeg -encoders` (libopenh264, h264_mf, h264_amf, h264_nvenc and h264_qsv are there; libx264 and libx265 are not)."
       },
       "alternativeSharedBuild": {
-        "asset": "ffmpeg-n9.1-6-gb2efecda3d-win64-lgpl-shared-9.1.zip",
-        "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/ffmpeg-n9.1-6-gb2efecda3d-win64-lgpl-shared-9.1.zip",
-        "sha256": "6f49b60e721ad45d90c850c38319a57b1ba3559472074bf95278a35b18ed688a",
-        "bytes": 82792877,
+        "asset": "ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-shared-9.1.zip",
+        "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-shared-9.1.zip",
+        "sha256": "6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7",
+        "bytes": 82792900,
         "verifiedLocally": false
       }
     },
     "win32-arm64": {
       "strategy": "prebuilt",
-      "asset": "ffmpeg-n9.1-6-gb2efecda3d-winarm64-lgpl-9.1.zip",
-      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/ffmpeg-n9.1-6-gb2efecda3d-winarm64-lgpl-9.1.zip",
-      "bytes": 126146632,
-      "sha256": "be7ba34600bd1650f7e11fdb6749ce53f3b88350859a2d76b1c3851f6da41287",
-      "hashAgreement": "locally computed == checksums.sha256 (FFmpeg-Builds) == GitHub asset digest; byte size equals GitHub asset size (checked 2026-11-28)",
+      "asset": "ffmpeg-n9.1-7-gb19b76de55-winarm64-lgpl-9.1.zip",
+      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-winarm64-lgpl-9.1.zip",
+      "bytes": 126147325,
+      "sha256": "9567d114632dff266a5a28af73f2a75aed3f363543f40c67b3286c37c436deb3",
+      "hashAgreement": "checksums.sha256 (FFmpeg-Builds) == GitHub asset digest == SHA-256 of the downloaded archive; byte size equals GitHub asset size (checked 2026-12-05)",
       "archiveLayout": {
-        "topDirectory": "ffmpeg-n9.1-6-gb2efecda3d-winarm64-lgpl-9.1",
+        "topDirectory": "ffmpeg-n9.1-7-gb19b76de55-winarm64-lgpl-9.1",
         "format": "zip",
         "binaries": [
           "bin/ffmpeg.exe",
@@ -223,14 +228,14 @@
       "binaries": {
         "ffmpeg.exe": {
           "bytes": 85872640,
-          "sha256": "e850a60c687e17f29cca7e8f6116016689b1e9bbab708daf0f5192d6eb1ee1d3"
+          "sha256": "82f268e3bb841520b57825e9938460883a7368e2825c9f77020e4395f5b2f5ea"
         },
         "ffprobe.exe": {
           "bytes": 85694464,
-          "sha256": "7eaa21ef9ae1e4f60c6f21dcad162bcc7af125b53a3c4b612f0a3a8f73f0d0dd"
+          "sha256": "c3f2667a378c38a34c7b1dc9936e5e29313bd02b62aa070d93fbc7a4ab830b61"
         }
       },
-      "embeddedVersion": "n9.1-6-gb2efecda3d-20261128",
+      "embeddedVersion": "n9.1-7-gb19b76de55-20261130",
       "configure": {
         "enableGpl": false,
         "enableNonfree": false,
@@ -243,7 +248,7 @@
           "--disable-libxavs2",
           "--disable-libxvid"
         ],
-        "line": "--prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=aarch64-w64-mingw32- --arch=aarch64 --cpu=armv8-a --target-os=mingw32 --enable-version3 --disable-debug --disable-w32threads --enable-pthreads --enable-iconv --enable-zlib --enable-libxml2 --enable-fontconfig --enable-libharfbuzz --enable-libfreetype --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-librav1e --enable-librsvg --disable-libxcb --disable-xlib --disable-libpulse --enable-gmp --enable-lzma --disable-liblcevc-dec --enable-libvorbis --enable-opencl --enable-libvmaf --enable-amf --disable-libaom --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --disable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --disable-libvpl --enable-openal --enable-liboapv --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --disable-libopenmpt --disable-librubberband --enable-schannel --enable-sdl2 --enable-libsnappy --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --disable-libuavs3d --disable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs= --extra-ldflags=-pthread --extra-ldexeflags= --cc=aarch64-w64-mingw32-clang --cxx=aarch64-w64-mingw32-clang++ --ar=aarch64-w64-mingw32-llvm-ar --ranlib=aarch64-w64-mingw32-llvm-ranlib --nm=aarch64-w64-mingw32-nm --extra-version=20261128"
+        "line": "--prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=aarch64-w64-mingw32- --arch=aarch64 --cpu=armv8-a --target-os=mingw32 --enable-version3 --disable-debug --disable-w32threads --enable-pthreads --enable-iconv --enable-zlib --enable-libxml2 --enable-fontconfig --enable-libharfbuzz --enable-libfreetype --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-librav1e --enable-librsvg --disable-libxcb --disable-xlib --disable-libpulse --enable-gmp --enable-lzma --disable-liblcevc-dec --enable-libvorbis --enable-opencl --enable-libvmaf --enable-amf --disable-libaom --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --disable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --disable-libvpl --enable-openal --enable-liboapv --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --disable-libopenmpt --disable-librubberband --enable-schannel --enable-sdl2 --enable-libsnappy --enable-libsoxr --enable-libsrt --enable-libsvtav1 --enable-libtwolame --disable-libuavs3d --disable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs= --extra-ldflags=-pthread --extra-ldexeflags= --cc=aarch64-w64-mingw32-clang --cxx=aarch64-w64-mingw32-clang++ --ar=aarch64-w64-mingw32-llvm-ar --ranlib=aarch64-w64-mingw32-llvm-ranlib --nm=aarch64-w64-mingw32-nm --extra-version=20261130"
       },
       "h264EncoderNamesFoundInBinary": {
         "found": [
@@ -256,22 +261,22 @@
         "note": "Static string scan of the binary (nothing executed), minus libx264 and libx265, whose names also occur in the --disable-libx264 and --disable-libx265 of the configure line. A missing name is not proof of absence, and a found one is not proof of presence: the configure line is the authoritative list of enabled features. For win32-x64 the list was confirmed by running `ffmpeg -encoders` (libopenh264, h264_mf, h264_amf, h264_nvenc and h264_qsv are there; libx264 and libx265 are not)."
       },
       "alternativeSharedBuild": {
-        "asset": "ffmpeg-n9.1-6-gb2efecda3d-winarm64-lgpl-shared-9.1.zip",
-        "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/ffmpeg-n9.1-6-gb2efecda3d-winarm64-lgpl-shared-9.1.zip",
-        "sha256": "292df2c4dcb7506e731f9e6dffe932dc1e430b3424e0a784bc63897f415c5c9b",
-        "bytes": 59335366,
+        "asset": "ffmpeg-n9.1-7-gb19b76de55-winarm64-lgpl-shared-9.1.zip",
+        "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-winarm64-lgpl-shared-9.1.zip",
+        "sha256": "91171f33f07b04caa67289f8b84f95f67f33ced6a508def30188d635eb081a8e",
+        "bytes": 59335387,
         "verifiedLocally": false
       }
     },
     "linux-x64": {
       "strategy": "prebuilt",
-      "asset": "ffmpeg-n9.1-6-gb2efecda3d-linux64-lgpl-9.1.tar.xz",
-      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/ffmpeg-n9.1-6-gb2efecda3d-linux64-lgpl-9.1.tar.xz",
-      "bytes": 58707904,
-      "sha256": "7f91679d65b5443cf9f2944bebb19a2a386aee8244ee9f5a72d13c8e74508e80",
-      "hashAgreement": "locally computed == checksums.sha256 (FFmpeg-Builds) == GitHub asset digest; byte size equals GitHub asset size (checked 2026-11-28)",
+      "asset": "ffmpeg-n9.1-7-gb19b76de55-linux64-lgpl-9.1.tar.xz",
+      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-linux64-lgpl-9.1.tar.xz",
+      "bytes": 58722972,
+      "sha256": "bf268ec74d429d326b1aabcce78012d463f383ada0a2d1c438f9343a753cb1d6",
+      "hashAgreement": "checksums.sha256 (FFmpeg-Builds) == GitHub asset digest == SHA-256 of the downloaded archive; byte size equals GitHub asset size (checked 2026-12-05)",
       "archiveLayout": {
-        "topDirectory": "ffmpeg-n9.1-6-gb2efecda3d-linux64-lgpl-9.1",
+        "topDirectory": "ffmpeg-n9.1-7-gb19b76de55-linux64-lgpl-9.1",
         "format": "tar.xz",
         "binaries": [
           "bin/ffmpeg",
@@ -285,14 +290,14 @@
       "binaries": {
         "ffmpeg": {
           "bytes": 145953296,
-          "sha256": "b98ec30cfc5035f29660de366cd0af913ca347e5f17acf0ebc2778de8ea01677"
+          "sha256": "1d77103db4f2876f9016f76e2ed1a36e75655eefda8e8bcdf003898116b2e341"
         },
         "ffprobe": {
           "bytes": 145711568,
-          "sha256": "ff86521acf65c2e74ef9c08afa0376ad8066b78388c46a029491ae7e7b93aad1"
+          "sha256": "9381ded3881598b5bc2a3fd0ac573081c1a42ba9e7ae2ba93cb22eee1d3a2965"
         }
       },
-      "embeddedVersion": "n9.1-6-gb2efecda3d-20261128",
+      "embeddedVersion": "n9.1-7-gb19b76de55-20261130",
       "configure": {
         "enableGpl": false,
         "enableNonfree": false,
@@ -305,7 +310,7 @@
           "--disable-libxavs2",
           "--disable-libxvid"
         ],
-        "line": "--prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=x86_64-ffbuild-linux-gnu- --arch=x86_64 --target-os=linux --enable-version3 --disable-debug --enable-iconv --enable-zlib --enable-libxml2 --enable-libsoxr --enable-openssl --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-libvorbis --enable-librav1e --enable-librsvg --enable-libxcb --enable-xlib --enable-libpulse --enable-gmp --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-liboapv --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --disable-librubberband --disable-schannel --enable-sdl2 --enable-libsnappy --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --enable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs='-lgomp -ldl' --extra-ldflags=-pthread --extra-ldexeflags= --cc=x86_64-ffbuild-linux-gnu-gcc --cxx=x86_64-ffbuild-linux-gnu-g++ --ar=x86_64-ffbuild-linux-gnu-gcc-ar --ranlib=x86_64-ffbuild-linux-gnu-gcc-ranlib --nm=x86_64-ffbuild-linux-gnu-gcc-nm --extra-version=20261128"
+        "line": "--prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=x86_64-ffbuild-linux-gnu- --arch=x86_64 --target-os=linux --enable-version3 --disable-debug --enable-iconv --enable-zlib --enable-libxml2 --enable-libsoxr --enable-openssl --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-libvorbis --enable-librav1e --enable-librsvg --enable-libxcb --enable-xlib --enable-libpulse --enable-gmp --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --enable-libvpl --enable-openal --enable-liboapv --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --disable-librubberband --disable-schannel --enable-sdl2 --enable-libsnappy --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --enable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs='-lgomp -ldl' --extra-ldflags=-pthread --extra-ldexeflags= --cc=x86_64-ffbuild-linux-gnu-gcc --cxx=x86_64-ffbuild-linux-gnu-g++ --ar=x86_64-ffbuild-linux-gnu-gcc-ar --ranlib=x86_64-ffbuild-linux-gnu-gcc-ranlib --nm=x86_64-ffbuild-linux-gnu-gcc-nm --extra-version=20261130"
       },
       "h264EncoderNamesFoundInBinary": {
         "found": [
@@ -320,22 +325,22 @@
         "note": "Static string scan of the binary (nothing executed), minus libx264 and libx265, whose names also occur in the --disable-libx264 and --disable-libx265 of the configure line. A missing name is not proof of absence, and a found one is not proof of presence: the configure line is the authoritative list of enabled features. For win32-x64 the list was confirmed by running `ffmpeg -encoders` (libopenh264, h264_mf, h264_amf, h264_nvenc and h264_qsv are there; libx264 and libx265 are not)."
       },
       "alternativeSharedBuild": {
-        "asset": "ffmpeg-n9.1-6-gb2efecda3d-linux64-lgpl-shared-9.1.tar.xz",
-        "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/ffmpeg-n9.1-6-gb2efecda3d-linux64-lgpl-shared-9.1.tar.xz",
-        "sha256": "9681de362c365b700aeaeeb328c8b9a7f2bdc02ab9197ceda747f7f8fc6a7f9a",
-        "bytes": 50189880,
+        "asset": "ffmpeg-n9.1-7-gb19b76de55-linux64-lgpl-shared-9.1.tar.xz",
+        "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-linux64-lgpl-shared-9.1.tar.xz",
+        "sha256": "aa4a7da5ba80ffa819dd4eed785a40a5b3e28b513d72e48670208ec8f2afbbfc",
+        "bytes": 50197924,
         "verifiedLocally": false
       }
     },
     "linux-arm64": {
       "strategy": "prebuilt",
-      "asset": "ffmpeg-n9.1-6-gb2efecda3d-linuxarm64-lgpl-9.1.tar.xz",
-      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/ffmpeg-n9.1-6-gb2efecda3d-linuxarm64-lgpl-9.1.tar.xz",
-      "bytes": 50415052,
-      "sha256": "8e9d939a9519e451495f83197a1c65ac7c374299fbe99849fb6a3bd8f27d9a55",
-      "hashAgreement": "locally computed == checksums.sha256 (FFmpeg-Builds) == GitHub asset digest; byte size equals GitHub asset size (checked 2026-11-28)",
+      "asset": "ffmpeg-n9.1-7-gb19b76de55-linuxarm64-lgpl-9.1.tar.xz",
+      "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-linuxarm64-lgpl-9.1.tar.xz",
+      "bytes": 50407252,
+      "sha256": "73e935cda863b75a3b6d7ff9e4ce69c6a07620de345f6bca4d4a1052ae011f34",
+      "hashAgreement": "checksums.sha256 (FFmpeg-Builds) == GitHub asset digest == SHA-256 of the downloaded archive; byte size equals GitHub asset size (checked 2026-12-05)",
       "archiveLayout": {
-        "topDirectory": "ffmpeg-n9.1-6-gb2efecda3d-linuxarm64-lgpl-9.1",
+        "topDirectory": "ffmpeg-n9.1-7-gb19b76de55-linuxarm64-lgpl-9.1",
         "format": "tar.xz",
         "binaries": [
           "bin/ffmpeg",
@@ -349,14 +354,14 @@
       "binaries": {
         "ffmpeg": {
           "bytes": 121894384,
-          "sha256": "86d29c3a5c8b5c4526ad7938a94c77aed740e9f96726029468d90bcf22d407f9"
+          "sha256": "8e1d3e1433f87cd61afb4bc2c032031a8f229c79645c524eebffe1dfcf533b74"
         },
         "ffprobe": {
           "bytes": 121697520,
-          "sha256": "50ff8ae63dcf753fb27995c290a0e7d763bcd8b75472c8e84054bdc591d4085f"
+          "sha256": "bfc76b4fdd462bc553e5f7f055b0f17b49c6a34e6913e28b3e91529d0fffe426"
         }
       },
-      "embeddedVersion": "n9.1-6-gb2efecda3d-20261128",
+      "embeddedVersion": "n9.1-7-gb19b76de55-20261130",
       "configure": {
         "enableGpl": false,
         "enableNonfree": false,
@@ -369,7 +374,7 @@
           "--disable-libxavs2",
           "--disable-libxvid"
         ],
-        "line": "--prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=aarch64-ffbuild-linux-gnu- --arch=aarch64 --cpu=armv8-a --target-os=linux --enable-version3 --disable-debug --enable-iconv --enable-zlib --enable-libxml2 --enable-libsoxr --enable-openssl --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-libvorbis --enable-librav1e --enable-librsvg --enable-libxcb --enable-xlib --enable-libpulse --enable-gmp --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --disable-libvpl --enable-openal --enable-liboapv --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --disable-librubberband --disable-schannel --enable-sdl2 --enable-libsnappy --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --enable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs='-lgomp -ldl' --extra-ldflags=-pthread --extra-ldexeflags= --cc=aarch64-ffbuild-linux-gnu-gcc --cxx=aarch64-ffbuild-linux-gnu-g++ --ar=aarch64-ffbuild-linux-gnu-gcc-ar --ranlib=aarch64-ffbuild-linux-gnu-gcc-ranlib --nm=aarch64-ffbuild-linux-gnu-gcc-nm --extra-version=20261128"
+        "line": "--prefix=/ffbuild/prefix --pkg-config-flags=--static --pkg-config=pkg-config --cross-prefix=aarch64-ffbuild-linux-gnu- --arch=aarch64 --cpu=armv8-a --target-os=linux --enable-version3 --disable-debug --enable-iconv --enable-zlib --enable-libxml2 --enable-libsoxr --enable-openssl --enable-libvmaf --enable-fontconfig --enable-libharfbuzz --enable-libfreetype --enable-libfribidi --enable-lcms2 --enable-vulkan --enable-libdav1d --enable-libvorbis --enable-librav1e --enable-librsvg --enable-libxcb --enable-xlib --enable-libpulse --enable-gmp --enable-lzma --enable-liblcevc-dec --enable-opencl --enable-amf --enable-libaom --disable-avisynth --enable-chromaprint --disable-libdavs2 --disable-libdvdread --disable-libdvdnav --disable-libfdk-aac --enable-ffnvcodec --enable-cuda-llvm --disable-frei0r --enable-libgme --enable-libkvazaar --enable-libaribb24 --enable-libaribcaption --enable-libass --enable-libbluray --enable-libcurl --enable-libjxl --enable-libmp3lame --enable-libopus --enable-libplacebo --enable-librist --enable-libssh --enable-libtheora --enable-libvpx --enable-libwebp --enable-libzmq --enable-lv2 --disable-libvpl --enable-openal --enable-liboapv --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libopenh264 --enable-libopenjpeg --enable-libopenmpt --disable-librubberband --disable-schannel --enable-sdl2 --enable-libsnappy --enable-libsrt --enable-libsvtav1 --enable-libtwolame --enable-libuavs3d --enable-libdrm --enable-vaapi --enable-vapoursynth --disable-libvidstab --enable-libvvenc --disable-whisper --disable-libx264 --disable-libx265 --disable-libxavs2 --disable-libxvid --enable-libzimg --disable-libzvbi --extra-cflags=-DLIBTWOLAME_STATIC --extra-cxxflags= --extra-libs='-lgomp -ldl' --extra-ldflags=-pthread --extra-ldexeflags= --cc=aarch64-ffbuild-linux-gnu-gcc --cxx=aarch64-ffbuild-linux-gnu-g++ --ar=aarch64-ffbuild-linux-gnu-gcc-ar --ranlib=aarch64-ffbuild-linux-gnu-gcc-ranlib --nm=aarch64-ffbuild-linux-gnu-gcc-nm --extra-version=20261130"
       },
       "h264EncoderNamesFoundInBinary": {
         "found": [
@@ -383,10 +388,10 @@
         "note": "Static string scan of the binary (nothing executed), minus libx264 and libx265, whose names also occur in the --disable-libx264 and --disable-libx265 of the configure line. A missing name is not proof of absence, and a found one is not proof of presence: the configure line is the authoritative list of enabled features. For win32-x64 the list was confirmed by running `ffmpeg -encoders` (libopenh264, h264_mf, h264_amf, h264_nvenc and h264_qsv are there; libx264 and libx265 are not)."
       },
       "alternativeSharedBuild": {
-        "asset": "ffmpeg-n9.1-6-gb2efecda3d-linuxarm64-lgpl-shared-9.1.tar.xz",
-        "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-28-13-45/ffmpeg-n9.1-6-gb2efecda3d-linuxarm64-lgpl-shared-9.1.tar.xz",
-        "sha256": "8b49e8420af49506cf7fb6713d6ed21a480883055770b200e70cf9d3460ecdcc",
-        "bytes": 43497916,
+        "asset": "ffmpeg-n9.1-7-gb19b76de55-linuxarm64-lgpl-shared-9.1.tar.xz",
+        "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-linuxarm64-lgpl-shared-9.1.tar.xz",
+        "sha256": "db3966c106193787308e1fcbdd3d5357f837c1fc51c3d48c2275fcc912ea9f59",
+        "bytes": 43490556,
         "verifiedLocally": false
       }
     },
@@ -446,11 +451,11 @@
     }
   },
   "durability": {
-    "risk": "FFmpeg-Builds prunes its releases with util/prunetags.sh (read 2026-11-28): it keeps the 14 newest \"autobuild-*\" tags and the newest tag of each of the last 24 months. The pinned tag is a daily one, so it is deleted once 14 newer tags exist, around 2026-12-12. The newest tag of November (autobuild-2026-11-30-*, expected on 2026-11-30) is kept for 24 months, until about 2028-11.",
+    "risk": "FFmpeg-Builds prunes its releases with util/prunetags.sh (read 2026-11-28): it keeps the 14 newest \"autobuild-*\" tags and the newest tag of each of the last 24 months. The pinned tag, autobuild-2026-11-30-12-45, is the newest tag of November 2026 (the next one is autobuild-2026-12-02-15-56), so it is kept for 24 months, until about 2028-11.",
     "mitigation": [
-      "1. Before 2026-12-11, a maintainer who can publish releases of the KEYREC repository runs `node scripts/fetch-ffmpeg.mjs --all --download-only <dir>`, which downloads the four archives and checks them against this pin, and then `gh release create ffmpeg-9.1-6-gb2efecda3d-20261128 --repo CamposCodes/keyrec --title \"ffmpeg 9.1 LGPL build mirror\" <dir>/*.zip <dir>/*.tar.xz`: the same bytes, so the same SHA-256. Attach a `git archive` of sourceCommit and of buildScripts.commit to the same release as well: it makes the source offer of licenses/ffmpeg/NOTICE.txt cheap to keep.",
-      "2. Add https://github.com/CamposCodes/keyrec/releases/download/ffmpeg-9.1-6-gb2efecda3d-20261128/ to pin.mirrors. fetch-ffmpeg.mjs tries pin.url first and the mirrors after it, and accepts an archive from any of them only with the pinned SHA-256, so a mirror needs no trust.",
-      "3. The mirror is the permanent copy. A later re-pin (to autobuild-2026-11-30-* or newer) repeats this file, licenses/ffmpeg/NOTICE.txt and the fixture capture below, and mirrors the new archives the same way."
+      "1. No KEYREC mirror (option C of docs/qa/ffmpeg-espelho.md, decided 2026-12-05): pin.mirrors stays empty and fetch-ffmpeg.mjs downloads from pin.url.",
+      "2. Re-pin before about 2028-10, or earlier for a 9.1.x or security release, to the month-end tag of a newer month, so the pin is always a tag that prunetags.sh keeps.",
+      "3. A mirror can still be added later without trust: fetch-ffmpeg.mjs tries pin.url first and pin.mirrors after it, and accepts an archive from any of them only with the pinned SHA-256. `node scripts/fetch-ffmpeg.mjs --all --download-only <dir>` writes the verified archives for that."
     ],
     "rePin": [
       "Edit this file (pin, platforms, licenseFiles if the upstream texts changed) and docs/plan/deps-audit.md section 8.3.",

@@ -114,7 +114,7 @@
       "text": true,
       "description": "Canned output of ffmpeg -version (TEST-04), the input of the version-detection tests.",
       "bytes": 2415,
-      "sha256": "ae0905da380eb7ab1e0558d98badf5ce68646aa03bdacd5395db624224579022",
+      "sha256": "9eca8b32d1012b1732d34eb8347706c38ac77a847617d5879fc55597bf6ba19e",
       "source": "Hand-written for KEYREC (TEST-04)",
       "license": "MIT (this repository)"
     },
