@@ -444,6 +444,7 @@ describe.skipIf(!availability.available)('the capture window in a real Electron 
 
     it('records the screen alone: no sound is asked for, no mixer is made, and nothing is metered', () => {
       const data = scenario<RecordingResult>('videoOnly')
+      expect(data.prepared).toMatchObject({ video: { width: 160, height: 90 } })
       expect(data.requests).toEqual([
         { videoRequested: true, audioRequested: false, answered: 'video' },
       ])
@@ -454,6 +455,7 @@ describe.skipIf(!availability.available)('the capture window in a real Electron 
       expect(data.chunks.every((chunk) => chunk.track === 'video')).toBe(true)
       const report = read(data.files.video)
       expectWholeWebm(report, 'the screen recording')
+      expect(report.tracks[0]).toMatchObject({ width: 160, height: 90 })
       expect(report.tracks.map((track) => track.type)).toEqual(['video'])
       expect(data.capturedAfterStop).toBe(false)
     })

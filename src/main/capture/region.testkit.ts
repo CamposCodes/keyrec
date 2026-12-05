@@ -1,12 +1,7 @@
 import type { Rect } from '../../shared/capture/region'
 import type { Locale } from '../../shared/i18n/locales'
 import type { OverlayCommand } from '../../shared/ipc/overlay'
-import type {
-  OverlaySpec,
-  OverlayWindow,
-  RegionDisplay,
-  RegionHost,
-} from './region'
+import type { OverlaySpec, OverlayWindow, RegionDisplay, RegionHost } from './region'
 
 // Support code for the tests of the region selector (CAP-08): a desk of made-up displays, and windows
 // that record what the selector asks of them and can be told to misbehave (a page that never loads, a

@@ -1,18 +1,16 @@
 import { runUtilityProcess } from '../runtime'
 import { transcriberContract } from './contract'
-import { createTranscriberHandlers } from './handlers'
+import { createTranscriberHandlers, settleRunning } from './handlers'
 
-// Entry of the transcriber utility process: a STUB (ARCH-13) that answers `ping` and plays a job
-// with `work`, so that the channel, the progress events, crash reporting and restarting can be
-// built and tested before whisper-cli is in the picture.
-//
-// TRX-09 replaces this file (and reworks ./contract.ts and ./handlers.ts) with the worker that runs
-// whisper-cli. What stays: the entry is `runUtilityProcess(contract, { handlers, onShutdown })`, and
-// main reaches it with `createUtilityProcess` from src/main/utility/spawn.ts:
+// Entry of the transcriber utility process (ARCH-13, TRX-09). Main reaches it with
+// `createUtilityProcess` from src/main/utility/spawn.ts (see src/main/transcription/worker.ts):
 //
 //   import transcriberPath from '../../utility/transcriber/index?modulePath'
 //
-// electron-vite bundles this file as a chunk of its own. Nothing in main imports it yet, so it is
-// not in the build until TRX-09 or TRX-10 does.
+// On shutdown the runtime aborts the running requests, which kills the whisper-cli trees, and
+// `onShutdown` waits for them to be gone before the process exits.
 
-runUtilityProcess(transcriberContract, { handlers: createTranscriberHandlers() })
+runUtilityProcess(transcriberContract, {
+  handlers: createTranscriberHandlers(),
+  onShutdown: settleRunning,
+})

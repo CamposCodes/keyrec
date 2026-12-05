@@ -875,6 +875,29 @@ describe('resolveLibraryFile', () => {
   })
 })
 
+describe('openOutputDir', () => {
+  it('makes the output folder and opens it in the system', async () => {
+    const s = setup()
+
+    expect(await s.paths.openOutputDir()).toBe(true)
+
+    expect(s.files.has('/home/ann/Videos/KEYREC')).toBe(true)
+    expect(s.shell.openPath).toHaveBeenCalledExactlyOnceWith('/home/ann/Videos/KEYREC')
+  })
+
+  it('says false when the system could not open it, and logs what it said', async () => {
+    const s = setup()
+    s.shell.openPath.mockResolvedValueOnce('No file manager')
+
+    expect(await s.paths.openOutputDir()).toBe(false)
+
+    const warning = s.log.records.find(
+      (record) => record.msg === 'The system could not open the output folder',
+    )
+    expect(warning?.data).toEqual({ reason: 'No file manager' })
+  })
+})
+
 describe('openFile', () => {
   it('opens the real path in the system, and says that it did', async () => {
     const s = setup()

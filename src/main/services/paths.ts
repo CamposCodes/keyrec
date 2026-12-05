@@ -433,6 +433,24 @@ export class PathsService {
     return false
   }
 
+  /**
+   * Opens the output folder in the file manager, creating it first as `ensureOutputDir` does. The
+   * folder is the configured one, never a path from a page. Resolves with whether the system opened it
+   * (`false`: it said it could not, and the log has what it said).
+   */
+  async openOutputDir(): Promise<boolean> {
+    const dir = await this.ensureOutputDir()
+    let message: string
+    try {
+      message = await this.shellOf().openPath(dir)
+    } catch (error) {
+      message = error instanceof Error ? error.message : 'The system refused to open the folder'
+    }
+    if (message === '') return true
+    this.log.warn('The system could not open the output folder', { reason: message })
+    return false
+  }
+
   /** Shows a library file in the file manager, selected where the system can. As `resolveLibraryFile`. */
   async revealFile(path: string): Promise<void> {
     this.shellOf().showItemInFolder(await this.resolveLibraryFile(path))

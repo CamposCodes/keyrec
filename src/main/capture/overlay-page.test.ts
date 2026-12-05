@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest'
 // renderer-build.test.ts refuse that text wherever it comes from. The files that hold the contracts are
 // a way in: src/shared/errors.ts and every file of src/shared/ipc have schemas, so the page imports only
 // their types (erased by the compiler) and keeps what it needs at run time in files that import nothing
-// (src/shared/capture/region.ts) or in the copy of the error forwarder that the capture page keeps
-// (src/capture-renderer/errors.ts). This is the cheap check that no import brings one of them back; the
+// (src/shared/capture/region.ts) or in the zod-free half of the error registry, with the error forwarder
+// (src/shared/errors-core.ts). This is the cheap check that no import brings one of them back; the
 // build scan is the one that reads what was built. It is the test of the capture page, for this page.
 //
 // It lives here and not next to the page because the page's project has no Node types (a `node:*`
@@ -42,7 +42,9 @@ function runtimeImports(source: string): string[] {
 
 /** The part of a Vue single-file component that runs: its <script> blocks. */
 function scriptOf(source: string): string {
-  return [...source.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gu)].map((m) => m[1] ?? '').join('\n')
+  return [...source.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gu)]
+    .map((m) => m[1] ?? '')
+    .join('\n')
 }
 
 function readFromDisk(path: string): string | undefined {
@@ -120,7 +122,7 @@ describe('what the overlay page loads', () => {
         'src/overlay/bridge.ts',
         'src/overlay/selection.ts',
         'src/shared/capture/region.ts',
-        'src/capture-renderer/errors.ts',
+        'src/shared/errors-core.ts',
         'src/renderer/i18n/index.ts',
         'src/shared/i18n/bundled.ts',
       ]),
@@ -158,7 +160,8 @@ describe('the finder of run-time imports', () => {
   })
 
   it('reads only the script of a single-file component, where the imports are', () => {
-    const sfc = '<script setup lang="ts">\nimport { a } from "./a"\nimport b from \'./b\'\n</script>\n<template><p>import c from \'zod\'</p></template>'
+    const sfc =
+      '<script setup lang="ts">\nimport { a } from "./a"\nimport b from \'./b\'\n</script>\n<template><p>import c from \'zod\'</p></template>'
     expect(runtimeImports(scriptOf(sfc))).toEqual(['./b'])
   })
 })

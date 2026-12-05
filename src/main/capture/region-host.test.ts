@@ -98,7 +98,6 @@ import {
   overlayWindowOptions,
   READY_FALLBACK_MS,
   TRANSPARENT,
-  type ConfigurableWindow,
 } from './region-host'
 
 function capabilities(changes: Partial<CaptureCapabilities> = {}): CaptureCapabilities {
@@ -154,9 +153,10 @@ describe('the options of an overlay window', () => {
 
   it('is frameless, fixed, shadowless, square and off the taskbar, at the bounds of its display', () => {
     for (const platform of ['win32', 'darwin', 'linux']) {
-      expect(overlayWindowOptions({ kind: 'select', bounds: BOUNDS }, platform), platform).toMatchObject(
-        common,
-      )
+      expect(
+        overlayWindowOptions({ kind: 'select', bounds: BOUNDS }, platform),
+        platform,
+      ).toMatchObject(common)
     }
   })
 
@@ -223,22 +223,8 @@ describe('the options of an overlay window', () => {
 })
 
 describe('what makes the window a layer over the screen', () => {
-  function fakeWindow(): ConfigurableWindow & {
-    readonly setAlwaysOnTop: ReturnType<typeof vi.fn>
-    readonly setVisibleOnAllWorkspaces: ReturnType<typeof vi.fn>
-    readonly setContentProtection: ReturnType<typeof vi.fn>
-    readonly setIgnoreMouseEvents: ReturnType<typeof vi.fn>
-  } {
-    return {
-      setAlwaysOnTop: vi.fn(),
-      setVisibleOnAllWorkspaces: vi.fn(),
-      setContentProtection: vi.fn(),
-      setIgnoreMouseEvents: vi.fn(),
-    }
-  }
-
   it('is at the screen-saver level, kept out of captures and not click-through, on Windows', () => {
-    const win = fakeWindow()
+    const win = new FakeWindow()
     configureOverlay(win, 'select', { platform: 'win32', wayland: false })
     expect(win.setAlwaysOnTop).toHaveBeenCalledWith(true, 'screen-saver')
     expect(win.setContentProtection).toHaveBeenCalledWith(true)
@@ -247,7 +233,7 @@ describe('what makes the window a layer over the screen', () => {
   })
 
   it('is also on every workspace, over full-screen apps, on macOS', () => {
-    const win = fakeWindow()
+    const win = new FakeWindow()
     configureOverlay(win, 'select', { platform: 'darwin', wayland: false })
     expect(win.setAlwaysOnTop).toHaveBeenCalledWith(true, 'screen-saver')
     expect(win.setVisibleOnAllWorkspaces).toHaveBeenCalledWith(true, { visibleOnFullScreen: true })
@@ -255,7 +241,7 @@ describe('what makes the window a layer over the screen', () => {
   })
 
   it('has no way to be kept out of a capture on Linux, only the level', () => {
-    const win = fakeWindow()
+    const win = new FakeWindow()
     configureOverlay(win, 'select', { platform: 'linux', wayland: false })
     expect(win.setAlwaysOnTop).toHaveBeenCalledWith(true, 'screen-saver')
     expect(win.setContentProtection).not.toHaveBeenCalled()
@@ -263,23 +249,23 @@ describe('what makes the window a layer over the screen', () => {
   })
 
   it('is not put on top under Wayland, where no window can be', () => {
-    const win = fakeWindow()
+    const win = new FakeWindow()
     configureOverlay(win, 'select', { platform: 'linux', wayland: true })
     expect(win.setAlwaysOnTop).not.toHaveBeenCalled()
   })
 
   it('is not put on top as a still frame: it is an ordinary full-screen window', () => {
-    const win = fakeWindow()
+    const win = new FakeWindow()
     configureOverlay(win, 'still', { platform: 'win32', wayland: false })
     expect(win.setAlwaysOnTop).not.toHaveBeenCalled()
   })
 
   it('lets every mouse event through as a frame, and only then', () => {
-    const frame = fakeWindow()
+    const frame = new FakeWindow()
     configureOverlay(frame, 'frame', { platform: 'win32', wayland: false })
     expect(frame.setIgnoreMouseEvents).toHaveBeenCalledWith(true)
     expect(frame.setContentProtection).toHaveBeenCalledWith(true)
-    const selection = fakeWindow()
+    const selection = new FakeWindow()
     configureOverlay(selection, 'select', { platform: 'win32', wayland: false })
     expect(selection.setIgnoreMouseEvents).not.toHaveBeenCalled()
   })
@@ -291,8 +277,20 @@ describe('the displays and the pointer', () => {
 
   it('lists the displays as the controller needs them: the id, the bounds and the scale', () => {
     electron.displays = [
-      { id: 1, bounds: { x: 0, y: 0, width: 1536, height: 864 }, scaleFactor: 1.25, rotation: 0, label: 'a' },
-      { id: 2, bounds: { x: 1536, y: 0, width: 2560, height: 1440 }, scaleFactor: 1, rotation: 0, label: 'b' },
+      {
+        id: 1,
+        bounds: { x: 0, y: 0, width: 1536, height: 864 },
+        scaleFactor: 1.25,
+        rotation: 0,
+        label: 'a',
+      },
+      {
+        id: 2,
+        bounds: { x: 1536, y: 0, width: 2560, height: 1440 },
+        scaleFactor: 1,
+        rotation: 0,
+        label: 'b',
+      },
     ]
     expect(host().displays()).toEqual([
       { id: 1, bounds: { x: 0, y: 0, width: 1536, height: 864 }, scaleFactor: 1.25 },
@@ -326,7 +324,9 @@ describe('what the probe of the machine decides', () => {
 
   it('is a Wayland session when the probe says so, which is the one rule of the app', () => {
     expect(host().isWayland()).toBe(false)
-    electron.capabilities.mockReturnValue(capabilities({ platform: 'linux', displayServer: 'wayland' }))
+    electron.capabilities.mockReturnValue(
+      capabilities({ platform: 'linux', displayServer: 'wayland' }),
+    )
     expect(host().isWayland()).toBe(true)
     electron.capabilities.mockReturnValue(capabilities({ platform: 'linux', displayServer: 'x11' }))
     expect(host().isWayland()).toBe(false)
@@ -403,13 +403,18 @@ describe('when the displays change', () => {
     ])
     // The very functions that were added are the ones that are removed.
     for (const [event, listener] of electron.screenOff.mock.calls) {
-      expect(electron.screenOn.mock.calls.some(([e, l]) => e === event && l === listener)).toBe(true)
+      expect(electron.screenOn.mock.calls.some(([e, l]) => e === event && l === listener)).toBe(
+        true,
+      )
     }
   })
 })
 
 describe('opening a window', () => {
-  const logs = createMemoryLogger('capture.region')
+  let logs: ReturnType<typeof createMemoryLogger>
+  beforeEach(() => {
+    logs = createMemoryLogger('capture.region')
+  })
 
   function open(kind: 'select' | 'still' | 'frame' = 'select', platform = 'win32') {
     const host = createElectronRegionHost({ locale: () => 'en', log: logs.logger, platform })
@@ -462,10 +467,18 @@ describe('opening a window', () => {
 
     it('fails when the main frame fails to load, and says why, and logs it', async () => {
       const { window, made } = open()
-      logs.records.length = 0
-      made.webContents.emit('did-fail-load', {}, -6, 'ERR_FILE_NOT_FOUND', 'app://keyrec/overlay.html', true)
+      made.webContents.emit(
+        'did-fail-load',
+        {},
+        -6,
+        'ERR_FILE_NOT_FOUND',
+        'app://keyrec/overlay.html',
+        true,
+      )
       await expect(window.loaded).rejects.toThrow(/ERR_FILE_NOT_FOUND \(-6\)/u)
-      expect(logs.records.map((record) => record.msg)).toContain('The overlay page could not be loaded')
+      expect(logs.records.map((record) => record.msg)).toContain(
+        'The overlay page could not be loaded',
+      )
     })
 
     it('fails when the load itself is refused', async () => {
@@ -566,7 +579,9 @@ describe('opening a window', () => {
     it('sends a command to this window only, and says whether it arrived', () => {
       const { window, made } = open()
       expect(window.send({ type: 'clear' })).toBe(true)
-      expect(electron.emitTo).toHaveBeenCalledWith(made.webContents, 'overlay.command', { type: 'clear' })
+      expect(electron.emitTo).toHaveBeenCalledWith(made.webContents, 'overlay.command', {
+        type: 'clear',
+      })
       electron.emitTo.mockReturnValue(0)
       expect(window.send({ type: 'clear' })).toBe(false)
     })

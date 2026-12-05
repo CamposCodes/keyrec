@@ -9,6 +9,7 @@ import {
   type Recording,
 } from '../../services/library'
 import { getPathsService } from '../../services/paths'
+import { takeRecovered } from '../../capture/recovery-notice'
 
 // Handlers of the `library` domain (STO-02, and STO-03 for the actions on files). The router has
 // already checked the sender and parsed the request, so a handler asks the library and turns what it
@@ -30,6 +31,9 @@ function requireRecording(library: LibraryService, id: string): Recording {
 }
 
 export default defineHandlers(contract, {
+  // The notice of the crash recovery: it needs no open library.
+  'library.takeRecovered': () => takeRecovered(),
+
   'library.list': (request) => {
     const page = requireLibrary().listRecordings(request)
     return { items: page.items.map(toLibraryRecording), total: page.total }

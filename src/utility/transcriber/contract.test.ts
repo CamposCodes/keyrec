@@ -10,7 +10,7 @@ describe('the transcriber contract', () => {
   })
 
   it('declares ping, work and the progress event', () => {
-    expect(Object.keys(transcriberContract.requests)).toEqual(['ping', 'work'])
+    expect(Object.keys(transcriberContract.requests)).toEqual(['ping', 'work', 'transcribe'])
     expect(Object.keys(transcriberContract.events)).toEqual(['progress'])
   })
 

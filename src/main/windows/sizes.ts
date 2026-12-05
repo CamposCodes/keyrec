@@ -1,3 +1,5 @@
+import { RECORDING_STATES } from '../../shared/machine/states'
+
 // What the pop-up window looks like in each state of the recording machine (UI-05): its form, its
 // size, how high it stacks, whether it hides when it loses focus, and whether it has to stay out of
 // the capture. It is the table "Window sizes" of docs/plan/BACKLOG.md, which takes its numbers from
@@ -37,22 +39,7 @@ export const PILL_TOP_GAP = 12
 /** How long a change of size takes (`duration.slow`, DESIGN_SPEC 2.8). */
 export const RESIZE_DURATION_MS = 360
 
-export const POPUP_STATES = [
-  'boot',
-  'permissions',
-  'idle',
-  'sourceSelect',
-  'regionSelect',
-  'countdown',
-  'recording',
-  'paused',
-  'stopping',
-  'finalizing',
-  'transcribing',
-  'done',
-  'error',
-  'settings',
-] as const
+export const POPUP_STATES = RECORDING_STATES
 
 export type PopupState = (typeof POPUP_STATES)[number]
 

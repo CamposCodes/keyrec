@@ -1,27 +1,53 @@
-import { defineHandlers, IpcError, type HandlerContext } from '../../../shared/ipc/core'
+import { BrowserWindow, dialog, webContents } from 'electron'
+import { KeyrecError } from '../../../shared/errors'
+import { defineHandlers } from '../../../shared/ipc/core'
 import { contract } from '../../../shared/ipc/trx'
+import { getModelDownloader } from '../../models/downloader'
+import { getTranscriptionService } from '../../transcription/service'
 
-// Placeholder handlers of the `trx` domain (TRX-03). The contract, src/shared/ipc/trx.ts, lands in
-// wave 3 and the service that answers it, TRX-10, in wave 6, so until then every channel answers
-// IPC_E_NO_HANDLER, the code the router uses for a channel that has no handler. A handler file that
-// covers the whole contract keeps the checks of the contract suite (docs/plan/05 section 6, a
-// handler for every invoke channel) true, and a caller learns the truth from the code.
+// Handlers of the `trx` domain (TRX-10): transcription jobs over the TranscriptionService
+// (src/main/transcription/service.ts) and the model manager over the model downloader
+// (src/main/models/downloader.ts). Both are made by the transcription module
+// (src/main/modules/transcription.ts) in its `ready` hook. The work of a job and of a download is
+// told by events (`trx.*`, `models.*`), which that module forwards.
 //
-// TRX-10 replaces this file: `defineHandlers(contract, { ... })` over the TranscriptionService and
-// the model downloader. Delete the helper below with it.
+// `trx.export` with `destination: 'ask'` shows the folder dialog here, in main: the renderer never
+// names a folder. A closed dialog answers with no paths, which is not an error.
 
-function notImplemented(context: HandlerContext): never {
-  throw new IpcError('IPC_E_NO_HANDLER', `${context.channel} is not implemented yet (TRX-10)`)
+async function askForFolder(senderId: number): Promise<string | undefined> {
+  const options = {
+    properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[],
+  }
+  // The dialog belongs to the window that asked, as in the `paths` domain.
+  const sender = webContents.fromId(senderId)
+  const parent = sender ? BrowserWindow.fromWebContents(sender) : null
+  const result = parent
+    ? await dialog.showOpenDialog(parent, options)
+    : await dialog.showOpenDialog(options)
+  return result.canceled ? undefined : result.filePaths[0]
 }
 
 export default defineHandlers(contract, {
-  'trx.start': (_request, context) => notImplemented(context),
-  'trx.cancel': (_request, context) => notImplemented(context),
-  'trx.list': (_request, context) => notImplemented(context),
-  'trx.get': (_request, context) => notImplemented(context),
-  'trx.export': (_request, context) => notImplemented(context),
-  'models.list': (_request, context) => notImplemented(context),
-  'models.download': (_request, context) => notImplemented(context),
-  'models.cancel': (_request, context) => notImplemented(context),
-  'models.delete': (_request, context) => notImplemented(context),
+  'trx.start': (request) => getTranscriptionService().start(request),
+  'trx.cancel': ({ jobId }) => getTranscriptionService().cancel(jobId),
+  'trx.list': () => getTranscriptionService().list(),
+  'trx.get': ({ recordingId }) => getTranscriptionService().get(recordingId),
+  'trx.export': async ({ recordingId, formats, destination }, { senderId }) => {
+    const service = getTranscriptionService()
+    if (destination === 'recording-folder') {
+      return { paths: await service.export(recordingId, formats) }
+    }
+    const folder = await askForFolder(senderId)
+    if (folder === undefined) return { paths: [] }
+    return { paths: await service.export(recordingId, formats, folder) }
+  },
+
+  'models.list': () => getModelDownloader().list(),
+  'models.download': async ({ name }) => {
+    const downloader = getModelDownloader()
+    if ((await downloader.get(name)) === undefined) throw new KeyrecError('TRX_E_MODEL_MISSING')
+    await downloader.download(name)
+  },
+  'models.cancel': ({ name }) => getModelDownloader().cancel(name),
+  'models.delete': ({ name }) => getModelDownloader().delete(name),
 })

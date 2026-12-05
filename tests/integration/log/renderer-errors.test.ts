@@ -8,14 +8,14 @@ import {
   KeyrecError,
   type RendererErrorForwarder,
   type RendererErrorReport,
-} from '../../shared/errors'
+} from '../../../src/shared/errors'
 import {
   buildRegistry,
   decodeIpcError,
   expectedApiKeys,
   type Registry,
-} from '../../shared/ipc/core'
-import { contract } from '../../shared/ipc/log'
+} from '../../../src/shared/ipc/core'
+import { contract } from '../../../src/shared/ipc/log'
 
 // Integration test for FR-12 (docs/plan/05 section 4.2): a renderer error is forwarded to the log.
 // Everything between the renderer and the file is the real thing: the forwarder of the renderer,
@@ -35,11 +35,11 @@ import {
   type InvokeEventLike,
   type IpcMainLike,
   type IpcRouter,
-} from '../ipc/router'
-import type { DiagnosticsApp, DiagnosticsProcess } from './diagnostics'
-import { defaultHub } from './logger'
-import { startLogging, type LoggingHandle } from './start'
-import type { LogRecord } from './types'
+} from '../../../src/main/ipc/router'
+import type { DiagnosticsApp, DiagnosticsProcess } from '../../../src/main/log/diagnostics'
+import { defaultHub } from '../../../src/main/log/logger'
+import { startLogging, type LoggingHandle } from '../../../src/main/log/start'
+import type { LogRecord } from '../../../src/main/log/types'
 
 type Listener = (event: InvokeEventLike, ...args: unknown[]) => Promise<unknown>
 
@@ -110,7 +110,7 @@ beforeEach(async () => {
   registry = buildRegistry({ './log.ts': contract })
   router = await startIpcRouter({
     registry,
-    handlerFiles: { './handlers/log.ts': () => import('../ipc/handlers/log') },
+    handlerFiles: { './handlers/log.ts': () => import('../../../src/main/ipc/handlers/log') },
     trustedOrigins: ['app://keyrec'],
     logger: defaultHub.logger('ipc'),
     ipc: ipc.ipc,

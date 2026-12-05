@@ -49,6 +49,8 @@ const LEVEL_ONE: ReadonlySet<number> = new Set([
 export interface WebmTrack {
   readonly number: number
   readonly type: 'video' | 'audio' | 'other'
+  readonly width?: number
+  readonly height?: number
   readonly codec: string
 }
 
@@ -83,7 +85,7 @@ interface Context {
   /** Nanoseconds per timecode tick. The default of Matroska is a millisecond. */
   scale: number
   clusterTicks: number
-  entry: { number?: number; type?: number; codec?: string }
+  entry: { number?: number; type?: number; codec?: string; width?: number; height?: number }
 }
 
 interface Read<T> {
@@ -208,7 +210,13 @@ function walk(
         walk(bytes, dataStart, dataEnd, TRACK_ENTRY, ctx)
         const { number, type, codec } = ctx.entry
         if (number !== undefined) {
-          ctx.tracks.push({ number, type: TRACK_TYPES[type ?? 0] ?? 'other', codec: codec ?? '' })
+          ctx.tracks.push({
+            ...(ctx.entry.width === undefined ? {} : { width: ctx.entry.width }),
+            ...(ctx.entry.height === undefined ? {} : { height: ctx.entry.height }),
+            number,
+            type: TRACK_TYPES[type ?? 0] ?? 'other',
+            codec: codec ?? '',
+          })
         } else {
           ctx.problems.push('a track entry has no track number')
         }
@@ -236,6 +244,15 @@ function walk(
         break
       case TRACK_TYPE:
         ctx.entry.type = readUnsigned(bytes, dataStart, dataEnd)
+        break
+      case 0xe0: // Video
+        walk(bytes, dataStart, dataEnd, 0xe0, ctx)
+        break
+      case 0xb0: // PixelWidth
+        ctx.entry.width = readUnsigned(bytes, dataStart, dataEnd)
+        break
+      case 0xba: // PixelHeight
+        ctx.entry.height = readUnsigned(bytes, dataStart, dataEnd)
         break
       case CODEC_ID:
         ctx.entry.codec = readText(bytes, dataStart, dataEnd)

@@ -1,4 +1,5 @@
 import { app, dialog } from 'electron'
+import { createLogger } from './log/logger'
 
 /**
  * Contract for the files in `src/main/modules/`. `src/main/index.ts` loads every one of them, so a
@@ -96,7 +97,12 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+// Failures of the lifecycle go to the log (ARCH-20) and to stderr: the log keeps them for a report,
+// and stderr still says something when the log file never opened (a failure before `startLogging`).
+const log = createLogger('lifecycle')
+
 function fail(error: unknown): void {
+  log.error('Startup failed', { err: error })
   console.error('[keyrec] startup failed:', error)
   // Only end users get a dialog. A modal box would hang a headless dev or CI run.
   if (app.isPackaged) dialog.showErrorBox('KEYREC could not start', messageOf(error))
@@ -109,6 +115,7 @@ async function disposeAll(modules: readonly MainModule[]): Promise<void> {
       try {
         await module.dispose?.()
       } catch (error) {
+        log.error('A module failed to dispose', { module: module.name, err: error })
         console.error(`[keyrec] module "${module.name}" failed to dispose:`, error)
       }
     }
@@ -116,6 +123,7 @@ async function disposeAll(modules: readonly MainModule[]): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<void>((resolve) => {
     timer = setTimeout(() => {
+      log.error('Dispose is still running: quitting anyway', { timeoutMs: DISPOSE_TIMEOUT_MS })
       console.error(
         `[keyrec] dispose still running after ${DISPOSE_TIMEOUT_MS} ms, quitting anyway`,
       )

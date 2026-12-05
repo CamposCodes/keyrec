@@ -128,7 +128,8 @@ export async function runHarness(
 
   const startedAt = Date.now()
   const child = spawn(command, [...prefix, ...electronArguments], {
-    cwd: dir.path,
+    // Descendant processes can outlive Electron briefly and lock their working directory on Windows.
+    cwd: repoRoot,
     env: launchEnvironment(resultFile),
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,

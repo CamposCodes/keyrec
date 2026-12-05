@@ -1,5 +1,6 @@
 import { app, session } from 'electron'
 import { defineModule } from '../lifecycle'
+import { createLogger } from '../log'
 import {
   createOriginMatcher,
   createSessionGuard,
@@ -12,9 +13,12 @@ import { APP_ORIGIN } from '../security/protocol'
 // approves every permission request. Nothing here may throw while this file is imported, because
 // index.ts imports every module before the lifecycle runs: the work happens in the hooks.
 
+const log = createLogger('security.permissions')
+
 function warnDenied({ permission, origin }: DeniedRequest): void {
-  // A denied request otherwise fails silently, which is hard to debug from the page's side.
-  console.warn(`[keyrec] denied permission "${permission}" requested by ${origin}`)
+  // A denied request otherwise fails silently, which is hard to debug from the page's side. The log
+  // (ARCH-20) redacts and keeps it; records written before the log file opens are kept until it does.
+  log.warn('A permission request was denied', { permission, origin })
 }
 
 let guard: ReturnType<typeof createSessionGuard> | undefined

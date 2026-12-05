@@ -87,11 +87,7 @@ export const BOUNDS_TOLERANCE_DIP = 1
 
 /** Why a selection ended without a region. The first two are what the person did. */
 export type RegionCancelReason =
-  | OverlayCancelReason
-  | 'displays-changed'
-  | 'closed'
-  | 'superseded'
-  | 'cancelled'
+  OverlayCancelReason | 'displays-changed' | 'closed' | 'superseded' | 'cancelled'
 
 export type RegionSelection =
   | { readonly status: 'confirmed'; readonly region: CaptureRegion }
@@ -320,9 +316,7 @@ export class RegionSelector {
       this.log.debug('No frame is drawn for a region of a still frame: it has no display')
       return Promise.resolve(false)
     }
-    const display = this.host
-      .displays()
-      .find((candidate) => candidate.id === region.displayId)
+    const display = this.host.displays().find((candidate) => candidate.id === region.displayId)
     if (display === undefined) {
       this.log.warn('No frame is drawn: the display of the region is not there', {
         displayId: region.displayId,
@@ -511,7 +505,9 @@ export class RegionSelector {
     }, this.readyTimeoutMs)
     if (session.still === undefined) {
       session.stopWatching = this.host.onDisplaysChanged(() => {
-        this.log.info('The displays changed while the overlays were up, so the selection is cancelled')
+        this.log.info(
+          'The displays changed while the overlays were up, so the selection is cancelled',
+        )
         this.finish(session, { status: 'cancelled', reason: 'displays-changed' })
       })
     }
@@ -712,7 +708,10 @@ export class RegionSelector {
   private find(senderId: number): Managed {
     const managed = this.lookup(senderId)
     if (managed === undefined) {
-      throw new IpcError('IPC_E_SENDER', 'only the region overlay windows may call the overlay channels')
+      throw new IpcError(
+        'IPC_E_SENDER',
+        'only the region overlay windows may call the overlay channels',
+      )
     }
     return managed
   }

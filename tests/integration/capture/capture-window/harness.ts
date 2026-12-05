@@ -474,7 +474,14 @@ async function videoOnly(): Promise<unknown> {
   return withScreen(async (screen) => {
     const recording = await record({
       label: 'video-only',
-      spec: { video: { frameRate: 30 }, mic: null, systemAudio: null },
+      spec: {
+        video: {
+          frameRate: 30,
+          region: { x: 20, y: 10, width: 160, height: 90, displayWidth: 640, displayHeight: 360 },
+        },
+        mic: null,
+        systemAudio: null,
+      },
       screen,
       meterMs: 300,
       recordMs: 2500,

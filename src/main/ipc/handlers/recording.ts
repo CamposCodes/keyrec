@@ -1,0 +1,55 @@
+import { defineHandlers, type HandlerContext } from '../../../shared/ipc/core'
+import { contract, type RecordingCommand } from '../../../shared/ipc/recording'
+import { getRecordingSnapshot } from '../../capture/recording-snapshot'
+import { findPopup } from '../../windows/popup'
+import { KeyrecError } from '../../../shared/errors'
+import { getRecordingCommands } from '../../modules/recording-commands'
+import { continueFromPermissions, getRecordingActor, openRecording } from '../../modules/recording'
+
+// Only the pop-up drives the recording: another page of the app gets IPC_E_SENDER.
+function assertPopup(context: HandlerContext): void {
+  if (findPopup()?.getWindow()?.webContents.id !== context.senderId)
+    throw new KeyrecError('IPC_E_SENDER')
+}
+
+/** The commands that only move between views: sent to the machine as they are. */
+const NAVIGATION = new Set<RecordingCommand>([
+  'selectSource',
+  'back',
+  'openSettings',
+  'newRecording',
+])
+
+export function runRecordingCommand(command: RecordingCommand): Promise<void> | void {
+  if (command === 'hide') {
+    findPopup()?.hide()
+    return
+  }
+  if (command === 'continue') {
+    continueFromPermissions()
+    return
+  }
+  if (NAVIGATION.has(command)) {
+    getRecordingActor().send({ type: command as 'selectSource' })
+    return
+  }
+  const controller = getRecordingCommands()
+  if (command === 'startRegion') return controller.startRegion()
+  return command === 'togglePause' ? controller.togglePause() : controller.toggle()
+}
+
+export default defineHandlers(contract, {
+  'recording.getSnapshot': getRecordingSnapshot,
+  'recording.command': (command, context) => {
+    assertPopup(context)
+    return runRecordingCommand(command)
+  },
+  'recording.chooseSource': (source, context) => {
+    assertPopup(context)
+    return getRecordingCommands().chooseSource(source)
+  },
+  'recording.openRecording': ({ recordingId }, context) => {
+    assertPopup(context)
+    openRecording(recordingId)
+  },
+})

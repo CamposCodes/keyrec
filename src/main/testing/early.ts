@@ -15,7 +15,11 @@ import { TEST_SEAM_MARKER } from './marker'
 // Nothing happens unless `KEYREC_TEST_CONFIG` names a JSON file. Then, in this order:
 //   1. the profile is isolated: `--user-data-dir` (or `userDataDir` in the config, which sets
 //      `app.setPath('userData')`) is required, so that a run never writes into a person's own data
-//   2. the logs go to `<userData>/logs`: on macOS Electron puts them in ~/Library/Logs otherwise
+//   2. the videos folder is `<userData>/Videos`, so that the recordings of a run (the default output
+//      folder is `<videos>/KEYREC`) never go to the person's own Videos folder, and two runs side by
+//      side never share one: the crash recovery of one app would take the unfinished session of the
+//      other. A test may still point it elsewhere with `app.setPath('videos', …)`. The logs go to
+//      `<userData>/logs`: on macOS Electron puts them in ~/Library/Logs otherwise
 //      (docs/plan/CHANGE-REQUESTS.md, "From ARCH-20")
 //   3. Chromium gets its fake camera and microphone: `use-fake-device-for-media-stream`, with
 //      `use-file-for-fake-audio-capture` (a 1 kHz tone at -20 dBFS, so that the meter can be
@@ -33,7 +37,7 @@ export const DEFAULT_VIDEO_FIXTURE = 'tests/fixtures/media/bars-640x360-30.y4m'
 export interface EarlyApp {
   getPath(name: 'userData'): string
   getAppPath(): string
-  setPath(name: 'userData', path: string): void
+  setPath(name: 'userData' | 'videos', path: string): void
   setAppLogsPath(path?: string): void
   readonly commandLine: {
     appendSwitch(name: string, value?: string): void
@@ -143,7 +147,8 @@ export function prepareTestRun(deps: EarlyDeps): TestRun | undefined {
   }
   const userDataDir = app.getPath('userData')
 
-  // 2. Logs inside the profile.
+  // 2. Videos and logs inside the profile.
+  app.setPath('videos', join(userDataDir, 'Videos'))
   app.setAppLogsPath(join(userDataDir, 'logs'))
 
   // 3. Fake devices.

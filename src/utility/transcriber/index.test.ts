@@ -18,8 +18,9 @@ describe('the transcriber entry', () => {
       { handlers: Record<string, unknown> },
     ]
     expect(contract).toBe(transcriberContract)
-    expect(Object.keys(options.handlers).sort()).toEqual(['ping', 'work'])
+    expect(Object.keys(options.handlers).sort()).toEqual(['ping', 'transcribe', 'work'])
     expect(options.handlers.ping).toBeTypeOf('function')
     expect(options.handlers.work).toBeTypeOf('function')
+    expect(options.handlers.transcribe).toBeTypeOf('function')
   })
 })

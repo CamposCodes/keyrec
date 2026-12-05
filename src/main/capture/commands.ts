@@ -1,0 +1,253 @@
+import type { CaptureRegion } from '../../shared/capture/region'
+import { findPopup } from '../windows/popup'
+import { getRegionSelector } from './region'
+import { screen } from 'electron'
+import { setTimeout as delay } from 'node:timers/promises'
+import type { ActorRefFrom } from 'xstate'
+import { errorCodeOf, KeyrecError } from '../../shared/errors'
+import type { recordingMachine } from '../../shared/machine/recordingMachine'
+import { getPermissionsService } from '../services/permissions'
+import { getPathsService } from '../services/paths'
+import { getSettingsService } from '../services/settings'
+import { getCaptureCapabilities } from './capabilities'
+import { getCaptureWindow, isScreenRefusal } from './capture-window'
+import { ChunkWriter } from './chunk-writer'
+import { checkRecordingSpace, monitorRecordingSpace } from './disk-guard'
+import { armDisplayMedia } from './display-media'
+import { CaptureService } from './service'
+import { getSourceLister } from './sources'
+import type { RecordingSource } from '../../shared/ipc/recording'
+import { getRecordingSnapshot, setCountdown, setRecordingSource } from './recording-snapshot'
+
+export class RecordingCommands {
+  private pending: Promise<void> = Promise.resolve()
+  private preparation?: AbortController
+  private session?: CaptureService
+  private removeListeners: (() => void)[] = []
+  private disposed = false
+
+  constructor(private readonly actor: ActorRefFrom<typeof recordingMachine>) {}
+
+  private enqueue(command: () => Promise<void>): Promise<void> {
+    const result = this.pending.then(command)
+    this.pending = result.catch(() => undefined)
+    return result
+  }
+
+  toggle(): Promise<void> {
+    if (this.disposed) return Promise.resolve()
+    if (this.preparation) {
+      this.preparation.abort()
+      return getCaptureWindow().cancel()
+    }
+    if (this.session) return this.enqueue(() => this.finish())
+    return this.start(false)
+  }
+
+  startRegion(): Promise<void> {
+    if (this.disposed || this.preparation || this.session) return Promise.resolve()
+    return this.start(true)
+  }
+
+  /**
+   * The choice of the Sources view (DESIGN_SPEC 4.2): it holds for the next recording. REGION opens
+   * the crosshair overlay at once, and Enter there starts the recording of that area.
+   */
+  chooseSource(source: RecordingSource): Promise<void> {
+    if (this.disposed) return Promise.resolve()
+    setRecordingSource(source)
+    return source.kind === 'region' ? this.startRegion() : Promise.resolve()
+  }
+
+  private start(regionRequested: boolean): Promise<void> {
+    if (this.actor.getSnapshot().matches('done')) this.actor.send({ type: 'newRecording' })
+    if (this.actor.getSnapshot().matches('error')) this.actor.send({ type: 'back' })
+    const from = this.actor.getSnapshot()
+    if (!from.matches('idle') && !(regionRequested && from.matches('sourceSelect')))
+      return Promise.resolve()
+    const controller = new AbortController()
+    this.preparation = controller
+    return this.enqueue(() => this.prepare(controller.signal, regionRequested)).finally(() => {
+      this.preparation = undefined
+    })
+  }
+
+  togglePause(): Promise<void> {
+    const session = this.session
+    return this.enqueue(async () => {
+      if (!this.disposed && session && session === this.session) await session.togglePause()
+    })
+  }
+
+  pauseIfRecording(): Promise<void> {
+    const session = this.session
+    return this.enqueue(async () => {
+      if (session && session === this.session && this.actor.getSnapshot().matches('recording'))
+        await session.togglePause()
+    })
+  }
+
+  private async prepare(signal: AbortSignal, regionRequested: boolean): Promise<void> {
+    const capture = getCaptureWindow()
+    let writer: ChunkWriter | undefined
+    try {
+      signal.throwIfAborted()
+      const settings = getSettingsService().get()
+      const permissions = getPermissionsService()
+      if (settings.capture.micEnabled) await permissions.request('microphone')
+      signal.throwIfAborted()
+      permissions.assertGranted(settings.capture.micEnabled ? ['screen', 'microphone'] : ['screen'])
+      const paths = getPathsService()
+      await checkRecordingSpace(await paths.ensureOutputDir())
+      const caps = getCaptureCapabilities()
+      const systemAudio = settings.capture.systemAudioEnabled && caps.systemAudio.available
+      const usePicker = caps.systemPicker || caps.displayServer === 'wayland'
+      let region: CaptureRegion | undefined
+      if (regionRequested) {
+        if (usePicker)
+          throw new KeyrecError('CAP_E_STREAM', 'Region selection requires a known display')
+        const selector = getRegionSelector()
+        const cancel = () => {
+          selector.cancel()
+        }
+        signal.throwIfAborted()
+        const fromSources = this.actor.getSnapshot().matches('sourceSelect')
+        if (!fromSources) this.actor.send({ type: 'selectSource' })
+        this.actor.send({ type: 'selectRegion' })
+        signal.addEventListener('abort', cancel)
+        const selection = await selector.select().finally(() => {
+          signal.removeEventListener('abort', cancel)
+        })
+        if (selection.status === 'cancelled') {
+          // Esc goes back to where the overlay was opened from: Sources, or Idle.
+          this.actor.send({ type: fromSources ? 'back' : 'cancelled' })
+          if (!this.disposed) findPopup()?.show()
+          return
+        }
+        region = selection.region
+      }
+      let source
+      const chosen = getRecordingSnapshot().source
+      const kind = !region && chosen.kind === 'window' ? 'window' : 'screen'
+      if (!usePicker) {
+        const { sources } = await getSourceLister().list({ kind, thumbnails: false })
+        const displayId = region ? region.displayId : screen.getPrimaryDisplay().id
+        const picked =
+          !region && chosen.id !== null ? sources.find((item) => item.id === chosen.id) : undefined
+        source =
+          picked ??
+          (kind === 'window'
+            ? undefined
+            : sources.find((item) => item.displayId === String(displayId))) ??
+          (!region && sources.length === 1 ? sources[0] : undefined)
+        if (!source) throw new KeyrecError('CAP_E_STREAM', 'The selected display is unavailable')
+      }
+      signal.throwIfAborted()
+      await capture.warmUp()
+      signal.throwIfAborted()
+      if (capture.webContentsId === undefined) throw new KeyrecError('CAP_E_STREAM')
+      const lease = armDisplayMedia({
+        source: source && { id: source.id, name: source.name },
+        kinds: [kind],
+        systemAudio,
+        webContentsId: capture.webContentsId,
+      })
+      const prepared = await capture
+        .prepare({
+          video: region
+            ? {
+                region: {
+                  x: region.x,
+                  y: region.y,
+                  width: region.width,
+                  height: region.height,
+                  displayWidth: region.displayWidth,
+                  displayHeight: region.displayHeight,
+                },
+              }
+            : {},
+          mic: settings.capture.micEnabled
+            ? { deviceId: settings.capture.micDeviceId ?? undefined }
+            : null,
+          systemAudio: systemAudio ? {} : null,
+        })
+        .finally(() => {
+          lease.cancel()
+        })
+      signal.throwIfAborted()
+      if (region) {
+        const selector = getRegionSelector()
+        this.removeListeners.push(() => {
+          selector.hideFrame()
+        })
+        await selector.showFrame(region)
+      }
+      setCountdown(Date.now() + settings.general.countdownSec * 1000, settings.general.countdownSec)
+      this.actor.send({ type: 'prepared' })
+      await delay(settings.general.countdownSec * 1000, undefined, { signal })
+      const { dir } = await paths.createRecordingFolder()
+      writer = await ChunkWriter.open({
+        dir,
+        tracks: prepared.tracks,
+        sources: {
+          video: prepared.video && { kind: region ? 'region' : kind, ...prepared.video },
+          mic: prepared.mic,
+          systemAudio: prepared.systemAudio === 'active',
+        },
+      })
+      signal.throwIfAborted()
+      const session = new CaptureService(this.actor, capture, writer)
+      const stopAfterFailure = (): void => {
+        void this.enqueue(() => this.finish()).catch(() => undefined)
+      }
+      this.removeListeners.push(
+        capture.onTrackEnded((track) => {
+          if (track === 'video') stopAfterFailure()
+        }),
+        capture.onFailure(stopAfterFailure),
+        writer.onError(stopAfterFailure),
+        writer.onBackpressure(({ level }) => {
+          if (level === 'critical') void this.pauseIfRecording().catch(stopAfterFailure)
+        }),
+      )
+      await session.start()
+      this.session = session
+      this.removeListeners.push(monitorRecordingSpace(dir, stopAfterFailure))
+      if (signal.aborted) await this.finish()
+    } catch (cause) {
+      this.clearListeners()
+      await capture.cancel()
+      await writer?.close({ state: 'error' })
+      if (signal.aborted || isScreenRefusal(cause)) {
+        this.actor.send({ type: 'cancelled' })
+      } else {
+        this.actor.send({ type: 'failed', code: errorCodeOf(cause) ?? 'CAP_E_STREAM' })
+        throw cause
+      }
+    }
+  }
+
+  private clearListeners(): void {
+    for (const unsubscribe of this.removeListeners.splice(0)) unsubscribe()
+  }
+
+  private async finish(): Promise<void> {
+    const session = this.session
+    if (!session) return
+    this.clearListeners()
+    try {
+      await session.stop(false)
+    } finally {
+      this.session = undefined
+    }
+  }
+
+  async dispose(): Promise<void> {
+    this.disposed = true
+    if (this.preparation) {
+      this.preparation.abort()
+      await getCaptureWindow().cancel()
+    }
+    await this.enqueue(() => this.finish())
+  }
+}

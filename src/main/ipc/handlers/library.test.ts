@@ -165,7 +165,7 @@ function addTalk(title: string, text: string, createdAt: number): string {
 }
 
 describe('the library handlers', () => {
-  it('answer on the six channels of the contract', () => {
+  it('answer on the seven channels of the contract', () => {
     expect(router?.channels).toEqual([
       'library.list',
       'library.get',
@@ -173,6 +173,7 @@ describe('the library handlers', () => {
       'library.open',
       'library.reveal',
       'library.trash',
+      'library.takeRecovered',
     ])
   })
 

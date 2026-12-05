@@ -42,10 +42,7 @@ describe('the handlers of the overlay domain', () => {
   it('has a handler for every call of a page and no more, and loads under the router', async () => {
     const own = buildRegistry({ './overlay.ts': overlayDomain.contract })
     expect(Object.keys(handlers.handlers).sort()).toEqual([...own.invoke.keys()].sort())
-    const loaded = await loadHandlers(
-      { './handlers/overlay.ts': () => import('./overlay') },
-      own,
-    )
+    const loaded = await loadHandlers({ './handlers/overlay.ts': () => import('./overlay') }, own)
     expect([...loaded.keys()].sort()).toEqual(Object.keys(handlers.handlers).sort())
   })
 
@@ -66,7 +63,10 @@ describe('the handlers of the overlay domain', () => {
     expect(
       call(
         'overlay.confirm',
-        { rect: { x: 100, y: 100, width: 400, height: 300 }, viewport: { width: 1536, height: 864 } },
+        {
+          rect: { x: 100, y: 100, width: 400, height: 300 },
+          viewport: { width: 1536, height: 864 },
+        },
         id,
       ),
     ).toBeUndefined()
@@ -100,7 +100,10 @@ describe('the handlers of the overlay domain', () => {
     for (const [channel, payload] of [
       ['overlay.ready', undefined],
       ['overlay.begin', undefined],
-      ['overlay.confirm', { rect: { x: 0, y: 0, width: 1, height: 1 }, viewport: { width: 1, height: 1 } }],
+      [
+        'overlay.confirm',
+        { rect: { x: 0, y: 0, width: 1, height: 1 }, viewport: { width: 1, height: 1 } },
+      ],
       ['overlay.cancel', { reason: 'escape' }],
     ] as const) {
       expect(() => call(channel, payload, 4242), channel).toThrow(IpcError)

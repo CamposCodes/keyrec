@@ -14,13 +14,7 @@ import {
   setRegionSelector,
   type RegionSelection,
 } from './region'
-import {
-  FakeOverlayWindow,
-  FakeRegionHost,
-  LAPTOP,
-  MONITOR,
-  RETINA,
-} from './region.testkit'
+import { FakeOverlayWindow, FakeRegionHost, LAPTOP, MONITOR, RETINA } from './region.testkit'
 
 // The region selector (CAP-08): what it opens, when it shows it, what it makes of a confirmed rectangle on
 // a desk of displays with different scales, and every way that a selection or a frame can end. It runs
@@ -242,7 +236,9 @@ describe('what the pages say', () => {
     expect(() => {
       selector.receiveBegin(monitor?.id ?? 0)
     }).not.toThrow()
-    expect(logs.records.map((record) => record.msg)).toContain('A command could not be sent to an overlay')
+    expect(logs.records.map((record) => record.msg)).toContain(
+      'A command could not be sent to an overlay',
+    )
   })
 
   it('does not send the command to a page that is not up yet', () => {
@@ -382,7 +378,10 @@ describe('a confirmed rectangle becomes a region (SM-08)', () => {
       viewport: { width: 2560, height: 1416 },
     })
     await settled()
-    expect(outcome.result).toMatchObject({ status: 'confirmed', region: { x: 100, y: 124, width: 640 } })
+    expect(outcome.result).toMatchObject({
+      status: 'confirmed',
+      region: { x: 100, y: 124, width: 640 },
+    })
     expect(logs.records.map((record) => record.msg)).toContain(
       'An overlay window is not at the origin of its display',
     )
@@ -405,7 +404,7 @@ describe('a confirmed rectangle becomes a region (SM-08)', () => {
     })
   })
 
-  it('refuses a rectangle that is too small to record, and keeps the selection open', async () => {
+  it('refuses a rectangle that is too small to record, and keeps the selection open', () => {
     const host = new FakeRegionHost([LAPTOP])
     const { selector, logs } = make(host)
     const { outcome } = begin(selector)
@@ -426,12 +425,15 @@ describe('a confirmed rectangle becomes a region (SM-08)', () => {
   })
 
   it('cancels as displays-changed when the display of the window is gone by then', async () => {
-    const host = new FakeRegionHost();
+    const host = new FakeRegionHost()
     const { selector } = make(host)
     const { outcome, settled } = begin(selector)
     allReady(host, selector)
     host.displayList = [LAPTOP, MONITOR]
-    selector.receiveConfirm(host.windows[2]?.id ?? 0, { rect: RECT, viewport: { width: 1512, height: 982 } })
+    selector.receiveConfirm(host.windows[2]?.id ?? 0, {
+      rect: RECT,
+      viewport: { width: 1512, height: 982 },
+    })
     await settled()
     expect(outcome.result).toEqual({ status: 'cancelled', reason: 'displays-changed' })
     expect(host.windows.every((window) => window.closed)).toBe(true)
@@ -453,17 +455,20 @@ describe('a confirmed rectangle becomes a region (SM-08)', () => {
 })
 
 describe('cancelling (SM-09)', () => {
-  it.each(['escape', 'pointer'] as const)('ends as cancelled with the reason %s, and closes the overlays', async (reason) => {
-    const host = new FakeRegionHost();
-    const { selector } = make(host)
-    const { outcome, settled } = begin(selector)
-    allReady(host, selector)
-    selector.receiveCancel(host.windows[1]?.id ?? 0, reason)
-    await settled()
-    expect(outcome.result).toEqual({ status: 'cancelled', reason })
-    expect(host.windows.every((window) => window.closed)).toBe(true)
-    expect(selector.isSelecting).toBe(false)
-  })
+  it.each(['escape', 'pointer'] as const)(
+    'ends as cancelled with the reason %s, and closes the overlays',
+    async (reason) => {
+      const host = new FakeRegionHost()
+      const { selector } = make(host)
+      const { outcome, settled } = begin(selector)
+      allReady(host, selector)
+      selector.receiveCancel(host.windows[1]?.id ?? 0, reason)
+      await settled()
+      expect(outcome.result).toEqual({ status: 'cancelled', reason })
+      expect(host.windows.every((window) => window.closed)).toBe(true)
+      expect(selector.isSelecting).toBe(false)
+    },
+  )
 
   it('ends as cancelled when the machine leaves the state', async () => {
     const host = new FakeRegionHost()
@@ -523,7 +528,7 @@ describe('when the displays change', () => {
   })
 
   it('also cancels while the pages are still loading', async () => {
-    const host = new FakeRegionHost();
+    const host = new FakeRegionHost()
     const { selector } = make(host)
     const { outcome, settled } = begin(selector)
     host.changeDisplays()
@@ -629,7 +634,7 @@ describe('pages that do not come up', () => {
 
 describe('a Wayland session: the selection is made on a still frame', () => {
   it('needs the still frame, and says so without opening a window', async () => {
-    const host = new FakeRegionHost();
+    const host = new FakeRegionHost()
     host.wayland = true
     const { selector } = make(host)
     await expect(selector.select()).rejects.toMatchObject({
@@ -640,7 +645,7 @@ describe('a Wayland session: the selection is made on a still frame', () => {
   })
 
   it('opens one window, not one per display, and tells its page the picture', () => {
-    const host = new FakeRegionHost();
+    const host = new FakeRegionHost()
     host.wayland = true
     const { selector } = make(host)
     begin(selector, { still: STILL })
@@ -655,7 +660,7 @@ describe('a Wayland session: the selection is made on a still frame', () => {
   })
 
   it('does not hold the window to a display: it is full-screen, and the system places it', () => {
-    const host = new FakeRegionHost();
+    const host = new FakeRegionHost()
     host.wayland = true
     const { selector } = make(host)
     begin(selector, { still: STILL })
@@ -666,7 +671,7 @@ describe('a Wayland session: the selection is made on a still frame', () => {
   })
 
   it('makes the region on the pixels of the picture: the window is laid out like the page saw it', async () => {
-    const host = new FakeRegionHost();
+    const host = new FakeRegionHost()
     host.wayland = true
     const { selector } = make(host)
     const { outcome, settled } = begin(selector, { still: STILL })
@@ -694,7 +699,7 @@ describe('a Wayland session: the selection is made on a still frame', () => {
   })
 
   it('does not listen for the displays, which have nothing to do with a picture', () => {
-    const host = new FakeRegionHost();
+    const host = new FakeRegionHost()
     host.wayland = true
     const { selector } = make(host)
     begin(selector, { still: STILL })
@@ -702,7 +707,7 @@ describe('a Wayland session: the selection is made on a still frame', () => {
   })
 
   it('opens the window on the first display when the pointer cannot be read, and on none when there is none', () => {
-    const host = new FakeRegionHost([]);
+    const host = new FakeRegionHost([])
     host.wayland = true
     const { selector } = make(host)
     begin(selector, { still: STILL })
@@ -710,7 +715,7 @@ describe('a Wayland session: the selection is made on a still frame', () => {
   })
 
   it('ignores a still frame anywhere else: the live screen is what is selected on', () => {
-    const { host, selector } = make();
+    const { host, selector } = make()
     begin(selector, { still: STILL })
     expect(host.windows.map((window) => window.spec.kind)).toEqual(['select', 'select', 'select'])
   })
@@ -728,15 +733,17 @@ describe('the frame around a recording', () => {
     scaleFactor: 1.25,
   }
 
-  async function showFrame(host = new FakeRegionHost(), region = REGION) {
+  function showFrame(host = new FakeRegionHost(), region = REGION) {
     const { selector, logs } = make(host)
     const shown = selector.showFrame(region)
     return { selector, logs, host, shown }
   }
 
   it('opens a window over the display of the region, and tells its page where to draw: outside the region', async () => {
-    const { host, selector, shown } = await showFrame()
-    expect(host.windows.map((window) => window.spec)).toEqual([{ kind: 'frame', bounds: LAPTOP.bounds }])
+    const { host, selector, shown } = showFrame()
+    expect(host.windows.map((window) => window.spec)).toEqual([
+      { kind: 'frame', bounds: LAPTOP.bounds },
+    ])
     const setup = selector.receiveReady(host.windows[0]?.id ?? 0)
     expect(setup).toEqual({ mode: 'frame', locale: 'en', outline: frameOutline(REGION, 1.25) })
     await expect(shown).resolves.toBe(true)
@@ -749,14 +756,14 @@ describe('the frame around a recording', () => {
   it('uses the scale that the display has now', async () => {
     const host = new FakeRegionHost()
     host.displayList = [{ ...LAPTOP, scaleFactor: 2 }, MONITOR, RETINA]
-    const { selector, shown } = await showFrame(host)
+    const { selector, shown } = showFrame(host)
     const setup = selector.receiveReady(host.windows[0]?.id ?? 0)
     expect(setup).toMatchObject({ outline: frameOutline(REGION, 2) })
     await shown
   })
 
   it('is held to the bounds of its display like the selection', async () => {
-    const { host, selector, shown } = await showFrame()
+    const { host, selector, shown } = showFrame()
     const window = host.windows[0]
     if (window !== undefined) window.bounds = { x: 0, y: 0, width: 1500, height: 864 }
     selector.receiveReady(window?.id ?? 0)
@@ -767,13 +774,16 @@ describe('the frame around a recording', () => {
   it('is not drawn where windows cannot be placed, and opens nothing', async () => {
     const host = new FakeRegionHost()
     host.frameAllowed = false
-    const { shown } = await showFrame(host)
+    const { shown } = showFrame(host)
     await expect(shown).resolves.toBe(false)
     expect(host.windows).toEqual([])
   })
 
   it('is not drawn for a region of a still frame, which has no display, and says why', async () => {
-    const { host, shown, logs } = await showFrame(new FakeRegionHost(), { ...REGION, displayId: null })
+    const { host, shown, logs } = showFrame(new FakeRegionHost(), {
+      ...REGION,
+      displayId: null,
+    })
     await expect(shown).resolves.toBe(false)
     expect(host.windows).toEqual([])
     // A reason of its own, and not the one of a display that is gone.
@@ -783,7 +793,7 @@ describe('the frame around a recording', () => {
   })
 
   it('is not drawn when the display of the region is gone, and says so', async () => {
-    const { host, shown, logs } = await showFrame(new FakeRegionHost([MONITOR]))
+    const { host, shown, logs } = showFrame(new FakeRegionHost([MONITOR]))
     await expect(shown).resolves.toBe(false)
     expect(host.windows).toEqual([])
     expect(logs.records.map((record) => record.msg)).toContain(
@@ -794,12 +804,12 @@ describe('the frame around a recording', () => {
   it('resolves false, and never rejects, when the window cannot be made', async () => {
     const host = new FakeRegionHost()
     host.openThrowsAt = 0
-    const { shown } = await showFrame(host)
+    const { shown } = showFrame(host)
     await expect(shown).resolves.toBe(false)
   })
 
   it('resolves false and is taken down when its page does not come up in time', async () => {
-    const { host, selector, shown } = await showFrame()
+    const { host, selector, shown } = showFrame()
     vi.advanceTimersByTime(READY_TIMEOUT_MS)
     await expect(shown).resolves.toBe(false)
     expect(host.windows[0]?.closed).toBe(true)
@@ -807,7 +817,7 @@ describe('the frame around a recording', () => {
   })
 
   it('is taken down by hideFrame, and the window closed', async () => {
-    const { host, selector, shown } = await showFrame()
+    const { host, selector, shown } = showFrame()
     selector.receiveReady(host.windows[0]?.id ?? 0)
     await shown
     selector.hideFrame()
@@ -820,7 +830,7 @@ describe('the frame around a recording', () => {
   })
 
   it('is taken down when the displays change, because it was drawn for the old ones', async () => {
-    const { host, selector, shown } = await showFrame()
+    const { host, selector, shown } = showFrame()
     selector.receiveReady(host.windows[0]?.id ?? 0)
     await shown
     host.changeDisplays()
@@ -829,7 +839,7 @@ describe('the frame around a recording', () => {
   })
 
   it('is taken down when its window goes away', async () => {
-    const { host, selector, shown } = await showFrame()
+    const { host, selector, shown } = showFrame()
     selector.receiveReady(host.windows[0]?.id ?? 0)
     await shown
     host.windows[0]?.vanish()
@@ -837,14 +847,14 @@ describe('the frame around a recording', () => {
   })
 
   it('is taken down when its page fails to load', async () => {
-    const { host, selector, shown } = await showFrame()
+    const { host, selector, shown } = showFrame()
     host.windows[0]?.failLoading()
     await expect(shown).resolves.toBe(false)
     expect(selector.hasFrame).toBe(false)
   })
 
   it('replaces the frame that is up', async () => {
-    const { host, selector, shown } = await showFrame()
+    const { host, selector, shown } = showFrame()
     selector.receiveReady(host.windows[0]?.id ?? 0)
     await shown
     const second = selector.showFrame({ ...REGION, displayId: 2, scaleFactor: 1 })
@@ -855,7 +865,7 @@ describe('the frame around a recording', () => {
   })
 
   it('is taken down when a new selection begins', async () => {
-    const { host, selector, shown } = await showFrame()
+    const { host, selector, shown } = showFrame()
     selector.receiveReady(host.windows[0]?.id ?? 0)
     await shown
     begin(selector)
@@ -864,7 +874,7 @@ describe('the frame around a recording', () => {
   })
 
   it('lets a frame and a selection tell their pages apart: a frame page cannot confirm or cancel a selection', async () => {
-    const { host, selector, shown } = await showFrame()
+    const { host, selector, shown } = showFrame()
     const frameId = host.windows[0]?.id ?? 0
     selector.receiveReady(frameId)
     await shown
@@ -882,7 +892,7 @@ describe('the frame around a recording', () => {
   })
 
   it('is closed with the selector', async () => {
-    const { host, selector, shown } = await showFrame()
+    const { host, selector, shown } = showFrame()
     selector.receiveReady(host.windows[0]?.id ?? 0)
     await shown
     selector.dispose()
@@ -896,9 +906,18 @@ describe('after it is disposed', () => {
     selector.dispose()
     selector.dispose()
     await expect(selector.select()).rejects.toThrow(/disposed/u)
-    await expect(selector.showFrame({
-      displayId: 1, x: 0, y: 0, width: 100, height: 100, displayWidth: 1920, displayHeight: 1080, scaleFactor: 1,
-    })).resolves.toBe(false)
+    await expect(
+      selector.showFrame({
+        displayId: 1,
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 100,
+        displayWidth: 1920,
+        displayHeight: 1080,
+        scaleFactor: 1,
+      }),
+    ).resolves.toBe(false)
     expect(host.windows).toEqual([])
   })
 })
@@ -952,7 +971,7 @@ describe('the selector of the app', () => {
 
 describe('the log', () => {
   it('says what was confirmed in numbers, and never the picture of a still frame', async () => {
-    const host = new FakeRegionHost();
+    const host = new FakeRegionHost()
     host.wayland = true
     const { selector, logs } = make(host)
     const { settled } = begin(selector, { still: STILL })

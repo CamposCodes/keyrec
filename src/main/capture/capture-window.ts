@@ -96,7 +96,7 @@ export type CaptureState = 'idle' | 'preparing' | 'prepared' | 'recording' | 'pa
  *                   unavailable (`PreparedCapture.systemAudio`).
  */
 export interface CaptureSpec {
-  readonly video: { readonly frameRate?: number } | null
+  readonly video: Partial<NonNullable<CaptureRequest['video']>> | null
   readonly mic: {
     readonly deviceId?: string
     readonly echoCancellation?: boolean
@@ -110,7 +110,10 @@ export const DEFAULT_FRAME_RATE = 30
 /** The wire form of a spec: every default filled in. */
 export function toCaptureRequest(spec: CaptureSpec): CaptureRequest {
   return {
-    video: spec.video === null ? null : { frameRate: spec.video.frameRate ?? DEFAULT_FRAME_RATE },
+    video:
+      spec.video === null
+        ? null
+        : { ...spec.video, frameRate: spec.video.frameRate ?? DEFAULT_FRAME_RATE },
     mic:
       spec.mic === null
         ? null

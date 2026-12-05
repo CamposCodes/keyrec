@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import {
-  buildRegistry,
-  decodeIpcError,
-  IpcError,
-  isHandlerSet,
-  type HandlerContext,
-} from '../../../shared/ipc/core'
+import { KeyrecError } from '../../../shared/errors'
+import { buildRegistry, decodeIpcError, isHandlerSet } from '../../../shared/ipc/core'
 import * as trxDomain from '../../../shared/ipc/trx'
 import { APP_ORIGIN } from '../../security/protocol'
 import {
@@ -22,12 +17,32 @@ import handlers from './trx'
 // only needs `ipcMain` and `BrowserWindow`, and these tests hand it their own `ipcMain`.
 vi.mock('electron', () => ({
   ipcMain: { handle: vi.fn(), removeHandler: vi.fn() },
-  BrowserWindow: { getAllWindows: vi.fn(() => []) },
+  BrowserWindow: { getAllWindows: vi.fn(() => []), fromWebContents: vi.fn(() => null) },
+  webContents: { fromId: vi.fn(() => undefined) },
+  dialog: { showOpenDialog: vi.fn(() => Promise.resolve({ canceled: true, filePaths: [] })) },
 }))
 
-// The placeholder handlers of the `trx` domain (TRX-03). TRX-10 replaces them with the real ones,
-// and with them this file's reason to exist; what must hold until then is that the contract has
-// a handler for every channel, and that each one says it is not implemented, in the router's words.
+const { service, downloader } = vi.hoisted(() => ({
+  service: {
+    start: vi.fn(() => Promise.resolve({ jobId: 'job-1' })),
+    cancel: vi.fn(() => Promise.resolve()),
+    list: vi.fn(() => []),
+    get: vi.fn(() => Promise.resolve(null)),
+    export: vi.fn(() => Promise.resolve(['/x/transcript.srt', '/x/transcript.vtt'])),
+  },
+  downloader: {
+    list: vi.fn(() => Promise.resolve([])),
+    get: vi.fn((): Promise<unknown> => Promise.resolve({ name: 'base' })),
+    download: vi.fn(() => Promise.resolve()),
+    cancel: vi.fn(() => Promise.resolve()),
+    delete: vi.fn(() => Promise.resolve()),
+  },
+}))
+vi.mock('../../transcription/service', () => ({ getTranscriptionService: () => service }))
+vi.mock('../../models/downloader', () => ({ getModelDownloader: () => downloader }))
+
+// The handlers of the `trx` domain (TRX-10), over a mocked TranscriptionService and model
+// downloader: every channel is covered, delegates, and keeps the router's checks.
 
 const registry = buildRegistry({ './trx.ts': trxDomain.contract })
 const channels = [...registry.invoke.keys()]
@@ -42,19 +57,6 @@ const APP_PAGE: InvokeEventLike = {
 const FOREIGN_PAGE: InvokeEventLike = {
   sender: { id: 8 },
   senderFrame: { url: 'https://example.com/' },
-}
-
-function contextFor(channel: string): HandlerContext {
-  return { channel, senderId: 7, senderUrl: APP_PAGE.senderFrame?.url ?? '' }
-}
-
-function thrownBy(run: () => unknown): unknown {
-  try {
-    run()
-  } catch (error) {
-    return error
-  }
-  return undefined
 }
 
 /** A valid request for the channel, from its `samples`, as the argument list of a call. */
@@ -117,7 +119,7 @@ async function codeOf(call: Promise<unknown>): Promise<string | undefined> {
   return decodeIpcError(error)?.code
 }
 
-describe('the placeholder handlers of the trx domain', () => {
+describe('the handlers of the trx domain (TRX-10)', () => {
   it('are the default export of defineHandlers, as the router expects', () => {
     expect(isHandlerSet(handlers)).toBe(true)
   })
@@ -127,49 +129,60 @@ describe('the placeholder handlers of the trx domain', () => {
     expect(channels).toHaveLength(9)
   })
 
-  it.each(channels)('%s fails with IPC_E_NO_HANDLER and says which channel', (channel) => {
-    const handler = handlers.handlers[channel]
-    expect(handler, channel).toBeDefined()
-    const error = thrownBy(() => handler?.(undefined as never, contextFor(channel)))
-    expect(error).toBeInstanceOf(IpcError)
-    expect(decodeIpcError(error)).toEqual({
-      code: 'IPC_E_NO_HANDLER',
-      message: `${channel} is not implemented yet (TRX-10)`,
-    })
-  })
-
-  it('load through the router without a complaint about a contract with no handler', async () => {
+  it('load through the router without a complaint', async () => {
     const loaded = await loadHandlers(handlerFiles, registry)
     expect([...loaded.keys()].sort()).toEqual([...channels].sort())
-
     const { warn, error, registered } = await withRouter(() => Promise.resolve())
     expect(registered).toEqual(channels)
     expect(warn).toEqual([])
     expect(error).toEqual([])
   })
 
-  it('answer a valid call from an app page with IPC_E_NO_HANDLER, on every channel', async () => {
+  it('answer every valid call from an app page through the service and the downloader', async () => {
     await withRouter(async (call) => {
       for (const channel of channels) {
-        expect(await codeOf(call(channel, APP_PAGE, ...validCall(channel))), channel).toBe(
-          'IPC_E_NO_HANDLER',
+        const result = await call(channel, APP_PAGE, ...validCall(channel)).then(
+          (value) => ({ ok: true, value }),
+          (failure: unknown) => ({ ok: false, value: decodeIpcError(failure) }),
         )
+        expect(result, channel).toMatchObject({ ok: true })
       }
+    })
+    expect(service.start).toHaveBeenCalledWith(validCall('trx.start')[0])
+    expect(service.cancel).toHaveBeenCalledWith(expect.any(String))
+    expect(service.export).toHaveBeenCalledWith(expect.any(String), ['srt', 'vtt'])
+    expect(downloader.download).toHaveBeenCalledWith('base')
+    expect(downloader.cancel).toHaveBeenCalledWith('base')
+    expect(downloader.delete).toHaveBeenCalledWith('tiny.en-q5_1')
+  })
+
+  it('refuse a model the manifest does not list with TRX_E_MODEL_MISSING', async () => {
+    downloader.get.mockResolvedValueOnce(undefined)
+    await withRouter(async (call) => {
+      expect(await codeOf(call('models.download', APP_PAGE, { name: 'base' }))).toBe(
+        'TRX_E_MODEL_MISSING',
+      )
+    })
+  })
+
+  it('pass the codes of the service on', async () => {
+    service.start.mockRejectedValueOnce(new KeyrecError('TRX_E_MODEL_MISSING'))
+    await withRouter(async (call) => {
+      expect(await codeOf(call('trx.start', APP_PAGE, ...validCall('trx.start')))).toBe(
+        'TRX_E_MODEL_MISSING',
+      )
     })
   })
 
   it('still check the request first, and the sender before that', async () => {
     await withRouter(async (call) => {
       for (const channel of channels) {
-        // A request that fails its schema is a payload error, not "not implemented".
-        const bad = invalidCall(channel)
-        expect(await codeOf(call(channel, APP_PAGE, ...bad)), `${channel} payload`).toBe(
+        expect(await codeOf(call(channel, APP_PAGE, ...invalidCall(channel))), channel).toBe(
           'IPC_E_PAYLOAD',
         )
-        expect(
-          await codeOf(call(channel, FOREIGN_PAGE, ...validCall(channel))),
-          `${channel} sender`,
-        ).toBe('IPC_E_SENDER')
+        expect(await codeOf(call(channel, FOREIGN_PAGE, ...validCall(channel))), channel).toBe(
+          'IPC_E_SENDER',
+        )
       }
     })
   })

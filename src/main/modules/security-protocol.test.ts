@@ -57,6 +57,8 @@ describe('security-protocol module (ARCH-08)', () => {
     await securityProtocol.ready?.()
     expect(installAppProtocol).toHaveBeenCalledExactlyOnceWith(electron.session.defaultSession, {
       root: join(__dirname, '../renderer'),
+      // Refusals go to the log (ARCH-20), not to the console default of protocol.ts.
+      onDenied: expect.any(Function) as unknown,
     })
     expect(electron.protocol.registerSchemesAsPrivileged).not.toHaveBeenCalled()
   })

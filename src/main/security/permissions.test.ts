@@ -964,19 +964,34 @@ describe('the security-permissions module', () => {
     expect(electron.state.defaultSession.setPermissionRequestHandler).not.toHaveBeenCalled()
   })
 
-  it('warns about a denied request, naming the permission and the origin only', async () => {
+  it('logs a denied request (ARCH-20 logger), naming the permission and the origin only', async () => {
     await start()
-    const { request, check } = defaultHandlers()
+    // Imported after `start`: the modules are reset for each test, so this is the hub the module logs to.
+    const { defaultHub } = await import('../log/logger')
+    const { MemorySink } = await import('../log/sinks')
+    const sink = new MemorySink()
+    const removeSink = defaultHub.addSink(sink)
+    try {
+      const { request, check } = defaultHandlers()
+      const denials = () => sink.records.filter((record) => record.scope === 'security.permissions')
 
-    ask(request, 'notifications', plainRequest('app://keyrec/private/page?token=secret'))
-    expect(console.warn).toHaveBeenCalledExactlyOnceWith(
-      '[keyrec] denied permission "notifications" requested by app://keyrec',
-    )
+      ask(request, 'notifications', plainRequest('app://keyrec/private/page?token=secret'))
+      expect(denials()).toEqual([
+        expect.objectContaining({
+          level: 'warn',
+          msg: 'A permission request was denied',
+          data: { permission: 'notifications', origin: 'app://keyrec' },
+        }),
+      ])
 
-    vi.mocked(console.warn).mockClear()
-    ask(request, 'media', mediaRequest(APP_PAGE))
-    checkOf(check, 'notifications', 'app://keyrec/', embeddedCheck(APP_PAGE))
-    expect(console.warn).not.toHaveBeenCalled()
+      sink.records.length = 0
+      ask(request, 'media', mediaRequest(APP_PAGE))
+      checkOf(check, 'notifications', 'app://keyrec/', embeddedCheck(APP_PAGE))
+      expect(denials()).toEqual([])
+      expect(console.warn).not.toHaveBeenCalled()
+    } finally {
+      removeSink()
+    }
   })
 
   describe('the dev server origin', () => {

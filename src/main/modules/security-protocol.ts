@@ -1,6 +1,7 @@
 import { protocol, session } from 'electron'
 import { join } from 'node:path'
 import { defineModule } from '../lifecycle'
+import { createLogger } from '../log'
 import { installDevCsp } from '../security/csp'
 import { currentDevServerUrl, installAppProtocol, registerAppScheme } from '../security/protocol'
 
@@ -25,7 +26,14 @@ export default defineModule({
     const { defaultSession } = session
     // out/main/index.js and out/renderer sit side by side (see electron.vite.config.ts), also
     // inside app.asar. The folder is read through Electron's asar-aware fs.
-    installAppProtocol(defaultSession, { root: join(__dirname, '../renderer') })
+    // A refused request goes to the log (ARCH-20) instead of the console default of protocol.ts.
+    const log = createLogger('security.protocol')
+    installAppProtocol(defaultSession, {
+      root: join(__dirname, '../renderer'),
+      onDenied: ({ status, reason, path }) => {
+        log.warn('An app:// request was refused', { status, reason, path })
+      },
+    })
 
     const devServerUrl = currentDevServerUrl()
     if (devServerUrl !== undefined) installDevCsp(defaultSession, devServerUrl)
