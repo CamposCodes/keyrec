@@ -18,8 +18,11 @@ const read = (...parts: string[]): string => readFileSync(join(root, ...parts), 
 
 const builder = read('electron-builder.yml')
 
+/** The workflow as written, comments included: the phase-2 macOS entry waits in a comment. */
+const raw = read('.github', 'workflows', 'e2e-packaged.yml')
+
 /** The workflow without its comment lines, so that a rule written in prose is not taken for code. */
-const code = read('.github', 'workflows', 'e2e-packaged.yml')
+const code = raw
   .split('\n')
   .filter((line) => !/^\s*#/u.test(line))
   .join('\n')
@@ -79,9 +82,10 @@ describe('e2e-packaged.yml', () => {
     expect(code).toMatch(/^\s+if: \$\{\{ github\.ref_type != 'tag' \}\}$/mu)
   })
 
-  it('runs on the three operating systems, each with the executable that electron-builder writes', () => {
+  it('runs on Windows and Linux, each with the executable that electron-builder writes', () => {
     const entries = matrix()
-    expect(Object.keys(entries).sort()).toEqual(['macos-latest', 'ubuntu-latest', 'windows-latest'])
+    // v1 is Windows only; macOS comes back in phase 2, with its entry kept as a comment in the workflow.
+    expect(Object.keys(entries).sort()).toEqual(['ubuntu-latest', 'windows-latest'])
     // productName is the name of the .exe and of the .app, linux.executableName that of the binary.
     const productName = /^productName:\s*(\S+)\s*$/mu.exec(builder)?.[1]
     const executableName = /^\s+executableName:\s*(\S+)\s*$/mu.exec(builder)?.[1]
@@ -92,9 +96,9 @@ describe('e2e-packaged.yml', () => {
     ).toEqual({
       'ubuntu-latest': 'dist-e2e/linux-unpacked/keyrec',
       'windows-latest': 'dist-e2e/win-unpacked/KEYREC.exe',
-      // electron-builder names the folder after the CPU it built for (mac-arm64, or mac on Intel).
-      'macos-latest': 'dist-e2e/mac*/KEYREC.app/Contents/MacOS/KEYREC',
     })
+    // The macOS entry waits in a comment, with the folder electron-builder names after the CPU.
+    expect(raw).toContain('#     executable: dist-e2e/mac*/KEYREC.app/Contents/MacOS/KEYREC')
     // `directories.output` stays dist: the e2e build goes to dist-e2e by the command line only, so it
     // can never overwrite what a plain `npm run dist` writes.
     expect(builder).toMatch(/^directories:\n(?:\s+.*\n)*?\s+output: dist\s*$/mu)
@@ -114,12 +118,10 @@ describe('e2e-packaged.yml', () => {
     ).toEqual(['e2e'])
   })
 
-  it('signs the macOS build ad hoc, and only that one', () => {
+  it('signs nothing on Windows and Linux; the ad hoc macOS signature waits for phase 2', () => {
     const entries = matrix()
-    expect(entries['macos-latest']).toMatchObject({
-      build_flags: '-c.mac.identity=- -c.mac.hardenedRuntime=false',
-      adhoc_sign: 'true',
-    })
+    expect(raw).toContain('#     build_flags: "-c.mac.identity=- -c.mac.hardenedRuntime=false"')
+    expect(raw).toContain('#     adhoc_sign: "true"')
     for (const os of ['ubuntu-latest', 'windows-latest']) {
       expect(entries[os], os).toMatchObject({ build_flags: '', adhoc_sign: 'false' })
     }

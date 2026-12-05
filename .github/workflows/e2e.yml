@@ -19,9 +19,29 @@
 name: E2E
 
 on:
+  # A commit that only changes notes (Markdown, docs/) runs nothing here. The exceptions are the docs
+  # that tests read.
   push:
     branches: [main]
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      # Read by tests: the design sources, the scenario table, the dependency audit, the capture matrix.
+      - "docs/design/**"
+      - "docs/plan/05-test-strategy.md"
+      - "docs/plan/deps-audit.md"
+      - "docs/qa/capture-matrix.md"
   pull_request:
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      # Read by tests: the design sources, the scenario table, the dependency audit, the capture matrix.
+      - "docs/design/**"
+      - "docs/plan/05-test-strategy.md"
+      - "docs/plan/deps-audit.md"
+      - "docs/qa/capture-matrix.md"
   workflow_dispatch:
     inputs:
       update-snapshots:
@@ -32,8 +52,10 @@ on:
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # The event is in the group, so a push never cancels a manual run (the baselines) on the same ref.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  # A newer push cancels the superseded run, on main too; ci.yml keeps every run.
+  cancel-in-progress: true
 
 env:
   # Exact Node version embedded in the pinned Electron, as in ci.yml. Bump it together with electron.
@@ -53,8 +75,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # v1 is Windows only; Linux keeps the visual baselines. macOS comes back in phase 2.
-        os: [ubuntu-latest, windows-latest]
+        # v1 is Windows only: every push and pull request runs Windows. Linux runs in nightly.yml, and
+        # here only for a manual run with update-snapshots, which regenerates the Linux baselines.
+        # macOS comes back in phase 2.
+        os: ${{ fromJSON(inputs.update-snapshots && '["ubuntu-latest"]' || '["windows-latest"]') }}
     env:
       PLAYWRIGHT_JSON_OUTPUT_NAME: e2e-report.json
     steps:

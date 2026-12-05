@@ -17,9 +17,30 @@
 name: CI
 
 on:
+  # A commit that only changes notes (Markdown, docs/) runs nothing here. The exceptions are the docs
+  # that tests read. release.yml needs a green ci.yml on the tagged commit, so
+  # tag a commit that changes code or a run of this workflow (workflow_dispatch) first.
   push:
     branches: [main]
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      # Read by tests: the design sources, the scenario table, the dependency audit, the capture matrix.
+      - "docs/design/**"
+      - "docs/plan/05-test-strategy.md"
+      - "docs/plan/deps-audit.md"
+      - "docs/qa/capture-matrix.md"
   pull_request:
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      # Read by tests: the design sources, the scenario table, the dependency audit, the capture matrix.
+      - "docs/design/**"
+      - "docs/plan/05-test-strategy.md"
+      - "docs/plan/deps-audit.md"
+      - "docs/qa/capture-matrix.md"
   workflow_dispatch:
 
 permissions: {}

@@ -38,17 +38,38 @@
 name: Packaged E2E
 
 on:
+  # A commit that only changes notes (Markdown, docs/) runs nothing here. The exceptions are the docs
+  # that tests read.
   push:
     branches: [main]
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      # Read by tests: the design sources, the scenario table, the dependency audit, the capture matrix.
+      - "docs/design/**"
+      - "docs/plan/05-test-strategy.md"
+      - "docs/plan/deps-audit.md"
+      - "docs/qa/capture-matrix.md"
   pull_request:
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      # Read by tests: the design sources, the scenario table, the dependency audit, the capture matrix.
+      - "docs/design/**"
+      - "docs/plan/05-test-strategy.md"
+      - "docs/plan/deps-audit.md"
+      - "docs/qa/capture-matrix.md"
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # A newer push to a PR cancels the superseded run. Runs on main always finish.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer push cancels the superseded run, on main too: only the newest commit matters here, and
+  # ci.yml (which the release needs) keeps every run.
+  cancel-in-progress: true
 
 env:
   # Exact Node version embedded in the pinned Electron, as in ci.yml. Bump it together with electron.
@@ -90,10 +111,11 @@ jobs:
             executable: dist-e2e/win-unpacked/KEYREC.exe
             build_flags: ""
             adhoc_sign: "false"
-          - os: macos-latest
-            executable: dist-e2e/mac*/KEYREC.app/Contents/MacOS/KEYREC
-            build_flags: "-c.mac.identity=- -c.mac.hardenedRuntime=false"
-            adhoc_sign: "true"
+          # Phase 2 (v1 is Windows only, docs/plan/00-decisions.md):
+          #   - os: macos-latest
+          #     executable: dist-e2e/mac*/KEYREC.app/Contents/MacOS/KEYREC
+          #     build_flags: "-c.mac.identity=- -c.mac.hardenedRuntime=false"
+          #     adhoc_sign: "true"
     steps:
       - name: Disable CRLF conversion (Windows)
         if: runner.os == 'Windows'

@@ -40,7 +40,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # v1 is Windows only; Linux stays here, where its E2E runs now (not on every push). macOS comes
+        # back in phase 2.
+        os: [ubuntu-latest, windows-latest]
         suite: [real-binary, perf, flake-hunt]
     env:
       PLAYWRIGHT_JSON_OUTPUT_NAME: flake-report.json
