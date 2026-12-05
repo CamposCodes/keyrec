@@ -153,15 +153,15 @@ describe('Countdown', () => {
 })
 
 describe('the pill', () => {
-  it('has pause at the left, the readouts in the middle and the lit stop at the right', async () => {
+  it('has the lit stop at the left, the readouts in the middle, then pause and more', async () => {
     const { wrapper, api } = mountView(RecordingView, {
       state: 'recording',
       startedAt: Date.now() - 5000,
     })
     const buttons = wrapper.findAll('button').map((b) => b.attributes('aria-label'))
-    expect(buttons[0]).toBe('Pause')
-    expect(buttons.at(-1)).toBe('Stop')
-    expect(wrapper.findAll('.keycap').at(-1)?.classes()).toContain('keycap--lit')
+    expect(buttons[0]).toBe('Stop')
+    expect(buttons.at(-2)).toBe('Pause')
+    expect(wrapper.findAll('.keycap')[0]?.classes()).toContain('keycap--lit')
     await wrapper.get('[aria-label="Pause"]').trigger('click')
     await wrapper.get('[aria-label="Stop"]').trigger('click')
     expect(api.recording.command.mock.calls.map(([c]) => c)).toEqual([
@@ -177,7 +177,7 @@ describe('the pill', () => {
       pausedAt: 5000,
     })
     expect(wrapper.find('[aria-label="Resume"]').exists()).toBe(true)
-    expect(wrapper.findAll('.keycap').at(-1)?.classes()).not.toContain('keycap--lit')
+    expect(wrapper.findAll('.keycap')[0]?.classes()).not.toContain('keycap--lit')
     expect(wrapper.get('[aria-live="polite"]').text()).toBe('Paused')
   })
 })

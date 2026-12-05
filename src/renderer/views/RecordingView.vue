@@ -1,8 +1,8 @@
 <!--
-  Recording pill (UI-06, DESIGN_SPEC 4.4 and 4.5, Jornada 10/13): 248×48. v1.6.1 order: [II] (or
-  [▶] when paused) at the far left, ⋯, the timer (timerSm) and the 8-bar meter in the middle, and the
-  lit [■] at the far right: the recording light and the stop button, which breathes while recording
-  and goes dark when paused. The pill is a drag region except its controls. Paused: the timer blinks,
+  Recording pill (UI-06, DESIGN_SPEC 4.4 and 4.5, Jornada 10/13): 248×48. Order of the Jornada v19
+  prototype: the lit [■] at the far left (the recording light and the stop button, which breathes
+  while recording and goes dark when paused), the timer (timerSm), the 8-bar meter, then [II] (or
+  [▶] when paused) and ⋯ at the far right. The pill is a drag region except its controls. Paused: the timer blinks,
   the meter stays empty, and screen readers hear "Paused" from a polite live region.
 
   The ⋯ menu (Jornada 10): mute or unmute the mic (snapshot.micMuted), add a marker (its time shows
@@ -124,32 +124,14 @@ function onConfirmKeydown(event: KeyboardEvent): void {
   </section>
   <section v-else class="kr-pill" :class="{ 'is-paused': props.paused }">
     <Keycap
-      v-if="props.paused"
       size="sm"
       compact
-      :aria-label="t('capture.pill.resume')"
-      @click="send('togglePause')"
-      ><Icon name="play" :size="12"
+      variant="red-rec"
+      :lit="!props.paused"
+      :aria-label="t('capture.pill.stop')"
+      @click="send('toggleRecording')"
+      ><Icon name="square" :size="12"
     /></Keycap>
-    <Keycap
-      v-else
-      size="sm"
-      compact
-      :aria-label="t('capture.pill.pause')"
-      @click="send('togglePause')"
-    >
-      <svg class="kr-pill__bars" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-        <rect x="1.5" y="1" width="2.5" height="8" rx=".6" />
-        <rect x="6" y="1" width="2.5" height="8" rx=".6" />
-      </svg>
-    </Keycap>
-    <Menu v-model:open="menuOpen" :items="items" :label="t('capture.pill.menu')" @select="onMenu">
-      <template #trigger="{ attrs }">
-        <IconButton v-bind="attrs" class="kr-pill__more" :label="t('capture.pill.more')">
-          <Icon name="more" />
-        </IconButton>
-      </template>
-    </Menu>
     <Timer :elapsed-ms="elapsed" :state="props.paused ? 'paused' : 'running'" size="sm" />
     <span v-if="marker" class="kr-pill__marker" aria-hidden="true">{{
       t('capture.pill.markerShort', { time: marker })
@@ -172,14 +154,28 @@ function onConfirmKeydown(event: KeyboardEvent): void {
     }}</span>
     <span class="kr-pill__spacer" />
     <Keycap
+      v-if="props.paused"
       size="sm"
       compact
-      variant="red-rec"
-      :lit="!props.paused"
-      :aria-label="t('capture.pill.stop')"
-      @click="send('toggleRecording')"
-      >■</Keycap
-    >
+      :aria-label="t('capture.pill.resume')"
+      @click="send('togglePause')"
+      ><Icon name="play" :size="12"
+    /></Keycap>
+    <Keycap
+      v-else
+      size="sm"
+      compact
+      :aria-label="t('capture.pill.pause')"
+      @click="send('togglePause')"
+      ><Icon name="pause" :size="12"
+    /></Keycap>
+    <Menu v-model:open="menuOpen" :items="items" :label="t('capture.pill.menu')" @select="onMenu">
+      <template #trigger="{ attrs }">
+        <IconButton v-bind="attrs" class="kr-pill__more" :label="t('capture.pill.more')">
+          <Icon name="more" />
+        </IconButton>
+      </template>
+    </Menu>
   </section>
 </template>
 
@@ -199,10 +195,6 @@ function onConfirmKeydown(event: KeyboardEvent): void {
 .kr-pill__spacer {
   flex: 1 1 0;
   min-inline-size: 0;
-}
-
-.kr-pill__bars {
-  fill: currentcolor;
 }
 
 .kr-pill__marker {
