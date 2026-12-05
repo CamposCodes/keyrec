@@ -89,6 +89,8 @@ test.describe('reduced motion', () => {
     expect(await running(popup), 'paused').toEqual([])
     await popup.evaluate(() => window.keyrec.recording.command('toggleRecording'))
     await machine.waitFor('done', { timeout: 30_000 })
-    expect(await running(popup), 'done').toEqual([])
+    // The machine says done while the Transcribing view, with its reduced-motion progress fade, is
+    // still cross-fading out (120ms): wait for it to leave instead of reading that one frame.
+    await expect.poll(() => running(popup), { message: 'done' }).toEqual([])
   })
 })
