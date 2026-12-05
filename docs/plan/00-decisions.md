@@ -32,3 +32,12 @@
 - macOS whisper binaries signing: decide in ARCH-17.
 - Linux v1: SEM áudio do sistema (opção desabilitada com explicação; reason linux-loopback-disabled). Não ligar PulseaudioLoopbackForScreenShare.
 - MP4 export: libopenh264 fallback DESLIGADO (softwareFallback:false default). Sem encoder de hardware → MP4 indisponível com explicação; WebM ok.
+
+## Decisões de 2026-12-04 (atualizações e assinatura)
+- Sem assinatura de código Apple e Windows (inclusive os binários do whisper no macOS), sem investimento por ora. O aviso do SmartScreen no Windows e o bloqueio do Gatekeeper no macOS são aceitos; as notas da release explicam como abrir o app. Substitui "Assinatura (Apple/Windows): adiada para a fase de release" (2026-11-27).
+- Release: a build de tag não falha mais por falta de certificado (`verify-signatures.ts plan` dá aviso, não erro; grupo de secrets pela metade continua sendo erro). Se um certificado for configurado no futuro, os passos de assinatura voltam a funcionar só com os secrets.
+- A Release do GitHub é publicada (não rascunho) com os instaladores. O workflow sobe tudo como rascunho e publica no último passo, só com o GITHUB_TOKEN automático do run (sem token pessoal). Os latest*.yml continuam sendo gerados e anexados, mas nada depende deles.
+- Atualizador (PKG-06), se um dia for ligado: electron-updater sem download nem instalação automáticos da biblioteca; canal stable/beta pela setting `updates.channel` (beta lê pre-releases); sem downgrade; nunca instala durante uma sessão de gravação. Windows e Linux atualizariam pelo app (integridade pelo SHA-512 do latest*.yml); macOS só avisaria, porque o Squirrel.Mac exige app assinado.
+- Assinatura Ed25519 do latest-linux.yml/AppImage: adiada. O SHA256SUMS segue assinado com GPG quando a chave existir (opcional, sem secret obrigatório).
+- PKG-08: o critério "signed update succeeds; unsigned fails" sai. Vale instalar N por cima de N-1 manualmente, com builds não assinadas (docs/qa/update-n-1.md).
+- Repositório CamposCodes/keyrec continua PRIVADO. Atualização é MANUAL: os colaboradores baixam o instalador na página da Release e instalam por cima. O auto-update fica implementado, mas dormente: o módulo só liga o electron-updater com a flag de build MAIN_VITE_KEYREC_AUTO_UPDATE=1, que nenhuma build usa; o app não tem token e não consulta o GitHub. Ligar o auto-update é tarefa futura, quando o produto sair para mais pessoas e o repositório puder ser público. Sem Ed25519 e sem assinatura.

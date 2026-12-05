@@ -37,7 +37,7 @@ Cada item abaixo termina com "Estado 2026-12-04". "Aplicado" foi conferido por g
 - UI-07/UI-12: copy transcript via IPC + main `clipboard` (navigator.clipboard denied by policy). — Estado 2026-12-04: aplicado, src/shared/ipc/clipboard.ts:13.
 - APP_ORIGIN single owner = src/main/security/protocol.ts (ARCH-06 router.ts, ARCH-08 navigation.ts must import it). — Estado 2026-12-04: aplicado, src/main/security/protocol.ts:16.
 - CAP-05: validate request.frame + securityOrigin in display-media handler. — Estado 2026-12-04: aplicado, src/main/capture/display-media.ts:56.
-- security-permissions.ts: replace console.warn with ARCH-20 logger. — Estado 2026-12-04: pendente, src/main/security ainda usa console.warn por padrão (protocol.test.ts:347); pacote A.
+- security-permissions.ts: replace console.warn with ARCH-20 logger. — Estado 2026-12-04: aplicado, src/main/modules/security-permissions.ts:21 (logger `security.permissions`); as recusas do app:// também vão ao logger, src/main/modules/security-protocol.ts:34 (o console.warn de protocol.ts fica só como padrão de quem não passa `onDenied`).
 
 ## From TRX-02
 - ARCH-15: models.json is embedded in main bundle; no extraResources copy needed (runtime must never read one). — Estado 2026-12-04: aplicado (nota de referência), manifesto embutido, src/main/models/manifest.ts:234.
@@ -82,15 +82,15 @@ Agents share scratchpad and have overwritten/deleted each other's probe files. F
 - ARCH-06 modules/ipc.ts: pass logger: createLogger('ipc') (ARCH-06 report says already done — verify in review). — Estado 2026-12-04: aplicado, src/main/ipc/router.ts usa logger.
 - UI-02/ARCH-12/CAP-06/CAP-08: each renderer entry calls installRendererErrorForwarding(window, r => window.keyrec.log.rendererError(r), {page}); popup sets app.config.errorHandler → forwarder.report('vue',...). — Estado 2026-12-04: aplicado, src/renderer/plugins/boot.ts, src/overlay/boot.ts:58, src/capture-renderer/errors.ts.
 - TEST-02/03: test mode → app.setAppLogsPath(join(userData,'logs')) in init (macOS logs outside userData). — Estado 2026-12-04: aplicado, src/main/testing/early.ts:147.
-- ARCH-02 lifecycle.ts (optional): log startup/dispose failures via logger. — Estado 2026-12-04: pendente, src/main/lifecycle.ts não usa logger; opcional, pacote A.
+- ARCH-02 lifecycle.ts (optional): log startup/dispose failures via logger. — Estado 2026-12-04: aplicado, src/main/lifecycle.ts:102 (logger `lifecycle`; falha de início :105, de dispose :118, timeout :126; o console.error continua para quando o arquivo de log nunca abriu).
 - TEST-06: import ERROR_CODES from src/shared/errors.ts; prune unused codes via CR to ARCH-20. — Estado 2026-12-04: pendente, TEST-06 ainda não existe; pacote P.
 - PLAN GAPS (no owner): locales/*/errors.json user-facing copy per code (→ PKG-03/UI-07?); utility-process log forwarding (→ ARCH-13). — Estado 2026-12-04: aplicado, locales/*/errors.json (32 códigos) e src/main/utility/log-forwarding.ts.
-- log.integration.test.ts may move to tests/integration/log/ after TEST-01. — Estado 2026-12-04: pendente, src/main/log/log.integration.test.ts ainda em src; pacote A.
+- log.integration.test.ts may move to tests/integration/log/ after TEST-01. — Estado 2026-12-04: aplicado, movido para tests/integration/log/renderer-errors.test.ts:1 (projeto integration do vitest).
 
 ## From ARCH-09
 - USER DECISION PENDING: EXTERNAL_LINK_HOSTS = ['github.com'] (assumed). — Estado 2026-12-04: pendente, decisão do usuário pendente (ANDAMENTO §2 item 2); navigation.ts:38.
 - ARCH-14: settings deep links (x-apple.systempreferences:, ms-settings:) → call shell.openExternal directly with constants. — Estado 2026-12-04: aplicado, src/main/services/permissions.ts:86.
-- UI-07/UI-10: new external host needs EXTERNAL_LINK_HOSTS change; external links use target="_blank". — Estado 2026-12-04: aplicado, src/renderer/views/settings/AboutPanel.vue:205.
+- UI-07/UI-10: new external host needs EXTERNAL_LINK_HOSTS change; external links use target="_blank". — Estado 2026-12-04: aplicado, src/renderer/views/settings/AboutPanel.vue:54.
 - UI-05: windows only via factory; nobody else calls setWindowOpenHandler. — Estado 2026-12-04: aplicado, factory único.
 - TEST-03/06: fold launchEnv/assertBuilt copies into fixtures. TEST-02: network seam must not clash with webRequest.onBeforeRequest use in redirect test. — Estado 2026-12-04: pendente, fixtures de TEST-03 ainda com cópias de launchEnv; pacote P.
 - ARCH-10 permissions.ts still defines APP_ORIGIN → import from protocol.ts (cleanup). — Estado 2026-12-04: aplicado, protocol.ts:16.
@@ -150,7 +150,7 @@ Agents share scratchpad and have overwritten/deleted each other's probe files. F
 - Flip GATE_LOCAL_RUNS=true after post-wave integration. — Estado 2026-12-04: aplicado, vitest.config.mts:75.
 - HUMAN: confirm jfk.wav license (US gov public domain) before publishing. — Estado 2026-12-04: aplicado, tests/fixtures/README.md:22 (MIT, whisper.cpp).
 - TEST-03: call ensureFixtures() (y4m generated on demand) before fake-video launch. HTTP Range/ETag fixture server needed (TRX-05/TEST-03). — Estado 2026-12-04: pendente, servidor Range/ETag e ensureFixtures nas fixtures; pacote P.
-- UI-01: mediaStub.testkit.ts duplicates tests/component/helpers/matchMedia.ts. ARCH-20: move log.integration.test.ts to tests/integration/. — Estado 2026-12-04: aplicado, mediaStub.testkit.ts mantido; mover log.integration é pacote A.
+- UI-01: mediaStub.testkit.ts duplicates tests/component/helpers/matchMedia.ts. ARCH-20: move log.integration.test.ts to tests/integration/. — Estado 2026-12-04: aplicado, mediaStub.testkit.ts mantido; log.integration movido para tests/integration/log/renderer-errors.test.ts:1.
 
 ## From TRX-07
 - ARCH-15 electron-builder.yml: win.signExts ["!whisper-cli.exe"] (+ ggml dlls?), mac.signIgnore ["/Contents/Resources/whisper/"]; release calls whisper-build.yml sign:true before packaging; post-pack guard `fetch-whisper.mjs --check`. — Estado 2026-12-04: obsoleto, sem assinatura: signExts/signIgnore viram irrelevantes (electron-builder.yml:190,229).
@@ -358,7 +358,7 @@ Agents share scratchpad and have overwritten/deleted each other's probe files. F
 - macOS menu = appMenu+editMenu (deviation, for Cmd+C/V/Q). — Estado 2026-12-04: aplicado (nota de referência), desvio aceito, src/main/windows/platform.ts:178.
 
 ## From CAP-06
-- ARCH-20: split src/shared/errors.ts (zod schema vs codes/KeyrecError/installRendererErrorForwarding) so renderers avoid zod; then remove src/capture-renderer/errors.ts copy. → post-W4 integration. — Estado 2026-12-04: pendente, src/shared/errors-core.ts existe, mas a cópia src/capture-renderer/errors.ts:15 continua; pacote A.
+- ARCH-20: split src/shared/errors.ts (zod schema vs codes/KeyrecError/installRendererErrorForwarding) so renderers avoid zod; then remove src/capture-renderer/errors.ts copy. → post-W4 integration. — Estado 2026-12-04: aplicado, src/shared/errors-core.ts:1 (registro, KeyrecError e encaminhamento sem zod; errors.ts reexporta e guarda os schemas); a cópia do relatório e do encaminhamento saiu de src/capture-renderer/errors.ts (fica só CaptureError e os códigos da página); src/capture-renderer/boot.ts:40 e src/overlay/boot.ts:47 usam installRendererErrorForwarding de errors-core.
 - Docs 02-capture line ~119: AbortError. — Estado 2026-12-04: pendente, docs 02-capture; pacote D.
 - CAP-09: getCaptureWindow().warmUp(); armDisplayMedia with capture.webContentsId just before prepare; isScreenRefusal(error); stop() complete:false = 5s timeout; A/V file vs sidecar t0 offset 40-60ms unreported → transcript alignment needs it; consider lag detection / process priority. — Estado 2026-12-04: pendente, pacote C.
 - TEST-02/CAP-09: trackEnded@ms/stopTimeout faults not wired (needs recorder fault command). — Estado 2026-12-04: aplicado, faults trackEnded e stopTimeout em src/main/testing/seams/faults.ts:11-13.

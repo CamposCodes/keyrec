@@ -230,7 +230,7 @@ type KeyrecFixtures = {
   relaunch: () => Promise<{ app, popup }>  // same userDataDir (crash recovery, persistence)
   machine: { state(): Promise<string>; waitFor(s: string): Promise<void> } // reads main actor via evaluate
   stubs: { whisper(mode), ffmpeg(mode), calls(): Promise<StubCall[]> }
-  axe: (page: Page) => AxeBuilder
+  checkAccessibility: (page: Page) => Promise<void> // extend fixtures/app via fixtures/axe
 }
 ```
 
