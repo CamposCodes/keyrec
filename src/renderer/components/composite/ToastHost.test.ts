@@ -131,6 +131,20 @@ describe('ToastHost', () => {
     expect(second?.find('.kr-toast__action').text()).toBe('Show')
   })
 
+  it('draws the icon that a toast chose, and the one of its tone for the others', async () => {
+    const host = mountHost()
+
+    show({ tone: 'warning', title: 'Low disk space', icon: 'hard-drive' })
+    show({ tone: 'warning', title: 'Hotkey in use' })
+    await nextTick()
+
+    expect(toasts.value[0]?.icon).toBe('hard-drive')
+    expect(host.findAll('svg.kr-toast__icon').map((icon) => icon.attributes('data-icon'))).toEqual([
+      'hard-drive',
+      'alert',
+    ])
+  })
+
   it('draws a choice of two as keycaps under the text, the primary last, and runs the one pressed', async () => {
     const host = mountHost()
     const onAction = vi.fn()

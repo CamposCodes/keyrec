@@ -5,15 +5,19 @@ import {
   IDLE_HEIGHT,
   isPopupState,
   layoutFor,
+  MAX_PILL_TOAST_SPACE,
   PANEL_WIDTH,
   PILL_HEIGHT,
+  PILL_TOAST_GAP,
   PILL_TOP_GAP,
   PILL_WIDTH,
   POPUP_LAYOUTS,
   POPUP_STATES,
   RESIZE_DURATION_MS,
   SCREEN_GAP,
+  TOAST_WIDTH,
   TRAY_GAP,
+  withToastSpace,
   type PopupState,
 } from './sizes'
 
@@ -166,6 +170,40 @@ describe('every state of the machine', () => {
     for (const [state, layout] of Object.entries(POPUP_LAYOUTS)) {
       expect(Object.isFrozen(layout), state).toBe(true)
     }
+  })
+})
+
+describe('the toasts under the pill (Jornada 12)', () => {
+  it('has the numbers of the journey: a 280px toast, 12px under the 248x48 pill', () => {
+    expect(TOAST_WIDTH).toBe(280)
+    expect(PILL_TOAST_GAP).toBe(12)
+  })
+
+  it('leaves the pill alone while no toast shows', () => {
+    expect(withToastSpace(layoutFor('recording'), 0)).toBe(layoutFor('recording'))
+    expect(withToastSpace(layoutFor('paused'), Number.NaN)).toBe(layoutFor('paused'))
+    expect(withToastSpace(layoutFor('paused'), -5)).toBe(layoutFor('paused'))
+  })
+
+  it('grows the pill to the toast width, and down by the gap and the toasts, in multiples of 4', () => {
+    const grown = withToastSpace(layoutFor('recording'), 61.5)
+
+    expect(grown).toMatchObject({ form: 'pill', width: 280, height: 48 + 12 + 64 })
+    expect(grown.width % 4).toBe(0)
+    expect(grown.height % 4).toBe(0)
+    // Everything else of the pill stays: its level, its capture exclusion, its blur rule.
+    expect({ ...grown, width: 248, height: 48 }).toEqual(layoutFor('recording'))
+    expect(Object.isFrozen(grown)).toBe(true)
+  })
+
+  it('does not let the toasts take more than the most it allows', () => {
+    expect(withToastSpace(layoutFor('recording'), 5000).height).toBe(48 + 12 + MAX_PILL_TOAST_SPACE)
+    expect(MAX_PILL_TOAST_SPACE % 4).toBe(0)
+  })
+
+  it('never changes a panel, which draws its toasts inside itself', () => {
+    expect(withToastSpace(layoutFor('idle'), 80)).toBe(layoutFor('idle'))
+    expect(withToastSpace(layoutFor('stopping'), 80)).toBe(layoutFor('stopping'))
   })
 })
 

@@ -382,6 +382,10 @@ test.describe('recording', () => {
       .poll(warnings, { timeout: 25_000 })
       .toContainEqual(expect.objectContaining({ kind: 'lowDisk' }))
     expect((await snapshot(popup)).state).toBe('recording')
+    // The early warning shows under the pill, with the disk (Jornada 12).
+    const early = popup.locator('.kr-toast-host--pill .kr-toast', { hasText: 'Low disk space' })
+    await expect(early).toBeVisible()
+    await expect(early.locator('svg.kr-toast__icon')).toHaveAttribute('data-icon', 'hard-drive')
     await faults.add(fault.lowDisk('199MB'))
     // The stop comes with its own toast, which the panel after the pill shows (Jornada 12).
     await expect(popup.getByText('Recording stopped', { exact: true })).toBeVisible({
@@ -390,6 +394,9 @@ test.describe('recording', () => {
     await expect(
       popup.getByText('The disk is almost full. What was recorded is saved.'),
     ).toBeVisible()
+    await expect(
+      popup.locator('.kr-toast', { hasText: 'Recording stopped' }).locator('svg.kr-toast__icon'),
+    ).toHaveAttribute('data-icon', 'hard-drive')
     expect(await warnings()).toContainEqual({ kind: 'diskFull' })
     await expect
       .poll(async () => (await manifests(workDir))[0]?.data.state, { timeout: 20_000 })

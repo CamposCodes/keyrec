@@ -218,6 +218,10 @@ export class FakeWindow extends Emitter {
     this.calls.push(`setContentProtection:${String(enable)}`)
   }
 
+  setShape(rects: Rectangle[]): void {
+    this.calls.push(`setShape:${rects.map(formatRectangle).join(',')}`)
+  }
+
   setVibrancy(type: string | null): void {
     this.calls.push(`setVibrancy:${String(type)}`)
   }

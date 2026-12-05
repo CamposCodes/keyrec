@@ -6,12 +6,13 @@ import { useFormat, useT } from '../i18n'
 
 // The warnings of a recording that runs (Jornada 12, "Gravando: avisos"): main says them with
 // `recording.warning` (src/main/capture/recording-warnings.ts) and each one becomes a toast drawn as
-// in the v18 journey.
+// in the journey, with the icon of the thing it is about (the disk, the struck microphone).
 //
-//   lowDisk          warning  "Low disk space"           About N min of recording left.   (SM-27)
-//   diskFull         danger   "Recording stopped"        The disk is almost full. ...
-//   micDisconnected  warning  "Microphone disconnected"  Recording continues with system audio.
+//   lowDisk          warning  hard-drive  "Low disk space"           About N min of recording left.
+//   diskFull         danger   hard-drive  "Recording stopped"        The disk is almost full. ...
+//   micDisconnected  warning  mic-off     "Microphone disconnected"  Recording continues with ...
 //
+// While the pill is on screen the toasts show right under it (App.vue, usePillToastSpace).
 // The two that speak of the recording that runs (low disk, microphone) mean nothing once it is over,
 // so they are taken away when the state leaves recording and paused. The disk-full one comes with the
 // stop and stays for the view that follows (Transcribing, Done).
@@ -42,6 +43,7 @@ export function useRecordingWarnings(
         whileRecording.push(
           show({
             tone: 'warning',
+            icon: 'hard-drive',
             title: t('warnings.recording.lowDisk'),
             message: t('warnings.recording.lowDiskBody', {
               minutes: format.number(warning.minutesLeft),
@@ -53,6 +55,7 @@ export function useRecordingWarnings(
         whileRecording.push(
           show({
             tone: 'warning',
+            icon: 'mic-off',
             title: t('warnings.recording.micDisconnected'),
             message: warning.systemAudio
               ? t('warnings.recording.micDisconnectedBody')
@@ -63,6 +66,7 @@ export function useRecordingWarnings(
       case 'diskFull':
         show({
           tone: 'danger',
+          icon: 'hard-drive',
           title: t('warnings.recording.diskFull'),
           message: t('warnings.recording.diskFullBody'),
         })

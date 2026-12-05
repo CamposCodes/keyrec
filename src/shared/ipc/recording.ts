@@ -127,6 +127,15 @@ export const contract = defineContract({
      * added to the library and nothing is deleted for good. Does nothing when nothing records.
      */
     'recording.discard': { request: z.void(), response: z.void() },
+    /**
+     * How high the toasts under the pill are, in CSS pixels, 0 when there are none (Jornada 12). The
+     * pill's window grows to hold them and shrinks back (src/main/windows/popup.ts, "Toasts under the
+     * pill"). Ignored while the pop-up is a panel, which draws its toasts inside itself.
+     */
+    'recording.setToastSpace': {
+      request: z.strictObject({ height: z.number().nonnegative().max(2000) }),
+      response: z.void(),
+    },
   },
   events: {
     'recording.changed': { payload: snapshotSchema },
@@ -181,6 +190,10 @@ export const samples = defineSamples(contract, {
   },
   'recording.addMarker': { valid: [undefined], invalid: [null, {}, 1000] },
   'recording.discard': { valid: [undefined], invalid: [null, {}, 'all'] },
+  'recording.setToastSpace': {
+    valid: [{ height: 0 }, { height: 72 }, { height: 61.5 }],
+    invalid: [null, {}, 72, { height: -1 }, { height: Number.NaN }, { height: 72, width: 280 }],
+  },
   'recording.levels': {
     valid: [
       {},

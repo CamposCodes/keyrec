@@ -1,7 +1,7 @@
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
-import { ICONS } from './icons.ts'
+import { ICONS, type IconName } from './icons.ts'
 import Toast from './Toast.vue'
 import { TOAST_DURATION_MS, TOAST_ICONS, TOAST_TONES, type ToastTone } from './types.ts'
 
@@ -13,6 +13,7 @@ interface ToastProps {
   tone?: ToastTone
   title?: string
   message?: string
+  icon?: IconName
   actionLabel?: string
   duration?: number
 }
@@ -82,6 +83,26 @@ describe('Toast: what it shows', () => {
       warning: 'alert',
       danger: 'circle-x',
     })
+  })
+
+  it.each([
+    ['hard-drive', 'warning'],
+    ['mic-off', 'warning'],
+    ['hard-drive', 'danger'],
+  ] as const)('draws the icon it is given (%s), not the one of its tone (%s)', (icon, tone) => {
+    const { wrapper } = mountToast({ tone, icon })
+
+    const drawn = wrapper.get('svg.kr-toast__icon')
+    expect(drawn.attributes('data-icon')).toBe(icon)
+    expect(drawn.findAll('path').map((path) => path.attributes('d'))).toEqual(
+      ICONS[icon].nodes.map(([, attributes]) => attributes.d),
+    )
+    // The tone still colors the stripe and the icon.
+    expect(wrapper.classes()).toContain(`kr-toast--${tone}`)
+  })
+
+  it('says which icon it drew when it is the one of the tone', () => {
+    expect(mountToast({ tone: 'warning' }).wrapper.get('svg').attributes('data-icon')).toBe('alert')
   })
 
   it('leaves the message out when there is none, or an empty one', () => {

@@ -34,7 +34,10 @@ import {
 } from './platform'
 import {
   layoutFor,
+  MAX_PILL_TOAST_SPACE,
+  PILL_TOAST_GAP,
   RESIZE_DURATION_MS,
+  withToastSpace,
   type PopupLayout,
   type PopupState,
   type StackLevel,
@@ -90,6 +93,16 @@ import {
 // `close` event to cancel. The manager then makes a new hidden window at once, so that the next show is
 // as quick as the last one, and a page that does it again and again is left alone after a few times.
 // (A page that wants the pop-up hidden should ask main to hide it, which costs no window.)
+//
+// Toasts under the pill. The pill's window is 248×48, and the warnings of a recording that runs
+// (Jornada 12) show right under it. The page measures the toasts and says how high they are
+// (`recording.setToastSpace`); the window then grows to the toast's 280px and down by the 12px gap
+// and that height, from the same anchor, so the pill does not move, and shrinks back when they are
+// gone. The change is instant: the toast slides in by itself, and a morph of the empty window would
+// only show on a window with a native material, as a growing box of glass. On Windows and Linux the
+// window is also given a shape of two rectangles, the pill and the toasts, so that the corners and
+// the gap between them neither draw (no acrylic there) nor take the clicks meant for the app being
+// recorded. macOS has no window shapes. A panel draws its toasts inside itself and is not changed.
 //
 // Stay out of the capture. While the screen is being recorded or is about to be (`capturing` in the
 // layout) the window is excluded from capture on macOS and Windows, unless the setting
@@ -214,6 +227,10 @@ export class PopupManager {
   private protectedFromCapture = false
   private lastBlurHideAt = Number.NEGATIVE_INFINITY
   private hidesOnBlurNow: boolean
+  /** The height of the toasts under the pill, as the page measured it. 0 when there are none. */
+  private pillToastSpace = 0
+  /** The shape the window was given, as text, or `undefined` while it is a plain rectangle. */
+  private shape: string | undefined
 
   private moveTimer: unknown
   private readyTimer: unknown
@@ -242,6 +259,38 @@ export class PopupManager {
   /** The material that the page of this window is told to paint. */
   get windowMaterial(): Exclude<WindowMaterial, 'css'> {
     return this.material
+  }
+
+  /** The height of the toasts under the pill that the window makes room for (0: none). */
+  get toastSpace(): number {
+    return this.pillToastSpace
+  }
+
+  /**
+   * The page says how high the toasts under the pill are: 0 when there are none. The pill's window
+   * grows to hold them, or shrinks back (see "Toasts under the pill" above). A panel keeps its size.
+   */
+  setToastSpace(height: number): void {
+    // A panel has no room to make: a number that comes late, after the pill, is dropped.
+    const next =
+      Number.isFinite(height) && layoutFor(this.currentState).form === 'pill'
+        ? Math.min(Math.max(Math.ceil(height), 0), MAX_PILL_TOAST_SPACE)
+        : 0
+    if (next === this.pillToastSpace) return
+    this.pillToastSpace = next
+    const win = this.alive()
+    const layout = this.layout()
+    if (win === undefined || layout.form !== 'pill') return
+    if (win.isVisible() && this.anchor !== undefined) {
+      const display = this.displayOfAnchor(this.anchor)
+      this.moveTo(clampInto(boundsFor(this.anchor, layout), display.workArea), false)
+    }
+    this.applyShape(win)
+  }
+
+  /** The layout of the current state, with the room for the toasts under the pill. */
+  private layout(): PopupLayout {
+    return withToastSpace(layoutFor(this.currentState), this.pillToastSpace)
   }
 
   /** The state the window was last told about. `idle` until `setState` says otherwise. */
@@ -273,6 +322,8 @@ export class PopupManager {
     this.protectedFromCapture = false
     this.level = undefined
     this.loadRetries = 0
+    this.pillToastSpace = 0
+    this.shape = undefined
     this.listen(win)
     this.configure(win)
     this.load(win)
@@ -506,10 +557,11 @@ export class PopupManager {
   private reveal(options: ShowOptions, focus: boolean): void {
     const win = this.alive()
     if (win === undefined) return
-    const layout = layoutFor(this.currentState)
+    const layout = this.layout()
     // The region overlays have the screen. The window comes back when the state changes.
     if (!layout.visible) return
     if (!win.isVisible()) this.place(options.trayBounds)
+    this.applyShape(win)
     this.applyLevel(win)
     this.applyProtection(win)
     // The pill never takes focus from the app being recorded. A panel does when it was asked for.
@@ -529,9 +581,11 @@ export class PopupManager {
    * or is ready, so the first time it is shown it already has the right size.
    */
   setState(state: PopupState): void {
-    const previous = layoutFor(this.currentState)
+    const previous = this.layout()
     this.currentState = state
-    const layout = layoutFor(state)
+    // The toasts under the pill go with it: a panel draws them inside itself.
+    if (layoutFor(state).form !== 'pill') this.pillToastSpace = 0
+    const layout = this.layout()
     const win = this.alive()
     if (win === undefined) {
       // The window is gone, because its page closed it. A state that has to be seen needs one.
@@ -543,6 +597,8 @@ export class PopupManager {
     }
     this.applyLevel(win)
     this.applyProtection(win)
+    // Before the morph: a panel is a plain rectangle all the way.
+    this.applyShape(win)
 
     if (!layout.visible) {
       this.pendingShow = undefined
@@ -579,7 +635,7 @@ export class PopupManager {
 
   /** Works out where a window that is about to be shown goes, and puts it there (no animation). */
   private place(trayBounds: Rectangle | undefined): void {
-    const layout = layoutFor(this.currentState)
+    const layout = this.layout()
     if (trayBounds !== undefined && hasArea(trayBounds)) this.lastTrayBounds = trayBounds
     const display =
       trayBounds !== undefined && hasArea(trayBounds)
@@ -692,6 +748,34 @@ export class PopupManager {
   // Level, capture, theme
   // -------------------------------------------------------------------------------------------
 
+  /**
+   * The pill with toasts under it is two rectangles, in the window's own coordinates: the pill,
+   * centred at the top, and the toasts, the full width, under the gap. Everything else is a plain
+   * rectangle. Only a change is sent (`setShape([])` makes the window rectangular again).
+   */
+  private applyShape(win: BrowserWindow): void {
+    if (this.deps.host.platform === 'darwin') return
+    const layout = this.layout()
+    const base = layoutFor(this.currentState)
+    let rects: Rectangle[] = []
+    if (layout.form === 'pill' && layout.height > base.height) {
+      const top = base.height + PILL_TOAST_GAP
+      rects = [
+        {
+          x: Math.round((layout.width - base.width) / 2),
+          y: 0,
+          width: base.width,
+          height: base.height,
+        },
+        { x: 0, y: top, width: layout.width, height: layout.height - top },
+      ]
+    }
+    const key = rects.length === 0 ? undefined : JSON.stringify(rects)
+    if (key === this.shape) return
+    this.shape = key
+    win.setShape(rects)
+  }
+
   private applyLevel(win: BrowserWindow): void {
     if (!this.traits.alwaysOnTop) return
     const { level } = layoutFor(this.currentState)
@@ -779,7 +863,7 @@ export class PopupManager {
   private onDisplaysChanged(): void {
     const win = this.alive()
     if (win === undefined || !win.isVisible() || this.anchor === undefined) return
-    const layout = layoutFor(this.currentState)
+    const layout = this.layout()
     const display = this.displayOfAnchor(this.anchor)
     if (!containsPoint(display.bounds, this.anchor)) {
       // The display it was on is gone. It goes where the person had it on the display that is

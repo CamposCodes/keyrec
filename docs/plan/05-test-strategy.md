@@ -175,6 +175,7 @@ Unit tests cover 100% of states **and transitions**: they walk the machine defin
 | FR-10 | Quit during transcription | E | cancel-all, no orphan process (pid check) |
 | FR-11 | Second instance launched | E | focuses first, no second window |
 | FR-12 | Renderer error forwarded to log | I | ARCH-20 |
+| FR-13 | Microphone disconnected mid-recording: warning toast under the pill (Jornada 12), recording goes on with the system audio | U E | fault `micEnded` |
 
 ### 4.3 Pop-up states × themes (visual + axe + i18n)
 

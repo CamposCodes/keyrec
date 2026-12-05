@@ -10,6 +10,7 @@ export default defineDomainFake({
         'recording.chooseSource': ['IPC_E_SENDER'],
         'recording.openRecording': ['IPC_E_SENDER'],
         'recording.setMicMuted': ['IPC_E_SENDER'],
+        'recording.setToastSpace': ['IPC_E_SENDER'],
         'recording.addMarker': ['IPC_E_SENDER'],
         'recording.discard': ['IPC_E_SENDER'],
       },

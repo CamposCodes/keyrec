@@ -9,6 +9,8 @@
   tone          info (default), success, warning or danger: the color of the stripe and of the icon
   title         one short line, in body-strong
   message       what else there is to say, in caption. Optional
+  icon          the icon, when it should not be the tone's own (TOAST_ICONS): `hard-drive` for a disk
+                warning, `mic-off` for a microphone gone (Jornada 12). It keeps the tone's color
   action-label  the text of the action at the right ("Show"), a real button. Optional
   secondary-label  a second action, for a choice of two ("Discard" beside "Open"). With it the toast
                 is a decision: both actions are keycaps under the text, the primary (action-label)
@@ -36,6 +38,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Keycap from '../keycap/Keycap.vue'
 import Icon from './Icon.vue'
+import type { IconName } from './icons.ts'
 import { TOAST_DURATION_MS, TOAST_ICONS, type ToastTone } from './types.ts'
 
 const props = withDefaults(
@@ -43,6 +46,7 @@ const props = withDefaults(
     tone?: ToastTone
     title: string
     message?: string
+    icon?: IconName
     actionLabel?: string
     secondaryLabel?: string
     duration?: number
@@ -50,6 +54,7 @@ const props = withDefaults(
   {
     tone: 'info',
     message: undefined,
+    icon: undefined,
     actionLabel: undefined,
     secondaryLabel: undefined,
     duration: TOAST_DURATION_MS,
@@ -62,6 +67,9 @@ const hasAction = computed(() => props.actionLabel !== undefined && props.action
 const isDecision = computed(
   () => hasAction.value && props.secondaryLabel !== undefined && props.secondaryLabel !== '',
 )
+
+// The icon says which one it is (data-icon), so that a test can tell the disk from the alert.
+const iconName = computed<IconName>(() => props.icon ?? TOAST_ICONS[props.tone])
 
 const root = ref<HTMLElement | null>(null)
 
@@ -132,7 +140,7 @@ const role = computed(() =>
     @focusin="hold({ focused: true })"
     @focusout="onFocusOut"
   >
-    <Icon class="kr-toast__icon" :name="TOAST_ICONS[tone]" />
+    <Icon class="kr-toast__icon" :name="iconName" :data-icon="iconName" />
     <div class="kr-toast__body">
       <div class="kr-toast__title">{{ title }}</div>
       <div v-if="message !== undefined && message !== ''" class="kr-toast__message">

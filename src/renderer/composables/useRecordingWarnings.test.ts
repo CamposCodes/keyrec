@@ -42,6 +42,8 @@ it('draws the low-disk warning of Jornada 12 with the minutes left (SM-27)', asy
   expect(toast.classes()).toContain('kr-toast--warning')
   expect(toast.text()).toContain('Low disk space')
   expect(toast.text()).toContain('About 8 min of recording left.')
+  // The disk, not the alert of the warning tone (Jornada 12).
+  expect(toast.get('svg.kr-toast__icon').attributes('data-icon')).toBe('hard-drive')
 })
 
 it('draws the disk-full stop as a danger toast, and keeps it once the recording is over', async () => {
@@ -53,6 +55,7 @@ it('draws the disk-full stop as a danger toast, and keeps it once the recording 
   expect(toast.classes()).toContain('kr-toast--danger')
   expect(toast.text()).toContain('Recording stopped')
   expect(toast.text()).toContain('The disk is almost full. What was recorded is saved.')
+  expect(toast.get('svg.kr-toast__icon').attributes('data-icon')).toBe('hard-drive')
 })
 
 it('says the recording goes on with system audio, or without sound, when the mic goes away', async () => {
@@ -62,6 +65,10 @@ it('says the recording goes on with system audio, or without sound, when the mic
   expect(wrapper.text()).toContain('Recording continues with system audio.')
   await warn({ kind: 'micDisconnected', systemAudio: false })
   expect(wrapper.text()).toContain('Recording continues without sound.')
+  // Both draw the struck microphone.
+  expect(wrapper.findAll('svg.kr-toast__icon').map((icon) => icon.attributes('data-icon'))).toEqual(
+    ['mic-off', 'mic-off'],
+  )
 })
 
 it('takes the warnings of the recording away once it is over, but not during a pause', async () => {

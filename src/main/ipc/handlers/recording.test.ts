@@ -11,11 +11,16 @@ const host = vi.hoisted(() => ({
   setMicMuted: vi.fn(() => Promise.resolve()),
   addMarker: vi.fn(() => Promise.resolve({ atMs: 1234 })),
   discard: vi.fn(() => Promise.resolve()),
+  setToastSpace: vi.fn(),
   senderId: 7,
 }))
 vi.mock('electron', () => ({}))
 vi.mock('../../windows/popup', () => ({
-  findPopup: () => ({ hide: host.hide, getWindow: () => ({ webContents: { id: host.senderId } }) }),
+  findPopup: () => ({
+    hide: host.hide,
+    setToastSpace: host.setToastSpace,
+    getWindow: () => ({ webContents: { id: host.senderId } }),
+  }),
 }))
 vi.mock('../../modules/recording', () => ({
   getRecordingActor: () => ({ send: host.send }),
@@ -81,4 +86,15 @@ it('routes the ⋯ menu of the pill: mute, marker and discard, from the pop-up o
   }
   expect(host.setMicMuted).toHaveBeenCalledOnce()
   expect(host.discard).toHaveBeenCalledOnce()
+})
+
+it('passes the height of the toasts under the pill to the window, from the pop-up only', () => {
+  type Handler = (payload: unknown, context: { senderId: number }) => unknown
+  const set = handlers.handlers['recording.setToastSpace'] as unknown as Handler
+  set({ height: 72 }, { senderId: 7 })
+  expect(host.setToastSpace).toHaveBeenCalledWith(72)
+  expect(() => set({ height: 0 }, { senderId: 8 })).toThrow(
+    expect.objectContaining({ code: 'IPC_E_SENDER' }),
+  )
+  expect(host.setToastSpace).toHaveBeenCalledOnce()
 })

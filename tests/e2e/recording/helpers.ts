@@ -104,6 +104,18 @@ export async function collectWarnings(popup: Page): Promise<() => Promise<unknow
   return () => popup.evaluate(() => (globalThis as unknown as { krWarnings: unknown[] }).krWarnings)
 }
 
+/** The content size of the pop-up window, through the test handle of src/main/windows/test-handle.ts. */
+export function popupSize(
+  app: ElectronApplication,
+): Promise<{ width: number; height: number } | undefined> {
+  return app.evaluate(() => {
+    const handle = Reflect.get(globalThis, '__keyrecTestPopup') as
+      { getWindow(): Electron.BrowserWindow | undefined } | undefined
+    const bounds = handle?.getWindow()?.getContentBounds()
+    return bounds === undefined ? undefined : { width: bounds.width, height: bounds.height }
+  })
+}
+
 export async function startRecording(
   popup: Page,
   machine: { waitFor(s: string, o?: { timeout?: number }): Promise<void> },

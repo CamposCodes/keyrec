@@ -156,7 +156,7 @@ A spec diz: microfone removido, a gravação continua e o app mostra um aviso (`
 
 1. Com a gravação rodando, desconecte o microfone (tire o cabo ou o USB).
    - [ ] A gravação **continua**: a pílula segue contando e o vídeo e o som do PC continuam sendo gravados.
-   - [ ] Aparece um aviso de que o microfone saiu. **Lacuna conhecida:** hoje o processo principal só reage quando a faixa de **vídeo** acaba (`src/main/capture/commands.ts`, `onTrackEnded`); a do microfone é ignorada, então provavelmente não haverá aviso. Anote o que viu.
+   - [ ] Logo abaixo da pílula aparece o aviso "Microfone desconectado", com o ícone do microfone riscado, dizendo que a gravação continua com o áudio do sistema (FR-13, Jornada 12). Ele some sozinho depois de uns 4 segundos e a pílula volta ao tamanho normal. Anote se o aviso apareceu cortado, longe da pílula ou dentro de uma caixa de vidro maior que ele.
 2. Reconecte o microfone.
    - [ ] Anote se a voz volta a ser gravada na mesma sessão ou não. Durante a gravação, a pílula não tem como trocar de microfone: o menu `⋯` ainda está desligado (seção 9).
 3. Depois desta gravação, com dois microfones ligados, troque o microfone em **Fontes** (menu do dispositivo abaixo do medidor do MIC) e faça uma gravação curta.
@@ -223,7 +223,8 @@ Preparação: use um pendrive pequeno ou crie um disco virtual (Gerenciamento de
 2. Libere espaço até ficar com cerca de **600 MB** livres e grave em TELA a 1080p ou mais (a gravação vai ocupar espaço aos poucos). Para acelerar, copie outro arquivo grande para o disco durante a gravação, até passar abaixo de 200 MB.
    - [ ] Em até uns 10 segundos depois de passar abaixo de 200 MB, a gravação para sozinha e é finalizada.
    - [ ] O vídeo do que foi gravado até ali fica salvo na pasta e abre.
-   - [ ] **Lacuna conhecida:** a matriz de testes pede um aviso antes da parada (SM-27, "warning toast first, then stop"), mas o código ainda não tem esse aviso antecipado (ANDAMENTO, CAP-11). Anote se apareceu algum aviso.
+   - [ ] Antes da parada, quando sobram menos de 10 minutos de gravação no disco, aparece logo abaixo da pílula o aviso "Pouco espaço em disco", com o ícone do disco e os minutos que restam (SM-27, Jornada 12).
+   - [ ] Na parada, o painel seguinte mostra o aviso "Gravação parada" (o disco está quase cheio; o que foi gravado está salvo), também com o ícone do disco.
 3. Volte a pasta de saída para `Vídeos\KEYREC` e apague o disco virtual.
 
 ## 8. Recuperação depois de encerrar à força (5 min)

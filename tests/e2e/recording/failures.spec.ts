@@ -10,13 +10,14 @@ import {
   collectWarnings,
   manifests,
   partBytes,
+  popupSize,
   snapshot,
   startRecording,
   useVideos,
   windows,
 } from './helpers'
 
-// TEST-10: the failure rows of docs/plan/05 section 4.2 (FR-01..12) for the recording flow, Windows
+// TEST-10: the failure rows of docs/plan/05 section 4.2 (FR-01..13) for the recording flow, Windows
 // behaviour. Transcription failures (FR-09, FR-10) are in transcription.spec.ts.
 
 test.describe('FR-01 permission denied', () => {
@@ -58,7 +59,8 @@ test.describe('recording faults', () => {
     expect((await manifests(workDir))[0]?.data.state).toBe('finalized')
   })
 
-  test('a microphone unplugged mid-recording warns and the recording goes on (02 section 4)', async ({
+  test('FR-13 a microphone unplugged mid-recording warns under the pill and the recording goes on (02 section 4)', async ({
+    app,
     popup,
     workDir,
     machine,
@@ -70,6 +72,18 @@ test.describe('recording faults', () => {
     await expect
       .poll(warnings, { timeout: 15_000 })
       .toContainEqual(expect.objectContaining({ kind: 'micDisconnected' }))
+    // The warning shows right under the pill (Jornada 12), with the struck microphone, and the
+    // pill's window grows to the 280px toast while it is there, then goes back to 248x48.
+    const toast = popup.locator('.kr-toast-host--pill .kr-toast', {
+      hasText: 'Microphone disconnected',
+    })
+    await expect(toast).toBeVisible()
+    await expect(toast.locator('svg.kr-toast__icon')).toHaveAttribute('data-icon', 'mic-off')
+    await expect
+      .poll(() => popupSize(app))
+      .toEqual({ width: 280, height: expect.any(Number) as number })
+    expect((await popupSize(app))?.height).toBeGreaterThan(48 + 12)
+    await expect.poll(() => popupSize(app), { timeout: 10_000 }).toEqual({ width: 248, height: 48 })
     // Still recording, and still writing, after the microphone went away.
     const bytes = async () => (await manifests(workDir))[0]?.data.bytes ?? 0
     const before = await bytes()

@@ -1,4 +1,5 @@
 import { shallowRef, type ShallowRef } from 'vue'
+import type { IconName } from './icons.ts'
 import { TOAST_DURATION_MS, type ToastTone } from './types.ts'
 
 /**
@@ -23,6 +24,11 @@ export interface ToastOptions {
   readonly tone?: ToastTone
   readonly title: string
   readonly message?: string
+  /**
+   * The icon, when the tone's own one (TOAST_ICONS) says less than a picture of the thing: the disk
+   * of a low-disk warning, the struck microphone of one that went away (Jornada 12).
+   */
+  readonly icon?: IconName
   /** The text of the action at the right of the toast. Without it there is no action. */
   readonly actionLabel?: string
   /** Called when the action is pressed; the toast goes away after it. */
@@ -43,6 +49,7 @@ export interface ToastItem {
   readonly tone: ToastTone
   readonly title: string
   readonly message: string | undefined
+  readonly icon: IconName | undefined
   readonly actionLabel: string | undefined
   readonly onAction: (() => void) | undefined
   readonly secondaryLabel: string | undefined
@@ -71,6 +78,7 @@ function show(options: ToastOptions): number {
     tone: options.tone ?? 'info',
     title: options.title,
     message: options.message,
+    icon: options.icon,
     actionLabel: options.actionLabel,
     onAction: options.onAction,
     secondaryLabel: options.secondaryLabel,

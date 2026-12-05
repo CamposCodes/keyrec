@@ -4,9 +4,9 @@
  * no dependency (`lucide-vue-next` would be a DEP-AMEND).
  *
  * Where they come from. The set is the Icons group of the design system (docs/design/design-system/
- * project/assets/Icons: 21 icons, 24x24, drawn at 16px with a 1.75 stroke), and the paths are the
+ * project/assets/Icons: 22 icons, 24x24, drawn at 16px with a 1.75 stroke), and the paths are the
  * ones that group holds, so the app looks like the design. They are an earlier revision of Lucide:
- * twelve of the 21 differ from the files of the current release (lucide-static 1.84.0), a few only
+ * twelve of the first 21 differ from the files of the current release (lucide-static 1.84.0), a few only
  * in the order of the elements, most in redrawn geometry (pause, play, volume, mic-off ...). The
  * design's `square` is its own smaller stop square (14x14, where Lucide's is 18x18). `lucide` names
  * the icon of that release that each one stands for, because the design system's names are shorter
@@ -92,6 +92,22 @@ export const ICONS = {
           d: 'M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z',
         },
       ],
+    ],
+  },
+  // The disk of the warnings of Jornada 06 and 12 (low disk, disk full). The design system drew it
+  // in its screens (gerador-fluxos/screens.py) before it was in its Icons group.
+  'hard-drive': {
+    lucide: 'hard-drive',
+    nodes: [
+      ['path', { d: 'M22 12H2' }],
+      [
+        'path',
+        {
+          d: 'M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z',
+        },
+      ],
+      ['path', { d: 'M6 16h.01' }],
+      ['path', { d: 'M10 16h.01' }],
     ],
   },
   info: {

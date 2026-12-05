@@ -36,6 +36,7 @@ function actSecondary(item: ToastItem): void {
       :tone="item.tone"
       :title="item.title"
       :message="item.message"
+      :icon="item.icon"
       :action-label="item.actionLabel"
       :secondary-label="item.secondaryLabel"
       :duration="item.duration"

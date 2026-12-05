@@ -24,6 +24,17 @@ export const PANEL_WIDTH = 360
 export const PILL_WIDTH = 248
 export const PILL_HEIGHT = 48
 
+/**
+ * A toast under the pill (Jornada 12, "Toast 280 sob a pílula"): 280 wide (DESIGN_SPEC 3.7), centred
+ * under the 248px pill, so it overhangs it by 16px on each side, and 12px below it (the gap of the
+ * journey's column). While one shows, the pill's window grows to hold it (`withToastSpace`).
+ */
+export const TOAST_WIDTH = 280
+export const PILL_TOAST_GAP = 12
+
+/** The most room the toasts under the pill may take: three of them, of three lines each. */
+export const MAX_PILL_TOAST_SPACE = 400
+
 /** Height of the idle panel, which is `--size-idle-height` of tokens.css (the pins need 28px rows). */
 export const IDLE_HEIGHT = 236
 
@@ -149,4 +160,21 @@ export const POPUP_LAYOUTS: Readonly<Record<PopupState, PopupLayout>> = Object.f
 /** The layout of a state. */
 export function layoutFor(state: PopupState): PopupLayout {
   return POPUP_LAYOUTS[state]
+}
+
+/**
+ * The layout of a state with the toasts that show under the pill: `space` is the height they take
+ * (the page measures it, 0 when there are none). The window keeps its anchor, the middle of its top
+ * edge, so the pill stays where it is and the window grows down and to both sides. The extra height
+ * is rounded up to a multiple of 4, like every size here. A panel draws its toasts inside itself and
+ * is never changed.
+ */
+export function withToastSpace(layout: PopupLayout, space: number): PopupLayout {
+  if (layout.form !== 'pill' || !(space > 0)) return layout
+  const extra = Math.ceil(Math.min(space, MAX_PILL_TOAST_SPACE) / 4) * 4
+  return Object.freeze({
+    ...layout,
+    width: Math.max(layout.width, TOAST_WIDTH),
+    height: layout.height + PILL_TOAST_GAP + extra,
+  })
 }

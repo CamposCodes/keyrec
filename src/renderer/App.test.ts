@@ -1,13 +1,17 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
+import { ref } from 'vue'
 import { createContractKeyrec } from '../../tests/component/helpers/fakeKeyrec'
 import { mountWithApp } from '../../tests/component/helpers/mountWithApp'
 import App from './App.vue'
 import Surface from './components/primitives/Surface.vue'
+import { useToasts } from './components/composite/useToasts'
+import { BOOT_SNAPSHOT, recordingSnapshotKey } from './plugins/recording'
 
 const originalUrl = window.location.href
 afterEach(() => {
   window.history.replaceState(null, '', originalUrl)
+  useToasts().clear()
 })
 
 it.each(['native', 'solid'] as const)('paints the %s material selected by main', (material) => {
@@ -43,4 +47,23 @@ it('shows the disk-full stop of a recording as a toast in the panel that follows
   keyrec.emit('recording.onWarning', { kind: 'diskFull' })
   await flushPromises()
   expect(wrapper.text()).toContain('Recording stopped')
+})
+
+it('shows the warnings of a recording right under the pill, outside it (Jornada 12)', async () => {
+  const keyrec = createContractKeyrec()
+  const snapshot = ref({ ...BOOT_SNAPSHOT, state: 'recording' as const, startedAt: Date.now() })
+  const { wrapper } = mountWithApp(App, {
+    keyrec,
+    global: { provide: { [recordingSnapshotKey as symbol]: snapshot } },
+  })
+  await flushPromises()
+  keyrec.emit('recording.onWarning', { kind: 'micDisconnected', systemAudio: true })
+  await flushPromises()
+
+  const host = wrapper.get('.kr-toast-host--pill')
+  expect(host.text()).toContain('Microphone disconnected')
+  expect(host.get('svg.kr-toast__icon').attributes('data-icon')).toBe('mic-off')
+  // Not inside the pill, which is 248×48 and clips what it holds.
+  expect(wrapper.getComponent(Surface).find('.kr-toast').exists()).toBe(false)
+  expect(wrapper.getComponent(Surface).props('form')).toBe('pill')
 })
