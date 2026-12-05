@@ -662,7 +662,7 @@ test('runs from its package: the profile, the native module, the library, the pr
         }
       ).library.list({ limit: 5 }),
     )
-    expect(library).toEqual({ items: [], total: 0 })
+    expect(library).toEqual({ items: [], total: 0, totalCount: 0, totalBytes: 0 })
     expect(existsSync(join(facts.userData, 'library.db'))).toBe(true)
   })
 
