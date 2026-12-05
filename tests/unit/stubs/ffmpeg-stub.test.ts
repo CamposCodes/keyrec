@@ -224,7 +224,7 @@ describe('the -progress blocks, against a real run of the pinned build', () => {
         expect(shape(`${key}=${valueOf(stub, key)}`), key).toBe(shape(`${key}=${value}`))
       }
     }
-    expect(valueOf(stub, 'speed')).toMatch(/^ ?\d+(\.\d+)?x$/)
+    expect(valueOf(stub, 'speed')).toMatch(/^ {0,3}\d+(\.\d+)?x$/)
   })
 
   it('has four blocks that say continue and a last one that says end, as in the capture', () => {

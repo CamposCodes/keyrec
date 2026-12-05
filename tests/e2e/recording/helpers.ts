@@ -38,6 +38,8 @@ export async function manifests(workDir: string): Promise<{ path: string; data: 
 
 export interface Manifest {
   state: string
+  /** Durable bytes of all tracks, rewritten every few seconds while recording. */
+  bytes?: number
   pauses?: unknown[]
   sources?: { video?: { kind?: string } }
 }
@@ -78,7 +80,7 @@ export async function startRecording(
   popup: Page,
   machine: { waitFor(s: string, o?: { timeout?: number }): Promise<void> },
 ): Promise<void> {
-  await popup.getByRole('button', { name: 'Start recording', exact: true }).click()
+  await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
   await machine.waitFor('countdown')
   await machine.waitFor('recording')
 }

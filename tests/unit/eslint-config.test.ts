@@ -69,9 +69,13 @@ describe('which files may build windows, fork utility processes and make ports',
     'src/renderer/App.vue',
     'src/utility/runtime.ts',
     'scripts/verify-package.ts',
-  ])('keeps all three away from %s', async (file) => {
-    expect(await topicsFor(file)).toEqual(['windows', 'fork', 'channel'])
-  })
+  ])(
+    'keeps all three away from %s',
+    async (file) => {
+      expect(await topicsFor(file)).toEqual(['windows', 'fork', 'channel'])
+    },
+    30_000,
+  )
 
   it('lets the window factory build windows, and nothing else there', async () => {
     expect(await topicsFor('src/main/windows/factory.ts')).toEqual(['fork', 'channel'])

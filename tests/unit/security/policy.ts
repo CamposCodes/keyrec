@@ -402,6 +402,12 @@ export const CHILD_PROCESS_ALLOWLIST: readonly ChildProcessAllowance[] = [
     reason:
       'The whisper-cli backend probe (TRX-07) runs the binary once on a file that is not a model, with a timeout. The change requests did not name this file, but it was in the tree before ARCH-18.',
   },
+  {
+    file: 'src/main/transcription/whisper-run.ts',
+    names: ['spawn'],
+    reason:
+      'A transcription (TRX-09) runs the bundled whisper-cli on a recording, with the command, arguments, cwd and scrubbed env that binary.ts resolved; on Windows it also runs taskkill to stop the process tree on cancel.',
+  },
 ]
 
 // ---------------------------------------------------------------------------------------------------

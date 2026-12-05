@@ -39,10 +39,14 @@ function overflowing(page: Page): Promise<string[]> {
         const hasText = [...element.childNodes].some(
           (node) => node.nodeType === Node.TEXT_NODE && (node.textContent?.trim() ?? '') !== '',
         )
+        const style = getComputedStyle(element)
+        // A line that is cut on purpose, with an ellipsis (the output folder of Settings), is the
+        // design's answer to a long value, not text that spills out of its box.
         return (
           hasText &&
           element.scrollWidth > element.clientWidth + 1 &&
-          getComputedStyle(element).overflowX !== 'visible'
+          style.overflowX !== 'visible' &&
+          style.textOverflow !== 'ellipsis'
         )
       })
       .map(

@@ -1,11 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import config, {
   COVERAGE_THRESHOLDS,
   GATE_LOCAL_RUNS,
-  PLACEHOLDER_EXCLUDES,
   asksForRealBinary,
   isFullRun,
   thresholdsEnabled,
@@ -226,26 +225,8 @@ describe('coverage thresholds', () => {
   })
 })
 
-describe('placeholders left out of the coverage numbers', () => {
-  it.each(Object.entries(PLACEHOLDER_EXCLUDES))(
-    '%s is still a placeholder (or gone)',
-    (path, { marker, replacedBy }) => {
-      const file = resolve(root, path)
-      if (!existsSync(file)) return
-
-      expect(
-        readFileSync(file, 'utf8'),
-        `${path} no longer says "${marker}", so ${replacedBy} has replaced it. ` +
-          'Delete its entry from PLACEHOLDER_EXCLUDES in vitest.config.mts so that the real code counts.',
-      ).toContain(marker)
-    },
-  )
-
-  it('are excluded from coverage', () => {
-    expect(config.test?.coverage?.exclude).toEqual(
-      expect.arrayContaining(Object.keys(PLACEHOLDER_EXCLUDES)),
-    )
-  })
+it('includes the mounted application surface in coverage', () => {
+  expect(config.test?.coverage?.exclude).not.toContain('src/renderer/App.vue')
 })
 
 describe('isFullRun', () => {

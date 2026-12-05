@@ -22,14 +22,21 @@ function overlayPages(app: ElectronApplication): Page[] {
 }
 
 /** The pictures of every overlay window, with their alpha, as base64 PNGs, in window order. */
-function capture(app: ElectronApplication): Promise<{ id: number; png: string; width: number; height: number }[]> {
+function capture(
+  app: ElectronApplication,
+): Promise<{ id: number; png: string; width: number; height: number }[]> {
   return app.evaluate(async ({ BrowserWindow }) => {
     const out: { id: number; png: string; width: number; height: number }[] = []
     for (const win of BrowserWindow.getAllWindows()) {
       if (win.isDestroyed() || !win.webContents.getURL().endsWith('/overlay.html')) continue
       const image = await win.webContents.capturePage()
       const size = image.getSize()
-      out.push({ id: win.id, png: image.toPNG().toString('base64'), width: size.width, height: size.height })
+      out.push({
+        id: win.id,
+        png: image.toPNG().toString('base64'),
+        width: size.width,
+        height: size.height,
+      })
     }
     return out
   })
@@ -47,7 +54,8 @@ test('pictures of the selection, the frame and the still frame', async ({ app })
   const pages = overlayPages(app)
   for (const page of pages) await page.locator('.kr-region').waitFor({ state: 'attached' })
   let withBox: Page | undefined
-  for (const page of pages) if ((await page.locator('.kr-region__box').count()) === 1) withBox = page
+  for (const page of pages)
+    if ((await page.locator('.kr-region__box').count()) === 1) withBox = page
   if (withBox === undefined) throw new Error('no page has a box')
   await withBox.mouse.move(420, 300)
   await expect(withBox.locator('.kr-region__line--h')).toHaveCount(1)
@@ -55,7 +63,10 @@ test('pictures of the selection, the frame and the still frame', async ({ app })
   selection.forEach((shot, index) => {
     writeFileSync(join(OUT, `selection-${String(index)}.png`), Buffer.from(shot.png, 'base64'))
   })
-  writeFileSync(join(OUT, 'selection-size.txt'), JSON.stringify(selection.map(({ width, height }) => ({ width, height }))))
+  writeFileSync(
+    join(OUT, 'selection-size.txt'),
+    JSON.stringify(selection.map(({ width, height }) => ({ width, height }))),
+  )
 
   // A small box near the top left: the chip goes inside it, and the box is too small to record.
   await withBox.mouse.move(40, 20)

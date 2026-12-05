@@ -391,7 +391,12 @@ test.describe('the model server', () => {
     app,
     modelServer,
     seams,
+    machine,
   }) => {
+    // The downloader fetches once the app is up, never during its startup. Right after a fast launch
+    // (the second one of a worker, say) `globalThis.Request` of the main process is not there yet and
+    // `net.fetch` throws "Request is not a constructor", so the test asks when the app would.
+    await machine.waitFor('idle')
     const path = '/ggerganov/whisper.cpp/resolve/abc123/ggml-tiny.bin'
     modelServer.serve(path, { body: Buffer.from('0123456789'.repeat(100)) })
 

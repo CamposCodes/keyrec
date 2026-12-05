@@ -90,7 +90,8 @@ function overlayWindows(app: ElectronApplication): Promise<OverlayInfo[]> {
         alwaysOnTop: win.isAlwaysOnTop(),
         fullscreen: win.isFullScreen(),
         // `isFocusable` is documented for macOS and Windows: on another system the window can be focused.
-        focusable: (Reflect.get(win, 'isFocusable') as (() => boolean) | undefined)?.call(win) ?? true,
+        focusable:
+          (Reflect.get(win, 'isFocusable') as (() => boolean) | undefined)?.call(win) ?? true,
       })),
   )
 }
@@ -121,12 +122,28 @@ function begin(app: ElectronApplication, options?: { still?: { bytes: string } }
   )
 }
 
+/**
+ * Presses a key on an overlay page. A key that ends the selection closes the window while the press
+ * is still going (the keyup has no page to go to), which is the expected end and not a failure.
+ */
+async function pressKey(page: Page, key: string): Promise<void> {
+  await page.keyboard.press(key).catch((error: unknown) => {
+    if (!page.isClosed()) throw error
+  })
+}
+
 function result(app: ElectronApplication): Promise<Selection> {
-  return app.evaluate((_electron, handle) => (Reflect.get(globalThis, handle) as Handle).result(), REGION_HANDLE)
+  return app.evaluate(
+    (_electron, handle) => (Reflect.get(globalThis, handle) as Handle).result(),
+    REGION_HANDLE,
+  )
 }
 
 function selecting(app: ElectronApplication): Promise<boolean> {
-  return app.evaluate((_electron, handle) => (Reflect.get(globalThis, handle) as Handle).isSelecting, REGION_HANDLE)
+  return app.evaluate(
+    (_electron, handle) => (Reflect.get(globalThis, handle) as Handle).isSelecting,
+    REGION_HANDLE,
+  )
 }
 
 function setPopupState(app: ElectronApplication, state: string): Promise<void> {
@@ -192,11 +209,14 @@ async function waitForPages(app: ElectronApplication): Promise<Page[]> {
 /** The page whose display has the box that a selection starts with. */
 async function pageWithBox(pages: readonly Page[]): Promise<Page> {
   await expect
-    .poll(async () => {
-      let count = 0
-      for (const page of pages) count += await page.getByTestId('region-box').count()
-      return count
-    }, { message: 'exactly one display has a box to start with' })
+    .poll(
+      async () => {
+        let count = 0
+        for (const page of pages) count += await page.getByTestId('region-box').count()
+        return count
+      },
+      { message: 'exactly one display has a box to start with' },
+    )
     .toBe(1)
   for (const page of pages) {
     if ((await page.getByTestId('region-box').count()) === 1) return page
@@ -230,8 +250,18 @@ function expectEvenRegion(region: CaptureRegion): void {
   }
 }
 
+// Main takes its language from the OS (`app.getPreferredSystemLanguages()`), which `--lang` does not
+// change, and hands it to the overlay. The texts below are the English ones, so the app is set to
+// English whatever the machine speaks.
+test.beforeEach(async ({ popup }) => {
+  await popup.evaluate(() => window.keyrec.settings.set({ general: { language: 'en' } }))
+})
+
 test.describe('the overlays of a selection', () => {
-  test.skip(WAYLAND, 'a Wayland session cannot place a window: its selection is made on a still frame')
+  test.skip(
+    WAYLAND,
+    'a Wayland session cannot place a window: its selection is made on a still frame',
+  )
 
   test('open one window per display, at its bounds, on top, and the pop-up is hidden (SM-07)', async ({
     app,
@@ -264,7 +294,9 @@ test.describe('the overlays of a selection', () => {
     await result(app)
   })
 
-  test('draw the crosshair page: a hint, a landmark, and a box on one display only', async ({ app }) => {
+  test('draw the crosshair page: a hint, a landmark, and a box on one display only', async ({
+    app,
+  }) => {
     const all = await displays(app)
     await begin(app)
     await waitForOverlays(app, all.length)
@@ -278,7 +310,7 @@ test.describe('the overlays of a selection', () => {
     expect(await withBox.title()).toBe('Select a region')
     expect(await withBox.locator('html').getAttribute('lang')).toBe('en')
 
-    await withBox.keyboard.press('Escape')
+    await pressKey(withBox, 'Escape')
     await result(app)
   })
 
@@ -292,8 +324,11 @@ test.describe('the overlays of a selection', () => {
     const page = await pageWithBox(await waitForPages(app))
 
     const chip = (await page.getByTestId('region-chip').textContent()) ?? ''
-    const inner = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
-    await page.keyboard.press('Enter')
+    const inner = await page.evaluate(() => ({
+      width: window.innerWidth,
+      height: window.innerHeight,
+    }))
+    await pressKey(page, 'Enter')
     const selection = await result(app)
 
     expect(selection.status).toBe('confirmed')
@@ -321,8 +356,12 @@ test.describe('the overlays of a selection', () => {
     const height = Math.min(360, Math.round(display.bounds.height * 0.8))
     expect(Math.abs(region.width - width * scale)).toBeLessThanOrEqual(2)
     expect(Math.abs(region.height - height * scale)).toBeLessThanOrEqual(2)
-    expect(Math.abs(region.x - Math.round((display.bounds.width - width) / 2) * scale)).toBeLessThanOrEqual(2)
-    expect(Math.abs(region.y - Math.round((display.bounds.height - height) / 2) * scale)).toBeLessThanOrEqual(2)
+    expect(
+      Math.abs(region.x - Math.round((display.bounds.width - width) / 2) * scale),
+    ).toBeLessThanOrEqual(2)
+    expect(
+      Math.abs(region.y - Math.round((display.bounds.height - height) / 2) * scale),
+    ).toBeLessThanOrEqual(2)
     expect(region.x + region.width).toBeLessThanOrEqual(pixels.width)
     expect(region.y + region.height).toBeLessThanOrEqual(pixels.height)
     // The chip of the page said what main made of it.
@@ -351,7 +390,7 @@ test.describe('the overlays of a selection', () => {
     await page.mouse.up()
     await expect(page.getByTestId('region-box')).toHaveCount(1)
     const chip = (await page.getByTestId('region-chip').textContent()) ?? ''
-    await page.keyboard.press('Enter')
+    await pressKey(page, 'Enter')
 
     const selection = await result(app)
     expect(selection.status).toBe('confirmed')
@@ -386,7 +425,7 @@ test.describe('the overlays of a selection', () => {
     await other.mouse.up()
     await expect(withBox.getByTestId('region-box')).toHaveCount(0)
     await expect(other.getByTestId('region-box')).toHaveCount(1)
-    await other.keyboard.press('Escape')
+    await pressKey(other, 'Escape')
     await result(app)
   })
 
@@ -397,7 +436,7 @@ test.describe('the overlays of a selection', () => {
     await begin(app)
     await waitForOverlays(app, all.length)
     const page = await pageWithBox(await waitForPages(app))
-    await page.keyboard.press('Escape')
+    await pressKey(page, 'Escape')
 
     expect(await result(app)).toEqual({ status: 'cancelled', reason: 'escape' })
     await expect.poll(() => overlayWindows(app), { message: 'the overlays are closed' }).toEqual([])
@@ -408,7 +447,9 @@ test.describe('the overlays of a selection', () => {
     await expect.poll(() => popupVisible(app), { message: 'the pop-up is back' }).toBe(true)
   })
 
-  test('end on a right click, which is the way out for a person with no keyboard to hand', async ({ app }) => {
+  test('end on a right click, which is the way out for a person with no keyboard to hand', async ({
+    app,
+  }) => {
     const all = await displays(app)
     await begin(app)
     await waitForOverlays(app, all.length)
@@ -429,10 +470,10 @@ test.describe('the overlays of a selection', () => {
     await page.mouse.move(48, 48, { steps: 2 })
     await page.mouse.up()
     await expect(page.getByTestId('region-chip')).toHaveClass(/kr-region__chip--invalid/u)
-    await page.keyboard.press('Enter')
+    await pressKey(page, 'Enter')
     await expect(page.getByRole('status')).toContainText('Too small')
     expect(await selecting(app)).toBe(true)
-    await page.keyboard.press('Escape')
+    await pressKey(page, 'Escape')
     await result(app)
   })
 
@@ -446,14 +487,15 @@ test.describe('the overlays of a selection', () => {
     const background = await page.evaluate(() => ({
       body: getComputedStyle(document.body).backgroundColor,
       html: getComputedStyle(document.documentElement).backgroundColor,
-      scrim: getComputedStyle(document.querySelector('.kr-region__scrim') as Element).backgroundColor,
+      scrim: getComputedStyle(document.querySelector('.kr-region__scrim') as Element)
+        .backgroundColor,
       box: getComputedStyle(document.querySelector('.kr-region__box') as Element).boxShadow,
     }))
     expect(background.body).toBe('rgba(0, 0, 0, 0)')
     expect(background.html).toBe('rgba(0, 0, 0, 0)')
     expect(background.scrim).toBe('rgba(0, 0, 0, 0.18)')
     expect(background.box).toContain('9999px')
-    await page.keyboard.press('Escape')
+    await pressKey(page, 'Escape')
     await result(app)
   })
 })
@@ -462,7 +504,9 @@ test.describe('the frame around a recording', () => {
   test.skip(WAYLAND, 'a Wayland session cannot place a window, and draws no frame')
 
   /** A region in the middle of the first display, made by hand so that it does not depend on a selection. */
-  async function regionOnFirstDisplay(app: ElectronApplication): Promise<{ region: CaptureRegion; display: DisplayInfo }> {
+  async function regionOnFirstDisplay(
+    app: ElectronApplication,
+  ): Promise<{ region: CaptureRegion; display: DisplayInfo }> {
     const [display] = await displays(app)
     if (display === undefined) throw new Error('no display')
     const scale = display.scaleFactor
@@ -471,14 +515,14 @@ test.describe('the frame around a recording', () => {
       height: display.bounds.height,
       scaleFactor: scale,
     })
-    const width = Math.floor((pixels.width / 3) / 2) * 2
-    const height = Math.floor((pixels.height / 3) / 2) * 2
+    const width = Math.floor(pixels.width / 3 / 2) * 2
+    const height = Math.floor(pixels.height / 3 / 2) * 2
     return {
       display,
       region: {
         displayId: display.id,
-        x: Math.floor((pixels.width / 3) / 2) * 2,
-        y: Math.floor((pixels.height / 3) / 2) * 2,
+        x: Math.floor(pixels.width / 3 / 2) * 2,
+        y: Math.floor(pixels.height / 3 / 2) * 2,
         width,
         height,
         displayWidth: pixels.width,
@@ -515,7 +559,9 @@ test.describe('the frame around a recording', () => {
     await expect.poll(() => overlayWindows(app), { message: 'the frame is gone' }).toEqual([])
   })
 
-  test('draws its line outside the region, by at least two physical pixels on every side', async ({ app }) => {
+  test('draws its line outside the region, by at least two physical pixels on every side', async ({
+    app,
+  }) => {
     const { region, display } = await regionOnFirstDisplay(app)
     expect(await showFrame(app, region)).toBe(true)
     await waitForOverlays(app, 1)
@@ -537,8 +583,13 @@ test.describe('the frame around a recording', () => {
     expect(innerBottom - (region.y + region.height)).toBeGreaterThanOrEqual(2 - 0.01)
   })
 
-  test('is only a line: the pixels of the window inside the region are fully transparent', async ({ app }) => {
-    test.skip(PLATFORM === 'linux', 'a window is see-through only with a compositor, which a virtual display has not')
+  test('is only a line: the pixels of the window inside the region are fully transparent', async ({
+    app,
+  }) => {
+    test.skip(
+      PLATFORM === 'linux',
+      'a window is see-through only with a compositor, which a virtual display has not',
+    )
     const { region, display } = await regionOnFirstDisplay(app)
     expect(await showFrame(app, region)).toBe(true)
     await waitForOverlays(app, 1)
@@ -550,13 +601,16 @@ test.describe('the frame around a recording', () => {
     // a capture of the screen: it shows what would be seen if no system could keep the window out of one.
     const counts = await app.evaluate(
       async ({ BrowserWindow }, { x, y, width, height, scale }) => {
-        const win = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().endsWith('/overlay.html'))
+        const win = BrowserWindow.getAllWindows().find((w) =>
+          w.webContents.getURL().endsWith('/overlay.html'),
+        )
         if (win === undefined) throw new Error('no frame window')
         const image = await win.webContents.capturePage()
         const size = image.getSize()
         const bitmap = image.toBitmap()
         // The bitmap has 4 bytes a pixel, with alpha last (BGRA on little endian, RGBA elsewhere).
-        const alphaAt = (px: number, py: number): number => bitmap[(py * size.width + px) * 4 + 3] ?? 0
+        const alphaAt = (px: number, py: number): number =>
+          bitmap[(py * size.width + px) * 4 + 3] ?? 0
         let inside = 0
         for (let py = y; py < y + height; py += 1) {
           for (let px = x; px < x + width; px += 1) if (alphaAt(px, py) !== 0) inside += 1
@@ -567,7 +621,13 @@ test.describe('the frame around a recording', () => {
         }
         return { inside, line, width: size.width, height: size.height, scale }
       },
-      { x: region.x, y: region.y, width: region.width, height: region.height, scale: display.scaleFactor },
+      {
+        x: region.x,
+        y: region.y,
+        width: region.width,
+        height: region.height,
+        scale: display.scaleFactor,
+      },
     )
     // The picture is as big as the display in pixels (a window of the display, at its scale).
     expect(Math.abs(counts.width - region.displayWidth)).toBeLessThanOrEqual(2)
@@ -578,7 +638,9 @@ test.describe('the frame around a recording', () => {
     expect(counts.line).toBeLessThan((counts.width * counts.height) / 50)
   })
 
-  test('is not drawn for a region of a still frame, which has no display, and never rejects', async ({ app }) => {
+  test('is not drawn for a region of a still frame, which has no display, and never rejects', async ({
+    app,
+  }) => {
     const { region } = await regionOnFirstDisplay(app)
     expect(await showFrame(app, { ...region, displayId: null })).toBe(false)
     expect(await overlayWindows(app)).toEqual([])
@@ -643,11 +705,32 @@ test.describe('a still frame (what a Wayland session selects on)', () => {
     ]).toString('base64')
   }
 
-  test('opens one full-screen window with the picture in it, whatever the number of displays', async ({ app }) => {
+  test('opens one full-screen window with the picture in it, whatever the number of displays', async ({
+    app,
+  }) => {
     const errors = watchPageErrors(app)
     await begin(app, { still: { bytes: png() } })
-    const [overlay] = await waitForOverlays(app, 1)
-    expect(overlay?.fullscreen, 'a still frame is an ordinary full-screen window').toBe(true)
+    await waitForOverlays(app, 1)
+    // Full screen is entered when the window is shown (src/main/capture/region-host.ts). Windows does
+    // not report it for a window without a thick frame (`thickFrame: false`, which the overlays need):
+    // `isFullScreen()` stays false while the window covers its display exactly, which is what full
+    // screen is. There the test holds the window to that; elsewhere to the flag as well.
+    const all = await displays(app)
+    await expect
+      .poll(
+        async () => {
+          const [win] = await overlayWindows(app)
+          if (win === undefined) return false
+          try {
+            displayOf(all, win.bounds)
+          } catch {
+            return false
+          }
+          return PLATFORM === 'win32' || win.fullscreen
+        },
+        { message: 'a still frame is an ordinary full-screen window, over a whole display' },
+      )
+      .toBe(true)
     const [page] = await waitForPages(app)
     if (page === undefined) throw new Error('no page')
 
@@ -662,20 +745,22 @@ test.describe('a still frame (what a Wayland session selects on)', () => {
       .toBe(192)
     expect(await image.getAttribute('src')).toMatch(/^blob:/u)
 
-    await page.keyboard.press('Escape')
+    await pressKey(page, 'Escape')
     expect(await result(app)).toEqual({ status: 'cancelled', reason: 'escape' })
     // The policy let the blob: picture through: there is no "Refused to load the image" among the errors.
     expect(errors).toEqual([])
   })
 
-  test('makes a region of the pixels of the picture, with no display, on even numbers', async ({ app }) => {
+  test('makes a region of the pixels of the picture, with no display, on even numbers', async ({
+    app,
+  }) => {
     await begin(app, { still: { bytes: png() } })
     await waitForOverlays(app, 1)
     const [page] = await waitForPages(app)
     if (page === undefined) throw new Error('no page')
     await expect(page.getByTestId('region-box')).toHaveCount(1)
     const chip = (await page.getByTestId('region-chip').textContent()) ?? ''
-    await page.keyboard.press('Enter')
+    await pressKey(page, 'Enter')
 
     const selection = await result(app)
     expect(selection.status).toBe('confirmed')

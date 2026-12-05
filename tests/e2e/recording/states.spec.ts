@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures/app'
 import { fault } from '../fixtures/faults'
 import {
@@ -16,21 +17,35 @@ import {
 
 test.describe('boot and permissions', () => {
   test.describe('missing microphone', () => {
-    test.use({ testConfig: { ...WIN, permissions: { platform: 'darwin', screen: 'granted', mic: 'denied' } } })
+    test.use({
+      testConfig: { ...WIN, permissions: { platform: 'darwin', screen: 'granted', mic: 'denied' } },
+    })
 
-    test('SM-01 boot goes to Permissions when a permission is missing', async ({ app, popup, machine }) => {
+    test('SM-01 boot goes to Permissions when a permission is missing', async ({
+      app,
+      popup,
+      machine,
+    }) => {
       await machine.waitFor('permissions')
       await expect(popup.getByRole('button', { name: /Allow: /u }).first()).toBeVisible()
-      await expect.poll(async () => (await popupWindow(app, popup)).bounds).toMatchObject({ width: 360, height: 440 })
+      await expect
+        .poll(async () => (await popupWindow(app, popup)).bounds)
+        .toMatchObject({ width: 360, height: 440 })
     })
   })
 
   test.describe('all granted', () => {
     test.use({ testConfig: WIN })
 
-    test('SM-02 boot goes to Idle when permissions are granted', async ({ app, popup, machine }) => {
+    test('SM-02 boot goes to Idle when permissions are granted', async ({
+      app,
+      popup,
+      machine,
+    }) => {
       await machine.waitFor('idle')
-      await expect(popup.getByRole('button', { name: 'Start recording', exact: true })).toBeVisible()
+      await expect(
+        popup.getByRole('button', { name: 'rec, Start recording', exact: true }),
+      ).toBeVisible()
       await expect.poll(async () => (await popupWindow(app, popup)).bounds.width).toBe(360)
     })
   })
@@ -39,11 +54,19 @@ test.describe('boot and permissions', () => {
     test.use({
       testConfig: {
         ...WIN,
-        permissions: { platform: 'darwin', screen: 'granted', mic: { initial: 'denied', then: 'granted', afterPolls: 2 } },
+        permissions: {
+          platform: 'darwin',
+          screen: 'granted',
+          mic: { initial: 'denied', then: 'granted', afterPolls: 2 },
+        },
       },
     })
 
-    test('SM-03 Permissions goes to Idle once polling sees the grant', async ({ popup, machine, osPermissions }) => {
+    test('SM-03 Permissions goes to Idle once polling sees the grant', async ({
+      popup,
+      machine,
+      osPermissions,
+    }) => {
       await machine.waitFor('permissions')
       // Polling enables Continue; the view does not leave by itself.
       // macOS: polling sees the grant and offers a relaunch (the screen grant needs one); Idle comes after it.
@@ -56,7 +79,9 @@ test.describe('boot and permissions', () => {
   })
 
   test.describe('denied, user continues', () => {
-    test.use({ testConfig: { ...WIN, permissions: { platform: 'darwin', screen: 'granted', mic: 'denied' } } })
+    test.use({
+      testConfig: { ...WIN, permissions: { platform: 'darwin', screen: 'granted', mic: 'denied' } },
+    })
 
     test('SM-04 a denied permission keeps Continue disabled', async ({ popup, machine }) => {
       // v18 design disables Continue instead of the permissions -> error edge of the matrix.
@@ -78,7 +103,9 @@ test.describe('choosing a source', () => {
     await popup.getByRole('button', { name: /^Sources:/u }).click()
     await machine.waitFor('sourceSelect')
     await expect(popup.getByRole('heading', { name: 'Sources' })).toBeVisible()
-    await expect.poll(async () => (await popupWindow(app, popup)).bounds).toMatchObject({ width: 360, height: 400 })
+    await expect
+      .poll(async () => (await popupWindow(app, popup)).bounds)
+      .toMatchObject({ width: 360, height: 400 })
   })
 
   test('SM-06 Sources goes back to Idle with Done', async ({ popup, machine }) => {
@@ -103,22 +130,31 @@ test.describe('choosing a source', () => {
       app.setPath('videos', dir)
       const getSources = desktopCapturer.getSources.bind(desktopCapturer)
       desktopCapturer.getSources = async (options) =>
-        (await getSources(options)).map((source) => ({ ...source, display_id: String(screen.getPrimaryDisplay().id) }))
+        (await getSources(options)).map((source) => ({
+          ...source,
+          display_id: String(screen.getPrimaryDisplay().id),
+        }))
     }, workDir)
     const displays = await app.evaluate(({ screen }) => screen.getAllDisplays().length)
     const overlays = async () => (await windows(app)).filter((w) => w.url.endsWith('/overlay.html'))
     await popup.getByRole('button', { name: /^Sources: /u }).click()
     await machine.waitFor('sourceSelect')
+    let previous: Page | undefined
     for (const key of ['Escape', 'Enter']) {
+      // The page of the cancelled selection can be reported closed after its window is gone: wait, so
+      // that the second round does not pick it instead of the new one.
+      await expect.poll(() => previous?.isClosed() ?? true).toBe(true)
       await popup.getByRole('radio', { name: 'Region', exact: true }).click()
       await machine.waitFor('regionSelect')
       // SM-07: one overlay per display, pop-up hidden.
       await expect.poll(async () => (await overlays()).length).toBe(displays)
       expect((await popupWindow(app, popup)).visible).toBe(false)
-      const selection = () => app.windows().find((page) => !page.isClosed() && page.url().endsWith('/overlay.html'))
+      const selection = () =>
+        app.windows().find((page) => !page.isClosed() && page.url().endsWith('/overlay.html'))
       await expect.poll(() => Boolean(selection())).toBe(true)
       const overlay = selection()
       if (!overlay) throw new Error('Selection overlay closed')
+      previous = overlay
       await overlay.mouse.move(41, 41)
       await overlay.mouse.down()
       await overlay.mouse.move(242, 163)
@@ -133,8 +169,12 @@ test.describe('choosing a source', () => {
         await expect.poll(async () => (await overlays()).length).toBe(0)
       }
     }
-    // SM-08: Enter goes to countdown, then records the region.
-    await expect.poll(() => machine.state()).toMatch(/^(countdown|recording)$/u)
+    // SM-08: Enter goes to countdown, then records the region. The machine leaves regionSelect once the
+    // capture of the region is prepared (a new capture window), which takes seconds on a busy machine:
+    // the same 30 s as machine.waitFor.
+    await expect
+      .poll(() => machine.state(), { timeout: 30_000 })
+      .toMatch(/^(countdown|recording)$/u)
     await machine.waitFor('recording')
     await popup.getByRole('button', { name: 'Stop', exact: true }).click()
     await machine.waitFor('done')
@@ -151,32 +191,55 @@ test.describe('recording', () => {
     await popup.evaluate(() => window.keyrec.settings.set({ transcription: { enabled: false } }))
   })
 
-  test('SM-10 the start hotkey goes from Idle to countdown with the capture prepared', async ({ app, seams, machine }) => {
+  test('SM-10 the start hotkey goes from Idle to countdown with the capture prepared', async ({
+    app,
+    seams,
+    machine,
+  }) => {
     await machine.waitFor('idle')
     await seams.hotkeys.trigger('start-stop')
     await machine.waitFor('countdown')
     // The capture window holds the streams before the countdown runs.
-    await expect.poll(async () => (await windows(app)).some((w) => w.url.includes('capture'))).toBe(true)
+    await expect
+      .poll(async () => (await windows(app)).some((w) => w.url.includes('capture')))
+      .toBe(true)
   })
 
-  test('SM-11 Escape in the countdown returns to Idle and leaves no files', async ({ popup, workDir, machine }) => {
-    await popup.getByRole('button', { name: 'Start recording', exact: true }).click()
+  test('SM-11 Escape in the countdown returns to Idle and leaves no files', async ({
+    popup,
+    workDir,
+    machine,
+  }) => {
+    await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
     await machine.waitFor('countdown')
     await popup.keyboard.press('Escape')
     await machine.waitFor('idle')
     expect(await manifests(workDir)).toHaveLength(0)
   })
 
-  test('SM-12 the countdown ends in the 248x48 pill at the top centre', async ({ app, popup, machine }) => {
+  test('SM-12 the countdown ends in the 248x48 pill at the top centre', async ({
+    app,
+    popup,
+    machine,
+  }) => {
     await startRecording(popup, machine)
-    await expect.poll(async () => (await popupWindow(app, popup)).bounds).toMatchObject({ width: 248, height: 48 })
+    await expect
+      .poll(async () => (await popupWindow(app, popup)).bounds)
+      .toMatchObject({ width: 248, height: 48 })
     const { bounds } = await popupWindow(app, popup)
-    const area = await app.evaluate(({ screen }, b) => screen.getDisplayMatching(b).workArea, bounds)
+    const area = await app.evaluate(
+      ({ screen }, b) => screen.getDisplayMatching(b).workArea,
+      bounds,
+    )
     expect(Math.abs(bounds.x + bounds.width / 2 - (area.x + area.width / 2))).toBeLessThanOrEqual(2)
     expect((await snapshot(popup)).startedAt).not.toBeNull()
   })
 
-  test('SM-14 SM-15 SM-16 pause freezes the timer, resume continues, stop finalizes', async ({ popup, workDir, machine }) => {
+  test('SM-14 SM-15 SM-16 pause freezes the timer, resume continues, stop finalizes', async ({
+    popup,
+    workDir,
+    machine,
+  }) => {
     await startRecording(popup, machine)
     await popup.getByRole('button', { name: 'Pause', exact: true }).click()
     await machine.waitFor('paused')
@@ -207,7 +270,11 @@ test.describe('recording', () => {
     // it; src/main/capture/capture-window.ts must ask the fault registry before sending `stop`.
   })
 
-  test('SM-20 with transcription off, finalizing goes straight to Done', async ({ popup, machine, stubs }) => {
+  test('SM-20 with transcription off, finalizing goes straight to Done', async ({
+    popup,
+    machine,
+    stubs,
+  }) => {
     await startRecording(popup, machine)
     await popup.getByRole('button', { name: 'Stop', exact: true }).click()
     await machine.waitFor('done', { timeout: 30_000 })
@@ -231,10 +298,17 @@ test.describe('recording', () => {
     // `fs` from the fault registry in a test build (FaultyFs).
   })
 
-  test('SM-27 a critical low disk stops gracefully and finalizes', async ({ popup, workDir, machine, faults }) => {
+  test('SM-27 a critical low disk stops gracefully and finalizes', async ({
+    popup,
+    workDir,
+    machine,
+    faults,
+  }) => {
     await startRecording(popup, machine)
     await faults.add(fault.lowDisk('199MB'))
-    await expect.poll(async () => (await manifests(workDir))[0]?.data.state, { timeout: 20_000 }).toBe('finalized')
+    await expect
+      .poll(async () => (await manifests(workDir))[0]?.data.state, { timeout: 20_000 })
+      .toBe('finalized')
     await machine.waitFor('done')
   })
 
@@ -252,7 +326,10 @@ test.describe('recording', () => {
     await machine.waitFor('idle')
   })
 
-  test('SM-30 Settings from Idle and from Sources returns to where it came from', async ({ popup, machine }) => {
+  test('SM-30 Settings from Idle and from Sources returns to where it came from', async ({
+    popup,
+    machine,
+  }) => {
     await popup.evaluate(() => window.keyrec.recording.command('openSettings'))
     await machine.waitFor('settings')
     await popup.evaluate(() => window.keyrec.recording.command('back'))
@@ -307,7 +384,10 @@ test.describe('recording', () => {
     expect((await snapshot(popup)).state).toBe('done')
   })
 
-  test('SM-34 a reload while recording re-mirrors the main snapshot', async ({ popup, machine }) => {
+  test('SM-34 a reload while recording re-mirrors the main snapshot', async ({
+    popup,
+    machine,
+  }) => {
     await startRecording(popup, machine)
     const before = await snapshot(popup)
     await popup.reload()
@@ -319,8 +399,11 @@ test.describe('recording', () => {
 test.describe('stream acquisition fails', () => {
   test.use({ testConfig: { ...WIN, sources: { screens: 0, windows: 0 } } })
 
-  test('SM-13 no capturable source ends in a CAP error that offers Idle', async ({ popup, machine }) => {
-    await popup.getByRole('button', { name: 'Start recording', exact: true }).click()
+  test('SM-13 no capturable source ends in a CAP error that offers Idle', async ({
+    popup,
+    machine,
+  }) => {
+    await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
     await machine.waitFor('error', { timeout: 15_000 })
     expect((await snapshot(popup)).error).toMatch(/^CAP_E_/u)
     await expect(popup.getByRole('button', { name: 'Back', exact: true })).toBeVisible()

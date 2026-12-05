@@ -10,7 +10,9 @@ import { MAC_ONLY, WIN, manifests, startRecording, useVideos, windows } from './
 // behaviour. Transcription failures (FR-09, FR-10) are in transcription.spec.ts.
 
 test.describe('FR-01 permission denied', () => {
-  test.use({ testConfig: { ...WIN, permissions: { platform: 'darwin', screen: 'granted', mic: 'denied' } } })
+  test.use({
+    testConfig: { ...WIN, permissions: { platform: 'darwin', screen: 'granted', mic: 'denied' } },
+  })
 
   test('FR-01 a denied microphone keeps the app in Permissions', async ({ popup, machine }) => {
     await machine.waitFor('permissions')
@@ -42,19 +44,33 @@ test.describe('recording faults', () => {
 
   test('FR-04 low disk preflight refuses to start', async ({ popup, workDir, machine, faults }) => {
     await faults.add(fault.lowDisk('50MB'))
-    await popup.getByRole('button', { name: 'Start recording', exact: true }).click()
+    await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
     await machine.waitFor('error')
     expect(await manifests(workDir)).toHaveLength(0)
   })
 
-  test('FR-05 a crash mid-recording is recovered on the next start', async ({ app, popup, workDir, machine, relaunch }) => {
+  test('FR-05 a crash mid-recording is recovered on the next start', async ({
+    app,
+    popup,
+    workDir,
+    machine,
+    relaunch,
+  }) => {
     await startRecording(popup, machine)
-    await expect.poll(async () => (await manifests(workDir)).length).toBe(1)
-    app.process().kill('SIGKILL')
+    // Something to recover: the writer rewrites the manifest with the bytes on disk every 5 s. A kill
+    // before the first chunk leaves an empty session, which recovery rightly skips.
+    await expect
+      .poll(async () => (await manifests(workDir))[0]?.data.bytes ?? 0, { timeout: 20_000 })
+      .toBeGreaterThan(0)
+    const child = app.process()
+    child.kill('SIGKILL')
+    await expect.poll(() => child.exitCode !== null || child.signalCode !== null).toBe(true)
     const next = await relaunch()
     await useVideos(next.app, workDir)
     await expect(next.popup.getByText('Recording recovered')).toBeVisible({ timeout: 30_000 })
-    await expect.poll(async () => (await manifests(workDir))[0]?.data.state, { timeout: 30_000 }).not.toBe('recording')
+    await expect
+      .poll(async () => (await manifests(workDir))[0]?.data.state, { timeout: 30_000 })
+      .not.toBe('recording')
   })
 
   test.fixme('FR-06 declining the recovery moves the partial to the trash', () => {
@@ -63,16 +79,28 @@ test.describe('recording faults', () => {
     // library IPC to trash the partial are needed before this can run.
   })
 
-  test('FR-07 a corrupt settings file is backed up and defaults load', async ({ app, userDataDir, relaunch }) => {
+  test('FR-07 a corrupt settings file is backed up and defaults load', async ({
+    app,
+    userDataDir,
+    relaunch,
+  }) => {
     await app.close()
     await writeFile(join(userDataDir, 'config.json'), '{ not json', 'utf8')
     const again = await relaunch()
     const settings = await again.popup.evaluate(() => window.keyrec.settings.get())
     expect(settings).toBeTruthy()
-    expect((await readdir(userDataDir)).some((name) => /^config\.corrupt-.*\.json$/u.test(name))).toBe(true)
+    expect(
+      (await readdir(userDataDir)).some((name) => /^config\.corrupt-.*\.json$/u.test(name)),
+    ).toBe(true)
   })
 
-  test('FR-08 a recording whose files vanished is marked missing', async ({ app, popup, workDir, machine, relaunch }) => {
+  test('FR-08 a recording whose files vanished is marked missing', async ({
+    app,
+    popup,
+    workDir,
+    machine,
+    relaunch,
+  }) => {
     await startRecording(popup, machine)
     await popup.getByRole('button', { name: 'Stop', exact: true }).click()
     await machine.waitFor('done', { timeout: 30_000 })
@@ -84,11 +112,17 @@ test.describe('recording faults', () => {
     const next = await relaunch()
     await useVideos(next.app, workDir)
     await expect
-      .poll(async () => JSON.stringify(await next.popup.evaluate(() => window.keyrec.library.list())), { timeout: 20_000 })
+      .poll(
+        async () => JSON.stringify(await next.popup.evaluate(() => window.keyrec.library.list())),
+        { timeout: 20_000 },
+      )
       .toContain('missing')
   })
 
-  test('FR-11 a second instance focuses the first and opens no window', async ({ app, userDataDir }) => {
+  test('FR-11 a second instance focuses the first and opens no window', async ({
+    app,
+    userDataDir,
+  }) => {
     await expect.poll(async () => (await windows(app)).length).toBeGreaterThan(0)
     const before = (await windows(app)).length
     const executable = await app.evaluate(() => process.execPath)
@@ -116,7 +150,8 @@ test.describe('recording faults', () => {
     await expect
       .poll(async () => {
         let all = ''
-        for (const name of await readdir(logs).catch(() => [])) all += await readFile(join(logs, name), 'utf8').catch(() => '')
+        for (const name of await readdir(logs).catch(() => []))
+          all += await readFile(join(logs, name), 'utf8').catch(() => '')
         return all.includes(marker)
       })
       .toBe(true)

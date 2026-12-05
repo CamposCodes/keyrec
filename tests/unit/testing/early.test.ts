@@ -35,8 +35,8 @@ function harness(options: {
     options.userDataSwitch === undefined || options.userDataSwitch === ''
       ? resolve('/default/profile')
       : options.userDataSwitch
-  const setPath = vi.fn((_name: string, path: string) => {
-    userData = path
+  const setPath = vi.fn((name: string, path: string) => {
+    if (name === 'userData') userData = path
   })
   const setAppLogsPath = vi.fn()
   const app: EarlyApp = {
@@ -131,8 +131,14 @@ describe('the profile', () => {
   it('is the one of --user-data-dir, which Electron has applied already', () => {
     const h = harness({ userDataSwitch: PROFILE })
     const run = prepareTestRun(h.deps)
-    expect(h.setPath).not.toHaveBeenCalled()
+    expect(h.setPath).not.toHaveBeenCalledWith('userData', expect.anything())
     expect(run?.userDataDir).toBe(PROFILE)
+  })
+
+  it('holds the videos folder, so that no recording goes to the Videos folder of the person', () => {
+    const h = harness({ userDataSwitch: PROFILE })
+    prepareTestRun(h.deps)
+    expect(h.setPath).toHaveBeenCalledWith('videos', join(PROFILE, 'Videos'))
   })
 
   it('is set from the config when there is no switch', () => {

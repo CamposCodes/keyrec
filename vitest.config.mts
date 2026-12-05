@@ -64,19 +64,6 @@ const NOT_MEASURED = [
   'src/preload/**',
 ]
 
-// Placeholders from the scaffold (ARCH-02) that a later task replaces and that have no test. They
-// are left out so that the gate measures real code from the start. tests/unit/vitest-config.test.ts
-// fails once a file stops being a placeholder (the marker comment is gone), which is the cue to
-// delete its entry here so that the real code is measured. Delete the entry too when the file goes.
-export const PLACEHOLDER_EXCLUDES: Readonly<
-  Record<string, { marker: string; replacedBy: string }>
-> = {
-  'src/renderer/App.vue': {
-    marker: 'Empty shell (ARCH-02)',
-    replacedBy: 'the view host (UI-02)',
-  },
-}
-
 /**
  * Whether the gate is enforced on a local `npm test`. It is, since the post-Wave-2 integration: the
  * tree is expected to meet the tiers on every full run, so a developer sees what CI sees. A partial
@@ -224,7 +211,7 @@ export default defineConfig({
       provider: 'v8',
       // Listing src/ makes files that no test imports show up as 0% instead of staying invisible.
       include: ['src/**/*.{ts,vue}'],
-      exclude: [...NOT_MEASURED, ...Object.keys(PLACEHOLDER_EXCLUDES)],
+      exclude: NOT_MEASURED,
       // text for the console, html to browse (coverage/index.html), lcovonly for tools (the coverage
       // drop check of CI reads coverage/lcov.info). The coverage/ folder is ignored by eslint and
       // prettier. Vitest 5 refuses to run two coverage runs on one folder at the same time ("already

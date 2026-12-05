@@ -451,12 +451,13 @@ test.describe('SEC-01 only files below the renderer folder are served', () => {
     expect(responses.map((response) => response.status)).toEqual([404, 404, 404, 404])
     for (const response of responses) expect(response.body).not.toContain('<div id="app">')
 
-    // A refusal (not a plain 404) leaves a line in the main log.
+    // A refusal (not a plain 404) leaves a line in the main log (ARCH-20 logger, scope security.protocol,
+    // src/main/modules/security-protocol.ts).
     await fetchFromMain(app, [`${EXPECTED_ORIGIN}/..%2fpackage.json`])
     await expect
       .poll(mainOutput, { timeout: 20_000 })
       .toContain(
-        '[keyrec] app:// request refused (400, dot segment or hidden file): "/..%2fpackage.json"',
+        'WARN  [security.protocol] An app:// request was refused {"status":400,"reason":"dot segment or hidden file","path":"/..%2fpackage.json"}',
       )
   })
 })
@@ -533,7 +534,9 @@ test.describe('SEC-01 a web page cannot pull app:// resources', () => {
 
       await expect
         .poll(mainOutput, { timeout: 20_000 })
-        .toContain(`(403, requested by ${foreignOrigin}): "${new URL(script).pathname}"`)
+        .toContain(
+          `{"status":403,"reason":"requested by ${foreignOrigin}","path":"${new URL(script).pathname}"}`,
+        )
     } finally {
       await foreign.close()
     }

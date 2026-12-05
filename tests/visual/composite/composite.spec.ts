@@ -168,7 +168,7 @@ const SHOT = { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.002 }
 const css = (locator: Locator, property: string, pseudo?: string): Promise<string> =>
   locator.evaluate(
     (element, [name, pseudoElement]) =>
-      getComputedStyle(element, pseudoElement).getPropertyValue(name as string),
+      getComputedStyle(element, pseudoElement).getPropertyValue(name),
     [property, pseudo] as const,
   )
 
@@ -703,7 +703,7 @@ test.describe('Menu', () => {
     expect(box.y).toBeCloseTo(button.bottom + 4, 0)
     expect(box.x).toBeCloseTo(button.x, 0)
     const hit = await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.closest('[role="menu"]') !== null,
+      ([x, y]) => document.elementFromPoint(x, y)?.closest('[role="menu"]') !== null,
       [box.x + box.width / 2, box.bottom - 10] as const,
     )
     expect(hit).toBe(true)
@@ -1839,8 +1839,7 @@ async function scan(page: Page) {
       const exempt =
         violation.id === 'color-contrast' && typeof selector === 'string'
           ? await page.evaluate(
-              ([target, allowed]) =>
-                document.querySelector(target ?? '')?.closest(allowed ?? '') != null,
+              ([target, allowed]) => document.querySelector(target)?.closest(allowed) != null,
               [selector, `${TERTIARY_BY_DESIGN}, ${HIGHLIGHTED_BY_DESIGN}`] as const,
             )
           : false
