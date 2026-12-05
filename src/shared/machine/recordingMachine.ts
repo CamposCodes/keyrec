@@ -20,6 +20,7 @@ type RecordingEvent =
   | { type: 'openRecording'; recordingId: string }
   | { type: 'failed'; code: ErrorCode }
   | { type: 'regionConfirmed'; region: CaptureRegion }
+  | { type: 'forgetRegion' }
   | { type: 'micMuted'; muted: boolean }
   | { type: 'discarded' }
 
@@ -35,8 +36,9 @@ interface RecordingContext {
   transcriptError: ErrorCode | null
   error: ErrorCode | null
   /**
-   * The area confirmed in the region overlay (Enter), kept while Sources is open: the next start from
-   * Sources records it. Forgotten in Idle.
+   * The area confirmed in the region overlay (Enter). It is kept through Idle and Sources (Back, DONE,
+   * a recording that ends) until another source is chosen (`forgetRegion`): the next start, from
+   * Idle or from Sources, records it.
    */
   region: CaptureRegion | null
   /** Whether the microphone of the recording that runs is muted (the ⋯ menu of the pill). */
@@ -78,7 +80,8 @@ const openRecording = assign<RecordingContext, RecordingEvent, undefined, Record
 // no transcript (Jornada 16). "openRecording" shows Done for a recording of the library (the tray,
 // a row of the library), from the states where nothing records.
 // Enter in the region overlay ("regionConfirmed") goes back to Sources with the area kept, and does not
-// start: the start from Sources records that area. While a recording runs, "micMuted" follows the mute
+// start: the next start records that area. Idle keeps it too; "forgetRegion" (another source was
+// chosen) drops it. While a recording runs, "micMuted" follows the mute
 // of the ⋯ menu, and "discarded" (the recording was stopped and moved to the trash) returns to Idle.
 export const recordingMachine = setup({
   // XState infers action context and event payloads from this compile-time declaration.
@@ -86,6 +89,7 @@ export const recordingMachine = setup({
   types: {} as { context: RecordingContext; events: RecordingEvent },
   actions: {
     rememberView: assign({ returnTo: (_, params: { view: NavigationState }) => params.view }),
+    forgetRegion: assign({ region: null }),
     closePause: assign(({ context, event }) => {
       const pause = context.pauses.at(-1)
       if (!pause || pause.wallEnd !== null || !('at' in event)) return {}
@@ -106,8 +110,10 @@ export const recordingMachine = setup({
     boot: { on: { permissionsRequired: 'permissions', ready: 'idle' } },
     permissions: { on: { ready: 'idle' } },
     idle: {
-      entry: assign(initialContext),
+      // A new session, with the region the person chose kept for it.
+      entry: assign(({ context }) => ({ ...initialContext(), region: context.region })),
       on: {
+        forgetRegion: { actions: 'forgetRegion' },
         selectSource: 'sourceSelect',
         prepared: 'countdown',
         openSettings: {
@@ -119,6 +125,7 @@ export const recordingMachine = setup({
     },
     sourceSelect: {
       on: {
+        forgetRegion: { actions: 'forgetRegion' },
         back: 'idle',
         selectRegion: 'regionSelect',
         prepared: 'countdown',

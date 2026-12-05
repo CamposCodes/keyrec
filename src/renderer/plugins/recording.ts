@@ -28,6 +28,7 @@ export const BOOT_SNAPSHOT: RecordingSnapshot = Object.freeze({
   countdownEndsAt: null,
   countdownSec: 0,
   source: Object.freeze({ kind: 'screen', id: null }),
+  region: null,
   micMuted: false,
 })
 

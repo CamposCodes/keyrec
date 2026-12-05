@@ -1,7 +1,11 @@
 import { createActor, type ActorRefFrom, type SnapshotFrom } from 'xstate'
 import { recordingMachine } from '../../shared/machine/recordingMachine'
 import { defineModule } from '../lifecycle'
-import { onRecordingSnapshot, publishRecordingSnapshot } from '../capture/recording-snapshot'
+import {
+  onRecordingSnapshot,
+  publishRecordingSnapshot,
+  regionOfContext,
+} from '../capture/recording-snapshot'
 import type { RecordingSnapshot } from '../../shared/ipc/recording'
 import { emit } from '../ipc/router'
 import { getPermissionsService } from '../services/permissions'
@@ -59,6 +63,7 @@ export function describeMachine(snapshot: SnapshotFrom<typeof recordingMachine>)
     startedAt: context.startedAt > 0 ? context.startedAt : null,
     pausedMs,
     pausedAt,
+    region: regionOfContext(context.region),
     micMuted: context.micMuted,
   }
 }

@@ -4,7 +4,8 @@
   hides the pop-up and opens the crosshair overlay (CAP-08). The system-audio channel is disabled
   with the reason when capture.caps says it is unavailable. After Enter in the overlay the machine is
   back here with the area kept (Jornada 08): REGION stays latched, and REC records that area without
-  opening the overlay again (DONE goes back to Idle, which forgets it).
+  opening the overlay again. The area holds through DONE, Back and Idle until another source is
+  chosen, and REC in Idle records it too.
 -->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'

@@ -8,6 +8,7 @@ import {
   collectWarnings,
   manifests,
   partBytes,
+  popupSize,
   popupWindow,
   snapshot,
   startRecording,
@@ -188,6 +189,84 @@ test.describe('choosing a source', () => {
     const [only] = await manifests(workDir)
     expect(only?.data).toMatchObject({ state: 'finalized', sources: { video: { kind: 'region' } } })
   })
+
+  test('Esc with no area puts the source back; the kept area is in the snapshot, survives Back, and REC in Idle records it', async ({
+    app,
+    popup,
+    workDir,
+    machine,
+  }) => {
+    await app.evaluate(({ app, desktopCapturer, screen }, dir) => {
+      app.setPath('videos', dir)
+      const getSources = desktopCapturer.getSources.bind(desktopCapturer)
+      desktopCapturer.getSources = async (options) =>
+        (await getSources(options)).map((source) => ({
+          ...source,
+          display_id: String(screen.getPrimaryDisplay().id),
+        }))
+    }, workDir)
+    await popup.evaluate(() => window.keyrec.settings.set({ transcription: { enabled: false } }))
+    const overlay = async () => {
+      await expect
+        .poll(() => app.windows().some((p) => !p.isClosed() && p.url().endsWith('/overlay.html')))
+        .toBe(true)
+      const page = app.windows().find((p) => !p.isClosed() && p.url().endsWith('/overlay.html'))
+      if (!page) throw new Error('Selection overlay closed')
+      await page.mouse.move(41, 41)
+      await page.mouse.down()
+      await page.mouse.move(242, 163)
+      await page.mouse.up()
+      await expect(page.getByTestId('region-box')).toBeVisible()
+      return page
+    }
+    const press = async (page: Page, key: string) => {
+      await page.keyboard.press(key).catch((error: unknown) => {
+        if (!page.isClosed()) throw error
+      })
+      await expect.poll(() => page.isClosed()).toBe(true)
+    }
+
+    await popup.getByRole('button', { name: /^Sources: /u }).click()
+    await machine.waitFor('sourceSelect')
+    expect((await snapshot(popup)).source.kind).toBe('screen')
+    // Esc with no area kept: back to Sources with the source chosen before, not REGION.
+    await popup.getByRole('radio', { name: 'Region', exact: true }).click()
+    await machine.waitFor('regionSelect')
+    await press(await overlay(), 'Escape')
+    await machine.waitFor('sourceSelect')
+    expect(await snapshot(popup)).toMatchObject({ source: { kind: 'screen' }, region: null })
+
+    // Enter keeps the area, and the snapshot carries its rectangle.
+    await popup.getByRole('radio', { name: 'Region', exact: true }).click()
+    await machine.waitFor('regionSelect')
+    await press(await overlay(), 'Enter')
+    await machine.waitFor('sourceSelect')
+    const kept = await snapshot(popup)
+    expect(kept.source.kind).toBe('region')
+    // The rectangle only: the display's id and size stay in main.
+    expect(Object.keys(kept.region ?? {}).sort()).toEqual(['height', 'width', 'x', 'y'])
+    expect(kept.region?.width).toBeGreaterThan(0)
+    expect(kept.region?.height).toBeGreaterThan(0)
+
+    // Back to Idle, Sources again and Back: the area stays.
+    await popup.getByRole('button', { name: 'Back', exact: true }).click()
+    await machine.waitFor('idle')
+    expect(await snapshot(popup)).toMatchObject({ source: { kind: 'region' }, region: kept.region })
+    await popup.getByRole('button', { name: /^Sources: /u }).click()
+    await machine.waitFor('sourceSelect')
+    await popup.keyboard.press('Escape')
+    await machine.waitFor('idle')
+    expect((await snapshot(popup)).region).toEqual(kept.region)
+
+    // REC in Idle records the area, not the whole screen.
+    await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
+    await machine.waitFor('recording')
+    expect((await snapshot(popup)).region).toEqual(kept.region)
+    await popup.getByRole('button', { name: 'Stop', exact: true }).click()
+    await machine.waitFor('done')
+    const [only] = await manifests(workDir)
+    expect(only?.data).toMatchObject({ state: 'finalized', sources: { video: { kind: 'region' } } })
+  })
 })
 
 test.describe('recording', () => {
@@ -242,13 +321,50 @@ test.describe('recording', () => {
     expect((await snapshot(popup)).startedAt).not.toBeNull()
   })
 
+  test('the ⋯ menu grows the pill window to hold it, under the ⋯, and closing it returns to 248x48', async ({
+    app,
+    popup,
+    machine,
+  }) => {
+    await startRecording(popup, machine)
+    await expect.poll(() => popupSize(app)).toEqual({ width: 248, height: 48 })
+    await popup.getByRole('button', { name: 'More', exact: true }).click()
+    const menu = popup.getByRole('menu')
+    await expect(menu).toBeVisible()
+    // Jornada 10: 200 wide, 8px under the pill and 44px from its left edge (the pill fills the width).
+    await expect
+      .poll(async () => {
+        const box = await menu.boundingBox()
+        return box && { x: box.x, y: box.y, width: box.width }
+      })
+      .toEqual({ x: 44, y: 56, width: 200 })
+    const box = await menu.boundingBox()
+    const height = Math.ceil((box?.height ?? 0) / 4) * 4
+    expect(height).toBeGreaterThan(3 * 26)
+    // The window grows down by the gap and the menu, and the whole menu is inside it.
+    await expect.poll(() => popupSize(app)).toEqual({ width: 248, height: 48 + 8 + height })
+    const inner = await popup.evaluate(() => window.innerHeight)
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(inner)
+    // A pointer reaches the entries, and the window shrinks back once the menu closes.
+    await menu.getByRole('menuitem', { name: 'Add marker' }).click()
+    await expect(menu).toHaveCount(0)
+    await expect(popup.locator('.kr-pill__marker')).toContainText('Marker')
+    await expect.poll(() => popupSize(app)).toEqual({ width: 248, height: 48 })
+    // Escape closes it too.
+    await popup.getByRole('button', { name: 'More', exact: true }).click()
+    await expect.poll(async () => (await popupSize(app))?.height).toBe(48 + 8 + height)
+    await popup.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await expect.poll(() => popupSize(app)).toEqual({ width: 248, height: 48 })
+  })
+
   test('the ⋯ menu of the pill mutes the mic, adds a marker and discards after asking', async ({
     popup,
     workDir,
     machine,
   }) => {
     await startRecording(popup, machine)
-    // The pill window is 48px tall, so the menu is driven by keyboard (the menu button pattern).
+    // Driven by keyboard here (the menu button pattern); the test above uses the pointer.
     const more = popup.getByRole('button', { name: 'More', exact: true })
     const choose = async (name: string) => {
       await more.focus()

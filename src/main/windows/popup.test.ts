@@ -745,6 +745,9 @@ describe('the size of each state', () => {
   })
 })
 
+const toasts = (height: number) => ({ menu: 0, toasts: height })
+const menu = (height: number) => ({ menu: height, toasts: 0 })
+
 describe('the toasts under the pill (Jornada 12)', () => {
   /** The pill at the top centre of display 1, as nobody placed it: 248x48 at (836, 12). */
   function pill(options: HarnessOptions = {}): Harness {
@@ -757,11 +760,11 @@ describe('the toasts under the pill (Jornada 12)', () => {
 
   it('grows the pill to the 280px toast, 12px under it, keeping the pill where it is', () => {
     const h = pill()
-    h.manager.setToastSpace(70)
+    h.manager.setPillSpace(toasts(70))
 
     // 280 wide around the same centre; 48 + 12 + 72 (70 rounded up to a multiple of 4) high.
     expect(h.window.bounds).toEqual(bounds(820, 12, 280, 132))
-    expect(h.manager.toastSpace).toBe(70)
+    expect(h.manager.pillSpace.toasts).toBe(72)
     // At once: the toast slides in by itself.
     expect(h.clock.pending).toBeLessThanOrEqual(1)
     expect(h.window.callsLike('setShape')).toEqual(['setShape:248x48@16,0,280x72@0,60'])
@@ -769,8 +772,8 @@ describe('the toasts under the pill (Jornada 12)', () => {
 
   it('shrinks back to the pill, a plain rectangle again, once the toasts are gone', () => {
     const h = pill()
-    h.manager.setToastSpace(70)
-    h.manager.setToastSpace(0)
+    h.manager.setPillSpace(toasts(70))
+    h.manager.setPillSpace(toasts(0))
 
     expect(h.window.bounds).toEqual(bounds(836, 12, 248, 48))
     expect(h.window.callsLike('setShape')).toEqual([
@@ -781,34 +784,34 @@ describe('the toasts under the pill (Jornada 12)', () => {
 
   it('reshapes only when the room changes, and ignores a height that is not a number', () => {
     const h = pill()
-    h.manager.setToastSpace(70)
-    h.manager.setToastSpace(70)
-    h.manager.setToastSpace(69.2)
+    h.manager.setPillSpace(toasts(70))
+    h.manager.setPillSpace(toasts(70))
+    h.manager.setPillSpace(toasts(69.2))
     expect(h.window.callsLike('setShape')).toHaveLength(1)
-    h.manager.setToastSpace(Number.NaN)
-    expect(h.manager.toastSpace).toBe(0)
+    h.manager.setPillSpace(toasts(Number.NaN))
+    expect(h.manager.pillSpace.toasts).toBe(0)
     expect(h.window.bounds).toEqual(bounds(836, 12, 248, 48))
   })
 
   it('does not change a panel, which draws its toasts inside itself', () => {
     const h = shownIn('idle')
     const before = h.window.bounds
-    h.manager.setToastSpace(70)
+    h.manager.setPillSpace(toasts(70))
 
     expect(h.window.bounds).toEqual(before)
     expect(h.window.callsLike('setShape')).toEqual([])
     // Nor keeps the number for a pill to come: the pill's page says its own.
-    expect(h.manager.toastSpace).toBe(0)
+    expect(h.manager.pillSpace.toasts).toBe(0)
   })
 
   it('drops the room for the toasts when the pill becomes a panel, before the morph', () => {
     const h = pill()
-    h.manager.setToastSpace(70)
+    h.manager.setPillSpace(toasts(70))
     h.manager.setState('stopping')
     expect(h.window.callsLike('setShape').at(-1)).toBe('setShape:')
     h.clock.advance(RESIZE_DURATION_MS + 50)
     expect(h.window.bounds.width).toBe(360)
-    expect(h.manager.toastSpace).toBe(0)
+    expect(h.manager.pillSpace.toasts).toBe(0)
 
     // The next pill starts without toasts.
     h.manager.setState('recording')
@@ -821,7 +824,7 @@ describe('the toasts under the pill (Jornada 12)', () => {
     h.manager.setState('recording')
     h.startReady()
     expect(h.window.isVisible()).toBe(false)
-    h.manager.setToastSpace(40)
+    h.manager.setPillSpace(toasts(40))
     h.manager.show()
 
     expect(h.window.bounds).toEqual(bounds(820, 12, 280, 100))
@@ -830,10 +833,65 @@ describe('the toasts under the pill (Jornada 12)', () => {
 
   it('grows on macOS too, with no shape: the system has none', () => {
     const h = pill({ host: MACOS })
-    h.manager.setToastSpace(70)
+    h.manager.setPillSpace(toasts(70))
 
     expect([h.window.bounds.width, h.window.bounds.height]).toEqual([280, 132])
     expect(h.window.callsLike('setShape')).toEqual([])
+  })
+})
+
+describe('the ⋯ menu under the pill (DESIGN_SPEC 4.4, Jornada 10)', () => {
+  function pill(): Harness {
+    const h = createHarness()
+    h.startReady()
+    h.manager.setState('recording')
+    h.clock.advance(MOVE_SETTLE_MS)
+    return h
+  }
+
+  it('grows the pill down for the open menu, 8px under it, and keeps the pill where it is', () => {
+    const h = pill()
+    h.manager.setPillSpace(menu(94.5))
+
+    // The menu fits in the pill's 248px: only the height grows, by 8 + 96 (94.5 rounded up to 4).
+    expect(h.window.bounds).toEqual(bounds(836, 12, 248, 152))
+    expect(h.manager.pillSpace).toEqual({ menu: 96, toasts: 0 })
+    expect(h.clock.pending).toBeLessThanOrEqual(1)
+    // The pill and the 200px menu 44px in, under the ⋯: the corners and the gap take no clicks.
+    expect(h.window.callsLike('setShape')).toEqual(['setShape:248x48@0,0,200x96@44,56'])
+  })
+
+  it('shrinks back to the 248x48 pill once the menu closes', () => {
+    const h = pill()
+    h.manager.setPillSpace(menu(96))
+    h.manager.setPillSpace(menu(0))
+
+    expect(h.window.bounds).toEqual(bounds(836, 12, 248, 48))
+    expect(h.manager.pillSpace).toEqual({ menu: 0, toasts: 0 })
+    expect(h.window.callsLike('setShape').at(-1)).toBe('setShape:')
+  })
+
+  it('holds the menu and the toasts at once, the taller of the two, at the toast width', () => {
+    const h = pill()
+    h.manager.setPillSpace({ menu: 96, toasts: 40 })
+
+    expect(h.window.bounds).toEqual(bounds(820, 12, 280, 152))
+    expect(h.window.callsLike('setShape')).toEqual([
+      'setShape:248x48@16,0,200x96@60,56,280x40@0,60',
+    ])
+  })
+
+  it('does not change a panel, and forgets the menu when the pill goes', () => {
+    const idle = shownIn('idle')
+    const before = idle.window.bounds
+    idle.manager.setPillSpace(menu(96))
+    expect(idle.window.bounds).toEqual(before)
+    expect(idle.manager.pillSpace.menu).toBe(0)
+
+    const h = pill()
+    h.manager.setPillSpace(menu(96))
+    h.manager.setState('stopping')
+    expect(h.manager.pillSpace.menu).toBe(0)
   })
 })
 

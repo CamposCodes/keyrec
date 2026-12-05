@@ -52,9 +52,9 @@ export default defineHandlers(contract, {
     assertPopup(context)
     openRecording(recordingId)
   },
-  'recording.setToastSpace': ({ height }, context) => {
+  'recording.setPillSpace': ({ menu, toasts }, context) => {
     assertPopup(context)
-    findPopup()?.setToastSpace(height)
+    findPopup()?.setPillSpace({ menu, toasts })
   },
   'recording.setMicMuted': ({ muted }, context) => {
     assertPopup(context)

@@ -59,7 +59,7 @@ test('records the synthetic source from the popup and finalizes both tracks', as
   for (const file of ['audio-16k.wav', 'video.webm'])
     expect((await stat(join(dirname(path), file))).size).toBeGreaterThan(0)
 })
-test('region selection can be cancelled, then confirmed and recorded from Sources', async ({
+test('region selection can be cancelled, then confirmed, kept through DONE and recorded from Idle', async ({
   app,
   popup,
   workDir,
@@ -96,9 +96,22 @@ test('region selection can be cancelled, then confirmed and recorded from Source
     // Esc goes back to where the overlay was opened from, here Sources, and so does Enter, with the
     // area kept and nothing started (src/main/capture/commands.ts).
     await machine.waitFor('sourceSelect')
+    const snapshot = await popup.evaluate(() => window.keyrec.recording.getSnapshot())
+    if (key === 'Escape') {
+      // No area was kept: the source goes back to the one before REGION.
+      expect(snapshot).toMatchObject({ source: { kind: 'screen' }, region: null })
+    } else {
+      expect(snapshot.source.kind).toBe('region')
+      expect(snapshot.region?.width).toBeGreaterThan(0)
+      expect(snapshot.region?.height).toBeGreaterThan(0)
+    }
   }
-  // The start from Sources records the kept area.
-  await popup.evaluate(() => window.keyrec.recording.command('toggleRecording'))
+  const { region } = await popup.evaluate(() => window.keyrec.recording.getSnapshot())
+  // DONE goes back to Idle with the area kept, and the start from Idle records it.
+  await popup.getByRole('button', { name: 'Done', exact: true }).click()
+  await machine.waitFor('idle')
+  expect((await popup.evaluate(() => window.keyrec.recording.getSnapshot())).region).toEqual(region)
+  await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
   await machine.waitFor('recording')
   await popup.getByRole('button', { name: 'Stop', exact: true }).click()
   await machine.waitFor('done')

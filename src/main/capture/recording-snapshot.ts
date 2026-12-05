@@ -1,8 +1,14 @@
-import type { RecordingSnapshot, RecordingSource } from '../../shared/ipc/recording'
+import type { CaptureRegion } from '../../shared/capture/region'
+import type {
+  RecordingRegion,
+  RecordingSnapshot,
+  RecordingSource,
+} from '../../shared/ipc/recording'
 
 // The snapshot of the recording machine that main publishes to the pop-up (`recording.changed`).
-// The machine's actor gives the state and its context; the recording commands add what only they
-// know (the chosen source, the countdown). Every publish bumps the revision, so a page that reloads
+// The machine's actor gives the state and its context (with the confirmed region, see
+// `regionOfContext`); the recording commands add what only they know (the chosen source, the
+// countdown). Every publish bumps the revision, so a page that reloads
 // keeps the newest one.
 
 type Published = Omit<RecordingSnapshot, 'revision'>
@@ -20,6 +26,7 @@ const INITIAL: RecordingSnapshot = {
   countdownEndsAt: null,
   countdownSec: 0,
   source: { kind: 'screen', id: null },
+  region: null,
   micMuted: false,
 }
 
@@ -27,7 +34,19 @@ let current: RecordingSnapshot = { ...INITIAL, source: { ...INITIAL.source } }
 const listeners = new Set<(snapshot: RecordingSnapshot) => void>()
 
 export function getRecordingSnapshot(): RecordingSnapshot {
-  return { ...current, source: { ...current.source } }
+  return {
+    ...current,
+    source: { ...current.source },
+    region: current.region && { ...current.region },
+  }
+}
+
+/**
+ * The region of the snapshot: the rectangle of the area the machine keeps (`context.region`), in
+ * physical pixels of its display, or null. The display's id and size stay in main.
+ */
+export function regionOfContext(region: CaptureRegion | null): RecordingRegion | null {
+  return region && { x: region.x, y: region.y, width: region.width, height: region.height }
 }
 
 /** Replaces the published fields (all but the revision) and tells the listeners. */

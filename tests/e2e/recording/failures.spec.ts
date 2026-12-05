@@ -79,9 +79,7 @@ test.describe('recording faults', () => {
     })
     await expect(toast).toBeVisible()
     await expect(toast.locator('svg.kr-toast__icon')).toHaveAttribute('data-icon', 'mic-off')
-    await expect
-      .poll(() => popupSize(app))
-      .toEqual({ width: 280, height: expect.any(Number) as number })
+    await expect.poll(() => popupSize(app)).toMatchObject({ width: 280 })
     expect((await popupSize(app))?.height).toBeGreaterThan(48 + 12)
     await expect.poll(() => popupSize(app), { timeout: 10_000 }).toEqual({ width: 248, height: 48 })
     // Still recording, and still writing, after the microphone went away.

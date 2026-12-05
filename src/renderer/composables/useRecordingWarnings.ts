@@ -12,7 +12,7 @@ import { useFormat, useT } from '../i18n'
 //   diskFull         danger   hard-drive  "Recording stopped"        The disk is almost full. ...
 //   micDisconnected  warning  mic-off     "Microphone disconnected"  Recording continues with ...
 //
-// While the pill is on screen the toasts show right under it (App.vue, usePillToastSpace).
+// While the pill is on screen the toasts show right under it (App.vue, usePillSpace).
 // The two that speak of the recording that runs (low disk, microphone) mean nothing once it is over,
 // so they are taken away when the state leaves recording and paused. The disk-full one comes with the
 // stop and stays for the view that follows (Transcribing, Done).

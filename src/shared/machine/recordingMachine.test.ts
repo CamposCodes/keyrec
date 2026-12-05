@@ -156,7 +156,7 @@ describe('the region, the mute and the discard', () => {
     scaleFactor: 1,
   }
 
-  it('Enter in the overlay goes back to Sources with the area kept, and Idle forgets it', () => {
+  it('Enter in the overlay goes back to Sources with the area kept, and Idle keeps it', () => {
     const actor = createActor(recordingMachine).start()
     actor.send({ type: 'ready' })
     actor.send({ type: 'selectSource' })
@@ -168,6 +168,49 @@ describe('the region, the mute and the discard', () => {
     expect(actor.getSnapshot().value).toBe('countdown')
     expect(actor.getSnapshot().context.region).toEqual(region)
     actor.send({ type: 'cancelled' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.region).toEqual(region)
+    actor.stop()
+  })
+
+  it('keeps the area through Back, DONE and a whole recording, until another source is chosen', () => {
+    const actor = createActor(recordingMachine).start()
+    actor.send({ type: 'ready' })
+    actor.send({ type: 'selectSource' })
+    actor.send({ type: 'selectRegion' })
+    actor.send({ type: 'regionConfirmed', region })
+    // Back (and DONE, the same event) to Idle, and Sources again.
+    actor.send({ type: 'back' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.region).toEqual(region)
+    actor.send({ type: 'selectSource' })
+    actor.send({ type: 'back' })
+    expect(actor.getSnapshot().context.region).toEqual(region)
+    // A recording from Idle, to Done and New rec: a new session, with the same area.
+    actor.send({ type: 'prepared' })
+    actor.send({ type: 'started', at: 1 })
+    actor.send({ type: 'stop', at: 2 })
+    actor.send({ type: 'flushed', complete: true })
+    actor.send({
+      type: 'finalized',
+      recordingId: 'r',
+      videoPath: 'v',
+      wavPath: 'w',
+      transcribe: false,
+    })
+    actor.send({ type: 'newRecording' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context).toMatchObject({ region, recordingId: null, startedAt: 0 })
+    // Another source, chosen in Sources or from Idle, forgets it.
+    actor.send({ type: 'selectSource' })
+    actor.send({ type: 'forgetRegion' })
+    expect(actor.getSnapshot().value).toBe('sourceSelect')
+    expect(actor.getSnapshot().context.region).toBeNull()
+    actor.send({ type: 'selectRegion' })
+    actor.send({ type: 'regionConfirmed', region })
+    actor.send({ type: 'back' })
+    actor.send({ type: 'forgetRegion' })
+    expect(actor.getSnapshot().value).toBe('idle')
     expect(actor.getSnapshot().context.region).toBeNull()
     actor.stop()
   })
@@ -206,10 +249,12 @@ const TRANSITIONS: readonly Row[] = [
   ['boot', { type: 'permissionsRequired' }, 'permissions'],
   ['boot', { type: 'ready' }, 'idle'],
   ['permissions', { type: 'ready' }, 'idle'],
+  ['idle', { type: 'forgetRegion' }, 'idle'],
   ['idle', { type: 'selectSource' }, 'sourceSelect'],
   ['idle', { type: 'prepared' }, 'countdown'],
   ['idle', { type: 'openSettings' }, 'settings'],
   ['idle', { type: 'openRecording', recordingId: 'r' }, 'done'],
+  ['sourceSelect', { type: 'forgetRegion' }, 'sourceSelect'],
   ['sourceSelect', { type: 'back' }, 'idle'],
   ['sourceSelect', { type: 'selectRegion' }, 'regionSelect'],
   ['sourceSelect', { type: 'prepared' }, 'countdown'],

@@ -5,9 +5,13 @@ import {
   IDLE_HEIGHT,
   isPopupState,
   layoutFor,
-  MAX_PILL_TOAST_SPACE,
+  MAX_PILL_SPACE,
+  NO_PILL_SPACE,
   PANEL_WIDTH,
   PILL_HEIGHT,
+  PILL_MENU_GAP,
+  PILL_MENU_LEFT,
+  PILL_MENU_WIDTH,
   PILL_TOAST_GAP,
   PILL_TOP_GAP,
   PILL_WIDTH,
@@ -17,7 +21,9 @@ import {
   SCREEN_GAP,
   TOAST_WIDTH,
   TRAY_GAP,
-  withToastSpace,
+  pillShape,
+  roundPillSpace,
+  withPillSpace,
   type PopupState,
 } from './sizes'
 
@@ -173,37 +179,77 @@ describe('every state of the machine', () => {
   })
 })
 
-describe('the toasts under the pill (Jornada 12)', () => {
-  it('has the numbers of the journey: a 280px toast, 12px under the 248x48 pill', () => {
+describe('the room under the pill: the ⋯ menu and the toasts (Jornadas 10 and 12)', () => {
+  const pill = layoutFor('recording')
+  const space = (menu: number, toasts: number) => ({ menu, toasts })
+
+  it('has the numbers of the journeys: a 280px toast 12px under the 248x48 pill, a 200px menu 8px under it and 44px in', () => {
     expect(TOAST_WIDTH).toBe(280)
     expect(PILL_TOAST_GAP).toBe(12)
+    expect(PILL_MENU_WIDTH).toBe(200)
+    expect(PILL_MENU_GAP).toBe(8)
+    expect(PILL_MENU_LEFT).toBe(44)
+    // The menu fits inside the pill's width: the window only grows down for it.
+    expect(PILL_MENU_LEFT + PILL_MENU_WIDTH).toBeLessThanOrEqual(PILL_WIDTH)
   })
 
-  it('leaves the pill alone while no toast shows', () => {
-    expect(withToastSpace(layoutFor('recording'), 0)).toBe(layoutFor('recording'))
-    expect(withToastSpace(layoutFor('paused'), Number.NaN)).toBe(layoutFor('paused'))
-    expect(withToastSpace(layoutFor('paused'), -5)).toBe(layoutFor('paused'))
+  it('leaves the pill alone while nothing shows under it', () => {
+    expect(withPillSpace(pill, NO_PILL_SPACE)).toBe(pill)
+    expect(withPillSpace(layoutFor('paused'), space(Number.NaN, Number.NaN))).toBe(
+      layoutFor('paused'),
+    )
+    expect(withPillSpace(layoutFor('paused'), space(-5, -5))).toBe(layoutFor('paused'))
+    expect(pillShape(pill, NO_PILL_SPACE)).toEqual([])
   })
 
   it('grows the pill to the toast width, and down by the gap and the toasts, in multiples of 4', () => {
-    const grown = withToastSpace(layoutFor('recording'), 61.5)
+    const grown = withPillSpace(pill, space(0, 61.5))
 
     expect(grown).toMatchObject({ form: 'pill', width: 280, height: 48 + 12 + 64 })
     expect(grown.width % 4).toBe(0)
     expect(grown.height % 4).toBe(0)
     // Everything else of the pill stays: its level, its capture exclusion, its blur rule.
-    expect({ ...grown, width: 248, height: 48 }).toEqual(layoutFor('recording'))
+    expect({ ...grown, width: 248, height: 48 }).toEqual(pill)
     expect(Object.isFrozen(grown)).toBe(true)
+    expect(pillShape(pill, space(0, 61.5))).toEqual([
+      { x: 16, y: 0, width: 248, height: 48 },
+      { x: 0, y: 60, width: 280, height: 64 },
+    ])
   })
 
-  it('does not let the toasts take more than the most it allows', () => {
-    expect(withToastSpace(layoutFor('recording'), 5000).height).toBe(48 + 12 + MAX_PILL_TOAST_SPACE)
-    expect(MAX_PILL_TOAST_SPACE % 4).toBe(0)
+  it('grows the pill down only for the menu: the gap and the menu, under the ⋯', () => {
+    const grown = withPillSpace(pill, space(94.5, 0))
+
+    expect(grown).toMatchObject({ form: 'pill', width: 248, height: 48 + 8 + 96 })
+    expect(grown.height % 4).toBe(0)
+    expect(pillShape(pill, space(94.5, 0))).toEqual([
+      { x: 0, y: 0, width: 248, height: 48 },
+      { x: 44, y: 56, width: 200, height: 96 },
+    ])
   })
 
-  it('never changes a panel, which draws its toasts inside itself', () => {
-    expect(withToastSpace(layoutFor('idle'), 80)).toBe(layoutFor('idle'))
-    expect(withToastSpace(layoutFor('stopping'), 80)).toBe(layoutFor('stopping'))
+  it('holds the taller of the two when the menu and the toasts show at once', () => {
+    expect(withPillSpace(pill, space(96, 40))).toMatchObject({ width: 280, height: 48 + 8 + 96 })
+    expect(withPillSpace(pill, space(20, 72))).toMatchObject({ width: 280, height: 48 + 12 + 72 })
+    expect(pillShape(pill, space(96, 40))).toEqual([
+      { x: 16, y: 0, width: 248, height: 48 },
+      { x: 60, y: 56, width: 200, height: 96 },
+      { x: 0, y: 60, width: 280, height: 40 },
+    ])
+  })
+
+  it('does not let the menu or the toasts take more than the most it allows', () => {
+    expect(withPillSpace(pill, space(0, 5000)).height).toBe(48 + 12 + MAX_PILL_SPACE)
+    expect(withPillSpace(pill, space(5000, 0)).height).toBe(48 + 8 + MAX_PILL_SPACE)
+    expect(MAX_PILL_SPACE % 4).toBe(0)
+    expect(roundPillSpace(5000)).toBe(MAX_PILL_SPACE)
+    expect(roundPillSpace(0.5)).toBe(4)
+  })
+
+  it('never changes a panel, which draws its menus and toasts inside itself', () => {
+    expect(withPillSpace(layoutFor('idle'), space(96, 80))).toBe(layoutFor('idle'))
+    expect(withPillSpace(layoutFor('stopping'), space(96, 80))).toBe(layoutFor('stopping'))
+    expect(pillShape(layoutFor('idle'), space(96, 80))).toEqual([])
   })
 })
 

@@ -57,6 +57,7 @@ interface Handle {
   readonly hidesOnBlur: boolean
   setHidesOnBlur(enabled: boolean): void
   setState(state: string): void
+  setPillSpace(space: { menu: number; toasts: number }): void
   show(): void
   hide(): void
   toggle(): void
@@ -351,6 +352,32 @@ test.describe('the size of each state', () => {
     await setState(app, 'sourceSelect')
     await expect.poll(async () => (await windowInfo(app)).visible).toBe(true)
     await expectSize(app, 360, 400, 'sourceSelect')
+  })
+
+  test('grows the pill down for the open ⋯ menu, and back to 248x48 when it closes', async ({
+    app,
+  }) => {
+    await waitUntilShown(app)
+    await setState(app, 'recording')
+    await expectSize(app, 248, 48, 'recording')
+    const before = await windowInfo(app)
+    const room = (space: { menu: number; toasts: number }) =>
+      app.evaluate((_electron, next) => {
+        ;(Reflect.get(globalThis, '__keyrecTestPopup') as Handle).setPillSpace(next)
+      }, space)
+
+    // A menu 95px tall: 8px under the pill and 96 (rounded up to 4) more, the width unchanged.
+    await room({ menu: 95, toasts: 0 })
+    await expectSize(app, 248, 48 + 8 + 96, 'recording with the menu open')
+    const open = await windowInfo(app)
+    expect(Math.abs(anchorOf(open).x - anchorOf(before).x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(anchorOf(open).y - anchorOf(before).y)).toBeLessThanOrEqual(1)
+    // With a toast as well: the toast's 280px, and the taller of the two.
+    await room({ menu: 95, toasts: 40 })
+    await expectSize(app, 280, 48 + 8 + 96, 'recording with the menu and a toast')
+
+    await room({ menu: 0, toasts: 0 })
+    await expectSize(app, 248, 48, 'recording with the menu closed')
   })
 
   test('puts the pill at the top centre, 12px down, when nobody has placed the window', async ({

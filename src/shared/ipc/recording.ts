@@ -15,6 +15,10 @@ import { levelsSchema } from './recorder'
 //   countdownEndsAt                   when the countdown ends (wall clock), or null outside it
 //   countdownSec                      the length of the countdown, for its ring
 //   source                            what the next recording captures (Sources, 4.2)
+//   region                            the area confirmed in the region overlay (Enter, Jornada 08),
+//                                     in physical pixels of its display, or null. It holds through
+//                                     Idle and Sources until another source is chosen, and the next
+//                                     recording captures it while `source.kind` is `region`
 //   recordingId                       the library id of the recording of Done (trx.get): the one
 //                                     that was just finalized, or the one `recording.openRecording`
 //                                     opened
@@ -35,6 +39,15 @@ export type RecordingSource = z.infer<typeof sourceSchema>
 
 const wallClock = z.number().nonnegative()
 
+/** The confirmed region of the snapshot: its rectangle on its display, in physical pixels. */
+const regionSchema = z.strictObject({
+  x: z.int().nonnegative(),
+  y: z.int().nonnegative(),
+  width: z.int().positive(),
+  height: z.int().positive(),
+})
+export type RecordingRegion = z.infer<typeof regionSchema>
+
 const snapshotSchema = z.strictObject({
   state: z.enum(RECORDING_STATES),
   revision: z.int().nonnegative(),
@@ -48,6 +61,7 @@ const snapshotSchema = z.strictObject({
   countdownEndsAt: wallClock.nullable(),
   countdownSec: z.int().nonnegative().max(60),
   source: sourceSchema,
+  region: regionSchema.nullable(),
   /** Whether the microphone of the recording that runs is muted (`recording.setMicMuted`). */
   micMuted: z.boolean(),
 })
@@ -128,12 +142,17 @@ export const contract = defineContract({
      */
     'recording.discard': { request: z.void(), response: z.void() },
     /**
-     * How high the toasts under the pill are, in CSS pixels, 0 when there are none (Jornada 12). The
-     * pill's window grows to hold them and shrinks back (src/main/windows/popup.ts, "Toasts under the
-     * pill"). Ignored while the pop-up is a panel, which draws its toasts inside itself.
+     * What the pill needs under it, in CSS pixels, 0 for nothing (DESIGN_SPEC 4.4, Jornadas 10 and
+     * 12): `menu` is the height of the open ⋯ menu, which opens 8px under the pill, below the ⋯, and
+     * `toasts` the height of the toasts, 12px under it. The pill's window grows to hold them and
+     * shrinks back (src/main/windows/popup.ts, "Room under the pill"). Ignored while the pop-up is a
+     * panel, which draws its menus and toasts inside itself.
      */
-    'recording.setToastSpace': {
-      request: z.strictObject({ height: z.number().nonnegative().max(2000) }),
+    'recording.setPillSpace': {
+      request: z.strictObject({
+        menu: z.number().nonnegative().max(2000),
+        toasts: z.number().nonnegative().max(2000),
+      }),
       response: z.void(),
     },
   },
@@ -157,6 +176,7 @@ const idle: RecordingSnapshot = {
   countdownEndsAt: null,
   countdownSec: 3,
   source: { kind: 'screen', id: null },
+  region: null,
   micMuted: false,
 }
 export const samples = defineSamples(contract, {
@@ -190,9 +210,24 @@ export const samples = defineSamples(contract, {
   },
   'recording.addMarker': { valid: [undefined], invalid: [null, {}, 1000] },
   'recording.discard': { valid: [undefined], invalid: [null, {}, 'all'] },
-  'recording.setToastSpace': {
-    valid: [{ height: 0 }, { height: 72 }, { height: 61.5 }],
-    invalid: [null, {}, 72, { height: -1 }, { height: Number.NaN }, { height: 72, width: 280 }],
+  'recording.setPillSpace': {
+    valid: [
+      { menu: 0, toasts: 0 },
+      { menu: 95, toasts: 0 },
+      { menu: 0, toasts: 61.5 },
+      { menu: 95, toasts: 72 },
+    ],
+    invalid: [
+      null,
+      {},
+      72,
+      { height: 72 },
+      { menu: 95 },
+      { menu: -1, toasts: 0 },
+      { menu: 0, toasts: Number.NaN },
+      { menu: 0, toasts: 3000 },
+      { menu: 0, toasts: 0, width: 280 },
+    ],
   },
   'recording.levels': {
     valid: [
@@ -234,6 +269,11 @@ export const samples = defineSamples(contract, {
       { ...idle, state: 'error', error: 'CAP_E_STREAM' },
       { ...idle, state: 'paused', startedAt: 1000, pausedMs: 200, pausedAt: 5000 },
       { ...idle, state: 'recording', startedAt: 1000, micMuted: true },
+      {
+        ...idle,
+        source: { kind: 'region', id: null },
+        region: { x: 40, y: 20, width: 640, height: 360 },
+      },
       { ...idle, state: 'done', recordingId: '0b7e4c52-5a58-4b0a-9a35-2d6f6f3c1a11' },
       {
         ...idle,
@@ -252,6 +292,9 @@ export const samples = defineSamples(contract, {
       { ...idle, transcriptError: 'NO_MODEL' },
       { ...idle, source: { kind: 'tab', id: null } },
       { ...idle, micMuted: 'yes' },
+      { ...idle, region: { x: 0, y: 0, width: 0, height: 360 } },
+      { ...idle, region: { x: 1.5, y: 0, width: 640, height: 360 } },
+      { ...idle, region: { x: 0, y: 0, width: 640, height: 360, displayId: 1 } },
     ],
   },
 })

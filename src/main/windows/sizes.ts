@@ -27,13 +27,25 @@ export const PILL_HEIGHT = 48
 /**
  * A toast under the pill (Jornada 12, "Toast 280 sob a pílula"): 280 wide (DESIGN_SPEC 3.7), centred
  * under the 248px pill, so it overhangs it by 16px on each side, and 12px below it (the gap of the
- * journey's column). While one shows, the pill's window grows to hold it (`withToastSpace`).
+ * journey's column). While one shows, the pill's window grows to hold it (`withPillSpace`).
  */
 export const TOAST_WIDTH = 280
 export const PILL_TOAST_GAP = 12
 
-/** The most room the toasts under the pill may take: three of them, of three lines each. */
-export const MAX_PILL_TOAST_SPACE = 400
+/**
+ * The ⋯ menu of the pill (DESIGN_SPEC 4.4, Jornada 10 "Menu ⋯", `pill_menu` of jornada.py): 200 wide,
+ * 8px under the pill and 44px from its left edge, under the ⋯. It fits inside the pill's 248px, so
+ * the window only grows down while it is open (`withPillSpace`). App.vue puts the menu there.
+ */
+export const PILL_MENU_WIDTH = 200
+export const PILL_MENU_LEFT = 44
+export const PILL_MENU_GAP = 8
+
+/**
+ * The most room the menu, or the toasts, under the pill may take: three toasts of three lines each,
+ * and much more than the four entries of the menu.
+ */
+export const MAX_PILL_SPACE = 400
 
 /** Height of the idle panel, which is `--size-idle-height` of tokens.css (the pins need 28px rows). */
 export const IDLE_HEIGHT = 236
@@ -163,18 +175,74 @@ export function layoutFor(state: PopupState): PopupLayout {
 }
 
 /**
- * The layout of a state with the toasts that show under the pill: `space` is the height they take
- * (the page measures it, 0 when there are none). The window keeps its anchor, the middle of its top
- * edge, so the pill stays where it is and the window grows down and to both sides. The extra height
- * is rounded up to a multiple of 4, like every size here. A panel draws its toasts inside itself and
- * is never changed.
+ * What shows under the pill, as the page measures it, in CSS pixels: the height of the open ⋯ menu
+ * and the height of the toasts. 0 for what is not there.
  */
-export function withToastSpace(layout: PopupLayout, space: number): PopupLayout {
-  if (layout.form !== 'pill' || !(space > 0)) return layout
-  const extra = Math.ceil(Math.min(space, MAX_PILL_TOAST_SPACE) / 4) * 4
+export interface PillSpace {
+  readonly menu: number
+  readonly toasts: number
+}
+
+export const NO_PILL_SPACE: PillSpace = Object.freeze({ menu: 0, toasts: 0 })
+
+/** A measured height, rounded up to a multiple of 4 and capped; 0 for nothing (or not a number). */
+export function roundPillSpace(height: number): number {
+  return height > 0 ? Math.ceil(Math.min(height, MAX_PILL_SPACE) / 4) * 4 : 0
+}
+
+/**
+ * The layout of a state with what shows under the pill: the ⋯ menu, 8px under it, and the toasts,
+ * 12px under it, each as high as `space` says (rounded up to a multiple of 4, like every size here).
+ * The window keeps its anchor, the middle of its top edge, so the pill stays where it is and the
+ * window grows down, and to both sides for the toasts, which are wider than the pill. When both show
+ * the window holds the taller. A panel draws its menus and toasts inside itself and is never changed.
+ */
+export function withPillSpace(layout: PopupLayout, space: PillSpace): PopupLayout {
+  if (layout.form !== 'pill') return layout
+  const menu = roundPillSpace(space.menu)
+  const toasts = roundPillSpace(space.toasts)
+  const below = Math.max(
+    menu > 0 ? PILL_MENU_GAP + menu : 0,
+    toasts > 0 ? PILL_TOAST_GAP + toasts : 0,
+  )
+  if (below === 0) return layout
   return Object.freeze({
     ...layout,
-    width: Math.max(layout.width, TOAST_WIDTH),
-    height: layout.height + PILL_TOAST_GAP + extra,
+    width: toasts > 0 ? Math.max(layout.width, TOAST_WIDTH) : layout.width,
+    height: layout.height + below,
   })
+}
+
+/** A rectangle of a window shape, in the window's own coordinates. */
+export interface ShapeRect {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+/**
+ * The shape of the pill's window while something shows under it: the pill, centred at the top, the
+ * menu under the ⋯ and the toasts, the full width, under their gap. Nothing (`[]`, a plain rectangle)
+ * when the window is only the pill, or a panel.
+ */
+export function pillShape(layout: PopupLayout, space: PillSpace): ShapeRect[] {
+  const grown = withPillSpace(layout, space)
+  if (grown === layout) return []
+  const left = Math.round((grown.width - layout.width) / 2)
+  const rects: ShapeRect[] = [{ x: left, y: 0, width: layout.width, height: layout.height }]
+  const menu = roundPillSpace(space.menu)
+  if (menu > 0) {
+    rects.push({
+      x: left + PILL_MENU_LEFT,
+      y: layout.height + PILL_MENU_GAP,
+      width: PILL_MENU_WIDTH,
+      height: menu,
+    })
+  }
+  const toasts = roundPillSpace(space.toasts)
+  if (toasts > 0) {
+    rects.push({ x: 0, y: layout.height + PILL_TOAST_GAP, width: grown.width, height: toasts })
+  }
+  return rects
 }

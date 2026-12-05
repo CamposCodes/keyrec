@@ -87,3 +87,36 @@ it('publishes the timer fields and the recording id, never a path', async () => 
   expect(getRecordingSnapshot()).toMatchObject({ state: 'done', recordingId: 'rec-1' })
   expect(JSON.stringify(getRecordingSnapshot())).not.toContain('"v"')
 })
+
+it('publishes the confirmed region as its rectangle, kept in Idle, and null once forgotten', async () => {
+  const { getRecordingSnapshot } = await import('../capture/recording-snapshot')
+  host.status.mockReturnValue(snapshot('win32', true))
+  host.subscribe.mockReturnValue(host.unsubscribe)
+  await recordingModule.start?.()
+  const actor = getRecordingActor()
+  expect(getRecordingSnapshot().region).toBeNull()
+  actor.send({ type: 'selectSource' })
+  actor.send({ type: 'selectRegion' })
+  actor.send({
+    type: 'regionConfirmed',
+    region: {
+      displayId: 9,
+      x: 40,
+      y: 20,
+      width: 640,
+      height: 360,
+      displayWidth: 1920,
+      displayHeight: 1080,
+      scaleFactor: 1.5,
+    },
+  })
+  expect(getRecordingSnapshot().region).toEqual({ x: 40, y: 20, width: 640, height: 360 })
+  actor.send({ type: 'back' })
+  expect(getRecordingSnapshot()).toMatchObject({
+    state: 'idle',
+    region: { x: 40, y: 20, width: 640, height: 360 },
+  })
+  actor.send({ type: 'forgetRegion' })
+  expect(getRecordingSnapshot().region).toBeNull()
+  await recordingModule.dispose?.()
+})

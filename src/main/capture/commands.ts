@@ -46,23 +46,32 @@ export class RecordingCommands {
     return this.start(false)
   }
 
-  startRegion(): Promise<void> {
+  /**
+   * Opens the region overlay. `fallback` is the source to go back to when Esc closes it while no area
+   * is kept (the source before REGION was chosen in Sources).
+   */
+  startRegion(fallback?: RecordingSource): Promise<void> {
     if (this.disposed || this.preparation || this.session) return Promise.resolve()
-    return this.start(true)
+    return this.start(true, fallback)
   }
 
   /**
    * The choice of the Sources view (DESIGN_SPEC 4.2): it holds for the next recording. REGION opens
    * the crosshair overlay at once; Enter there goes back to Sources with the area kept (the machine's
-   * `regionConfirmed`), and the start from Sources records that area.
+   * `regionConfirmed`), and the next start, from Sources or from Idle, records that area. Esc keeps
+   * the area kept before, if there is one, or else goes back to the source chosen before. Any other
+   * source forgets the area (`forgetRegion`).
    */
   chooseSource(source: RecordingSource): Promise<void> {
     if (this.disposed) return Promise.resolve()
+    const before = getRecordingSnapshot().source
     setRecordingSource(source)
-    return source.kind === 'region' ? this.startRegion() : Promise.resolve()
+    if (source.kind === 'region') return this.startRegion(before)
+    this.actor.send({ type: 'forgetRegion' })
+    return Promise.resolve()
   }
 
-  private start(regionRequested: boolean): Promise<void> {
+  private start(regionRequested: boolean, fallback?: RecordingSource): Promise<void> {
     if (this.actor.getSnapshot().matches('done')) this.actor.send({ type: 'newRecording' })
     if (this.actor.getSnapshot().matches('error')) this.actor.send({ type: 'back' })
     const from = this.actor.getSnapshot()
@@ -71,18 +80,20 @@ export class RecordingCommands {
     if (!from.matches('idle') && !fromSources) return Promise.resolve()
     const controller = new AbortController()
     this.preparation = controller
-    return this.enqueue(() => this.prepare(controller.signal, regionRequested)).finally(() => {
-      this.preparation = undefined
-    })
+    return this.enqueue(() => this.prepare(controller.signal, regionRequested, fallback)).finally(
+      () => {
+        this.preparation = undefined
+      },
+    )
   }
 
   /**
-   * The area confirmed in the overlay, while Sources is open and REGION is still the choice: what a
-   * start from Sources records. `null` otherwise.
+   * The area confirmed in the overlay, while REGION is still the choice: what a start from Idle or
+   * from Sources records. `null` otherwise.
    */
   private keptRegion(): CaptureRegion | null {
     const snapshot = this.actor.getSnapshot()
-    if (!snapshot.matches('sourceSelect')) return null
+    if (!snapshot.matches('idle') && !snapshot.matches('sourceSelect')) return null
     if (getRecordingSnapshot().source.kind !== 'region') return null
     return snapshot.context.region
   }
@@ -132,7 +143,11 @@ export class RecordingCommands {
     })
   }
 
-  private async prepare(signal: AbortSignal, regionRequested: boolean): Promise<void> {
+  private async prepare(
+    signal: AbortSignal,
+    regionRequested: boolean,
+    fallback?: RecordingSource,
+  ): Promise<void> {
     const capture = getCaptureWindow()
     let writer: ChunkWriter | undefined
     try {
@@ -147,7 +162,8 @@ export class RecordingCommands {
       const caps = getCaptureCapabilities()
       const systemAudio = settings.capture.systemAudioEnabled && caps.systemAudio.available
       const usePicker = caps.systemPicker || caps.displayServer === 'wayland'
-      // The area confirmed in the overlay earlier, for a start from Sources; none for any other start.
+      // The area confirmed in the overlay earlier, for a start from Idle or Sources while REGION is
+      // the choice; none for any other start.
       const region = regionRequested ? undefined : (this.keptRegion() ?? undefined)
       if ((regionRequested || region) && usePicker)
         throw new KeyrecError('CAP_E_STREAM', 'Region selection requires a known display')
@@ -165,6 +181,9 @@ export class RecordingCommands {
           signal.removeEventListener('abort', cancel)
         })
         if (selection.status === 'cancelled') {
+          // Esc with no area kept from before: the source goes back to the one chosen before REGION.
+          if (fallback && this.actor.getSnapshot().context.region === null)
+            setRecordingSource(fallback)
           // Esc goes back to where the overlay was opened from: Sources, or Idle.
           this.actor.send({ type: fromSources ? 'back' : 'cancelled' })
           if (!this.disposed) findPopup()?.show()
