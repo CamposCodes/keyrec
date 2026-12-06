@@ -10,25 +10,30 @@ function factory() {
 
 const read = (path: string) => Buffer.from(path)
 
+const FILES = [
+  [1, 'a.png'],
+  [1.25, 'a@1.25x.png'],
+  [1.5, 'a@1.5x.png'],
+  [2, 'a@2x.png'],
+] as const
+
 describe('buildTrayImage', () => {
   it('marks the image as a template on macOS', () => {
     const { image, factory: images } = factory()
-    buildTrayImage(images, ['a.png', 'a@2x.png'], 'darwin', read)
+    buildTrayImage(images, FILES, 'darwin', read)
     expect(image.setTemplateImage).toHaveBeenCalledWith(true)
-    expect(image.addRepresentation).toHaveBeenCalledTimes(2)
+    expect(image.addRepresentation).toHaveBeenCalledTimes(4)
   })
 
-  it('leaves the image as it is on Windows', () => {
+  it('leaves the image as it is on Windows, with one representation per scale', () => {
     const { image, factory: images } = factory()
-    buildTrayImage(images, ['a.png', 'a@2x.png'], 'win32', read)
+    buildTrayImage(images, FILES, 'win32', read)
     expect(image.setTemplateImage).not.toHaveBeenCalled()
-    expect(image.addRepresentation).toHaveBeenNthCalledWith(1, {
-      scaleFactor: 1,
-      buffer: Buffer.from('a.png'),
-    })
-    expect(image.addRepresentation).toHaveBeenNthCalledWith(2, {
-      scaleFactor: 2,
-      buffer: Buffer.from('a@2x.png'),
+    FILES.forEach(([scaleFactor, path], index) => {
+      expect(image.addRepresentation).toHaveBeenNthCalledWith(index + 1, {
+        scaleFactor,
+        buffer: Buffer.from(path),
+      })
     })
   })
 })
