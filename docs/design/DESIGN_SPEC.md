@@ -517,7 +517,7 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
 - **Tray / menu bar:**
   - 16×16 colored icon, the same on every OS: a small c keycap. Closed (pop-up hidden): white cap, no LED. Open: red cap, no LED. Recording: red cap, LED blinking (1600 ms; reduced motion keeps it steady), plus the elapsed time as the macOS tray title. Transcribing: red cap with a loading arc (3/4 ring, white on a dark-red disc) turning where the LED sits, at most 4 fps; reduced motion: the arc stays still. The cap is the realistic keycap of the sprites, drawn on the pixel grid at each Windows scale: 16, 20, 24 and 32 px (100%, 125%, 150%, 200%), with the c as a pixel-aligned arc. Ship colored PNG frames at those four scales (`build/tray/`); no template image. Source: `docs/design/icones/icones.py` (MARCA.md §3).
   - App icon (MARCA.md §4): the realistic red c keycap, no LED, on Night Board. Three drawings: master (96 px and up), medium optical size with a larger Sora 600 c (40 to 64 px), pixel grid (16, 20, 24, 32 px). ICO with 16, 20, 24, 32, 40, 48, 64, 128 and 256 px for the exe, the one-click installer and the uninstaller; ICNS; Linux PNG 16 to 512. Source: `docs/design/icones/icones.py`; rendered by `build/icons/generate-icons.cjs`.
-  - Left click toggles the pop-up. Right click opens a menu: Start/Stop, Pause, Open last transcript, Settings, Quit.
+  - Left click toggles the pop-up. Right click opens a menu: Start/Stop, Pause, Open last transcript, Settings, Reset window position (pt-BR "Restaurar posição padrão"), Quit.
 - **Global hotkeys (defaults, configurable):**
   - Start/Stop `CmdOrCtrl+Shift+R`
   - Pause `CmdOrCtrl+Shift+P`
