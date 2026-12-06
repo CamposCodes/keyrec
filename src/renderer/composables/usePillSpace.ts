@@ -1,4 +1,12 @@
-import { getCurrentInstance, onBeforeUnmount, watch, type Ref } from 'vue'
+import {
+  getCurrentInstance,
+  onBeforeUnmount,
+  shallowRef,
+  watch,
+  type Ref,
+  type ShallowRef,
+} from 'vue'
+import type { PillGrowthAnswer } from '../../shared/ipc/recording'
 
 // The room under the pill (DESIGN_SPEC 4.4, Jornadas 10 and 12). The pill's window is 248×48, so the
 // ⋯ menu and the toasts, which show under the pill, would be cut off. This composable tells main how
@@ -15,6 +23,14 @@ import { getCurrentInstance, onBeforeUnmount, watch, type Ref } from 'vue'
 //
 // Both are measured with a ResizeObserver. Only a change is sent, and 0 for what goes (the menu
 // closes, the pill becomes a panel, or the page unloads).
+//
+// Which way. Main answers each call with the way the window grows (`growth`): `down`, the design, or
+// `up` for a pill in the lower half of its work area, whose menu and toasts App.vue then draws above
+// it. The way has to be known before the window grows, or the page would draw the room on the wrong
+// side for a frame. So when something opens (all was 0, and now something is not), the composable
+// first asks with zeros, which changes nothing in main and answers the way the room would open from
+// where the pill is now, and sends the height once the answer is in. Main decides the way at that
+// moment too, from the same place, so the two agree; while it stays open the way does not change.
 
 type PillSpaceBridge = Pick<Window['keyrec']['recording'], 'setPillSpace'>
 
@@ -28,19 +44,57 @@ export const PILL_MENU_SELECTOR = '.kr-menu'
 const heightOf = (element: Element | null | undefined): number =>
   element == null ? 0 : Math.max(0, Math.ceil(element.getBoundingClientRect().height))
 
+interface Space {
+  readonly menu: number
+  readonly toasts: number
+}
+
+const NOTHING: Space = { menu: 0, toasts: 0 }
+const isNothing = (space: Space): boolean => space.menu === 0 && space.toasts === 0
+
+export interface PillSpaceState {
+  /** Which way the pill's window grows for the menu and the toasts, as main last said. */
+  readonly growth: Readonly<ShallowRef<PillGrowthAnswer>>
+}
+
 export function usePillSpace(
   targets: PillSpaceTargets,
   bridge: PillSpaceBridge = window.keyrec.recording,
-): void {
-  let sent = { menu: 0, toasts: 0 }
+): PillSpaceState {
+  /** What main has been told, or is about to be told once the way is known. */
+  let sent: Space = NOTHING
+  /** A question with zeros is on its way: what opens is sent when its answer is in. */
+  let asking = false
   let toastsElement: HTMLElement | null | undefined
   let menuElement: Element | null = null
+  const growth = shallowRef<PillGrowthAnswer>('down')
+
+  const tell = (space: Space): Promise<void> =>
+    bridge.setPillSpace(space).then(
+      // A stand-in bridge (the component tests) answers nothing: the way stays what it was.
+      (answer: { readonly growth?: PillGrowthAnswer } | undefined) => {
+        if (answer?.growth !== undefined) growth.value = answer.growth
+      },
+      () => undefined,
+    )
 
   const send = (): void => {
     const next = { menu: heightOf(menuElement), toasts: heightOf(toastsElement) }
     if (next.menu === sent.menu && next.toasts === sent.toasts) return
+    const opening = isNothing(sent) && !isNothing(next)
     sent = next
-    bridge.setPillSpace(next).catch(() => undefined)
+    // The answer to the question sends whatever is there by then.
+    if (asking) return
+    if (!opening) {
+      void tell(next)
+      return
+    }
+    asking = true
+    void tell(NOTHING).then(() => {
+      asking = false
+      // If it closed again in the meantime, main never heard of it, and there is nothing to say.
+      if (!isNothing(sent)) void tell(sent)
+    })
   }
 
   const resizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(send)
@@ -91,4 +145,6 @@ export function usePillSpace(
       send()
     })
   }
+
+  return { growth }
 }

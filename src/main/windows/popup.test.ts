@@ -53,6 +53,10 @@ const NEAR_THE_TOP: SettingsPatch = { window: { positions: { '1': pillAt(960, 10
 const IDLE_CENTRED = bounds(780, 402, 360, 236)
 /** The pill at its default: the top centre of display 1, 12px down. */
 const PILL_DEFAULT = bounds(836, 12, 248, 48)
+/** The pill at the bottom edge (`window.pillEdge`): 12px above the taskbar, 1040 - 12 - 48. */
+const PILL_BOTTOM = bounds(836, 980, 248, 48)
+/** The settings of a pill at the bottom edge that nobody dragged. */
+const AT_THE_BOTTOM: SettingsPatch = { window: { pillEdge: 'bottom' } }
 /** The pill where `NEAR_THE_TOP` put it. */
 const PILL_NEAR_THE_TOP = bounds(836, 100, 248, 48)
 
@@ -589,13 +593,30 @@ describe('where the pill goes', () => {
     expect(h.window.bounds).toEqual(PILL_DEFAULT)
   })
 
-  it('pushes a pill that grew for its toasts back inside the work area, as a last resort', () => {
+  it('grows up for its toasts near the bottom, so that the pill stays where it is', () => {
     const h = shownIn('recording', {
       settings: { window: { positions: { '1': pillAt(960, 980) } } },
     })
     expect(h.window.bounds).toEqual(bounds(836, 980, 248, 48))
     h.manager.setPillSpace(toasts(70))
-    expect(h.window.bounds).toEqual(bounds(820, 908, 280, 132))
+    // 84 (12 + 72) higher: the pill is still at 980, and the window ends above the taskbar.
+    expect(h.window.bounds).toEqual(bounds(820, 896, 280, 132))
+  })
+
+  it('pushes a pill that grew for its toasts back inside the work area, as a last resort', () => {
+    // A short work area: a pill in its upper half grows down past the bottom of it.
+    const short = display(1, bounds(0, 0, 1280, 600), bounds(0, 0, 1280, 560))
+    const h = shownIn('recording', {
+      displays: [short],
+      settings: { window: { positions: { '1': pillAt(640, 200, short) } } },
+    })
+    expect(h.window.bounds).toEqual(bounds(516, 200, 248, 48))
+    h.manager.setPillSpace(toasts(400))
+    // 48 + 12 + 400 = 460 high, which would end at 660: moved up to end at 560.
+    expect(h.window.bounds).toEqual(bounds(500, 100, 280, 460))
+    // And back where it was once the toasts are gone.
+    h.manager.setPillSpace(toasts(0))
+    expect(h.window.bounds).toEqual(bounds(516, 200, 248, 48))
   })
 })
 
@@ -706,17 +727,54 @@ describe('resetPosition', () => {
     expect(h.positions()).toEqual({})
   })
 
-  it('leaves a panel where it is, and the next pill goes to the default', () => {
+  it('puts a panel a person dragged back in the centre, and the next pill goes to the default', () => {
     const h = shownIn('idle', { settings: TWO_PLACES })
-    const before = h.window.calls.length
+    h.window.drag({ x: 40, y: 40 })
+    h.clock.advance(MOVE_SETTLE_MS)
+    const from = moves(h).length
 
     h.manager.resetPosition()
 
-    expect(h.window.calls).toHaveLength(before)
     expect(h.positions()).toEqual({})
+    expect(moves(h, from)).toEqual(['setBounds:360x236@780,402'])
+    expect(h.window.bounds).toEqual(IDLE_CENTRED)
+    // It stays centred for a change of size, as a panel nobody dragged.
+    h.manager.setState('sourceSelect')
+    h.clock.advance(RESIZE_DURATION_MS + 50)
+    expect(centreX(h.window.bounds)).toBe(960)
     h.manager.setState('recording')
     h.clock.advance(RESIZE_DURATION_MS + 50)
     expect(h.window.bounds).toEqual(PILL_DEFAULT)
+  })
+
+  it('puts a visible pill at the bottom edge when window.pillEdge says so', () => {
+    const h = shownIn('recording', {
+      displays: [PRIMARY, RIGHT],
+      settings: { window: { ...TWO_PLACES.window, pillEdge: 'bottom' } },
+    })
+    expect(h.window.bounds).toEqual(bounds(276, 300, 248, 48))
+
+    h.manager.resetPosition()
+
+    expect(h.positions()).toEqual({})
+    expect(h.window.bounds).toEqual(PILL_BOTTOM)
+  })
+
+  it('moves an open pill to its default growing the way that suits the new place', () => {
+    const h = shownIn('recording', {
+      settings: { window: { ...TWO_PLACES.window, pillEdge: 'bottom' } },
+    })
+    h.manager.setPillSpace(menu(96))
+    // In the upper half: the menu under the pill.
+    expect(h.window.bounds).toEqual(bounds(276, 300, 248, 152))
+    expect(h.manager.pillGrowth).toBe('down')
+
+    h.manager.resetPosition()
+
+    // At the bottom: the window grows up, the pill at 980 and the menu above it.
+    expect(h.manager.pillGrowth).toBe('up')
+    expect(h.window.bounds).toEqual(bounds(836, 876, 248, 152))
+    expect(h.window.callsLike('setShape').at(-1)).toBe('setShape:248x48@0,104,200x96@44,0')
   })
 
   it('does not move a hidden window, and the next show of the pill is at the default', () => {
@@ -1035,6 +1093,185 @@ describe('the ⋯ menu under the pill (DESIGN_SPEC 4.4, Jornada 10)', () => {
   })
 })
 
+describe('the pill at the bottom edge, which grows up (DESIGN_SPEC 5)', () => {
+  function pill(options: HarnessOptions = {}): Harness {
+    const h = createHarness({ settings: AT_THE_BOTTOM, ...options })
+    h.startReady()
+    h.manager.setState('recording')
+    h.clock.advance(MOVE_SETTLE_MS)
+    return h
+  }
+
+  it('sits at the bottom centre, 12px above the taskbar, when nobody placed it', () => {
+    const h = pill()
+    expect(h.window.bounds).toEqual(PILL_BOTTOM)
+    expect(h.manager.pillGrowth).toBe('up')
+  })
+
+  it('grows up for the open menu: the pill stays put, the menu 8px above it, under the ⋯', () => {
+    const h = pill()
+    h.manager.setPillSpace(menu(94.5))
+
+    // 8 + 96 more, all of it above: the window's top goes from 980 to 876.
+    expect(h.window.bounds).toEqual(bounds(836, 876, 248, 152))
+    expect(h.window.callsLike('setShape')).toEqual(['setShape:248x48@0,104,200x96@44,0'])
+    expect(h.manager.pillGrowth).toBe('up')
+  })
+
+  it('grows up for the toasts, 12px above the pill, and stays inside the work area', () => {
+    const h = pill()
+    h.manager.setPillSpace(toasts(70))
+
+    expect(h.window.bounds).toEqual(bounds(820, 896, 280, 132))
+    expect(h.window.callsLike('setShape')).toEqual(['setShape:248x48@16,84,280x72@0,0'])
+    const { y, height } = h.window.bounds
+    expect(y + height).toBeLessThanOrEqual(PRIMARY.workArea.y + PRIMARY.workArea.height)
+  })
+
+  it('shrinks back to the pill where it was once the room is gone', () => {
+    const h = pill()
+    h.manager.setPillSpace({ menu: 96, toasts: 40 })
+    expect(h.window.bounds).toEqual(bounds(820, 876, 280, 152))
+    h.manager.setPillSpace(menu(0))
+
+    expect(h.window.bounds).toEqual(PILL_BOTTOM)
+    expect(h.window.callsLike('setShape').at(-1)).toBe('setShape:')
+  })
+
+  it('keeps growing up while the room stays open, whatever else opens', () => {
+    const h = pill()
+    h.manager.setPillSpace(menu(96))
+    h.manager.setPillSpace({ menu: 96, toasts: 40 })
+    expect(h.manager.pillGrowth).toBe('up')
+    expect(h.window.bounds).toEqual(bounds(820, 876, 280, 152))
+  })
+
+  it('does not save its own growing and shrinking as a place', () => {
+    const h = pill()
+    h.manager.setPillSpace(menu(96))
+    h.clock.advance(MOVE_SETTLE_MS * 2)
+    h.manager.setPillSpace(menu(0))
+    h.clock.advance(MOVE_SETTLE_MS * 2)
+    expect(h.positions()).toEqual({})
+  })
+
+  it('saves the place of the pill, not of the grown window, when it is dragged while open', () => {
+    const h = pill()
+    h.manager.setPillSpace(menu(96))
+    // The window's top goes to 600, so the pill, 104px lower, is at 704.
+    h.window.drag({ x: 500, y: 600 })
+    h.clock.advance(MOVE_SETTLE_MS)
+    expect(h.positions()).toEqual({ '1': pillAt(624, 704) })
+
+    // Closing the menu leaves the pill where it was dragged.
+    h.manager.setPillSpace(menu(0))
+    expect(h.window.bounds).toEqual(bounds(500, 704, 248, 48))
+  })
+
+  it('stays out of the capture, grown or not', () => {
+    const h = pill()
+    expect(h.window.callsLike('setContentProtection')).toEqual(['setContentProtection:true'])
+    h.manager.setPillSpace(menu(96))
+    h.manager.setPillSpace(menu(0))
+    expect(h.window.callsLike('setContentProtection')).toEqual(['setContentProtection:true'])
+  })
+
+  it('goes where a person dragged it, over the edge the setting says', () => {
+    const h = createHarness({
+      settings: { window: { pillEdge: 'bottom', positions: { '1': pillAt(400, 300) } } },
+    })
+    h.startReady()
+    h.manager.setState('recording')
+    expect(h.window.bounds).toEqual(bounds(276, 300, 248, 48))
+    expect(h.manager.pillGrowth).toBe('down')
+  })
+
+  it('moves a pill nobody placed to the new edge when the setting changes, and not one a person placed', () => {
+    const h = createHarness()
+    h.startReady()
+    h.manager.setState('recording')
+    h.clock.advance(MOVE_SETTLE_MS)
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+
+    h.settings.service.set({ window: { pillEdge: 'bottom' } })
+    expect(h.window.bounds).toEqual(PILL_BOTTOM)
+    h.clock.advance(MOVE_SETTLE_MS)
+    expect(h.positions()).toEqual({})
+
+    h.window.drag({ x: 500, y: 300 })
+    h.clock.advance(MOVE_SETTLE_MS)
+    h.settings.service.set({ window: { pillEdge: 'top' } })
+    expect(h.window.bounds).toEqual(bounds(500, 300, 248, 48))
+  })
+
+  it('says, while the window is a panel, the way the pill would grow', () => {
+    expect(shownIn('idle', { settings: AT_THE_BOTTOM }).manager.pillGrowth).toBe('up')
+    expect(shownIn('idle', { settings: {} }).manager.pillGrowth).toBe('down')
+    // A remembered place in the upper half wins over the bottom edge.
+    expect(
+      shownIn('idle', { settings: { window: { ...NEAR_THE_TOP.window, pillEdge: 'bottom' } } })
+        .manager.pillGrowth,
+    ).toBe('down')
+  })
+})
+
+describe('a pill dragged across the middle of its work area', () => {
+  /** The pill at the top centre, as nobody placed it. */
+  function pill(): Harness {
+    const h = createHarness()
+    h.startReady()
+    h.manager.setState('recording')
+    h.clock.advance(MOVE_SETTLE_MS)
+    return h
+  }
+
+  it('grows up the next time its room opens once it is in the lower half, and down again above', () => {
+    const h = pill()
+    expect(h.manager.pillGrowth).toBe('down')
+
+    // Its centre at 724, below the middle of the 1040px work area.
+    h.window.drag({ x: 500, y: 700 })
+    h.clock.advance(MOVE_SETTLE_MS)
+    expect(h.manager.pillGrowth).toBe('up')
+    h.manager.setPillSpace(menu(96))
+    expect(h.window.bounds).toEqual(bounds(500, 596, 248, 152))
+    h.manager.setPillSpace(menu(0))
+    expect(h.window.bounds).toEqual(bounds(500, 700, 248, 48))
+
+    h.window.drag({ x: 500, y: 200 })
+    h.clock.advance(MOVE_SETTLE_MS)
+    h.manager.setPillSpace(menu(96))
+    expect(h.manager.pillGrowth).toBe('down')
+    expect(h.window.bounds).toEqual(bounds(500, 200, 248, 152))
+  })
+
+  it('does not flip while its room is open: the next opening decides', () => {
+    const h = pill()
+    h.manager.setPillSpace(menu(96))
+    h.window.drag({ x: 500, y: 700 })
+    h.clock.advance(MOVE_SETTLE_MS)
+    expect(h.positions()).toEqual({ '1': pillAt(624, 700) })
+    expect(h.manager.pillGrowth).toBe('down')
+
+    h.manager.setPillSpace(menu(0))
+    h.manager.setPillSpace(menu(96))
+    expect(h.manager.pillGrowth).toBe('up')
+    expect(h.window.bounds).toEqual(bounds(500, 596, 248, 152))
+  })
+
+  it('grows down right at the middle, as the design draws it', () => {
+    const h = pill()
+    // Centre at exactly 520, the middle of the work area.
+    h.window.drag({ x: 500, y: 496 })
+    h.clock.advance(MOVE_SETTLE_MS)
+    expect(h.manager.pillGrowth).toBe('down')
+    // A few pixels lower (a move within 2px of the last is not taken for a drag).
+    h.window.drag({ x: 500, y: 500 })
+    h.clock.advance(MOVE_SETTLE_MS)
+    expect(h.manager.pillGrowth).toBe('up')
+  })
+})
+
 describe('a window that is hidden when the state changes', () => {
   it('comes back, without taking focus, for a state that has to be seen', () => {
     const h = shownIn('idle')
@@ -1144,6 +1381,17 @@ describe('keeping the window out of the capture', () => {
       'setContentProtection:false',
     ])
   })
+
+  it.each(['top', 'bottom'] as const)(
+    'holds for the pill at the %s edge, with its menu open and closed',
+    (pillEdge) => {
+      const h = shownIn('recording', { settings: { window: { pillEdge } } })
+      h.manager.setPillSpace(menu(96))
+      h.manager.setPillSpace({ menu: 96, toasts: 40 })
+      h.manager.setPillSpace(menu(0))
+      expect(h.window.callsLike('setContentProtection')).toEqual(['setContentProtection:true'])
+    },
+  )
 
   it('is not asked for when the person chose to show the pop-up in the recording', () => {
     const h = shownIn('idle', {

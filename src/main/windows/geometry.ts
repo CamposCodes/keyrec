@@ -1,5 +1,6 @@
 import type { Point, Rectangle, Size } from 'electron'
-import { PILL_TOP_GAP } from './sizes'
+import type { PillEdge } from '../../shared/settingsSchema'
+import { PILL_TOP_GAP, type PillGrowth } from './sizes'
 
 // The geometry of the pop-up (UI-05): where it goes, and how a place is remembered. Pure functions
 // over rectangles and points in DIPs, so every rule is tested with made-up displays and nothing here
@@ -10,11 +11,13 @@ import { PILL_TOP_GAP } from './sizes'
 // of the display that is not under the menu bar, the Dock or the taskbar.
 //
 // A panel is centred in the work area, both ways (`centreAnchor`). The pill hangs from the middle of
-// the top edge of the work area, 12px down (`pillAnchor`), or from where a person dragged it. That
-// place is remembered with the size of the work area and the scale of the display, and it is used
-// again only while both are the same and the whole pill still fits in the work area
-// (`validStoredAnchor`). `clampInto` is the last safety net, for a pill that grew down for its menu or
-// toasts.
+// the top edge of the work area, 12px down, or sits 12px above its bottom edge, as the setting
+// `window.pillEdge` says (`pillAnchor`), or it is where a person dragged it. That place is remembered
+// with the size of the work area and the scale of the display, and it is used again only while both
+// are the same and the whole pill still fits in the work area (`validStoredAnchor`). A pill in the
+// upper half of its work area grows down for its menu and toasts, one in the lower half grows up
+// (`pillGrowth`). `clampInto` is the last safety net, for a pill whose window grew past the work area
+// all the same (a short work area, or a pill right at the middle).
 
 /**
  * A remembered place: the anchor, as an offset from the top left of the work area of its display, and
@@ -94,19 +97,33 @@ export function centreAnchor(area: Rectangle, size: Size): Point {
   return { x: area.x + area.width / 2, y: area.y + Math.round((area.height - size.height) / 2) }
 }
 
-/** The edge of the work area that the pill sits at by default. Only the top for now. */
-export type PillEdge = 'top'
+/** The edge of the work area that the pill sits at by default: the setting `window.pillEdge`. */
+export type { PillEdge }
 
 const PILL_EDGE_Y: Readonly<Record<PillEdge, (area: Rectangle, size: Size) => number>> = {
   top: (area) => area.y + PILL_TOP_GAP,
+  // The anchor is the top of the pill, so the pill's own height goes above the gap.
+  bottom: (area, size) => area.y + area.height - PILL_TOP_GAP - size.height,
 }
 
 /**
  * The pill's default: the horizontal centre of the work area, at `edge`. At the top it hangs 12px
- * below the top of the work area. A pill at the bottom will need its height, hence `size`.
+ * below the top of the work area; at the bottom its lower edge is 12px above the bottom of the work
+ * area, which is the top of the taskbar. `size` is the pill's own size, without the room for its menu
+ * or its toasts.
  */
 export function pillAnchor(area: Rectangle, size: Size, edge: PillEdge = 'top'): Point {
   return { x: area.x + area.width / 2, y: PILL_EDGE_Y[edge](area, size) }
+}
+
+/**
+ * Which way the window of the pill at `pill` (its own bounds, without any room) grows for its menu
+ * and its toasts: `down` while the pill's centre is in the upper half of `area`, `up` once it is in
+ * the lower half, so that what opens has the larger half of the work area to open into. A pill right
+ * at the middle grows down, as the design draws it.
+ */
+export function pillGrowth(pill: Rectangle, area: Rectangle): PillGrowth {
+  return pill.y + pill.height / 2 > area.y + area.height / 2 ? 'up' : 'down'
 }
 
 /** Whether `inner` lies entirely inside `outer`. */

@@ -149,6 +149,11 @@ export default defineModule({
           popup.show()
           actor.send({ type: 'openSettings' })
         },
+        // Forgets the places the pill was dragged to, on every display, and puts the pop-up back at
+        // its default if it is on screen (src/main/windows/popup.ts, `resetPosition`).
+        resetPosition: () => {
+          popup.resetPosition()
+        },
         quit: () => {
           app.quit()
         },

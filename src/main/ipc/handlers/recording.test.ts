@@ -12,6 +12,7 @@ const host = vi.hoisted(() => ({
   addMarker: vi.fn(() => Promise.resolve({ atMs: 1234 })),
   discard: vi.fn(() => Promise.resolve()),
   setPillSpace: vi.fn(),
+  pillGrowth: 'down',
   senderId: 7,
 }))
 vi.mock('electron', () => ({}))
@@ -19,6 +20,9 @@ vi.mock('../../windows/popup', () => ({
   findPopup: () => ({
     hide: host.hide,
     setPillSpace: host.setPillSpace,
+    get pillGrowth() {
+      return host.pillGrowth
+    },
     getWindow: () => ({ webContents: { id: host.senderId } }),
   }),
 }))
@@ -91,10 +95,18 @@ it('routes the ⋯ menu of the pill: mute, marker and discard, from the pop-up o
 it('passes the room the menu and the toasts need under the pill to the window, from the pop-up only', () => {
   type Handler = (payload: unknown, context: { senderId: number }) => unknown
   const set = handlers.handlers['recording.setPillSpace'] as unknown as Handler
-  set({ menu: 95, toasts: 72 }, { senderId: 7 })
+  expect(set({ menu: 95, toasts: 72 }, { senderId: 7 })).toEqual({ growth: 'down' })
   expect(host.setPillSpace).toHaveBeenCalledWith({ menu: 95, toasts: 72 })
   expect(() => set({ menu: 0, toasts: 0 }, { senderId: 8 })).toThrow(
     expect.objectContaining({ code: 'IPC_E_SENDER' }),
   )
   expect(host.setPillSpace).toHaveBeenCalledOnce()
+})
+
+it('answers which way the pill grows, so that the page draws the menu and the toasts above it for up', () => {
+  type Handler = (payload: unknown, context: { senderId: number }) => unknown
+  const set = handlers.handlers['recording.setPillSpace'] as unknown as Handler
+  host.pillGrowth = 'up'
+  expect(set({ menu: 0, toasts: 0 }, { senderId: 7 })).toEqual({ growth: 'up' })
+  host.pillGrowth = 'down'
 })

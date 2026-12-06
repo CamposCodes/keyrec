@@ -19,6 +19,7 @@ import {
   POPUP_STATES,
   RESIZE_DURATION_MS,
   TOAST_WIDTH,
+  pillOffset,
   pillShape,
   roundPillSpace,
   withPillSpace,
@@ -246,6 +247,56 @@ describe('the room under the pill: the ⋯ menu and the toasts (Jornadas 10 and 
     expect(withPillSpace(layoutFor('idle'), space(96, 80))).toBe(layoutFor('idle'))
     expect(withPillSpace(layoutFor('stopping'), space(96, 80))).toBe(layoutFor('stopping'))
     expect(pillShape(layoutFor('idle'), space(96, 80))).toEqual([])
+    expect(pillShape(layoutFor('idle'), space(96, 80), 'up')).toEqual([])
+    expect(pillOffset(layoutFor('idle'), space(96, 80), 'up')).toBe(0)
+  })
+})
+
+describe('the room above a pill that grows up (a pill in the lower half of its work area)', () => {
+  const pill = layoutFor('recording')
+  const space = (menu: number, toasts: number) => ({ menu, toasts })
+
+  it('is the room under it upside down: the same rectangles, filling the same window', () => {
+    for (const room of [space(94.5, 0), space(0, 61.5), space(96, 40)]) {
+      const grown = withPillSpace(pill, room)
+      const up = pillShape(pill, room, 'up')
+      const down = pillShape(pill, room)
+      // Each rectangle mirrored top to bottom in the grown window is the one of the room under it.
+      expect(up.map((rect) => ({ ...rect, y: grown.height - rect.y - rect.height }))).toEqual(down)
+    }
+    expect(pillShape(pill, NO_PILL_SPACE, 'up')).toEqual([])
+  })
+
+  it('puts the pill at the bottom of the window, as far down as the window grew', () => {
+    expect(pillOffset(pill, NO_PILL_SPACE, 'up')).toBe(0)
+    expect(pillOffset(pill, space(94.5, 0), 'up')).toBe(8 + 96)
+    expect(pillOffset(pill, space(0, 61.5), 'up')).toBe(12 + 64)
+    expect(pillOffset(pill, space(96, 40), 'up')).toBe(8 + 96)
+    // Growing down, the pill is always at the top.
+    expect(pillOffset(pill, space(96, 40), 'down')).toBe(0)
+  })
+
+  it('opens the menu 8px above the pill, still 44px in, under the ⋯', () => {
+    expect(pillShape(pill, space(94.5, 0), 'up')).toEqual([
+      { x: 0, y: 104, width: 248, height: 48 },
+      { x: 44, y: 0, width: 200, height: 96 },
+    ])
+  })
+
+  it('opens the toasts 12px above the pill, the full 280px', () => {
+    expect(pillShape(pill, space(0, 61.5), 'up')).toEqual([
+      { x: 16, y: 76, width: 248, height: 48 },
+      { x: 0, y: 0, width: 280, height: 64 },
+    ])
+  })
+
+  it('ends the shorter of the two at its own gap above the pill when both show', () => {
+    // The menu is taller (8 + 96 > 12 + 40): it starts at the top, the toasts lower down.
+    expect(pillShape(pill, space(96, 40), 'up')).toEqual([
+      { x: 16, y: 104, width: 248, height: 48 },
+      { x: 60, y: 0, width: 200, height: 96 },
+      { x: 0, y: 52, width: 280, height: 40 },
+    ])
   })
 })
 

@@ -54,7 +54,9 @@ export default defineHandlers(contract, {
   },
   'recording.setPillSpace': ({ menu, toasts }, context) => {
     assertPopup(context)
-    findPopup()?.setPillSpace({ menu, toasts })
+    const popup = findPopup()
+    popup?.setPillSpace({ menu, toasts })
+    return { growth: popup?.pillGrowth ?? 'down' }
   },
   'recording.setMicMuted': ({ muted }, context) => {
     assertPopup(context)

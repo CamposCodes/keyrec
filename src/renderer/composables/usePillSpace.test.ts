@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, shallowRef } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import type { PillGrowthAnswer } from '../../shared/ipc/recording'
 import { usePillSpace } from './usePillSpace'
 
 // The room under the pill (Jornadas 10 and 12): the heights of the open ⋯ menu and of the toasts go
 // to main, which grows the pill's window. jsdom has no ResizeObserver and lays nothing out, so both
-// are stood in for.
+// are stood in for. Main answers with the way the window grows; when something opens, the composable
+// first asks with zeros, then sends the height once the answer is in.
 
 let observers: { callback: () => void; targets: Set<Element>; disconnected: boolean }[] = []
 
@@ -47,24 +49,34 @@ function element(height: { value: number }, className = ''): HTMLElement {
   return sized(el, height)
 }
 
-function mountSpace() {
-  const bridge = {
-    setPillSpace: vi.fn<(request: { menu: number; toasts: number }) => Promise<void>>(() =>
-      Promise.resolve(),
+type Answer = { growth: PillGrowthAnswer }
+
+function fakeBridge(way: { growth: PillGrowthAnswer } = { growth: 'down' }) {
+  return {
+    setPillSpace: vi.fn<(request: { menu: number; toasts: number }) => Promise<Answer>>(() =>
+      Promise.resolve({ growth: way.growth }),
     ),
   }
+}
+
+function mountSpace(way?: { growth: PillGrowthAnswer }) {
+  const bridge = fakeBridge(way)
   const toasts = shallowRef<HTMLElement | undefined>()
   const menuScope = shallowRef<HTMLElement | undefined>()
+  let state: ReturnType<typeof usePillSpace> | undefined
   const wrapper = mount(
     defineComponent({
       setup() {
-        usePillSpace({ toasts, menuScope }, bridge)
+        state = usePillSpace({ toasts, menuScope }, bridge)
         return () => h('div')
       },
     }),
   )
-  return { bridge, toasts, menuScope, wrapper }
+  if (state === undefined) throw new Error('the composable did not run')
+  return { bridge, toasts, menuScope, wrapper, growth: state.growth }
 }
+
+const ZERO = { menu: 0, toasts: 0 }
 
 const resize = () => {
   for (const observer of observers) if (!observer.disconnected) observer.callback()
@@ -92,12 +104,15 @@ it('sends the height of the toasts as it changes, rounded up, and only when it c
   height.value = 61.5
   resize()
   resize()
-  expect(bridge.setPillSpace.mock.calls).toEqual([[{ menu: 0, toasts: 62 }]])
+  // The way first, with zeros; the height once the answer is in.
+  expect(bridge.setPillSpace.mock.calls).toEqual([[ZERO]])
+  await flushPromises()
+  expect(bridge.setPillSpace.mock.calls).toEqual([[ZERO], [{ menu: 0, toasts: 62 }]])
 
   height.value = 0
   resize()
   expect(bridge.setPillSpace).toHaveBeenLastCalledWith({ menu: 0, toasts: 0 })
-  expect(bridge.setPillSpace).toHaveBeenCalledTimes(2)
+  expect(bridge.setPillSpace).toHaveBeenCalledTimes(3)
 })
 
 it('finds the ⋯ menu when the pill opens it, sends its height, and 0 when it closes', async () => {
@@ -116,12 +131,13 @@ it('finds the ⋯ menu when the pill opens it, sends its height, and 0 when it c
 
   height.value = 94.5
   resize()
+  await flushPromises()
   expect(bridge.setPillSpace).toHaveBeenLastCalledWith({ menu: 95, toasts: 0 })
 
   // Something else of the pill changes: the same menu, nothing new to say.
   scope.append(document.createElement('i'))
   await mutationsRun()
-  expect(bridge.setPillSpace).toHaveBeenCalledTimes(1)
+  expect(bridge.setPillSpace).toHaveBeenCalledTimes(2)
 
   menu.remove()
   await mutationsRun()
@@ -136,6 +152,7 @@ it('measures a menu that is already open, and forgets it with its scope', async 
   toasts.value = element({ value: 40 })
   menuScope.value = scope
   await nextTick()
+  await flushPromises()
   expect(bridge.setPillSpace).toHaveBeenLastCalledWith({ menu: 96, toasts: 40 })
 
   menuScope.value = undefined
@@ -144,6 +161,7 @@ it('measures a menu that is already open, and forgets it with its scope', async 
   // The old scope is no longer watched.
   scope.append(element({ value: 50 }, 'kr-menu'))
   await mutationsRun()
+  // The question, the menu and the toasts together once it was answered, then the menu gone.
   expect(bridge.setPillSpace).toHaveBeenCalledTimes(3)
 })
 
@@ -151,6 +169,7 @@ it('sends 0 when the hosts go, and when the component unmounts', async () => {
   const { bridge, toasts, wrapper } = mountSpace()
   toasts.value = element({ value: 72 })
   await nextTick()
+  await flushPromises()
   expect(bridge.setPillSpace).toHaveBeenLastCalledWith({ menu: 0, toasts: 72 })
 
   toasts.value = undefined
@@ -159,8 +178,10 @@ it('sends 0 when the hosts go, and when the component unmounts', async () => {
 
   toasts.value = element({ value: 40 })
   await nextTick()
+  await flushPromises()
   wrapper.unmount()
-  expect(bridge.setPillSpace.mock.calls.map(([call]) => call.toasts)).toEqual([72, 0, 40, 0])
+  // Each opening is a question with zeros, then the height.
+  expect(bridge.setPillSpace.mock.calls.map(([call]) => call.toasts)).toEqual([0, 72, 0, 0, 40, 0])
   expect(observers[0]?.disconnected).toBe(true)
 })
 
@@ -170,14 +191,75 @@ it('keeps going when main cannot be told, and without a ResizeObserver', async (
   bridge.setPillSpace.mockRejectedValue(new Error('gone'))
   toasts.value = element({ value: 20 })
   await nextTick()
-  await Promise.resolve()
-  expect(bridge.setPillSpace).toHaveBeenCalledOnce()
+  await flushPromises()
+  // The question failed, and the height is sent all the same (the way stays what it was).
+  expect(bridge.setPillSpace.mock.calls).toEqual([[ZERO], [{ menu: 0, toasts: 20 }]])
 })
 
 it('works outside a component, without the unmount hook', async () => {
-  const bridge = { setPillSpace: vi.fn(() => Promise.resolve()) }
+  const bridge = fakeBridge()
   const toasts = shallowRef<HTMLElement | undefined>(element({ value: 30 }))
   usePillSpace({ toasts, menuScope: shallowRef() }, bridge)
   await nextTick()
+  await flushPromises()
   expect(bridge.setPillSpace).toHaveBeenCalledWith({ menu: 0, toasts: 30 })
+})
+
+it('knows the way the window grows before it sends the height, and keeps what main last said', async () => {
+  const way = { growth: 'up' as PillGrowthAnswer }
+  const { bridge, toasts, growth } = mountSpace(way)
+  expect(growth.value).toBe('down')
+  const height = { value: 0 }
+  toasts.value = element(height)
+  await nextTick()
+
+  height.value = 40
+  resize()
+  // Only the question is out: nothing has grown yet.
+  expect(bridge.setPillSpace.mock.calls).toEqual([[ZERO]])
+  await flushPromises()
+  // The way was known before the height went: App.vue draws the toasts above the pill.
+  expect(growth.value).toBe('up')
+  expect(bridge.setPillSpace.mock.calls).toEqual([[ZERO], [{ menu: 0, toasts: 40 }]])
+
+  // The pill was dragged to the upper half: the next opening asks again and learns it.
+  height.value = 0
+  resize()
+  await flushPromises()
+  way.growth = 'down'
+  height.value = 30
+  resize()
+  await flushPromises()
+  expect(growth.value).toBe('down')
+})
+
+it('sends nothing more when what opened closes before the answer is in', async () => {
+  const { bridge, toasts } = mountSpace()
+  const height = { value: 0 }
+  toasts.value = element(height)
+  await nextTick()
+
+  height.value = 40
+  resize()
+  height.value = 0
+  resize()
+  await flushPromises()
+
+  // Main never heard of the 40, so there is no 0 to send either.
+  expect(bridge.setPillSpace.mock.calls).toEqual([[ZERO]])
+})
+
+it('sends the latest height once the answer is in, not the first', async () => {
+  const { bridge, toasts } = mountSpace()
+  const height = { value: 0 }
+  toasts.value = element(height)
+  await nextTick()
+
+  height.value = 40
+  resize()
+  height.value = 88
+  resize()
+  await flushPromises()
+
+  expect(bridge.setPillSpace.mock.calls).toEqual([[ZERO], [{ menu: 0, toasts: 88 }]])
 })

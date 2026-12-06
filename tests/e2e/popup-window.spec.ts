@@ -1,9 +1,13 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { spawn, type ChildProcess } from 'node:child_process'
+import { writeFile } from 'node:fs/promises'
 import { cpus } from 'node:os'
+import { join } from 'node:path'
 import { MOVE_SETTLE_MS } from '../../src/main/windows/popup'
 import { POPUP_LAYOUTS, PILL_TOP_GAP, type PopupState } from '../../src/main/windows/sizes'
 import { expect, test } from './fixtures/app'
+import { fault } from './fixtures/faults'
+import { startRecording, useVideos, WIN } from './recording/helpers'
 
 // The pop-up window (UI-05) in the real app: its bounds in every state, where a panel and the pill
 // go, what blur does, where the pill remembers to open, the missing application menu, and the load of
@@ -21,6 +25,9 @@ import { expect, test } from './fixtures/app'
 // Reduced motion is on (the fixtures set it for the page), but that is the page's media query. The
 // window's own morph follows the operating system's setting, so a state change takes 360 ms here and
 // the specs poll for the end of it.
+//
+// The pill at the bottom edge (`window.pillEdge`) starts the app on a settings file that says so, and
+// its last test records for real, so that the page draws the ⋯ menu and a toast above the pill.
 //
 // KEYREC_LOAD_TEST=1 also runs the last test, which starts the app on a machine that is kept busy.
 
@@ -69,6 +76,8 @@ interface Handle {
   setHidesOnBlur(enabled: boolean): void
   setState(state: string): void
   setPillSpace(space: { menu: number; toasts: number }): void
+  readonly pillGrowth: 'down' | 'up'
+  resetPosition(): void
   show(): void
   hide(): void
   toggle(): void
@@ -227,6 +236,43 @@ function offPillDefault(info: WindowInfo): number {
   return Math.max(
     Math.abs(content.x + content.width / 2 - (workArea.x + workArea.width / 2)),
     Math.abs(content.y - (workArea.y + PILL_TOP_GAP)),
+  )
+}
+
+/** How far the window is from the pill's default at the bottom edge: 12px above the work area's bottom. */
+function offPillBottom(info: WindowInfo): number {
+  const { content, workArea } = info
+  return Math.max(
+    Math.abs(content.x + content.width / 2 - (workArea.x + workArea.width / 2)),
+    Math.abs(content.y + content.height - (workArea.y + workArea.height - PILL_TOP_GAP)),
+  )
+}
+
+/** Gives the main process the room the page would ask for under (or above) the pill. */
+function room(app: ElectronApplication, space: { menu: number; toasts: number }): Promise<void> {
+  return app.evaluate((_electron, next) => {
+    ;(Reflect.get(globalThis, '__keyrecTestPopup') as Handle).setPillSpace(next)
+  }, space)
+}
+
+function pillGrowth(app: ElectronApplication): Promise<'down' | 'up'> {
+  return app.evaluate(() => (Reflect.get(globalThis, '__keyrecTestPopup') as Handle).pillGrowth)
+}
+
+/** Whether the window is kept out of the capture now. */
+function contentProtected(app: ElectronApplication): Promise<boolean> {
+  return app.evaluate(
+    () =>
+      (Reflect.get(globalThis, '__keyrecTestPopup') as Handle).getWindow()?.isContentProtected() ===
+      true,
+  )
+}
+
+/** Writes the settings file that the next launch reads: the pill at the bottom edge. */
+async function pillAtTheBottom(userDataDir: string): Promise<void> {
+  await writeFile(
+    join(userDataDir, 'config.json'),
+    JSON.stringify({ schemaVersion: 1, window: { pillEdge: 'bottom' } }, null, 2),
   )
 }
 
@@ -592,6 +638,158 @@ test.describe('the place that a person gave the pill', () => {
     const info = await windowInfo(app)
     expect(insideWorkArea(info)).toBe(true)
     expect(offPillDefault(info)).toBeLessThanOrEqual(1)
+  })
+})
+
+// =============================================================================================
+
+test.describe('the pill at the bottom edge (window.pillEdge), which grows up', () => {
+  test('sits 12px above the taskbar, and grows up for the menu and a toast: the pill stays, the window stays inside the work area and out of the capture', async ({
+    userDataDir,
+    relaunch,
+  }) => {
+    test.skip(WAYLAND, 'Wayland does not let an app place its windows')
+    await pillAtTheBottom(userDataDir)
+    const { app } = await relaunch()
+    await waitUntilShown(app)
+    await setState(app, 'recording')
+    await expectSize(app, 248, 48, 'recording')
+
+    const before = await windowInfo(app)
+    expect(offPillBottom(before)).toBeLessThanOrEqual(1)
+    expect(await pillGrowth(app)).toBe('up')
+    const bottom = before.content.y + before.content.height
+
+    // The menu: 8px and 96 more, all of it above the pill. The bottom of the window, which is the
+    // bottom of the pill, does not move.
+    await room(app, { menu: 95, toasts: 0 })
+    await expectSize(app, 248, 48 + 8 + 96, 'the bottom pill with the menu open')
+    const open = await windowInfo(app)
+    expect(Math.abs(open.content.y + open.content.height - bottom)).toBeLessThanOrEqual(1)
+    expect(Math.abs(open.content.y - (before.content.y - 8 - 96))).toBeLessThanOrEqual(1)
+    expect(insideWorkArea(open)).toBe(true)
+    expect(await contentProtected(app)).toBe(true)
+
+    // A toast as well: the toast's 280px, and the taller of the two, still from the same bottom.
+    await room(app, { menu: 0, toasts: 40 })
+    await expectSize(app, 280, 48 + 12 + 40, 'the bottom pill with a toast')
+    const toast = await windowInfo(app)
+    expect(Math.abs(toast.content.y + toast.content.height - bottom)).toBeLessThanOrEqual(1)
+    expect(insideWorkArea(toast)).toBe(true)
+    expect(await contentProtected(app)).toBe(true)
+
+    await room(app, { menu: 0, toasts: 0 })
+    await expectSize(app, 248, 48, 'the bottom pill with nothing open')
+    expect(offPillBottom(await windowInfo(app))).toBeLessThanOrEqual(1)
+    expect(await contentProtected(app)).toBe(true)
+  })
+
+  test('grows a pill dragged into the lower half up, and goes back to the top for the reset', async ({
+    app,
+    popup,
+  }) => {
+    test.skip(WAYLAND, 'Wayland does not let an app place its windows')
+    await waitUntilShown(app)
+    await setState(app, 'recording')
+    await expectSize(app, 248, 48, 'recording')
+    expect(await pillGrowth(app)).toBe('down')
+    const { workArea, content } = await windowInfo(app)
+    // Three quarters of the way down: in the lower half.
+    const y = Math.round(workArea.y + (workArea.height * 3) / 4)
+    await drag(app, { x: content.x, y })
+    await expect
+      .poll(async () => Object.keys(await readPositions(popup)).length, {
+        message: 'the place was saved',
+      })
+      .toBeGreaterThan(0)
+    await expect.poll(() => pillGrowth(app)).toBe('up')
+
+    await room(app, { menu: 95, toasts: 0 })
+    await expectSize(app, 248, 48 + 8 + 96, 'the dragged pill with the menu open')
+    const open = await windowInfo(app)
+    expect(Math.abs(open.content.y + open.content.height - (y + 48))).toBeLessThanOrEqual(1)
+    await room(app, { menu: 0, toasts: 0 })
+    await expectSize(app, 248, 48, 'the dragged pill with the menu closed')
+
+    // What the tray item and `popup.resetPosition` do: every place forgotten, the pill at the top.
+    await popup.evaluate(() => window.keyrec.popup.resetPosition())
+    await expect.poll(async () => offPillDefault(await windowInfo(app))).toBeLessThanOrEqual(1)
+    expect(await readPositions(popup)).toEqual({})
+    expect(await pillGrowth(app)).toBe('down')
+  })
+
+  test.describe('in a real recording', () => {
+    test.use({ testConfig: WIN })
+
+    test('the page draws the ⋯ menu and a toast above the pill, and the window stays inside the work area', async ({
+      userDataDir,
+      workDir,
+      relaunch,
+      faults,
+      machine,
+    }) => {
+      test.skip(WAYLAND, 'Wayland does not let an app place its windows')
+      await pillAtTheBottom(userDataDir)
+      const { app, popup } = await relaunch()
+      await useVideos(app, workDir)
+      await startRecording(popup, machine)
+      await expectSize(app, 248, 48, 'recording')
+      expect(offPillBottom(await windowInfo(app))).toBeLessThanOrEqual(1)
+
+      const pill = popup.locator('.kr-surface--pill')
+      await popup.getByRole('button', { name: 'More', exact: true }).click()
+      const menu = popup.getByRole('menu')
+      await expect(menu).toBeVisible()
+      // Above the pill: the menu ends 8px over the pill, which is at the bottom of the window, and
+      // it is still 44px from the pill's left edge.
+      await expect
+        .poll(async () => {
+          const [menuBox, pillBox, inner] = await Promise.all([
+            menu.boundingBox(),
+            pill.boundingBox(),
+            popup.evaluate(() => window.innerHeight),
+          ])
+          if (menuBox === null || pillBox === null) return null
+          return {
+            pillAtTheBottom: Math.round(pillBox.y + pillBox.height) === inner,
+            gap: Math.round(pillBox.y - (menuBox.y + menuBox.height)),
+            left: Math.round(menuBox.x - pillBox.x),
+            insideTheWindow: menuBox.y >= 0,
+          }
+        })
+        .toEqual({ pillAtTheBottom: true, gap: 8, left: 44, insideTheWindow: true })
+      const open = await windowInfo(app)
+      expect(open.content.height).toBeGreaterThan(48)
+      expect(insideWorkArea(open)).toBe(true)
+      expect(await contentProtected(app)).toBe(true)
+      await popup.keyboard.press('Escape')
+      await expect(menu).toHaveCount(0)
+      await expectSize(app, 248, 48, 'the menu closed')
+
+      // A low disk warning shows as a toast 12px above the pill (Jornada 12, mirrored). A toast goes
+      // after 4 s, so it is checked whole in one assertion.
+      await faults.add(fault.lowDisk('210MB'))
+      const host = popup.locator('.kr-toast-host--pill')
+      await expect
+        .poll(
+          async () => {
+            const [hostBox, pillBox, count] = await Promise.all([
+              host.boundingBox(),
+              pill.boundingBox(),
+              host.locator('.kr-toast').count(),
+            ])
+            if (hostBox === null || pillBox === null || count === 0) return null
+            return {
+              gap: Math.round(pillBox.y - (hostBox.y + hostBox.height)),
+              insideTheWindow: hostBox.y >= 0,
+            }
+          },
+          { timeout: 25_000 },
+        )
+        .toEqual({ gap: 12, insideTheWindow: true })
+      expect(insideWorkArea(await windowInfo(app))).toBe(true)
+      expect(await contentProtected(app)).toBe(true)
+    })
   })
 })
 

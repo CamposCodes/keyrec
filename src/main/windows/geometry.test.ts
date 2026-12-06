@@ -11,6 +11,7 @@ import {
   hasArea,
   nearlyEqual,
   pillAnchor,
+  pillGrowth,
   rememberPosition,
   STORED_LIMIT,
   toStored,
@@ -181,6 +182,56 @@ describe('pillAnchor', () => {
       x: -640,
       y: 112,
     })
+  })
+
+  it('puts the pill at the bottom centre, 12px above the bottom of the work area, for the bottom edge', () => {
+    // 1040 - 12 - 48: the pill's bottom edge is 12px above the taskbar.
+    expect(pillAnchor(WORK, PILL, 'bottom')).toEqual({ x: 960, y: 980 })
+    const placed = boundsFor(pillAnchor(WORK, PILL, 'bottom'), PILL)
+    expect(placed).toEqual({ x: 836, y: 980, width: 248, height: 48 })
+    expect(WORK.y + WORK.height - (placed.y + placed.height)).toBe(12)
+    expect(containsRectangle(WORK, placed)).toBe(true)
+  })
+
+  it('puts the bottom pill on a work area that is not at the origin, and above a taskbar at the top', () => {
+    expect(pillAnchor({ x: -1280, y: 100, width: 1280, height: 1024 }, PILL, 'bottom')).toEqual({
+      x: -640,
+      y: 100 + 1024 - 12 - 48,
+    })
+    // A taskbar at the top of the display: the work area starts at 40, and only its bottom counts.
+    expect(pillAnchor({ x: 0, y: 40, width: 1920, height: 1040 }, PILL, 'bottom')).toEqual({
+      x: 960,
+      y: 1020,
+    })
+  })
+})
+
+describe('pillGrowth', () => {
+  const at = (y: number) => ({ x: 836, y, width: 248, height: 48 })
+
+  it('grows down in the upper half of the work area and up in the lower half', () => {
+    expect(pillGrowth(at(12), WORK)).toBe('down')
+    expect(pillGrowth(at(400), WORK)).toBe('down')
+    expect(pillGrowth(at(700), WORK)).toBe('up')
+    expect(pillGrowth(at(980), WORK)).toBe('up')
+  })
+
+  it('decides by the centre of the pill, and grows down right at the middle', () => {
+    // The middle of the 1040px work area is 520: a pill centred there grows down.
+    expect(pillGrowth(at(520 - 24), WORK)).toBe('down')
+    expect(pillGrowth(at(520 - 23), WORK)).toBe('up')
+  })
+
+  it('follows a work area that is not at the origin', () => {
+    const left = { x: -1280, y: 100, width: 1280, height: 1024 }
+    // The middle is 100 + 512 = 612.
+    expect(pillGrowth({ x: -764, y: 500, width: 248, height: 48 }, left)).toBe('down')
+    expect(pillGrowth({ x: -764, y: 600, width: 248, height: 48 }, left)).toBe('up')
+  })
+
+  it('grows up for the default of the bottom edge and down for the one of the top', () => {
+    expect(pillGrowth(boundsFor(pillAnchor(WORK, PILL, 'top'), PILL), WORK)).toBe('down')
+    expect(pillGrowth(boundsFor(pillAnchor(WORK, PILL, 'bottom'), PILL), WORK)).toBe('up')
   })
 })
 

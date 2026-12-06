@@ -11,7 +11,10 @@
   src/main/windows/sizes.ts). The rules at the end put it there.
 
   Main grows the window to hold the menu and the toasts while they show, and shrinks it back
-  (usePillSpace). The pill stays 248×48 at the top centre of the window either way.
+  (usePillSpace). The pill stays 248×48 at the top centre of the window either way, unless main says
+  the window grows up (a pill in the lower half of its work area, DESIGN_SPEC 5): then the pill sits
+  at the bottom centre of the window and the menu and the toasts open above it, the same gaps away
+  (the `--up` rules at the end).
 -->
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
@@ -38,14 +41,15 @@ const key = computed(() => VIEW_FILES[state.value])
 // The ⋯ menu and the toasts under the pill: main makes room for them in the window.
 const pillToasts = useTemplateRef<{ $el: HTMLElement }>('pillToasts')
 const surface = useTemplateRef<{ $el: HTMLElement }>('surface')
-usePillSpace({
+const { growth } = usePillSpace({
   toasts: computed(() => pillToasts.value?.$el),
   menuScope: computed(() => (form.value === 'pill' ? surface.value?.$el : undefined)),
 })
+const up = computed(() => form.value === 'pill' && growth.value === 'up')
 </script>
 
 <template>
-  <Surface ref="surface" :material="material" :form="form">
+  <Surface ref="surface" :material="material" :form="form" :class="{ 'kr-surface--up': up }">
     <main data-testid="app-root" class="kr-stage" :class="`kr-stage--${form}`">
       <ViewTransition>
         <component
@@ -58,7 +62,12 @@ usePillSpace({
     </main>
     <ToastHost v-if="form === 'panel'" />
   </Surface>
-  <ToastHost v-if="form === 'pill'" ref="pillToasts" class="kr-toast-host--pill" />
+  <ToastHost
+    v-if="form === 'pill'"
+    ref="pillToasts"
+    class="kr-toast-host--pill"
+    :class="{ 'kr-toast-host--up': up }"
+  />
 </template>
 
 <style>
@@ -103,5 +112,28 @@ usePillSpace({
   min-inline-size: 0;
   max-height: none !important;
   animation-name: kr-popup-in;
+}
+
+/*
+ * A pill in the lower half of its work area grows up (src/main/windows/popup.ts, "Room under the
+ * pill"): the pill keeps its place on screen at the bottom centre of the taller window, and the menu
+ * and the toasts open above it, mirrored: the toasts 12px above the pill, the menu 8px above it, still
+ * 44px from the pill's left edge, sliding in from below.
+ */
+.kr-surface.kr-surface--pill.kr-surface--up {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+}
+
+.kr-toast-host.kr-toast-host--pill.kr-toast-host--up {
+  inset-block-start: auto;
+  inset-block-end: calc(var(--size-pill-height) + var(--space-5));
+}
+
+.kr-surface.kr-surface--pill.kr-surface--up .kr-menu {
+  top: auto !important;
+  bottom: calc(var(--size-pill-height) + var(--space-4)) !important;
+  animation-name: kr-popup-in-up;
 }
 </style>

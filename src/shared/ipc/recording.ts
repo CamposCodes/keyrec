@@ -29,6 +29,10 @@ import { levelsSchema } from './recorder'
 // window, passed on by main at most 20 times a second), for the meters of Idle and of the pill. A key
 // is there for each source that is open.
 
+/** Which way the pill's window grows for its ⋯ menu and its toasts (`recording.setPillSpace`). */
+export const PILL_GROWTHS = ['down', 'up'] as const
+export type PillGrowthAnswer = (typeof PILL_GROWTHS)[number]
+
 export const SOURCE_KINDS = ['screen', 'window', 'region'] as const
 const sourceSchema = z.strictObject({
   kind: z.enum(SOURCE_KINDS),
@@ -147,13 +151,18 @@ export const contract = defineContract({
      * `toasts` the height of the toasts, 12px under it. The pill's window grows to hold them and
      * shrinks back (src/main/windows/popup.ts, "Room under the pill"). Ignored while the pop-up is a
      * panel, which draws its menus and toasts inside itself.
+     *
+     * The answer says which way the window grows: `down`, as the design draws it, or `up` for a pill
+     * in the lower half of its work area, whose menu and toasts the page then draws ABOVE the pill,
+     * mirrored. While nothing is open it is the way the room would open now, so a page that asks with
+     * zeros before it sends a height knows where to draw before the window grows.
      */
     'recording.setPillSpace': {
       request: z.strictObject({
         menu: z.number().nonnegative().max(2000),
         toasts: z.number().nonnegative().max(2000),
       }),
-      response: z.void(),
+      response: z.strictObject({ growth: z.enum(PILL_GROWTHS) }),
     },
   },
   events: {

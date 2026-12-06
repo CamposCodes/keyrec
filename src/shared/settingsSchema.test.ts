@@ -11,6 +11,7 @@ import {
   MAIN_ONLY_SETTINGS,
   MAX_DISPLAY_POSITIONS,
   mergeSettingsPatch,
+  PILL_EDGES,
   rendererSettingsPatchSchema,
   SETTINGS_GROUPS,
   SETTINGS_SCHEMA_VERSION,
@@ -54,7 +55,7 @@ const EXPECTED_DEFAULTS = {
     showHide: 'CommandOrControl+Shift+K',
   },
   storage: { outputDir: null, retentionDays: null, maxLibraryGB: null },
-  window: { positions: {} },
+  window: { positions: {}, pillEdge: 'top' },
   updates: { channel: 'stable', autoDownload: true },
 }
 
@@ -87,7 +88,7 @@ describe('the defaults', () => {
       preferCpu: true,
     })
     expect(parsed.hotkeys).toEqual(EXPECTED_DEFAULTS.hotkeys)
-    expect(parsed.window).toEqual({ positions: {} })
+    expect(parsed.window).toEqual({ positions: {}, pillEdge: 'top' })
   })
 
   it('are frozen all the way down, so nobody can change what everyone shares', () => {
@@ -454,6 +455,31 @@ describe('window positions', () => {
   })
 })
 
+describe('window pillEdge', () => {
+  const pillEdge = (value: unknown): boolean => accepts('window.pillEdge', value)
+
+  it('is the top by default, also for a file written before it existed', () => {
+    expect(settingsSchema.parse({}).window.pillEdge).toBe('top')
+    const older = settingsSchema.parse({ window: { positions: { '1': { x: 120, y: 40 } } } })
+    expect(older.window).toEqual({ positions: { '1': { x: 120, y: 40 } }, pillEdge: 'top' })
+  })
+
+  it('takes the top or the bottom, and nothing else', () => {
+    expect([...PILL_EDGES]).toEqual(['top', 'bottom'])
+    for (const edge of PILL_EDGES) expect(pillEdge(edge), edge).toBe(true)
+    for (const bad of ['left', 'Bottom', '', 0, null, true]) {
+      expect(pillEdge(bad), String(bad)).toBe(false)
+    }
+  })
+
+  it('is written by main, like the rest of the group, and a page cannot send it', () => {
+    expect(settingsPatchSchema.safeParse({ window: { pillEdge: 'bottom' } }).success).toBe(true)
+    expect(rendererSettingsPatchSchema.safeParse({ window: { pillEdge: 'bottom' } }).success).toBe(
+      false,
+    )
+  })
+})
+
 describe('updates', () => {
   it('follow the stable channel and download in the background', () => {
     expect(DEFAULT_SETTINGS.updates).toEqual({ channel: 'stable', autoDownload: true })
@@ -701,6 +727,7 @@ describe('the types', () => {
     expectTypeOf<Settings['general']['language']>().toEqualTypeOf<LanguageSetting>()
     expectTypeOf<Settings['general']['theme']>().toEqualTypeOf<ThemeSetting>()
     expectTypeOf<Settings['storage']['outputDir']>().toEqualTypeOf<string | null>()
+    expectTypeOf<Settings['window']['pillEdge']>().toEqualTypeOf<'top' | 'bottom'>()
     expectTypeOf<Settings['window']['positions']>().toEqualTypeOf<
       Record<
         string,

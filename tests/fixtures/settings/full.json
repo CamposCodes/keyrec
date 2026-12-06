@@ -37,7 +37,8 @@
     "positions": {
       "2528732444": { "x": 1200, "y": 60 },
       "3187654321": { "x": -1700, "y": 80 }
-    }
+    },
+    "pillEdge": "bottom"
   },
   "updates": {
     "channel": "beta",
