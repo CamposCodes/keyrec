@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v32 · 2026-12-11
+
+Quadro controles abertos fora da pilha da pílula
+
+Pasta: `versoes/v32/` · site offline: `versoes/v32/site/index.html`
+
 ## v31 · 2026-12-11
 
 Pílula C 280 no protótipo e nas telas
