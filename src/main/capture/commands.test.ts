@@ -206,3 +206,31 @@ it('blocks Idle for too little disk to start, without failing the command (FR-04
     vi.useRealTimers()
   }
 })
+
+it('keeps watching the disk while the person is away from a blocked Idle (DESIGN_SPEC 3.7)', async () => {
+  const { KeyrecError } = await import('../../shared/errors')
+  vi.useFakeTimers()
+  try {
+    const { actor, commands } = setup()
+    host.space.mockRejectedValueOnce(new KeyrecError('CAP_E_DISK_LOW'))
+    await commands.toggle()
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+
+    // Away to Sources and back while the disk is still full: Idle is blocked again.
+    host.space.mockRejectedValueOnce(new KeyrecError('CAP_E_DISK_LOW'))
+    actor.send({ type: 'selectSource' })
+    await vi.advanceTimersByTimeAsync(2000)
+    actor.send({ type: 'back' })
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+
+    // In Sources again when the disk has room: the watch still unlocks it.
+    actor.send({ type: 'selectSource' })
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(actor.getSnapshot().context.diskBlocked).toBe(false)
+    actor.send({ type: 'back' })
+    expect(actor.getSnapshot().context.error).toBeNull()
+    await commands.dispose()
+  } finally {
+    vi.useRealTimers()
+  }
+})

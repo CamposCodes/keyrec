@@ -373,13 +373,13 @@ export class RecordingCommands {
   /**
    * While Idle is blocked for want of disk, asks the volume every DISK_RECHECK_MS and unlocks Idle
    * (`diskFreed`) once a recording could start ("goes by itself when space returns", 3.7). Stops when
-   * Idle is no longer blocked, whatever ended it.
+   * the block is gone, whatever ended it.
    */
   private watchDiskFreed(): void {
     if (this.diskTimer !== undefined) return
     const blocked = (): boolean => {
-      const snapshot = this.actor.getSnapshot()
-      return snapshot.value === 'idle' && snapshot.context.error === 'CAP_E_DISK_LOW'
+      // The block outlives Idle (the person may be in Sources or Settings): watch until the disk has room.
+      return this.actor.getSnapshot().context.diskBlocked
     }
     let checking = false
     const tick = async (): Promise<void> => {

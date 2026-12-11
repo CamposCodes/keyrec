@@ -345,6 +345,33 @@ describe('every declared transition', () => {
     actor.stop()
   })
 
+  it('keeps Idle blocked for want of disk after leaving it and coming back, until diskFreed', () => {
+    const actor = createActor(recordingMachine).start()
+    actor.send({ type: 'ready' })
+    actor.send({ type: 'failed', code: 'CAP_E_DISK_LOW' })
+    expect(actor.getSnapshot().context.diskBlocked).toBe(true)
+
+    // Sources and back, Settings and back: Idle is still blocked.
+    actor.send({ type: 'selectSource' })
+    actor.send({ type: 'back' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+    actor.send({ type: 'openSettings' })
+    actor.send({ type: 'back' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+
+    // The disk has room while the person is in Sources: Idle comes back unlocked.
+    actor.send({ type: 'selectSource' })
+    actor.send({ type: 'diskFreed' })
+    expect(actor.getSnapshot().value).toBe('sourceSelect')
+    expect(actor.getSnapshot().context.diskBlocked).toBe(false)
+    actor.send({ type: 'back' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBeNull()
+    actor.stop()
+  })
+
   it('has a row for each (state, event) of the definition', () => {
     const declared = new Set<string>()
     for (const [name, node] of Object.entries(recordingMachine.config.states ?? {}))

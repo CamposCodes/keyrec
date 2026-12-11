@@ -48,6 +48,12 @@ interface RecordingContext {
   micMuted: boolean
   /** Whether the system audio of the recording that runs is muted (Mute system, DESIGN_SPEC 4.4). */
   systemMuted: boolean
+  /**
+   * A start was refused for want of disk (`CAP_E_DISK_LOW`) and the disk has not had room since. It
+   * outlives the session: leaving Idle (Sources, Settings, a recording of the library) and coming back
+   * finds Idle blocked again, until `diskFreed` (DESIGN_SPEC 3.7, Jornada 06).
+   */
+  diskBlocked: boolean
 }
 
 const initialContext = (): RecordingContext => ({
@@ -63,12 +69,21 @@ const initialContext = (): RecordingContext => ({
   region: null,
   micMuted: false,
   systemMuted: false,
+  diskBlocked: false,
 })
 
 /**
  * Done for a recording of the library: its id, and nothing of the session that ended before. Only the
  * `openRecording` transitions run it, so the event is always that one.
  */
+/** The disk has room again: Idle unlocks, and no other error is touched. */
+const diskFreed = assign<RecordingContext, RecordingEvent, undefined, RecordingEvent, never>(
+  ({ context }) => ({
+    diskBlocked: false,
+    error: context.error === 'CAP_E_DISK_LOW' ? null : context.error,
+  }),
+)
+
 const openRecording = assign<RecordingContext, RecordingEvent, undefined, RecordingEvent, never>(
   ({ event }) => ({
     recordingId: (event as Extract<RecordingEvent, { type: 'openRecording' }>).recordingId,
@@ -112,6 +127,8 @@ export const recordingMachine = setup({
   initial: 'boot',
   context: initialContext,
   on: {
+    // The watch of main may see the room come back while the person is away from Idle.
+    diskFreed: { actions: diskFreed },
     failed: [
       // Too little disk to start (DESIGN_SPEC 3.7, 4.1, Jornada 06 "Sem espaço para gravar"): back to
       // Idle, veiled, with the "Can't start recording" alert until the disk has room (`diskFreed`).
@@ -128,17 +145,19 @@ export const recordingMachine = setup({
     permissions: { on: { ready: 'idle' } },
     idle: {
       // A new session, with the region the person chose kept for it.
-      // A start refused for want of disk keeps its code: Idle is blocked until `diskFreed`.
-      entry: assign(({ context, event }) => ({
-        ...initialContext(),
-        region: context.region,
-        error:
-          event.type === 'failed' && event.code === 'CAP_E_DISK_LOW'
-            ? ('CAP_E_DISK_LOW' as const)
-            : null,
-      })),
+      // A start refused for want of disk blocks Idle until `diskFreed`, also after leaving and coming back.
+      entry: assign(({ context, event }) => {
+        const diskBlocked =
+          context.diskBlocked || (event.type === 'failed' && event.code === 'CAP_E_DISK_LOW')
+        return {
+          ...initialContext(),
+          region: context.region,
+          diskBlocked,
+          error: diskBlocked ? ('CAP_E_DISK_LOW' as const) : null,
+        }
+      }),
       on: {
-        diskFreed: { actions: assign({ error: null }) },
+        diskFreed: { actions: diskFreed },
         forgetRegion: { actions: 'forgetRegion' },
         selectSource: 'sourceSelect',
         prepared: 'countdown',
