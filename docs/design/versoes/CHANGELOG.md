@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v31 · 2026-12-11
+
+Pílula C 280 no protótipo e nas telas
+
+Pasta: `versoes/v31/` · site offline: `versoes/v31/site/index.html`
+
 ## v30 · 2026-12-11
 
 Pílula 280 nos tokens
