@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import type { VueWrapper } from '@vue/test-utils'
 import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
 import Wordmark from './Wordmark.vue'
+import { OPENING_MS, openingPlayed, resetOpeningForTests } from './wordmarkOpening'
 
 // UI-03. DESIGN_SPEC 3.9: K E Y R E C as six sm keycaps, R blue-glass, C red-rec with its light, and
 // the tagline below. For assistive technology it is one image.
@@ -81,5 +83,152 @@ describe('Wordmark', () => {
     expect(wrapper.find('.wordmark__tagline').exists()).toBe(false)
     expect(wrapper.findAll('.keycap')).toHaveLength(6)
     expect(wrapper.attributes('aria-label')).toBe('KEYREC, Transcription & recording')
+  })
+})
+
+// The opening of the Idle header (2026-12-09, wordmarkOpening.ts): once per launch, the C white,
+// then red at the bottom of its press, lit, and breathing with the recording light.
+describe('Wordmark opening', () => {
+  beforeEach(() => {
+    resetOpeningForTests()
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    resetOpeningForTests()
+  })
+
+  function theC(wrapper: VueWrapper): string[] {
+    return wrapper.findAll('.keycap')[5]?.classes() ?? []
+  }
+
+  async function advanceTo(ms: number, from: number): Promise<number> {
+    vi.advanceTimersByTime(ms - from)
+    await nextTick()
+    return ms
+  }
+
+  it('runs the C from white to red, lit, then breathing, at the times of the prototype', async () => {
+    const { wrapper } = mountWithApp(Wordmark, { props: { compact: true, opening: true } })
+
+    expect(theC(wrapper)).toContain('keycap--neutral')
+    expect(theC(wrapper)).not.toContain('keycap--lit')
+    expect(openingPlayed()).toBe(true)
+
+    let now = await advanceTo(OPENING_MS.cHit, 0)
+    expect(theC(wrapper)).toContain('keycap--pressed')
+    expect(theC(wrapper)).toContain('keycap--neutral')
+
+    now = await advanceTo(OPENING_MS.cBottom, now)
+    expect(theC(wrapper)).toContain('keycap--red-rec')
+    expect(theC(wrapper)).not.toContain('keycap--pressed')
+    expect(theC(wrapper)).not.toContain('keycap--lit')
+
+    now = await advanceTo(OPENING_MS.lit, now)
+    expect(theC(wrapper)).toContain('keycap--lit')
+    expect(theC(wrapper)).toContain('wordmark__c--igniting')
+
+    now = await advanceTo(OPENING_MS.breathe, now)
+    expect(theC(wrapper)).toContain('keycap--lit')
+    expect(theC(wrapper)).not.toContain('wordmark__c--igniting')
+
+    await advanceTo(OPENING_MS.total, now)
+    expect(wrapper.classes()).not.toContain('wordmark--opening')
+    // Only the C changes: the other caps stay neutral and unlit.
+    for (const cap of wrapper.findAll('.keycap').slice(0, 5)) {
+      expect(cap.classes()).toContain('keycap--neutral')
+      expect(cap.classes()).not.toContain('keycap--lit')
+    }
+  })
+
+  it('plays once per launch: a later mount shows the C red, lit and breathing at once', async () => {
+    const first = mountWithApp(Wordmark, { props: { compact: true, opening: true } })
+    vi.advanceTimersByTime(OPENING_MS.total)
+    first.wrapper.unmount()
+
+    const again = mountWithApp(Wordmark, { props: { compact: true, opening: true } })
+    expect(theC(again.wrapper)).toEqual(expect.arrayContaining(['keycap--red-rec', 'keycap--lit']))
+    expect(again.wrapper.classes()).not.toContain('wordmark--opening')
+    vi.advanceTimersByTime(OPENING_MS.total)
+    await nextTick()
+    expect(theC(again.wrapper)).toEqual(expect.arrayContaining(['keycap--red-rec', 'keycap--lit']))
+  })
+
+  it('stopped half way (Idle left during it) does not play again', () => {
+    const first = mountWithApp(Wordmark, { props: { compact: true, opening: true } })
+    vi.advanceTimersByTime(OPENING_MS.cHit)
+    first.wrapper.unmount()
+    expect(vi.getTimerCount()).toBe(0)
+
+    const again = mountWithApp(Wordmark, { props: { compact: true, opening: true } })
+    expect(theC(again.wrapper)).toEqual(expect.arrayContaining(['keycap--red-rec', 'keycap--lit']))
+  })
+
+  it('does not play under reduced motion: the C is red and lit from the start, steady', () => {
+    const { wrapper } = mountWithApp(Wordmark, {
+      props: { compact: true, opening: true },
+      reducedMotion: true,
+    })
+
+    expect(theC(wrapper)).toEqual(expect.arrayContaining(['keycap--red-rec', 'keycap--lit']))
+    expect(theC(wrapper)).not.toContain('keycap--pressed')
+    expect(wrapper.classes()).not.toContain('wordmark--opening')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('waits for a hidden window to be shown', async () => {
+    let state: DocumentVisibilityState = 'hidden'
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+    try {
+      const { wrapper } = mountWithApp(Wordmark, { props: { compact: true, opening: true } })
+      vi.advanceTimersByTime(OPENING_MS.total)
+      await nextTick()
+      expect(theC(wrapper)).toContain('keycap--neutral')
+      expect(openingPlayed()).toBe(false)
+
+      state = 'visible'
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(openingPlayed()).toBe(true)
+      vi.advanceTimersByTime(OPENING_MS.total)
+      await nextTick()
+      expect(theC(wrapper)).toEqual(expect.arrayContaining(['keycap--red-rec', 'keycap--lit']))
+    } finally {
+      Reflect.deleteProperty(document, 'visibilityState')
+    }
+  })
+
+  it('moves every cap with the Web Animations API, transform and filter only', () => {
+    // jsdom has no Web Animations API: the test gives the elements one.
+    const animate = vi.fn<
+      (frames: Keyframe[], options: KeyframeAnimationOptions) => { cancel: () => void }
+    >(() => ({ cancel: vi.fn() }))
+    Object.defineProperty(HTMLElement.prototype, 'animate', {
+      configurable: true,
+      writable: true,
+      value: animate,
+    })
+    try {
+      mountWithApp(Wordmark, { props: { compact: true, opening: true } })
+      expect(animate).toHaveBeenCalledTimes(6)
+      for (const [frames, options] of animate.mock.calls) {
+        expect(options).toEqual({ duration: OPENING_MS.total, easing: 'linear' })
+        for (const frame of frames) {
+          for (const key of Object.keys(frame)) {
+            expect(['offset', 'transform', 'filter']).toContain(key)
+          }
+        }
+      }
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'animate')
+    }
+  })
+
+  it('leaves the mark of the other screens alone: the C red, unlit, and no timers', () => {
+    const { wrapper } = mountWithApp(Wordmark, { props: { compact: true } })
+    expect(theC(wrapper)).toContain('keycap--red-rec')
+    expect(theC(wrapper)).not.toContain('keycap--lit')
+    expect(vi.getTimerCount()).toBe(0)
+    expect(openingPlayed()).toBe(false)
   })
 })

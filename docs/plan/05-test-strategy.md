@@ -128,7 +128,7 @@ Unit tests cover 100% of states **and transitions**: they walk the machine defin
 | SM-02 | boot → idle (perms ok) | U E | Idle 360×220 |
 | SM-03 | permissions → idle (granted via polling) | U E | Polling stops (fake clock) |
 | SM-04 | permissions → error (denied, user continues) | U E | Error copy, deep link IPC called (mac) |
-| SM-05 | idle → sourceSelect | U E | 360×400, thumbnails from fake sources |
+| SM-05 | idle → sourceSelect | U E | 360×428, thumbnails from fake sources |
 | SM-06 | sourceSelect → idle (Esc / back) | U E | |
 | SM-07 | sourceSelect → regionSelect | U E | overlay windows = display count, pop-up hidden |
 | SM-08 | regionSelect → sourceSelect (Enter, `regionConfirmed`); the start from sourceSelect records the kept region | U E | region stored in physical px, even dims; nothing starts on Enter |

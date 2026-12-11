@@ -9,7 +9,7 @@ import type { Box, Size } from './placement.ts'
 // the rectangles are:
 //
 //   const layout = stubLayout({
-//     viewport: { width: 360, height: 400 },
+//     viewport: { width: 360, height: 428 },
 //     rects: (element) => (element.classList.contains('kr-menu-anchor') ? ANCHOR : MENU),
 //   })
 //   ...
@@ -21,7 +21,7 @@ export interface LayoutStub {
 }
 
 export interface StubLayoutOptions {
-  /** The size of the window. Default 360x400, the Sources pop-up. */
+  /** The size of the window. Default 360x428, the Sources pop-up. */
   readonly viewport?: Size
   /** The box of an element. Elements it answers `undefined` for are 0x0 at the origin. */
   readonly rects?: (element: Element) => Box | undefined
@@ -44,7 +44,7 @@ function toRect(box: Box): DOMRect {
 }
 
 export function stubLayout(options: StubLayoutOptions = {}): LayoutStub {
-  const viewport = options.viewport ?? { width: 360, height: 400 }
+  const viewport = options.viewport ?? { width: 360, height: 428 }
   const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: Element,
   ): DOMRect {

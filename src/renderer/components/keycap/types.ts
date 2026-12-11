@@ -2,7 +2,10 @@
 // the single-file components, so that tests, the gallery and other views can import the types and
 // the lists without going through the `*.vue` stand-in of env.d.ts.
 
-/** The cap colors of DESIGN_SPEC 2.3. `amber` is for status display only. */
+/**
+ * The cap colors of DESIGN_SPEC 2.3. `amber` is for status display only. `green-glass` (2026-12-08)
+ * is the OK cap: a state, not an action (a downloaded model in Settings), so it is drawn decorative.
+ */
 export const KEYCAP_VARIANTS = [
   'neutral',
   'red-rec',
@@ -10,6 +13,7 @@ export const KEYCAP_VARIANTS = [
   'orange',
   'green',
   'amber',
+  'green-glass',
 ] as const
 export type KeycapVariant = (typeof KEYCAP_VARIANTS)[number]
 

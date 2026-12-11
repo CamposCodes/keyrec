@@ -159,6 +159,30 @@ describe('muted', () => {
   })
 })
 
+describe('cut (an unavailable input, DESIGN_SPEC 3.3)', () => {
+  it('empties the bars and crosses them with a diagonal stroke, which a screen reader skips', async () => {
+    const { wrapper } = mountWithApp(LevelMeter, { props: { level: 0.9, label: 'Unavailable' } })
+    expect(wrapper.find('.kr-level-meter__cut').exists()).toBe(false)
+
+    await wrapper.setProps({ cut: true })
+
+    expect(barsWith(wrapper, 'is-lit')).toEqual([])
+    expect(barsWith(wrapper, 'is-peak')).toEqual([])
+    expect(wrapper.classes()).toContain('kr-level-meter--cut')
+    expect(wrapper.attributes('aria-label')).toBe('Unavailable')
+    expect(wrapper.attributes('aria-valuenow')).toBe('0')
+    const cut = wrapper.get('.kr-level-meter__cut')
+    expect(cut.attributes('aria-hidden')).toBe('true')
+    // Corner to corner over the 12 bars: 12 × 3px plus 11 gaps of 2px.
+    expect(cut.attributes('viewBox')).toBe('0 0 58 16')
+    expect(cut.findAll('path').map((path) => path.attributes('d'))).toEqual([
+      'M-1 15 59 1',
+      'M-1 15 59 1',
+    ])
+    expect(bars(wrapper)).toHaveLength(12)
+  })
+})
+
 describe('the peak-hold tick', () => {
   it('stays on the highest bar for 800 ms, then falls one bar every 100 ms down to the signal', async () => {
     const { wrapper } = mountWithApp(LevelMeter, { props: { level: 0 } })

@@ -18,32 +18,40 @@ afterEach(() => {
 const element = document.createElement('div')
 
 describe('the PinSwitch constants', () => {
-  it('are 30ms and 10px without a stylesheet', () => {
-    expect(readPinMotion(element)).toEqual({ frameStepMs: 30, flickPx: 10 })
-    expect(PIN_MOTION_DEFAULTS).toEqual({ frameStepMs: 30, flickPx: 10 })
+  const lever = { throwDeg: 26, preloadDeg: 4, dragSlopPx: 3, rubberBand: 0.55 }
+
+  it('are a 26° throw, a 4° give, 3px of slop and a .55 band without a stylesheet', () => {
+    expect(readPinMotion(element)).toEqual(lever)
+    expect(PIN_MOTION_DEFAULTS).toEqual(lever)
   })
 
-  it('come from --pin-frame-step and --pin-flick-threshold', () => {
-    stubTokens({ '--pin-frame-step': '45ms', '--pin-flick-threshold': ' 14px ' })
+  it('come from the --pin-* tokens', () => {
+    stubTokens({
+      '--pin-throw': '30',
+      '--pin-preload': ' 6 ',
+      '--pin-drag-slop': '5px',
+      '--pin-rubber-band': '0.4',
+    })
 
-    expect(readPinMotion(element)).toEqual({ frameStepMs: 45, flickPx: 14 })
+    expect(readPinMotion(element)).toEqual({
+      throwDeg: 30,
+      preloadDeg: 6,
+      dragSlopPx: 5,
+      rubberBand: 0.4,
+    })
   })
 
-  it('read a time in seconds, too', () => {
-    stubTokens({ '--pin-frame-step': '0.05s' })
-
-    expect(readPinMotion(element).frameStepMs).toBe(50)
-  })
-
-  it('fall back on a value that is not a time or a length, or not positive', () => {
-    for (const bad of ['', 'fast', '30', '30px', '-5ms', '0ms']) {
-      stubTokens({ '--pin-frame-step': bad })
-      expect(readPinMotion(element).frameStepMs, bad).toBe(30)
+  it('fall back on a value that is not a number or a length, or out of range', () => {
+    for (const bad of ['', 'wide', '26deg', '-26', '0']) {
+      stubTokens({ '--pin-throw': bad })
+      expect(readPinMotion(element).throwDeg, bad).toBe(26)
     }
-    for (const bad of ['', 'far', '10', '10ms', '-4px', '0px']) {
-      stubTokens({ '--pin-flick-threshold': bad })
-      expect(readPinMotion(element).flickPx, bad).toBe(10)
+    for (const bad of ['', 'far', '3', '3ms', '-4px', '0px']) {
+      stubTokens({ '--pin-drag-slop': bad })
+      expect(readPinMotion(element).dragSlopPx, bad).toBe(3)
     }
+    stubTokens({ '--pin-preload': '-2', '--pin-rubber-band': '-1' })
+    expect(readPinMotion(element)).toMatchObject({ preloadDeg: 0, rubberBand: 0 })
   })
 })
 

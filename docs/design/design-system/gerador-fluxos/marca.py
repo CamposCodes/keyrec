@@ -40,8 +40,8 @@ Six keycaps spelling K E Y R E C. Only the **c** is colored (red, and it only ha
 
 | Form | Where | Caps |
 |---|---|---|
-| full, with the tagline "Transcription & Recording" | Permissions, first-run model, opening film, marketing | sm 32 px, gap 4 |
-| compact, no tagline | panel header (Idle, Processing, About) | 20 px, gap 3, legend 8 px |
+| full, with the tagline "Transcription & Recording" | opening film, marketing and brand material; never an app screen (2026-12-06) | sm 32 px, gap 4 |
+| compact, no tagline | the header of every app screen, left-aligned: Idle, Permissions, first-run model, Processing, About | 20 px, gap 3, legend 8 px |
 
 LED of the c: it exists **only while something is being recorded**. At rest, with the app open or closed, the c is red **without an LED**. While recording it **blinks** (`duration-pulse`, 1600 ms); reduced motion keeps it lit and steady. The tray icon follows the same rule (TrayIcon).
 
@@ -103,10 +103,12 @@ Files: ICO 16, 20, 24, 32, 40, 48, 64, 128, 256 (exe, installer, uninstaller); I
 
 # ---------------------------------------------------------------- telas antigas e capa
 WM = re.compile(r'<div class="wordmark"[^>]*><div class="caps">.*?</div>(?:<div class="tag">.*?</div>)?</div>', re.S)
-for name, tag in (('PopupIdle', False), ('ScreenPermissions', True), ('ScreenProcessing', False)):
+# 2026-12-06: toda tela do app usa só o wordmark compacto, sem tagline, à esquerda (também Permissões)
+for name in ('PopupIdle', 'ScreenPermissions', 'ScreenProcessing'):
     p = C / name / 'preview.html'
     s = p.read_text(encoding='utf-8')
-    t = WM.sub(lambda m: wordmark(tag=tag), s)
+    t = WM.sub(lambda m: wordmark(), s)
+    t = t.replace('<div style="display:flex;justify-content:center"><div class="wordmark', '<div class="hdr"><div class="wordmark')
     t = t.replace('<div class="hdr" style="min-height:50px">', '<div class="hdr">')
     if t != s:
         p.write_text(t, encoding='utf-8', newline='\n')

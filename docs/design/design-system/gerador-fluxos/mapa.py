@@ -3,7 +3,7 @@
 Geometry is fixed (the card is 700px wide), so nodes and SVG arrows share one coordinate space.
 """
 from kit import UNDO, head, sources as src_line
-from screens import (IDLE_H, SRC_H, DONE_H, countdown, done, idle, menu, permissions, pill, processing, region, settings, sources, tray_svg)
+from screens import (IDLE_H, SRC_H, DONE_H, PERM_H, countdown, done, idle, menu, permissions, pill, processing, region, settings, sources, tray_svg)
 
 W = 660          # diagram width
 COL = (0, 245, 490)
@@ -56,16 +56,16 @@ def flow_mapa():
     n = []
     # spine: entry -> permissions -> idle -> countdown -> recording -> processing -> done
     n.append(f'<div class="fx-node" style="left:{COL[1]}px;top:0;width:{NW}px"><span>Ícone na bandeja ou ⌘⇧K</span>{entry_bar()}</div>')
-    n.append(node(COL[1], 84, '09 · Permissões (1ª vez)', permissions(), Z, 440 * Z))
+    n.append(node(COL[1], 84, '09 · Permissões (1ª vez)', permissions(), Z, PERM_H * Z))
     n.append(ndnode(COL[0], 84, '1ª vez · Windows/Linux', 'Escolha do modelo, com “base” recomendado', 90))
     n.append(node(COL[1], 354, '01 · Idle (tela inicial)', idle(), Z, IDLE_H * Z))
     n.append(node(COL[0], 354, '02 · Fontes', sources(), Z, SRC_H * Z))
     n.append(node(COL[2], 354, '08 · Settings', settings(medium='get'), Z, 520 * Z))
     n.append(node(COL[0], 602, '02b · Região (tela cheia)', region(), NW / 576, 300 * NW / 576))
     n.append(node(COL[1], 562, '03 · Contagem', countdown(), Z, 220 * Z))
-    n.append(node(COL[1], 750, '04 · Gravando (pílula)', pill(), NW / 248, 48 * NW / 248))
-    n.append(node(COL[2], 750, '05 · Pausado', pill(paused=True), NW / 248, 48 * NW / 248))
-    n.append(node(COL[0], 750, 'Menu ⋯ da pílula', menu(), 0.85, 103))
+    n.append(node(COL[1], 750, '04 · Gravando (pílula)', pill(), NW / 280, 48 * NW / 280))
+    n.append(node(COL[2], 750, '05 · Pausado', pill(paused=True), NW / 280, 48 * NW / 280))
+    n.append(node(COL[0], 750, 'Menu ⋯ da pílula', menu(), 0.85, 133))   # menu ⋯ de 224 px com Keep controls open (2026-12-06)
     n.append(node(COL[1], 912, '06 · Transcrevendo', processing(), Z, 200 * Z))
     n.append(node(COL[1], 1092, '07 · Concluído', done(), Z, DONE_H * Z))
 

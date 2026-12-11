@@ -1,10 +1,12 @@
 <!--
-  First-run permissions (UI-07, DESIGN_SPEC 4.9, Jornada 03): 360×440. The full Wordmark with its
-  tagline; "Two quick permissions" and the promise; a sunken panel with the Screen Recording and
-  Microphone rows (56px): ALLOW (sm cap) while `action` asks for one, "✓ Granted" after; the caption
-  (ScreenCaptureKit, or the PipeWire note from `notes`); CONTINUE (blue act cap, disabled until both
-  are granted) or "Relaunch KEYREC" when `relaunchRequired`. Status polling runs while the view is
-  mounted (CHANGE-REQUESTS "From ARCH-14").
+  First-run permissions (UI-07, DESIGN_SPEC 4.9, Jornada 03): 360×368. The header of Idle: the
+  compact Wordmark, no tagline, at the left of the 40px header; "Two quick permissions" and the
+  promise; a sunken panel with the Screen Recording and Microphone rows (56px): ALLOW (sm cap) while
+  `action` asks for one, "✓ Granted" after; the caption (ScreenCaptureKit, or the PipeWire note from
+  `notes`); CONTINUE (the blue act cap, also while it waits: disabled until both are granted, the
+  same blue at 45 %) or "Relaunch KEYREC" when `relaunchRequired`. Rhythm (4.9, 2026-12-06): header
+  → title 16, title → lead 4, lead → panel 16, panel → caption 8, at least 24 above the footer cap.
+  Status polling runs while the view is mounted (CHANGE-REQUESTS "From ARCH-14").
 -->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue'
@@ -64,7 +66,9 @@ async function allow(kind: PermissionKind, action: string): Promise<void> {
 
 <template>
   <section class="kr-view kr-permissions">
-    <div class="kr-permissions__brand"><Wordmark /></div>
+    <header class="kr-view__hdr kr-permissions__hdr">
+      <Wordmark compact />
+    </header>
     <div>
       <h1 class="kr-permissions__title">{{ t('views.permissions.title') }}</h1>
       <p class="kr-permissions__body">{{ t('views.permissions.body') }}</p>
@@ -103,7 +107,7 @@ async function allow(kind: PermissionKind, action: string): Promise<void> {
       <Keycap
         v-else
         size="act"
-        :variant="allGranted ? 'blue-glass' : 'neutral'"
+        variant="blue-glass"
         :disabled="!allGranted"
         @click="send('continue')"
         >{{ t('views.permissions.continue') }}</Keycap
@@ -117,9 +121,15 @@ async function allow(kind: PermissionKind, action: string): Promise<void> {
   gap: var(--space-6);
 }
 
-.kr-permissions__brand {
-  display: flex;
-  justify-content: center;
+/* The 40px header of 4.9 with no pull: the Wordmark sits where Idle draws it. */
+.kr-permissions .kr-permissions__hdr {
+  margin-block: 0;
+}
+
+/* At least 24px above the footer cap: the 16px gap plus 8 (4.9). Taller states eat the free space
+   first, then this. */
+.kr-permissions .kr-view__foot {
+  padding-block-start: var(--space-4);
 }
 
 .kr-permissions__title {
@@ -174,6 +184,9 @@ async function allow(kind: PermissionKind, action: string): Promise<void> {
 }
 
 .kr-permissions__text .kr-view__caption {
+  overflow: hidden;
+  /* A fallback only: the copy must fit (the i18n check still flags a cut). */
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

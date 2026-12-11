@@ -484,7 +484,14 @@ describe('tokens.css matches docs/design/tokens.json', () => {
         )
       }
     }
-    expect(coloredVariants).toEqual(['red-rec', 'blue-glass', 'orange', 'green', 'amber'])
+    expect(coloredVariants).toEqual([
+      'red-rec',
+      'blue-glass',
+      'orange',
+      'green',
+      'amber',
+      'green-glass',
+    ])
     for (const variant of [...coloredVariants, 'neutral']) {
       expect(lightTokens.get(`--keycap-${variant}-glow`), `light glow of ${variant}`).toBe(
         'transparent',
@@ -645,6 +652,10 @@ describe('tokens.css matches docs/design/tokens.json', () => {
       ['knob.sweep3', '--knob-sweep-3'],
       ['knob.sweep4', '--knob-sweep-4'],
       ['knob.rubberBand', '--knob-rubber-band'],
+      ['pin.pivot', '--pin-pivot'],
+      ['pin.throw', '--pin-throw'],
+      ['pin.preload', '--pin-preload'],
+      ['pin.rubberBand', '--pin-rubber-band'],
     ]
     for (const [path, name] of numbers) {
       compare(problems, `hardware.${path}`, rootTokens.get(name), text(hardware(path)))
@@ -652,19 +663,32 @@ describe('tokens.css matches docs/design/tokens.json', () => {
     const lengths: [string, string][] = [
       ['knob.dragPerDetent', '--knob-drag-per-detent'],
       ['knob.springPeriod', '--knob-spring-period'],
-      ['pin.frameStep', '--pin-frame-step'],
-      ['pin.flickThreshold', '--pin-flick-threshold'],
+      ['pin.dragSlop', '--pin-drag-slop'],
+      ['pin.springDuration', '--pin-spring-duration'],
+      ['pin.lightDelay', '--pin-light-delay'],
     ]
     for (const [path, name] of lengths) {
       compare(problems, `hardware.${path}`, rootTokens.get(name), dimension(hardware(path)))
     }
 
-    // Filters, not box shadows: the pin and the knob are images with an alpha channel.
+    // Filters, not box shadows: the lever and the knob are images with an alpha channel.
     compare(
       problems,
-      'hardware.pin.shadow',
-      rootTokens.get('--shadow-pin'),
-      text(hardware('pin.shadow')),
+      'hardware.pin.shadowArm',
+      rootTokens.get('--shadow-pin-arm'),
+      text(hardware('pin.shadowArm')),
+    )
+    compare(
+      problems,
+      'hardware.pin.shadowLight',
+      valueIn(lightTokens, '--shadow-pin'),
+      text(hardware('pin.shadowLight')),
+    )
+    compare(
+      problems,
+      'hardware.pin.shadowDark',
+      valueIn(darkTokens, '--shadow-pin'),
+      text(hardware('pin.shadowDark')),
     )
     compare(
       problems,
@@ -679,24 +703,22 @@ describe('tokens.css matches docs/design/tokens.json', () => {
       text(hardware('knob.shadowDark')),
     )
 
-    // The sprite paths of tokens.json are patterns, `keycaps/hw/pin-w-{0..4}.webp`: five frames per
-    // base, the light one in the light theme and the dark one in the dark theme.
-    for (const [map, key] of [
-      [lightTokens, 'spriteLight'],
-      [darkTokens, 'spriteDark'],
+    // The lever (V3): the base and the lit base per theme, and one pin for both themes.
+    const url = (value: string | undefined): string | undefined =>
+      value?.replace(/^url\(['"]?/, '').replace(/['"]?\)$/, '')
+    for (const [map, name, key] of [
+      [lightTokens, '--pin-sprite-base', 'spriteBaseLight'],
+      [lightTokens, '--pin-sprite-lit', 'spriteLitLight'],
+      [darkTokens, '--pin-sprite-base', 'spriteBaseDark'],
+      [darkTokens, '--pin-sprite-lit', 'spriteLitDark'],
+      [rootTokens, '--pin-sprite-grip', 'spriteGrip'],
     ] as const) {
-      const pattern = text(hardware(`pin.${key}`))
-      expect(/\{0\.\.4\}/.test(pattern), `hardware.pin.${key} names frames 0 to 4`).toBe(true)
-      for (let frame = 0; frame <= 4; frame += 1) {
-        compare(
-          problems,
-          `hardware.pin.${key} frame ${String(frame)}`,
-          valueIn(map, `--pin-sprite-${String(frame)}`)
-            ?.replace(/^url\(['"]?/, '')
-            .replace(/['"]?\)$/, ''),
-          `../../../docs/design/${pattern.replace('{0..4}', String(frame))}`,
-        )
-      }
+      compare(
+        problems,
+        `hardware.pin.${key}`,
+        url(valueIn(map, name)),
+        `../../../docs/design/${text(hardware(`pin.${key}`))}`,
+      )
     }
     const knobSheet = /\{0\.\.(\d+)\}/.exec(text(hardware('knob.sprite')))
     expect(Number(knobSheet?.[1]) + 1, 'frames of hardware.knob.sprite').toBe(
@@ -852,32 +874,37 @@ describe('local fonts and keycap sprites', () => {
     const sprites = spriteUrls.filter((sprite) => !isHardware(sprite))
     const names = new Set(sprites.map((sprite) => sprite.split('/').pop()))
     expect([...names].sort()).toEqual(
-      ['amber', 'blue', 'dark', 'green', 'orange', 'red', 'white'].map((name) => `${name}.webp`),
+      ['amber', 'blue', 'dark', 'green', 'greenglass', 'orange', 'red', 'white'].map(
+        (name) => `${name}.webp`,
+      ),
     )
     for (const sprite of sprites) expectWebp(sprite)
   })
 
-  it('points the PinSwitch frames and the Knob sheet at WebP files in docs/design/keycaps/hw', () => {
+  it('points the PinSwitch lever and the Knob sheet at WebP files in docs/design/keycaps/hw', () => {
     const sprites = spriteUrls.filter(isHardware)
     const names = new Set(sprites.map((sprite) => sprite.split('/').pop()))
-    const frames = [0, 1, 2, 3, 4]
     expect([...names].sort()).toEqual(
       [
-        ...frames.map((frame) => `pin-d-${String(frame)}.webp`),
-        ...frames.map((frame) => `pin-w-${String(frame)}.webp`),
+        'alav-base-d-on.webp',
+        'alav-base-d.webp',
+        'alav-base-w-on.webp',
+        'alav-base-w.webp',
+        'alav-pino.webp',
         'nk-crista-sheet.webp',
       ].sort(),
     )
     const sizes = new Set<string>()
     for (const sprite of sprites) {
       const file = expectWebp(sprite)
-      if (sprite.includes('/pin-')) {
+      if (sprite.includes('/alav-')) {
         const { width, height } = webpSize(file)
         sizes.add(`${String(width)}x${String(height)}`)
       }
     }
-    // Every pin frame, on either base, is the same square: the pin moves inside it.
-    expect([...sizes]).toEqual(['144x144'])
+    // The base, the lit base and the pin are the same square, so that they lie on one another and
+    // the pivot of alav-meta.json holds for all of them.
+    expect([...sizes]).toEqual(['192x192'])
   })
 
   it('keeps the Knob sheet as the design system packs it: 31 frames side by side', () => {
@@ -911,8 +938,9 @@ describe('local fonts and keycap sprites', () => {
     const spriteTokens = [...rootTokens.keys(), ...lightTokens.keys()]
       .filter((name) => /^--(?:keycap|pin|knob)-sprite-/.test(name))
       .sort()
-    // Six keycap sprites, the five frames of the pin, and the sheet of the knob.
-    expect(spriteTokens).toHaveLength(12)
+    // Seven keycap sprites (green-glass since 2026-12-08), the base, the lit base and the pin of the
+    // lever, and the sheet of the knob.
+    expect(spriteTokens).toHaveLength(11)
     expect([...registered.keys()].sort()).toEqual(spriteTokens)
     for (const [name, declarations] of registered) {
       expect(normalizeValue(declarations.get('syntax') ?? ''), name).toBe("'<url>'")

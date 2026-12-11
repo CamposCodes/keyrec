@@ -3,8 +3,9 @@
   with the window material that main chose (UI-05), and in it the view of the state, which changes
   with a ViewTransition. The state is the mirror of the machine in main (useRecording).
 
-  Toasts. A panel draws them inside itself, at its top. The pill is too small for one, so in the
-  pill form they show right under it (Jornada 12): a ToastHost 12px below the pill.
+  Toasts (alerts, DESIGN_SPEC 3.7). A panel draws them inside itself, at its top, 328 wide (its
+  content edges). The pill is too small for one, so in the pill form they show right under it
+  (Jornada 12): a ToastHost 12px below the pill, as wide as the pill.
 
   The ⋯ menu of the pill (DESIGN_SPEC 4.4, Jornada 10) opens under the ⋯: 200 wide, 8px under the
   pill and 44px from its left edge (`pill_menu` of jornada.py, PILL_MENU_* of
@@ -84,18 +85,19 @@ const up = computed(() => form.value === 'pill' && growth.value === 'up')
   block-size: 100%;
 }
 
-/* DESIGN_SPEC 4.4: the pill's padding is 0 6 0 12. It keeps its 248×48 at the top centre when the
-   window grows to hold the toasts under it. */
+/* DESIGN_SPEC 4.4: the pill keeps its 248×48 at the top centre when the window grows to hold the
+   toasts under it. Its padding (0 16 at both ends) is Surface's. */
 .kr-surface.kr-surface--pill {
   inline-size: var(--size-pill-width);
   block-size: var(--size-pill-height);
   margin-inline: auto;
-  padding-inline-end: 6px;
 }
 
-/* Jornada 12: the toasts 12px under the pill, 280 wide and centred (ToastHost). */
+/* Jornada 12 and DESIGN_SPEC 3.7: the alerts 12px under the pill, as wide as the pill and aligned
+   with it (the alert takes the width of its host). */
 .kr-toast-host.kr-toast-host--pill {
   --kr-toast-top: calc(var(--size-pill-height) + var(--space-5));
+  --kr-toast-width: var(--size-pill-width);
 }
 
 /*

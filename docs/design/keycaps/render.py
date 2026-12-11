@@ -112,7 +112,9 @@ def hexlin(h):
 
 
 CAPS = {'white': ('d9dbdd', False), 'green': ('9df53c', False), 'orange': ('ff6a00', False), 'red': ('e8231a', False),
-        'amber': ('ffae1f', False), 'dark': ('2a2b2f', False), 'blue': ('1030ff', True), 'amberglass': ('ff7410', True)}
+        'amber': ('ffae1f', False), 'dark': ('2a2b2f', False), 'blue': ('1030ff', True), 'amberglass': ('ff7410', True),
+        # the OK cap (2026-12-08): the glass of blue, tinted with the green of the meter and the LED (#9BE15D)
+        'greenglass': ('80d400', True)}
 
 
 def light(pos, size, radiance):
@@ -188,7 +190,7 @@ def sheet(names, caps, legends, path):
     W, H = size + 300, len(caps) * (size + gap) + 60
     base = np.zeros((H, W, 3), float)
     for i, c in enumerate(caps):
-        if names[i] in ('green', 'blue', 'orange', 'amberglass', 'red'):
+        if names[i] in ('green', 'blue', 'orange', 'amberglass', 'greenglass', 'red'):
             layer = Image.new('RGB', (W, H))
             layer.paste(c, (150, 30 + i * (size + gap)), c)
             base += np.array(layer.filter(ImageFilter.GaussianBlur(size * .13)), float) * .45

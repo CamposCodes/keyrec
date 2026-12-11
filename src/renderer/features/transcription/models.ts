@@ -25,7 +25,7 @@ export function visibleModels(all: readonly ModelInfo[], selected: string): Mode
 
 /**
  * The control at the end of a row:
- *   ok        downloaded: a ✓ in success (and the row can be chosen)
+ *   ok        downloaded: the OK cap, green-glass (and the row can be chosen)
  *   get       not on disk, or a download that stopped (resumable) or failed: the GET cap
  *   download  downloading: the bar, the percent and the cancel ✕
  */

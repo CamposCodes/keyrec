@@ -3,7 +3,7 @@
   screen that scrolls. No Save button: every control writes its own patch (`settings.set`) at once,
   and Back ends. Top to bottom, in the order of the spec ("Lista com hardware"):
 
-    MODEL      the model manager (TRX-11): 32px rows, ✓ / GET / bar + % + ✕
+    MODEL      the model manager (TRX-11): 32px rows, OK / GET / bar + % + ✕
     LANGUAGE   the transcription language (search, recent, all 99) and Translate to English (pin)
     HOTKEYS    Start / Stop, Pause / Resume, Marker, Show / Hide as small keycaps; a click records a
                new combination, and a clash shows a warning caption under its row
@@ -319,7 +319,7 @@ const librarySummary = computed(() =>
             </h2>
             <LanguagePicker v-model="language" />
           </div>
-          <div class="kr-settings__row">
+          <div class="kr-settings__row kr-settings__row--pin">
             <span class="kr-settings__row-label">{{ t('settings.translate') }}</span>
             <PinSwitch
               v-model="translate"
@@ -397,7 +397,7 @@ const librarySummary = computed(() =>
 
         <section class="kr-settings__section">
           <h2 class="t-label kr-settings__label">{{ t('settings.sections.general') }}</h2>
-          <div v-if="loginItemSupported" class="kr-settings__row">
+          <div v-if="loginItemSupported" class="kr-settings__row kr-settings__row--pin">
             <span class="kr-settings__row-label">{{ t('settings.general.launchAtLogin') }}</span>
             <PinSwitch
               v-model="launchAtLogin"
@@ -405,7 +405,7 @@ const librarySummary = computed(() =>
               data-setting="launchAtLogin"
             />
           </div>
-          <div class="kr-settings__row">
+          <div class="kr-settings__row kr-settings__row--pin">
             <span class="kr-settings__row-label">{{ t('settings.general.hidePopup') }}</span>
             <PinSwitch
               v-model="hidePopup"
@@ -512,6 +512,9 @@ const librarySummary = computed(() =>
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  box-sizing: border-box;
+  min-block-size: 28px; /* the same 28px hit area as .kr-view__link, without moving the layout */
+  margin-block: -5px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-xs);
@@ -558,6 +561,11 @@ const librarySummary = computed(() =>
 }
 .kr-settings__row--tall {
   min-block-size: 40px;
+}
+/* A row with a pin is 36px and the lever's hit box 32px tall (its box is 36x30), so two pins, or a
+   pin and the language select above it, never share a point (DESIGN_SPEC 3.5, 4.8). */
+.kr-settings__row--pin {
+  min-block-size: 36px;
 }
 .kr-settings__row-label {
   flex: 1;

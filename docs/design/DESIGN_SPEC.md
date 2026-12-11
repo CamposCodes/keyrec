@@ -1,5 +1,23 @@
 # KEYREC Design Spec v1.6
 
+> **v1.6.7 (2026-12-10, design v28): countdown particles, approved by Gabriel.** Countdown (4.3, 2.8): the 88 px progress ring and the per-beat ripple are removed; on every digit colored particles burst from the cap's edges, behind it: 12 on 3 and 2 (`--meter-low`, `--meter-mid`, `--meter-high`, `--focus`), 16 on 1 (all `--rec-dot`); 2–4 px, half squares (0.5 px corner, spinning) and half round; start ~29 px from the center after 0–30 ms, travel 18–34 px with `cubic-bezier(.23,1,.32,1)` plus a 3–7 px quadratic gravity arc, live 450–650 ms (opacity 1 to 35 %, then ease-out to 0; scale 1 → 0.6). Drawn by `mulberry32` with seed `9137 + (3 − digit) · 7919` (algorithm in 4.3). Press and `kr-cd-shake` stay. Reduced motion: no particles. The digit stays in Sora 300, the keycap legend font (decided 2026-12-11: follow the design). Reference: `docs/design/revisao-telas/contagem.py`.
+
+> **v1.6.6 (2026-12-10, design v27): opening slower, countdown shakes, decisions by Gabriel.** Opening (2.8, 4.1; MARCA.md §6): the slower version without the jitter replaces the v1.6.5 timing. K E Y R E start 90 ms apart (0.00 / 0.09 / 0.18 / 0.27 / 0.36 s), each pushes 2.5 px in 100 ms with `easing.outStrong` and returns with a 420 ms spring, bounce 0; no squash. The c takes the beat at 0.45 s (4 px: 100 ms, back 0.45 s bounce 0; press 2 px: 100 ms, back 0.36 s bounce 0), cuts to red at 0.55 s under the 0.7 px blur (±30 ms), lights 0.74–0.86 s (linear) and breathes with `kr-breathe` (1.6 s) from 0.86 s. Reduced motion unchanged (c red and lit, steady). Countdown (4.3): on every digit change the cap vibrates for 320 ms (`kr-cd-shake`, `translate` X and `rotate`, composed with the press); no shake with reduced motion.
+
+> **v1.6.5 (2026-12-09, design v26): opening, decision by Gabriel:** "Essa abertura final desenvolvida, eu quero que ela seja a abertura inicial do programa. E eu vou ficar com ela." On every app start, a beat runs along the compact Wordmark in the Idle header (20 px caps, 3 px gap), with no full screen: K E Y R E push 2.5 px and back, 45 ms apart; at 0.23 s the c takes the beat, moves 4 px and presses 2 px; at 0.29 s, at the bottom of the press, it cuts from the white sprite to the red one under a 0.7 px blur; at 0.46 s it lights (`.kc.red.lit`, 120 ms); from 0.58 s it breathes with `kr-breathe` (1.6 s) for as long as Idle is shown, the blink of the recording pill. Reduced motion: the row stands still and the c is red and lit, steady. Loading (model download, Whisper warm-up) uses the calm loop of the same beat, with the c red and never lit. The blinking red c is the "recording" signal (MARCA.md §2); using it here is Gabriel's choice. It replaces the "Teclado aceso" film, which is kept as history in `docs/design/motion/abertura/` (2.8, 3.9, 4.1; MARCA.md §6; source `docs/design/motion/abertura/abertura-idle.html`).
+
+> **Sources footer (2026-12-09, decision by Gabriel):** room around the footer: 16 px between the channels and the footer (the section gap, 2.5), 16 px to the bottom and right edges, so the window is **360×428** (grid, header, mode row and channels stay where they are). One key only, the neutral DONE at the right edge, in both states: with a region kept there is no REC in Sources any more; DONE goes back to Idle with the region kept, its source line shows it, and the REC of Idle records it, as everywhere else. The caption reads "Area kept for your next recording." (pt-BR "Área guardada para a próxima gravação."). Sources is back to 4 keycaps (1) (4.2).
+
+> **Sources (2026-12-08, decisions closed by Gabriel):** the mode row comes first, then the thumbnails, the channels and DONE (order A); thumbnails 148×84 in two `space-between` columns aligned with the mode caps, in a scroller of their own; the window is 360×420 (360×428 since 2026-12-09); a kept region shows on its display's thumbnail (preview P1) with the caption "REC records this area." (replaced on 2026-12-09, see above) (3.4, 4.2).
+
+> **Pill end padding (2026-12-08, asked by Gabriel):** the caps at the two ends of the pill, `[II]`/`[▶]` and the red `[■]`, get the same room: padding 0 16 at both ends (was 0 6 0 12, which left the `[■]` 6px from the right end and its focus ring 1.5px outside the pill). The pill becomes **280×48** (392×48 with the controls kept open), 8px wider, so the readouts keep their gaps; the height stays 48. Alerts under the pill follow its width (3.7, 4.4, 4.5, 2.8, 6).
+
+> **PinSwitch: side lever V3 (2026-12-06, chosen by Gabriel):** every on/off is now the side lever: today's knurled pin seen from the side, turning ±26° about a pivot over a PBT pill base, with a thin green slit of light in the base inside a hairline frame. The light is part of the component (`led` prop, default on; out when disabled). sm 36×30 (hit 36×32), md 58×48; spring 260 ms, 1:1 drag, light 140 ms after 150 ms. It replaces the five-frame pin and its round LED (3.5, 7.3; tokens `hardware.pin.*`).
+
+> **Pill: mic mute and controls kept open (2026-12-06, direction C chosen by Gabriel):** the pill is 272×48 and has a flat mic mute button 4 px after the meter, a toggle with `aria-pressed` (live, muted, unavailable); the merged meter shows only the inputs going into the file and falls to the muted state when none is (3.3, 4.4). The ⋯ menu is 224 px: Mute mic (⌘⇧U / Ctrl+Shift+U), Mute system, Add marker, Keep controls open (a checkbox), Discard…. Kept open, Mute system, Add marker and Discard… join the same row and the pill widens to 384×48 at the same height; the ⋯ becomes Collapse controls (4.4, 4.5). IconButton gains a toggle form (3.9); motion of the widening (2.8); ARIA and announcements (6); Settings › Hotkeys gains Mute mic (4.8). Window sizes, the widening rule, `pill.controls` and the shortcut registration are pending in 5 (REC).
+
+> **v1.6.4 (2026-12-05, design v21):** Idle footer: "Start recording" over the shortcut on the left and REC at the right edge, where the primary action of a footer sits (3.1, 4.1); the 4.1 diagram drops the tagline (compact Wordmark, as in 3.9). The Idle source line shows the icon of the kind: `monitor` (Screen), `app-window` (Window), `scan` (Region); both icons join the asset index. Spacing and hit areas: header tools (⚙ ✕) are 8 px apart (3.9); a pin in a list row has a 32 px tall hit box, not the 44 px sprite square, and Settings rows with a pin are 36 px, so no two controls share a point (3.5, 4.8); model rows keep 32 px with 6 px between them, so the GET caps no longer touch (4.8). Menu shortcut hints in the design system CSS are `text.secondary`, as 3.6 says. **Pin state light (3.5):** every PinSwitch has a small LED at the top right of its base, part of the component (on by default, a `led` prop turns it off): lit green when on, an unlit dim lens when off.
+
 > **v1.6.3 (2026-12-05):** contrast values in 6 now record what `tests/e2e/a11y/contrast.spec.ts` measures (tertiary 2.88:1 in light, orange legend 5.36:1, green legend 8.27:1). Accessibility wins over the prototype: text links (Back, `.kr-view__link`) are `text.secondary`, not focus blue (3.9:1); the highlighted menu item uses `color-mix(focus, text-on-light 28%)` under white text (3.6); blue and orange cap legends sit on an opaque face (6). The settings button uses the `settings-2` sliders icon, never a gear (3.9). Recording warnings under the pill: microphone disconnected, with and without system audio, and low disk space about 10 min ahead (4.4, Jornada 12). The `hard-drive` icon is in the asset index. The prototype Wordmark follows MARCA.md v1.6 (neutral R, no LED at rest).
 
 > **v1.6.2 (2026-12-05):** recovery notice with Discard and Recover (3.7); shortcut hints always `text.secondary` (3.6, 6); Enter in region selection confirms and returns to Sources with the region kept (4.2, Jornada 08); pill ⋯ menu: Mute mic, Add marker, Discard (4.4); Settings Format webm/mp4 and Quality high/medium/low (4.8); Library row menu: Open transcript, Open video, Show in folder, Copy transcript, Re-transcribe… (picks the language), Move to Trash (Jornada 19).
@@ -87,6 +105,7 @@ Companion file: `docs/design/tokens.json` (W3C Design Tokens format). If this do
 | `orange` | `#FF7A2E` to `#F25E0F` | `#B8440A` | `#2A1300` | `0 0 24px rgba(255,106,26,0.45)` |
 | `green` | `#A8E86C` to `#8FD650` | `#5E9E2C` | `#1A2E0A` | `0 0 24px rgba(155,225,93,0.40)` |
 | `amber` (status only) | `rgba(255,180,60,0.70)` to `rgba(230,140,20,0.80)` | `#9A5E08` | `#2A1A00` | `0 0 20px rgba(255,170,40,0.40)` |
+| `green-glass` (OK, a state; 2026-12-08) | `rgba(130,215,60,0.55)` to `rgba(95,170,30,0.70)`; sprite `keycaps/greenglass.webp`, dish mean `#73B12F` | `rgba(40,90,10,0.85)` | `#0B2205` | `0 0 10px rgba(155,225,93,0.40)` |
 
 Semantic colors:
 - `rec` `#FF3B30`
@@ -149,7 +168,7 @@ All fonts are free under the SIL OFL and are bundled locally, with no CDN at run
 - **Dark theme:** neutral caps use the `dark` sprite; colored caps add a drop-shadow glow of their own color.
 - **States:** rest `drop-shadow(0 3px 3px rgba(0,0,0,.28))`; hover lifts 1px (fine pointers only); pressed and latched move 2px down with `brightness(.93)`; disabled 45% opacity and `saturate(.35)`.
 - **Focus:** `outline: 2px solid color.focus; outline-offset: 3px`.
-- **LEDs:** red-rec has a 5px light-core dot with a red glow; latched caps show a 4px green dot.
+- **LEDs:** red-rec has a 5px light-core dot with a red glow; latched caps show a 4px green dot; the PinSwitch has its own state light (3.5).
 - The `keycap.*` colors and `shadow.keycap.*` tokens describe the earlier CSS caps and are legacy.
 
 The v1.0 and v1.1 CSS recipes are superseded. The v1.0 CSS below is kept for reference only.
@@ -241,6 +260,18 @@ Rules:
 - Window size changes animate height and width over `duration.slow` with `easing.out`. Content cross-fades over 120ms and shifts by 4px.
 - REC dot: opacity animates 1 → 0.35 → 1 and the glow animates 12px → 4px → 12px, over 1600ms ease-in-out, looping forever.
 - Countdown digits: each digit scales 1.25 → 1 with opacity 0 → 1 over 300ms `easing.spring`. The previous digit exits upward over 160ms.
+- Countdown particles (v1.6.7, 2026-12-10, 4.3): on every digit 12 particles (16 on 1) burst from the cap's edges after 0–30 ms, travel 18–34 px with `easing.outStrong` (`cubic-bezier(.23,1,.32,1)`) plus a 3–7 px quadratic gravity arc, live 450–650 ms (opacity 1 until 35 %, then ease-out to 0; scale 1 → 0.6). Colors on 3 and 2: `--meter-low`, `--meter-mid`, `--meter-high`, `--focus`; on 1 all `--rec-dot`. The draw is `mulberry32` seeded with `9137 + (3 − digit) · 7919`, so the app reproduces the design exactly; the full algorithm is in 4.3. Reduced motion: no particles. The ring and the ripple are gone.
+- Pill controls kept open (2026-12-06, 4.4): the pill widens 280 → 392 over `duration.base` (220 ms) with `easing.out`; it narrows faster, in 160 ms (leaving is quicker than arriving). The new controls fade in over 120 ms after a 60 ms delay, and fade out at once. From a keyboard shortcut, or with reduced motion, the width changes at once. Mute toggles never animate (only the button's sunk state changes).
+- Alerts (2026-12-06, 3.7): enter with a fade and 8 px down over `duration.base` `easing.out`; the state light comes on 220 ms later over `duration.fast` (an error blinks 3 times in 1080 ms, `steps(1)`); exit: light out in `duration.instant`, then fade and 4 px up in 140 ms. Hold to discard: 600 ms linear fill, 200 ms snap back. Reduced motion: opacity only, 120 ms linear, no blink.
+- **Opening (2026-12-09, decision by Gabriel; motion exception):** runs on every app start in the Idle header, on the compact Wordmark (20 px caps, 3 px gap), never full screen; 0.86 s, then an endless loop (slower version without the jitter, approved by Gabriel 2026-12-10, v1.6.6). Exact values and the pure scene functions: `docs/design/motion/abertura/abertura-idle.html`. Springs are given by duration and bounce (damping 1 − bounce, ω = 2π/duration).
+  - 0.00 s: Idle opens with the c in the neutral face (white sprite in light, the theme's neutral cap in dark, as K E Y R E). K E Y R E start at 0.00 / 0.09 / 0.18 / 0.27 / 0.36 s; each pushes 2.5 px right in 100 ms with `easing.outStrong` (`cubic-bezier(.23,1,.32,1)`, it arrives with zero speed) and comes back with a 420 ms spring, bounce 0 (critically damped: no cap overshoots its place). No squash. The gap is 3 px, so no cap touches the next.
+  - 0.45 s: the c takes the beat: it moves 4 px (100 ms out, 450 ms spring back, bounce 0) and presses 2 px down, the `.kc` press: 100 ms `easing.outStrong`, back with a 360 ms spring, bounce 0, scale 0.97 and the pressed shadow and `brightness(.93)` at the bottom.
+  - 0.55 s: at the bottom of the press the sprite cuts from white to red (the legend turns white) under a blur that peaks at 0.67 px and fades over ±30 ms.
+  - 0.74 s: the c lights: `.kc.red.lit`, a linear ramp (0.74 → 0.86 s).
+  - 0.86 s: `kr-breathe` starts and never stops while Idle is shown: 1600 ms (`duration.pulse`), ease-in-out, from the lit peak to the valley at 50 % (`bundle.css` lines 179–183), the same as the `[■]` of the recording pill.
+  - Reduced motion: no transform; the row stands still and the c is red and lit, steady (`animation: none`), as in the pill.
+  - Loading (First model download, Transcribing while Whisper warms up): a loop of 1.4 s; each cap pushes 2 px (the c 1.5 px), 80 ms apart, out in 90 ms, back with a 500 ms spring, bounce 0.10; the c stays red and never lights, because loading must not look like recording. Reduced motion: no movement; the white caps dip to 65 % opacity in a 450 ms wave.
+  - The blinking red c is the "recording" signal (MARCA.md §2); using it in the opening and in Idle after it is Gabriel's choice.
 
 ### 2.9 Blur and vibrancy
 
@@ -261,7 +292,7 @@ Rules:
   - `lg`: 56×56, radius 12, 5px wall (the main REC cap)
   - `wide`: height 40, width set by content (min 64), horizontal padding 14
   - `act` (v1.6, footer action cap with a long label): **36 px** tall (9 steps of 4 pt), min width 88, horizontal padding 12, legend Sora 11 px / 400, tracking .08em. Used by Relaunch KEYREC, RESTART TO UPDATE, CONTINUE, DONE, CANCEL, SAVE, COPY, NEW REC and CHECK NOW. Reason: at 40 px with the old padding a long legend made a wide, heavy cap that competed with the content; 36 px keeps the 28 px touch target with margin and still reads as more important than `sm`.
-  - Scale in one line: `sm` 32 (shortcut caps and row actions such as ALLOW, GET, KEEP, DISCARD and the decision caps of notices; legend 10 px) · `act` 36 (footer actions such as CONTINUE, RETRY and USE A SMALLER MODEL, and the Sources mode caps since v1.6.1; 11 px) · `md` 40 (toggle caps, 11 px) · `lg` 56 (REC, 14 px). Gap between caps in a footer: 8 px. One primary cap per footer or decision row, at the right edge (last).
+  - Scale in one line: `sm` 32 (shortcut caps and row actions such as ALLOW and GET; legend 10 px; also the one key of an alert, 3.7) · `act` 36 (footer actions such as CONTINUE, RETRY and USE A SMALLER MODEL, and the Sources mode caps since v1.6.1; 11 px) · `md` 40 (toggle caps, 11 px) · `lg` 56 (REC, 14 px). Gap between caps in a footer: 8 px. One primary cap per footer or decision row, at the right edge (last).
 - **Anatomy:**
   - `wall` (the shadow)
   - `face`: inset from the cap edge by 0 at top and 4px at bottom. The face sits above the wall.
@@ -269,7 +300,8 @@ Rules:
   - `legend`: icon 16px and/or lowercase Sora text
   - `led`: optional 4px dot at top-right
 - **Variants:** `neutral | red-rec | blue-glass | orange | green` (plus `amber` for status-only display). In v1.6 `green` is retired from the UI: advance actions (CONTINUE, Relaunch KEYREC, RESTART TO UPDATE) use `blue-glass`. Reason: the green read as a success or "on" state, and its disabled form (faded lime) looked like a rendering bug. Blue is already the accent (`info`, focus), so the primary action and the focus ring share one family; only the c stays red.
-- **Blue (advance) states:** rest = blue cap, white legend (about 8:1) · hover = lifts 1 px with a blue glow (pointer devices only) · pressed = sinks 2 px, brightness .93 · disabled = **neutral cap, grey legend** (`#5E5E66` on the light cap, `#A4A4AC` on the dark cap, both above 5:1), no glow, no lift. Disabled is therefore clearly different from rest in shape of color, not only in opacity.
+- **OK (`green-glass`, 2026-12-08, asked by Gabriel):** the translucent cap of `blue-glass` tinted with the green of the meter and the LED (render tint `#80D400` in `keycaps/render.py`, sprite `keycaps/greenglass.webp`). Same size and proportions as GET: `sm` 32 (`sm` wide in a model row, min 48). Legend `ok` in dark ink `#0B2205`: **6.5:1** on the mean of its dish (`#73B12F`, painted with a feathered edge right under the letters to clear the switch mount seen through the glass) and **5.5:1** on the raw sprite pixels, the same in both themes; dark theme glow `rgba(155,225,93,0.40)`. **It is a state, never an action:** it marks a model that is on disk (4.8). There is nothing to do with it (the row chooses the model, the ✕ deletes it), so it is not a button: no hover, no press, no focus stop; the element around it carries `role="img"` and the state as its name ("tiny downloaded"). This is the one place where green is a cap again: green here means "on this computer", the meaning that made it wrong for an action.
+- **Blue (advance) states:** rest = blue cap, white legend (about 8:1) · hover = lifts 1 px with a blue glow (pointer devices only) · pressed = sinks 2 px, brightness .93 · disabled = **the same blue cap at 45 % opacity**, no glow, no lift (2026-12-06: every CONTINUE is the blue key, also while it waits; it was a neutral cap with a grey legend). The low opacity and the missing glow and lift set it apart from rest; a disabled control is exempt from the contrast minimum.
 - **States:** `rest | hover | pressed | active | disabled | focus` (focus is an overlay ring, see section 6).
 - **red-rec special:** no LED dot. While recording the whole cap is lit: `brightness(1.35) saturate(1.4)` plus a strong red halo, breathing over `duration.pulse` (static with reduced motion). Legend `rec` at rest, `■` while lit.
 - **Legends:** keyboard-style abbreviations in lowercase Sora Light, e.g. `rec`, `ii` (pause), `■` (stop), `esc`, `⌘⇧r`. Icons are Lucide (ISC license) at 1.75 stroke.
@@ -285,17 +317,23 @@ Rules:
 - Attack is instant. Release decays at 300ms. A peak-hold tick lasts 800ms.
 - One meter per source (mic and system), labeled `MIC` / `SYS` in `type.label`.
 - Muted: all bars at the track color and a slashed icon.
+- Pill meter (2026-12-06): the merged 8-bar meter shows only the inputs that are going into the file. With the mic muted it moves with the system audio alone; with every input muted it shows the muted state, all bars at the track color at 50 % opacity, with no slash. The slashed icon is the mic button next to it (4.4).
+- Muted vs unavailable: muted is a choice the user undoes with one click (the button is sunk); unavailable is a missing input (off in Idle, or disconnected). An unavailable input's own meter is `.meter.cut` (empty bars with a diagonal stroke); the merged pill meter never shows the stroke.
 
 ### 3.4 Source picker (`SourcePicker`)
-- **Row 1, "CAPTURE":** a segmented row of three `wide` neutral keycaps: `SCREEN`, `WINDOW`, `REGION`. The selected cap uses the `active` state (latched down with an LED).
+- **Row 1, "MODE":** a segmented row of three `wide` neutral keycaps: `SCREEN`, `WINDOW`, `REGION`. The selected cap uses the `active` state (latched down with an LED).
 - **Audio:** two channel columns side by side (`SourceRow`, one each for `MIC` and `SYSTEM`): the tracked label, an md `PinSwitch`, a `LevelMeter` (sm) and the device name (11px, truncated) with its `▾` menu trigger. The Idle summary shows the same inputs as compact rows.
-- **Thumbnail grid (WINDOW or SCREEN with several options):** 2 columns, 148×64 thumbnails, `radius.sm`. Selected = 2px `focus` outline plus a 2px offset.
+- **Thumbnail grid (row 2, under the mode row; SCREEN, WINDOW, and REGION with an area kept):** 2 columns of 148×84 thumbnails spread with `space-between` (16 to 344 px), `radius.sm`, the name under each, in a scroller of its own. Selected = 2px `focus` outline plus a 2px offset. Details in 4.2 (2026-12-08).
 
-### 3.5 Pin switch (`PinSwitch`)
-- A knurled aluminium pin tilting in a PBT base, path-traced: five frames per theme (`keycaps/hw/pin-w-0..4.webp` on the light base, `pin-d-0..4.webp` on the dark base). Frame 0 = off, lying well down; frame 4 = on, standing and leaning up. No LED beside it.
-- Sizes: `size.pinSm` 44 (Idle rows, Settings rows) and `size.pinMd` 64 (Sources channels). The sprite has transparent padding, so negative margins (−8/−10 and −6/−12) trim the layout box to about 24×28 and 40×52.
-- Click toggles and animates through the frames, 30ms each. A vertical flick of 10px sets the state directly (up = on, down = off). Space / Enter toggles instantly with no animation. Reduced motion: instant.
-- `<button role="switch" aria-checked aria-label>`. Focus: 2px `focus` ring inset 6px. Disabled: opacity .4. Contact shadow `drop-shadow(0 3px 3px rgba(0,0,0,.3))`.
+### 3.5 Pin switch (`PinSwitch`): side lever, V3 (2026-12-06, chosen by Gabriel)
+- **The part:** today's knurled aluminium pin seen from the side, a lever that turns about a pivot over a PBT pill base (the plastic of the keycaps: white on light, dark on dark), with a thin slit of light along the base inside a hairline dark frame. Path-traced in the keycap and knob pipeline (`docs/design/keycaps/hw7.py`): `keycaps/hw/alav-base-w.webp` / `alav-base-d.webp` (base, unlit), `alav-base-w-on.webp` / `alav-base-d-on.webp` (the same base with the slit lit), `alav-pino.webp` (the pin, the same in both themes), all 192 px squares; geometry in `alav-meta.json` (pivot at 69.49 % of the square, the middle of the knurl at 29.20 %). Tokens: `hardware.pin.*` in `tokens.json`. It replaces the five-frame pin (`pin-w/d-0..4`, v1.4–v1.6.4) in every use: Idle, Sources, Settings.
+- **States:** off = the lever leans left, −26°; on = it leans right, +26° (`hardware.pin.throw`). The side of the lever is the first sign of the state; the slit is the second: **off** a groove of the same plastic, **on** a thread of the keycap LED green with a short halo (rendered in the lit base, no CSS colour). So the state never rests on colour alone, and `role="switch"` with `aria-checked` carries it to assistive technology.
+- **The light belongs to the component** and is on by default, so every use shows it with no per-screen change. A `led` prop (boolean, default `true`; `.pin.no-led` in the design system CSS) leaves the slit out where Gabriel decides a row must stay without it; the lever and `aria-checked` still carry the state there. **Disabled:** the slit stays out even when the stored value is on, so an unavailable source never looks live; the lever still shows the stored side, and the whole part fades to opacity .4.
+- **Sizes:** sm, the rows of Idle and Settings: a **36×30** box drawn from a 40 px sprite square (`size.pinSm`); md, the channel columns of Sources: a **58×48** box from a 64 px square (`size.pinMd`). The square is centred across the box with its top 11.3 % of the square above it (the tip of the upright pin), so it overhangs the box by 2–3 px at the sides; the box is what the layout sees, with no negative margins. The turning arm is clipped to its square (its empty corners would otherwise widen a scroller).
+- **Hit box (v1.6.4 rule kept):** at sm the hit box reaches 1 px above and below the box, 36×32; md takes its 58×48 box. A row that holds a pin is at least 32 px (Idle) or 36 px (Settings), so two hit boxes never overlap and a pin never reaches into the control above or below it.
+- **Motion:** a state change springs the arm across in `hardware.pin.springDuration` (260 ms) with `easing.spring`. A press gives 4° toward the other side at once (`hardware.pin.preload`, `duration.press` 90 ms, `easing.outStrong`), so the press is felt before the release. Past 3 px of horizontal travel (`hardware.pin.dragSlop`) the lever follows the pointer 1:1, the middle of the knurl staying under it (degrees per px = 1 rad / the pivot-to-knurl distance), with the knob's rubber band past the throw (`hardware.pin.rubberBand` .55, never past twice the throw); on release the velocity is projected (a decay of .99 per ms, as the knob) and picks the side; a release without a drag toggles. The slit comes on as the lever seats: `duration.fast` (140 ms) `easing.outStrong` after `hardware.pin.lightDelay` (150 ms); it goes out as soon as the lever leaves, in `duration.instant` (80 ms). Space / Enter (and assistive technology) toggle at once with no motion, and so does a change that comes from the owner. Reduced motion: no transition at all.
+- `<button role="switch" aria-checked aria-label>`. Focus: 2px `focus` ring, 2 px outside the box (radius 12 % of the sprite square). Disabled: opacity .4, out of the tab order. Contact shadows: base `drop-shadow(0 3px 3px rgba(0,0,0,.28))` on light, `drop-shadow(0 0 .6px rgba(255,255,255,.3)) drop-shadow(0 3px 4px rgba(0,0,0,.5))` on dark (a thin rim light); the arm `drop-shadow(0 2px 2px rgba(0,0,0,.22))`. Forced colors: the picture stays as it is (`forced-color-adjust: none`), the lever side carries the state, and the ring takes the system colour.
+- The round state lamp of v1.6.4 (an LED beside the old pin: a dim lens of `text.secondary` 18 % with a rim at 80 % off; `keycap-led`/meter green with a darker rim and a `0 0 6px 1px` glow on) left the pin with V3; its recipe lives on as the alert light (3.7).
 
 ### 3.6 Menu (`Menu`)
 - `surface.raised` with vibrancy, `radius.md`, `shadow.menu`, 4px padding, minimum width 180.
@@ -303,12 +341,43 @@ Rules:
 - Hover and keyboard highlight (v1.6.3): background `color-mix(in srgb, focus, text-on-light 28%)` with white text. White on plain `focus` fails AA, so the macOS-style plain blue is not used.
 - Shortcut hints go on the right in `type.mono` `text.secondary` (never tertiary).
 - Separators: 1px `border.hairline` with 4px vertical margin.
+- Checkbox items (2026-12-06, "Keep controls open" in the pill ⋯): `role="menuitemcheckbox"` with `aria-checked`; a ✓ (13 px) at the right, where a shortcut hint would sit, only while checked. The pill ⋯ menu is 224 px wide, because the Windows hint "Ctrl+Shift+M" does not fit in 200.
 
-### 3.7 Toast (`Toast`)
-- 280px wide, auto height, `radius.md`, `surface.raised`, `shadow.menu`.
-- Layout: a 4px left accent stripe (variants info/success/warning/danger), an icon, a title (`bodyStrong`) and a body (`caption`), with an optional action link.
-- Enters by sliding down 8px with a fade over 220ms `easing.out`. Auto-dismisses after 4s.
-- Recovery notice (Jornada 06): does not auto-dismiss. It has two actions as keycaps, `Discard` (neutral, first) and `Recover` (blue primary, far right). Recover opens the recovered recording; Discard moves the recovered recordings to the Trash.
+### 3.7 Toast (`Toast`): alerts, "lâmpada de painel" (2026-12-06, direction A)
+Every alert is the same plate with a **state light** at the left, beside the leading icon and on the title line (2026-12-08, Gabriel's request; it was in the top-right corner, next to the ✕), like an indicator lamp on a rack panel. The light is the PinSwitch light (3.5) in the meter colours; the 4 px coloured stripe and the coloured icons are gone. No new colours.
+- **Plate:** `surface.raised`, `radius.md`, `shadow.menu`, padding 12 (`space.5`; at the bottom 8 under a key row and 6 under a text-only row, so the visible gap stays 12: the key face ends above its wall and link text sits 6 px inside its 28 px target). Grid: light 8 px, 8 px gap (`space.4`), icon 16 px (`text.secondary`, it names the subject: `mic-off`, `hard-drive`, `monitor-off`…), 8 px gap, then title (`bodyStrong`, 13/18 weight 500) and body (`caption`, 11/14 weight 400, `text.secondary`). Only the ✕ pads the right: 24 px on the title and on the body with ✕, so a second line never runs under it; without ✕ both use the full width. The action row starts 8 px under the body (2 px for a text-only row).
+- **Widths:** the alert takes the width of its host. Under the panel 328 (the content edges, 360 − 2 × 16), centred. Under the pill the pill's width (280, 392 with the controls kept open), left-aligned with it.
+- **Proportions (checked as a modal in the layout, 2026-12-06):** the plate is a smaller sibling of its host: radius `md` 10 (the Menu's, also opened under the pill) against the panel's 18; padding 12 against the panel's 16; title `bodyStrong` under the panel's `title`, so it never outranks the screen. Every edge is on the 4 pt grid: the light (left 12, top 17, 8 px), the icon (left 28, top 13, 16 px) and the ✕ (top 7, 28 px) are centred on the 18 px title line (centre 21), so the row reads light · icon · title, and the text starts at 12 + 8 + 8 + 16 + 8 = 52 (it was 36). The light comes **before** the icon: it is the plate's status, read first and always on the 12 px content edge, the same column on every alert and on the welcome one (where it sits before the title, since the wordmark has no icon); the icon after it names the subject and leads straight into the title, so the pair icon + title stays together. With ✕ the button box is 8 from the right edge and its 14 px glyph lands 3 px inside the content edge. The corner now holds only the ✕. Measured heights: 58 (title + one line, no action), 82 (text action), 94 (key row), 108 (Discard at 272, body on two lines). The cards draw the alert 12 px under its host.
+- **Levels (the light):**
+
+| Level | Light | Role | Examples |
+|---|---|---|---|
+| info | off: lens `text.secondary` 18 %, rim 80 %, no glow | `status` | Paused while the computer slept, Recording stopped by the system, Recording discarded |
+| success ("all set") | `meter-low`, rim `color-mix(meter-low 45%, text-on-light)`, glow `0 0 6px 1px` | `status` | You're all set, Copied 1,842 words, Saved transcript.srt |
+| warning | `meter-mid`, rim `color-mix(meter-mid 45%, text-on-light)`, glow at 80 % | `alert` | Microphone disconnected, Low disk space, Paused: disk too slow |
+| error | `meter-high`, rim `color-mix(meter-high 60%, text-on-light)`, glow at 70 %; **blinks 3 times** when it lights (1080 ms, `steps(1)`), then steady | `alert` | Recording stopped, Microphone unavailable, Can't start recording |
+| decision | the light of its level | `alert` | Recover the last recording?, Microphone unavailable |
+| destructive confirmation | `meter-mid` | `alertdialog` (+ `aria-label`) | Discard this recording? (Jornada 11) |
+
+  The light is 8 px (`aria-hidden`; the words carry the meaning, never the colour alone). In dark the rim is the pure light colour (the darkened rim vanishes on the dark plate). Measured rims: light ok 4.39, warn 4.73, err 6.00, off 3.84; dark ok 9.94, warn 8.84, err 4.42, off 4.45. Text: title 15.74 / 14.02, body 5.97 / 6.10 (light / dark).
+- **Buttons (one rule):** at most **one key** per alert: the primary action, the system's **small key `kc sm`** (32 px, legend 10 px, the same key as GET, ALLOW and CHANGE in panel rows; no alert-specific size), blue, or red when it deletes, at the far right of an action row aligned with the title. Any other real choice is **quiet text** (12/16 weight 500, `text.secondary`, underlined at 45 %, 28 px tall hit area) at the left of the row. A button that would only close (OK, Dismiss, Keep, Not now) is never drawn as a button: it is the **✕ in the corner** (IconButton 3.9, 28 × 28, `ic('x')` 14 px, `aria-label` of what it does: "Dismiss", "Not now", "Keep recording"), alone in the top-right corner. Esc does what the ✕ does. Tab order: text → key → ✕.
+- **Behaviour:** if an alert has a control (✕, key or text), it **stays until used**; if it has none, it **goes after 4 s**, and the timer stops while the pointer or the focus is on it. This **replaces the old rule "every toast disappears after 4 s"** (which `Toast.vue` follows today: `TOAST_DURATION_MS` 4000 unless `duration: 0`). At most 3 at once, newest at the bottom.
+
+| Type | Examples | Today | Now | Closes with | Role |
+|---|---|---|---|---|---|
+| All set | Copied, You're all set | 4 s, pauses on hover/focus | 4 s; **6 s** when it carries a text action (Saved transcript.srt · Show) | time, esc | status |
+| Info | Paused while the computer slept, Recording stopped by the system, Recording discarded | 4 s | 4 s | time, esc | status |
+| Warning | Microphone disconnected, Low disk space, Paused: disk too slow | 4 s | stays with ✕; also goes when the cause ends | ✕, esc, cause | alert |
+| Error, no decision | Recording stopped | 4 s | stays with ✕ | ✕, esc | alert |
+| Decision | Recover, Microphone unavailable, Recording failed (permission) | Recover stays; others 4 s | stays until a choice: one key + text; ✕ "Not now" only where not choosing is valid; **Recover has no ✕** | key, text, ✕ | alert |
+| Blocking | Can't start recording (< 500 MB) | toast over the veiled Idle | stays while blocked, **no controls** (the panel's ✕ stays active); goes by itself when space returns | cause | alert |
+| Destructive confirmation | Discard this recording? | menu with KEEP and DISCARD | KEEP became the ✕ "Keep recording" (initial focus); **hold DISCARD 600 ms**; esc keeps | ✕, esc, hold | alertdialog |
+
+- **Discard confirmation (Jornada 11):** under the pill, at its width. Title "Discard this recording?", body "12:47 of video and audio will be deleted. Hold to discard.", a `[esc] keeps` hint (20 px mini cap, not focusable) at the left of the row, DISCARD (red `sm`, 32 px) at the right, ✕ "Keep recording" in the corner with the focus when it opens. Hold: the face fills from the bottom over 600 ms linear (`text-on-color` at 34 %, `clip-path`), releasing early snaps back in 200 ms; Space/Enter must be held too; a click with no pointer (assistive technology, `detail === 0`) confirms at once. If holding proves too much in use, fall back to a simple click.
+- **Motion:** enters with a fade and `translateY(-8px)` → 0 over `duration.base` (220 ms) `easing.out`; the light comes on 220 ms later as a `duration.fast` (140 ms) colour change (the error then blinks 3 times). Exit: the light goes out in `duration.instant` (80 ms), then the plate fades and rises 4 px in 140 ms. Key press as 3.1 (down 2 px in 90 ms, back in 200 ms spring); the ✕ scales to .94 and text to .97 over 120 ms `easing.outStrong`. Hover only on fine pointers. Reduced motion: opacity only, 120 ms linear, the light on at once, no blink; the hold fill still shows (it is the information).
+- **Inline notes** (a row in a panel, `note_line`): a 6 px light of the same level and `caption` text in `text.secondary`, no tinted band; a single action is text (Re-run as… in Done).
+- **Recovery notice (Jornada 06):** a decision. RECOVER is the key (blue, far right) and opens the recovered recording; Discard is text and moves the recovered recordings to the Trash. No ✕.
+- **Decided by Gabriel (2026-12-06):** the error light is `meter-high` red blinking 3 times; the duration rule (no control: 4 s; with a control: stays until used, replacing "every toast disappears after 4 s"); Recover has no ✕; the alert sits where the design draws it today (under the panel or the pill; `ToastHost`'s top placement in the app must follow); the alert key is the system's small key (`sm`, 32 px), not a size of its own, for consistency with the other screens. Still open: **Tab trap: not decided** (whether focus stays inside the Discard confirmation while it is open is still open; today only the initial focus on ✕ and esc are specified).
 
 ### 3.8 Transcript view (`TranscriptView`)
 - `surface.sunken` well, `radius.sm`, `shadow.well`, 12px padding, scrolls vertically.
@@ -320,10 +389,12 @@ Rules:
 
 ### 3.9 Smaller parts
 - **`ProgressBar`:** 4px tall, `radius.pill`, track `surface.sunken`, fill `color.info`. In indeterminate mode a 30% segment loops every 1.2s.
-- **`IconButton`:** 28×28, flat, `radius.sm`. Hover: `surface.sunken`. The settings button uses the registered `settings` icon, which is Lucide `settings-2` (two sliders), never a gear (v1.6.3).
+- **`IconButton`:** 28×28, flat, `radius.sm`. Hover: `surface.sunken`. Header tools (⚙ ✕) sit 8 px apart (v1.6.4), because they are two commands with different consequences. The settings button uses the registered `settings` icon, which is Lucide `settings-2` (two sliders), never a gear (v1.6.3).
+  - Toggle form (2026-12-06, pill mutes): `<button aria-pressed>` with a fixed `aria-label`; the state is in `aria-pressed`, never in the label. Pressed = sunk: background `surface.sunken`, inset shadow `0 1px 2px rgba(0,0,0,.14)` (`.5` in dark) and the icon in `text.primary`; the icon also changes (`mic` → `mic-off`, `volume` → `volume-x`), so the state never rests on the background alone. Disabled: opacity .4, no hover, no click. CSS: `.iconbtn.tgl`.
+  - Icons added to the asset index for the pill: `flag` (Add marker), `trash-2` (Discard…), `chevrons-right-left` (Collapse controls), next to the existing `mic`, `mic-off`, `volume`, `volume-x`.
 - **`Select`:** 28px tall, `radius.sm`, `surface.sunken`, chevron on the right.
 - **`KeyComboField`:** shows the combo as a row of `sm` neutral keycaps (e.g. `⌘` `⇧` `R`). On click it says "Press keys…" with a blinking caret.
-- **`Wordmark`:** 6 keycaps K E Y R E C. K E Y R E are `neutral`, C is `red-rec`; its LED exists only while recording (off at rest, blinking while recording, steady with reduced motion; MARCA.md §2, v1.6). `wordmark(tag, led='off'|'blink')`. Full form: `sm` caps, 4px gap, tagline below in `type.label` with +0.24em tracking, `text.secondary`. Compact form (panel header): 20px caps, 3px gap, no tagline.
+- **`Wordmark`:** 6 keycaps K E Y R E C. K E Y R E are `neutral`, C is `red-rec`; its LED exists only while recording (off at rest, blinking while recording, steady with reduced motion; MARCA.md §2, v1.6). Exception (v1.6.5, 2026-12-09): in the Idle header the c plays the opening and then stays lit and breathing (`.kc.red.lit`, 2.8, 4.1). `wordmark(tag, led='off'|'blink'|'lit')`. Full form: `sm` caps, 4px gap, tagline below in `type.label` with +0.24em tracking, `text.secondary`. Compact form (panel header): 20px caps, 3px gap, no tagline. Every app screen uses only the compact form, left-aligned in the 40 px header, Permissions and the first-run model included (2026-12-06, MARCA.md §8); the full form with the tagline is for brand material and marketing, never an app screen.
 
 ---
 
@@ -343,77 +414,105 @@ The pop-up width is fixed at **360px** for every panel state. Height varies, and
 ### 4.1 Idle (360×236)
 ```
 ╭──────────────────────────────────────────╮
-│ [K][E][Y][R][E][C]              ⚙   ✕   │ header, drag region
-│ TRANSCRIPTION & RECORDING                │
-│  SCREEN · Display 1          ▾           │ source summary (click → 4.2)
+│ [K][E][Y][R][E][C]               ⚙   ✕  │ compact Wordmark (no tagline), drag region
+│ 🖥 Screen · Display 1                  ▾ │ source line, no well (click → 4.2)
 │  MIC  MacBook Pro Mic       ⫽ ▮▮▮▮▮▯▯▯   │ label, device, then pin glued to its meter
 │  SYS  System Audio          ⫽ ▮▮▯▯▯▯▯▯   │
-│   ┌─────┐                                │
-│   │ rec │   Start recording    ⌘⇧R       │ lg red-rec cap + label + key hint
-│   └─────┘                                │
+│                                ┌─────┐   │
+│  Start recording               │ rec │   │ label over the key hint, lg red-rec cap
+│  ⌘⇧R                           └─────┘   │ at the right edge (v1.6.4)
 ╰──────────────────────────────────────────╯
 ```
-Compact rows ("Linhas compactas"): in v1.6 the small pin switch sits right next to its meter (pair [pin][meter] at the right end); the label and the device name stay on the left. Unavailable channel (for example SYS before macOS 13): the meter shows empty bars with a diagonal cut (`.meter.cut`, aria-label "Unavailable"), different from "off" (only dimmed). Not enough disk (<500 MB): a veil in the popup surface colour covers gear, source row, inputs, REC and the shortcut hint (78% surface in light, 80% in dark); the meters stop (empty, nothing is monitored); the label reads "Not enough space" and only ✕ stays active. First run: a "You're all set" toast carries the Wordmark; the keys press 2 px in sequence (60 ms stagger, 180 ms each, 0.72 s total, no LED) and stay still; with `prefers-reduced-motion` it is static. Toasts with decisions align their actions to the right as keycaps (`sm`, 32 px, above the 28 px target); the primary action is last (blue key), secondaries are neutral keys. **Height note:** the pins need 28px rows, so Idle is 236 tall (was 220). The Electron window height for Idle changes to match; Countdown keeps its own 220 frame.
+Opening (v1.6.5, 2026-12-09, decision by Gabriel; slower since v1.6.6, 2026-12-10): on every app start the Idle header plays the opening on its compact Wordmark (2.8): a calm beat runs K E Y R E, 90 ms apart and with no overshoot, the c presses, turns from white to red at the bottom of the press, lights (0.74–0.86 s) and then blinks with `kr-breathe` (1600 ms) from 0.86 s for as long as Idle is shown; reduced motion shows the c red and lit, steady. So the resting state of the Idle header is the c red and lit (`.kc.red.lit`), not the plain red c of the other screens; the static frames show that state. The opening plays once per start, not on each return to Idle from Sources or Settings.
+Header and source (v1.6.4): the compact Wordmark with ⚙ and ✕ 8 px apart, and no rule under the header. The source line is plain text on the surface (no well): the icon of the kind (`monitor` for Screen, `app-window` for Window, `scan` for Region), "Kind · Name" in `bodyStrong` `text.primary` (truncated with an ellipsis) and a `▾` at the far right. Footer (v1.6.4): the primary action sits at the right edge, as in every footer (3.1): "Start recording" (`title`) over the shortcut (`mono`, `text.secondary`) on the left, REC at the right.
+Compact rows ("Linhas compactas"): in v1.6 the small pin switch sits right next to its meter (pair [pin][meter] at the right end); the label and the device name stay on the left. Unavailable channel (for example SYS before macOS 13): the pin is disabled and the meter shows empty bars with a diagonal cut (`.meter.cut`, aria-label "Unavailable"), different from "off" (only dimmed); the reason takes the place of the device name. The rule is shared with Sources (4.2) and defined in 3.3. Not enough disk (<500 MB): a veil in the popup surface colour covers gear, source row, inputs, REC and the shortcut hint (78% surface in light, 80% in dark); the meters stop (empty, nothing is monitored); the label reads "Not enough space" and only ✕ stays active. First run: a "You're all set" toast carries the Wordmark; the keys press 2 px in sequence (60 ms stagger, 180 ms each, 0.72 s total, no LED) and stay still; with `prefers-reduced-motion` it is static. Alerts follow 3.7 (2026-12-06): one small key (`kc sm`, 32 px, the same as GET, ALLOW and CHANGE) at the right for the primary, the alternative as text, ✕ for what only closes; the welcome toast has a `meter-low` light and no control, so it goes after 4 s. The no-space alert ("Can't start recording", error light) has no control and stays while the disk is short. **Height note:** the pins need 28px rows, so Idle is 236 tall (was 220). The Electron window height for Idle changes to match; Countdown keeps its own 220 frame.
 
-### 4.2 Source selection (360×400)
+### 4.2 Source selection (360×428)
 ```
 ╭──────────────────────────────────────────╮
 │ ‹ Back          Sources                  │
-│ DISPLAYS  (WINDOWS in WINDOW mode)       │ label follows the mode
-│ ┌────────────┐ ┌────────────┐            │
-│ │ Display 1  │ │ Display 2  │            │ thumbnails 148×64, first
-│ └────────────┘ └────────────┘            │
 │ MODE                                     │ label
-│ [ SCREEN ]•  [ WINDOW ]   [ REGION ]     │ act mode caps (36 px), SCREEN active
+│ [ SCREEN ]•      [ WINDOW ]    [ REGION ]│ act mode caps (36 px), spread, first
+│ DISPLAYS  (WINDOWS · REGION)             │ label follows the mode
+│ ┌────────────┐            ┌────────────┐ │ thumbnails 148×84, two columns
+│ │ ▤▤  ▥      │            │   ▤▤▤      │ │ space-between (16 to 344 px),
+│ └────────────┘            └────────────┘ │ in their own scroller
+│ Display 1                 Display 2      │ name under the tile
 │        MIC                SYSTEM         │ two channel columns
 │         ⫽                   ⫽            │ md PinSwitch
 │     ▮▮▮▮▮▮▯▯▯           ▮▮▮▯▯▯▯▯▯        │ LevelMeter
 │  MacBook Pro Mic ▾     System Audio ▾    │ device + menu
-│                         [ DONE ]         │ wide neutral cap
+│                                          │ 16 px (section gap)
+│                                 [ DONE ] │ act neutral cap, right edge, 16 from bottom and right
 ╰──────────────────────────────────────────╯
 ```
 "Teclas e canais": the three capture caps stay because they decide in one click; Mic and System become two channel columns.
-Order (v1.6, top to bottom): 1) thumbnails, which choose the monitor or the window; 2) the SCREEN / WINDOW / REGION mode caps; 3) the audio channels; DONE last. The thumbnail label reads Displays (SCREEN, REGION) or Windows (WINDOW). Since v1.6.1 the mode row has its own MODE label and the caps use the `act` size (36 px), which frees the room the label needs inside the 400 px frame.
+Order A (2026-12-08, chosen by Gabriel; replaces the v1.6 order with the thumbnails first): 1) the MODE label and the SCREEN / WINDOW / REGION caps, which say how to capture; 2) the thumbnail label and the grid, which choose the monitor or the window; 3) the audio channels; DONE last. The mode label reads **Mode** (pt-BR **Modo**; tracked caps by `type.label`, so it shows as MODE), in the app, the cards and the prototype alike ("Capture" is retired). The thumbnail label follows the mode: Displays (SCREEN), Windows (WINDOW), Region (REGION with an area kept, see below). Since v1.6.1 the caps use the `act` size (36 px).
+Frame (2026-12-08, chosen by Gabriel): the thumbnails are **148×84** (the box the OS listing fits a picture into, so a 16:9 display fills it), and the window grows to **360×420** to hold them (was 360×400 with 148×64 tiles). Footer room (2026-12-09, chosen by Gabriel): the footer sits **16 px** under the channels (the device names), the section gap of 2.5 (it was 8, the gap inside a group, so the footer hung from the SYSTEM channel), and keeps 16 px to the bottom and right edges (DONE at 256–344, under REGION); the window grows to **360×428** for those 8 px, which go above the footer and not into the grid (in the app a Sources-only `padding-block-start: var(--space-4)` on the footer, over the view's 8 px gap).
+Thumbnail grid (2026-12-08, chosen by Gabriel): two 148 px columns with `justify-content: space-between`, so the first column starts at the left content edge (16 px) and the second ends at the right one (344 px), under SCREEN and REGION; 12 px between rows. The grid is the only part of Sources that scrolls: header, mode row, channels and footer stay where they are, and the grid takes the room left between the mode row and the channels (at 360×428 exactly one row, 118 px, as at 360×420; the header rides 4 px into the padding as in every view, `.kr-view__hdr`).
+Grid scroller (2026-12-08): it scrolls vertically only, by wheel, by dragging the thumb and with the arrow keys (the focused tile is scrolled into view, `block: nearest`). The scrollbar is a 6 px thumb in `--scrollbar-thumb`, radius 3, with no track; it sits in the pop-up's right padding (4 px from the window edge) and its gutter is always reserved, so the columns never move when the list grows. The scroller has 4 px of padding around the tiles (8 px at the bottom, laid over the gap above the channels), so the outline of the chosen tile is never cut, and the focused tile is scrolled clear of the edge (`scroll-padding`). Where tiles are hidden, its edge fades out over 10 px (a mask, bottom, top or both), which at rest falls in the padding and never dims a name; when every tile fits there is no fade and no scrollbar. The scrollbar is the hint that more is below; there is no "more" label or arrow.
+Tile (2026-12-08): the preview is 148×84, `radius.sm`, on `surface.sunken` with a 0.5 px `border.hairline` inner line. In the app it is the OS thumbnail, drawn whole (`object-fit: contain`: a window narrower than 16:9 sits centred on the sunken ground, never cropped); before the picture comes the tile shows the icon of its kind (`monitor` or `app-window`, 16 px, `text.tertiary`) in the middle. The design cards and the prototype draw a believable stand-in of the OS picture (a desktop with a taskbar and windows, a document window, a terminal) in muted neutral colours, never KEYREC colours or keycaps. The name sits under the preview, 6 px below: `type.caption`, `text.secondary`, one line cut with an ellipsis (the full name in the tooltip). Chosen: a 2 px `focus` outline 2 px out around the preview and the name in `text.primary` at weight 500; no check badge (the outline and the name carry it, `aria-checked` tells assistive technology). Keyboard focus adds a 2 px band of `focus` at 30 % inside the outline gap, so focus is seen even on the chosen tile.
+Mode row spread (2026-12-08, asked by Gabriel): the three mode caps are spread across the content width with `justify-content: space-between`: SCREEN on the left content edge (16 px), REGION on the right one (344 px), equal space between them. The caps keep their `act` size (36 px, min width 88), they are not stretched; 8 px stays the least gap. At 360 px that is 88 + 32 + 88 + 32 + 88 = 328.
+Long device names (2026-12-08): each channel column fills its half and never grows with its text; a device name wider than the column is cut at its end with an ellipsis (the start of the name stays readable), the `▾` stays after it, and the full name is in the tooltip and in the accessible name of the device button. A name never overlaps the other channel or leaves the pop-up.
+Unavailable input (2026-12-06, same rule as Idle, 4.1 and 3.3): the channel column keeps its place; the pin is disabled, the meter is `.meter.cut` (empty bars with the diagonal stroke, aria-label "Unavailable"), never just dimmed like off, and the reason ("Needs macOS 13 or later"; on Linux without support "Not available on this system") takes the place of the device name, with no `▾` because there is no list (Jornada 07).
 REGION: the pop-up hides and a full-screen crosshair overlay appears. The selection box has a 1px white border with a 0.5 black outer line. The size readout is a mono chip in the top-left. Enter confirms and returns to Sources with the region kept; Esc cancels and returns to Sources unchanged.
+Region kept, preview P1 (2026-12-08, chosen by Gabriel; replaces the caption-only state of v1.6.4, Jornada 07): REGION stays latched, the thumbnail label reads **Region** and the grid of displays stays. The display the area was drawn on is the chosen tile and shows the area in its picture, the overlay's box scaled down: outside the area a near-black veil (`text.onLight`) at 42 %, the area edged by 1 px white (`text.onColor`) with a 0.5 px near-black outer line at 70 %, and the size in physical pixels (`1280 × 720`) in a DM Mono 10/12 chip, white on `text.onLight` at 62 %, `radius.xs`, 3 px inside the area's top-left corner (kept inside the tile). The area is placed on the picture in the shape of the display (contained in 148×84), not on the letterbox around it. App note: the recording snapshot carries the area's rectangle in physical pixels but not its display or the display's size (they stay in main); until it does, the app draws it on the first display, measured against the display the pop-up is on. The other display is a normal tile: choosing it switches to SCREEN on that display and forgets the area. Footer (2026-12-09, chosen by Gabriel; replaces the caption "REC records this area." and the `[ REC ] [ DONE ]` pair of 2026-12-08): the caption **"Area kept for your next recording."** (pt-BR **"Área guardada para a próxima gravação."**; `type.caption`, `text.secondary`, on the left, one line next to DONE in both languages), then only the neutral `[ DONE ]` at the right edge, the same key as without a region. There is no REC in Sources: DONE goes back to Idle with the area kept, the Idle source line shows it (`scan` icon, "Region · 1280 × 720", 4.1), and the REC of Idle records it, as for every source. So Sources keeps 4 keycaps (1) and no coloured cap.
 
 ### 4.3 Countdown (360×220, unchanged; the window shrinks 16px from Idle)
 ```
 ╭──────────────────────────────────────────╮
 │                                          │
 │                 ╭───╮                    │
-│                 │ 3 │                    │ lg neutral cap, keycapLg 28px digit, inside a 88px ring
+│                 │ 3 │                    │ lg neutral cap, keycapLg 28px digit; particles burst around it
 │                 ╰───╯                    │
 │          Recording starts…   ESC cancel  │
 ╰──────────────────────────────────────────╯
 ```
-Each digit is a cap that "presses" once per second. v1.6 adds a thin progress ring (88px, 2px stroke, `--focus` over a hairline track) around the cap. Per beat (1 s): the cap sinks 2px and returns over 450ms, the digit settles 1.25 → 1 in 100ms, the ring fills from the top clockwise (linear, 1 s) and restarts, and a 2px ripple leaves the cap and fades (scale 1 → 1.45, opacity .45 → 0, 1 s ease-out). In the last second the ring and the ripple turn `--rec-dot` red, announcing the recording. The whole sequence is exactly the countdown length. It is CSS only (`.cd-live` in bundle.css; the preview runs 3-2-1 in a 3 s loop). With `prefers-reduced-motion` nothing moves: the first digit and a static ring (about two thirds full). The ring is decorative (`aria-hidden`); the cap carries `role="timer"` and an `aria-label` ("Recording starts in N"). The window hides itself during the last 200ms so it is not captured (unless "Show pop-up in recording" is on).
+Each digit is a cap that "presses" once per second. Per beat (1 s): the cap sinks 2px and returns over 450ms and the digit settles 1.25 → 1 in 100ms. Shake (v1.6.6, 2026-12-10, Gabriel: "a keycap realmente balance, ela treme… como se estivesse vibrando mesmo a cada mudança de número"): on every digit change (0, 1 and 2 s of the 3 s cycle), starting with the press (`kr-cd-tap`), the cap vibrates for 320 ms, `kr-cd-shake`, linear between nine evenly spaced keyframes: `translate` X 0, −2.5, 2.5, −2, 2, −1.2, 1.2, −0.5, 0 px (real size, 56 px cap) and `rotate` 0, −2, 2, −1.5, 1.5, −0.8, 0.8, −0.3, 0 deg, around the center. It uses the individual `translate` and `rotate` properties, so it composes with the press `transform` instead of overriding it. The last digit (1) shakes the same. 
 
-### 4.4 Recording (pill 248×48)
+Particles (v1.6.7, 2026-12-10, approved by Gabriel; they replace the v1.6 ring and the v1.6.1 ripple, both removed): on every digit, together with the press and the shake, colored particles burst from the cap's edges. **Count:** 12 on each digit except the last, 16 on 1. **Shape:** 2 to 4 px, the even ones (index 0, 2, 4…) squares with a 0.5 px corner, the odd ones round; behind the cap (`z-index` under it), origin at the cap's center. **Color:** on 3 and 2 each particle draws one of `--meter-low` #9BE15D, `--meter-mid` #FFB43C, `--meter-high` #FF3B30, `--focus` (#2F6BFF light, #5C8BFF dark); on 1 all are `--rec-dot` #FF2D20. **Draw (exact, so the app matches the design pixel for pixel):** `mulberry32` (`a = a + 0x6D2B79F5 | 0; t = imul(a ^ a >>> 15, 1 | a); t = t + imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2^32`) seeded with `9137 + (3 − digit) · 7919` (3 → 9137, 2 → 17056, 1 → 24975; longer countdowns use the same formula). One draw `off = R() · 6.283`, then for each particle i of n, in this order: angle `a = off + (i + 0.15 + R() · 0.7) / n · 6.283`; distance `d = 18 + R() · 16` px; gravity `g = 3 + R() · 4` px; life `dur = 0.45 + R() · 0.2` s; delay `del = R() · 0.03` s; size `sz = 2 + R() · 2` px; spin `rot = (R() − 0.5) · 120`°; then, only on 3 and 2, color `[low, mid, high, focus][floor(R() · 4)]`. Start radius `r0 = min(29 / max(|cos a|, |sin a|), 34)` (the square edge of the cap, ~29 px from the center). **Motion (pure in u, seconds since the digit began):** `k = (u − del) / dur`, drawn only for 0 < k < 1; `m = cubic-bezier(.23, 1, .32, 1)(k)` (`easing.outStrong`); `r = r0 + d · m`; position `x = cos a · r`, `y = sin a · r + g · k²` (a quadratic gravity arc down); opacity 1 until k = 0.35, then `1 − ease-out((k − 0.35) / 0.65)` with ease-out = `cubic-bezier(0, 0, .58, 1)`; scale `(1 − 0.4 · m) · sz / 3` on a 3 px element (so 1 → 0.6 of its size); squares rotate `rot · (0.3 + m)`, round ones do not. Only `transform` and `opacity` change. Reference implementations: `docs/design/revisao-telas/contagem.py` (the approved player) and `design-system/gerador-fluxos/particulas.py` (the same draw in Python and JS).
+
+The last second is announced by the particles: all `--rec-dot` and more of them (16). The whole sequence is exactly the countdown length. The press, shake and digits are CSS (`.cd-live` in bundle.css); the particles cannot be CSS-random, so the design system paints them with the script in `particulas.py` (the ScreenCountdown preview runs 3-2-1 in a 3 s loop) and the still cards carry the positions precomputed from the same seeds (the burst of 3 at 150 ms). The digit is Sora 300, the keycap legend font, not DM Mono (decided 2026-12-11: follow the design). With `prefers-reduced-motion` nothing moves: no shake and no particles, only the first digit. The particles are decorative (`aria-hidden`); the cap carries `role="timer"` and an `aria-label` ("Recording starts in N"). The window hides itself during the last 200ms so it is not captured (unless "Show pop-up in recording" is on).
+
+### 4.4 Recording (pill 280×48; controls kept open 392×48)
 ```
-╭──────────────────────────────────────────╮
-│ [II] ⋯  00:12:47  ▮▮▮▮▯▯         [■ lit] │
-╰──────────────────────────────────────────╯
+╭───────────────────────────────────────────────╮
+│ [II] ⋯  00:12:47  ▮▮▮▮▯▯ (mic)        [■ lit] │   compact, 280×48
+╰───────────────────────────────────────────────╯
+╭───────────────────────────────────────────────────────────────────╮
+│ [II] >< 00:12:47  ▮▮▮▮▯▯ (mic) (sys) (flag) │ (trash)     [■ lit] │   kept open, 392×48
+╰───────────────────────────────────────────────────────────────────╯
 ```
+(mic = mic mute · sys = Mute system · flag = Add marker · │ = hairline · trash = Discard… · >< = Collapse controls, in place of ⋯; each is a flat Lucide IconButton.)
 - Position rule (v1.6.1): the main controls sit at the two ends, with the focus on the right. `[II]` (or `[▶]`) at the far left, then `⋯` as far left as possible, the readouts (timer, meter) in the middle, and the lit `[■]` (the recording light and the stop button) at the far right, where the eye lands. Stop never moves between recording and paused. The `⋯` menu opens under the `⋯`. The blink/pulse of the lit `[■]` is unchanged.
 - `radius.pill`. There is no REC dot: the `[■]` cap (sm red-rec, 30px) is lit. It is the recording light and the stop button.
-- Warnings while recording (v1.6.3, Jornada 12) show as a warning toast right under the pill; no new visual:
+- Warnings while recording (v1.6.3, Jornada 12) show as an alert (3.7) right under the pill, at its width and left-aligned: warnings carry the `meter-mid` light and a ✕ and stay until closed or until the cause ends; info ones ("No sound from the mic") go after 4 s:
   - Microphone disconnected (icon `mic-off`), title "Microphone disconnected" / "Microfone desconectado". With system audio on: "Recording continues with system audio." / "A gravação continua com o áudio do sistema." With system audio off: "Recording continues without sound." / "A gravação continua sem som."
   - Low disk space (icon `hard-drive`), shown about 10 min of recording before the disk is full: "Low disk space" / "Pouco espaço em disco", body "About N min of recording left." / "Restam cerca de N min de gravação."
 - The timer uses `timerSm`. Both meters are merged into one 8-bar meter (38px wide).
 - `[II]` is an `sm` neutral cap at 30px. Its legend is drawn as two bars (SVG, `currentColor`), not the text "II", because cap legends are lowercased.
-- Padding 0 6 0 12, gap 6, children never shrink, `⋯` button 24px wide.
-- `⋯` opens a menu: Mute mic (becomes Unmute mic), Mute system, Add marker (⌘⇧M on macOS, Ctrl+Shift+M on Windows and Linux), Discard.
-- The whole pill is a drag region except the caps, and is excluded from capture with `setContentProtection(true)` by default.
+- Padding 0 16 at both ends (2026-12-08; it was 0 6 0 12), gap 6, children never shrink, `⋯` button 28px wide (the hit target minimum, 6). The 16 sets the 30px cap at each end (`[II]`/`[▶]` and `[■]`) into the curve of the 24px end radius, 9px from the edge all around like above and below it, so the cap, its hover lift and press travel, and its focus ring (offset 3 + 2) stay at least 4px inside the pill in every state. With 6 at the right the `[■]` ring crossed the pill's outline by 1.5px. The `[■]` is pushed to the end by an auto margin, not a spacer element (a spacer costs two gaps). The lit glow is light, not the cap, and may spill past the outline.
+- **Mic mute (2026-12-06):** a flat IconButton (28 px, toggle form of 3.9), 4 px after the meter so the two read as a pair, as in Idle where each pin sits by its meter. It is flat, not a cap: caps are kept for the main actions (pause, stop) and secondary UI stays flat (1). Order: `[II] ⋯ timer meter [mic] … [■]`; the pill grows from 248 to **272** px to hold it, and to **280** with the 16px end padding (2026-12-08). `aria-label` "Mute microphone" never changes; the `title` reads "Mute mic · ⌘⇧U" / "Unmute mic · ⌘⇧U" (Ctrl+Shift+U on Windows; only the current OS is shown). States:
+  - **live:** icon `mic`, `text.secondary`, `aria-pressed="false"`.
+  - **muted:** icon `mic-off`, sunk (`surface.sunken`, inset shadow, icon `text.primary`), `aria-pressed="true"`. The merged meter goes on with the system audio; with every input muted it shows the muted state (3.3).
+  - **unavailable:** the mic was off in Idle or is disconnected (warning in Jornada 12): icon `mic-off` at 40 %, disabled, `title` "Microphone unavailable".
+- Global shortcut **Mute mic** `CmdOrCtrl+Shift+U` (configurable in Settings › Hotkeys, 4.8). M is the marker; U is for "mute". On Linux (phase 2) IBus owns Ctrl+Shift+U for Unicode input, so Linux needs another default.
+- `⋯` opens a menu (3.6), 224 px wide, under the `⋯`: Mute mic (becomes Unmute mic; hint ⌘⇧U / Ctrl+Shift+U), Mute system (becomes Unmute system), Add marker (⌘⇧M on macOS, Ctrl+Shift+M on Windows and Linux; disabled while paused), separator, **Keep controls open** (`menuitemcheckbox`), separator, Discard… (opens the confirmation of Jornada 11). The Mute mic item is disabled when the mic is unavailable.
+- **Controls kept open (direction C, 2026-12-06):** checking Keep controls open closes the menu and puts the controls in the **same row**, between the readouts and the `[■]`: Mute system (toggle, `volume` / `volume-x`), Add marker (`flag`, `aria-keyshortcuts="Control+Shift+M"`), a 1 px × 16 px hairline, Discard… (`trash-2`). The group is `role="group"` with `aria-label="More controls"`, 4 px after the mic button. The pill widens to **392×48**; the height never changes, so it grows neither up nor down at either screen edge. The `⋯` is replaced by **Collapse controls** (`chevrons-right-left`, `aria-expanded="true"`, `aria-controls` = the group); collapsing returns to 280 and puts focus on the `⋯`. Focus moves to Collapse controls when the controls open. Esc does not collapse (the user pinned them); Esc only closes menus and the discard confirmation. The choice is remembered across recordings (`pill.controls`: `compact` by default, or `expanded`); "Reset window position" does not change it; Settings has no control for it (only the `⋯`). Motion in 2.8. Known costs, accepted by Gabriel: 392 px at the top of the screen covers tabs and titles; nine controls in one row, with Discard near stop (it still asks first); the merged meter does not tell which channel is muted, the sunk buttons do.
+- **Pending in 5 (Window behavior, owned by REC):** the pill window sizes 280×48 and 392×48, how the window widens (decided 2026-12-06: it keeps the pill's center, 280 to 392, height 48, clamped to the work area), the `pill.controls` setting and the registration of the Mute mic global shortcut. Until REC writes them there, this section is the reference.
+- The whole pill is a drag region except the caps and buttons, and is excluded from capture with `setContentProtection(true)` by default, with the opened controls.
 
-### 4.5 Paused (pill 248×48)
+### 4.5 Paused (pill 280×48; controls kept open 392×48)
 ```
-╭──────────────────────────────────────────╮
-│ [▶] ⋯  00:12:47  ▯▯▯▯▯▯          [■ off] │
-╰──────────────────────────────────────────╯
+╭───────────────────────────────────────────────╮
+│ [▶] ⋯  00:12:47  ▯▯▯▯▯▯ (mic)         [■ off] │
+╰───────────────────────────────────────────────╯
 ```
 - The light goes off (no glow either, also in dark). The timer blinks. The meter stays in place, empty.
 - The word PAUSED is not shown; screen readers hear "Paused" from the shared `aria-live="polite"` region.
 - The `[▶]` cap is neutral and takes the place of `[II]`; `[■]` keeps its position and still stops. Notices that show the pill (card 12, auto-pause) use the same arrangement.
+- Mutes while paused (2026-12-06): the mic button (and Mute system, when the controls are open) still works and its state is kept; the meter is empty as in every pause, not in the muted state.
+- With the controls kept open (4.4) the pill stays 392 wide while paused; Add marker is disabled (in the row and in the menu), because a marker would fall on the cut.
 
 ### 4.6 Processing / Transcribing (360×200)
 ```
@@ -444,15 +543,16 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
 │     ▶ Open video     📁 Show in folder   │ text buttons
 ╰──────────────────────────────────────────╯
 ```
-"Knob de formato": turn the knob to pick the format, then SAVE writes it straight to the output folder and shows a success toast with "Show" (one step more than the old row of format caps). Copy shows a toast saying "Copied 1,842 words".
+"Knob de formato": turn the knob to pick the format, then SAVE writes it straight to the output folder and shows a success toast with "Show" (one step more than the old row of format caps). Copy shows a toast saying "Copied 1,842 words". Both carry the `meter-low` light (3.7): Copied has no control and goes after 4 s; Saved has "Show" as text and stays 6 s. Uncertain language (< 50 %): an inline note (3.7) in the well, a 6 px unlit light, "Detected PT · 42% sure" and Re-run as… as text; no tinted band.
+Failed (Jornada 16): one error, one light. The header shows the `meter-high` light in an 18 px recessed bezel before "Not transcribed"; the well shows it at 10 px in a 24 px bezel (`surface.sunken`, `shadow.well`; it blinks 3 times when it lights) over the title and the reason. One key: RETRY (`act`, blue) at the right; "Use a smaller model" (only when whisper ran out of memory) is text before it.
 
 ### 4.8 Settings (360×520, scrolls)
 ```
 ╭──────────────────────────────────────────╮
 │ ‹ Back          Settings                 │
 │ MODEL                                    │
-│ ○ tiny    75 MB    fastest     ✓         │
-│ ● base   142 MB    balanced    ✓         │
+│ ○ tiny    75 MB    fastest     [OK]      │ OK: green-glass, a state (3.1)
+│ ● base   142 MB    balanced    [OK]      │
 │ ○ small  466 MB    better      [GET]     │
 │ ○ medium 1.5 GB    best        ▬▬▬░ 61%  │ download progress, cancel ✕
 │ ○ large-v3 2.9 GB  max         [GET]     │
@@ -462,23 +562,30 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
 │ Start/Stop     [⌘][⇧][R]                 │
 │ Pause/Resume   [⌘][⇧][P]                 │
 │ Marker         [⌘][⇧][M]                 │
+│ Mute mic       [⌘][⇧][U]                 │ 2026-12-06: mutes the mic while recording (4.4)
+│ Show/Hide      [⌘][⇧][K]                 │
 │ OUTPUT                                   │
 │ ~/Movies/KEYREC              [ CHANGE ]  │
 │ Format [MP4 ▾]  Quality [High ▾]         │ Format: MP4 or WebM; Quality: High, Medium, Low
 │ GENERAL                                  │
-│ Launch at login                    ⫽     │ sm PinSwitch at right
-│ Hide pop-up in capture             ⫽     │
+│ Launch at login                    ⫽ •   │ sm PinSwitch at right, with its light
+│ Hide pop-up in capture             ⫽ •   │
+│ App language            [ English ▾ ]    │
 │     COUNTDOWN           THEME            │
 │  off (knob) 10 s    Auto (knob) Dark     │ two crista Knobs, size 52
+│ LIBRARY                                  │
+│ Recordings              14 · 3.2 GB  ›   │ link row 32px → Library (Jornada 19)
+│ ABOUT                                    │
+│ KEYREC                       1.0.0   ›   │ link row 32px → About (Jornada 20)
 ╰──────────────────────────────────────────╯
 ```
-"Lista com hardware": today's order in rows; switches are pins at the right; Countdown and Theme are knobs side by side at the end. Model rows are 32px tall. `[GET]` is an `sm` wide neutral cap. A downloaded model shows a ✓ in `success`. Hotkey conflicts show a `warning` caption under the row.
+LIBRARY and ABOUT (v1.6.4) close the list as two link rows (32 px, label left, value in `mono` `text.secondary` and a `›` right). **Library** (sub-screen, Back to Settings): search field on top, recordings grouped Today · This week · Earlier, a row menu (Open transcript, Open video, Show in folder, Copy transcript, Re-transcribe…, Move to Trash) and "Open recordings folder" at the bottom. Before the first recording an empty state ("No recordings yet"); when the list cannot be read, an error state with `role="alert"` ("Couldn’t read the library", recordings still on disk, Try again), never the empty state; a failed search says so (`role="alert"`) instead of "no results". **About** (sub-screen, Back to Settings): the compact Wordmark, the version and the local-only line, then UPDATES: updates are manual (decision of 2026-12-04), so there is no CHECK NOW, no background download and no restart-to-update; a caption says how to update and a link "Download new version" opens the GitHub Releases page.
+"Lista com hardware": today's order in rows; switches are pins at the right; Countdown and Theme are knobs side by side at the end. Model rows are 32px tall with 6px between them (v1.6.4), so the `[GET]` caps never touch. `[GET]` is an `sm` wide neutral cap. Rows with a pin (Translate, Launch at login, Hide pop-up) are 36px tall and the pin's hit box is 32px (3.5). A downloaded model shows the **OK key** (`green-glass`, 3.1; 2026-12-08, it was a ✓ in `success`): when a download finishes, `[GET]` becomes `[OK]` in the same place and size. OK is a state, not a button. The chosen model keeps the same green OK: the filled blue radio is what marks the choice (a blue OK for the chosen row was weighed and set aside, see `revisao-telas/decisoes_modelo.py`: blue is the advance key, and two cap colours in one column break the one-colored-cap rule). A downloaded model that is not chosen swaps its OK for the delete ✕ on hover and focus; the slot keeps the OK width (48), so nothing in the row moves. Hotkey conflicts show a `warning` caption under the row.
 
-### 4.9 First-run permissions (macOS) (360×440)
+### 4.9 First-run permissions (macOS) (360×368)
 ```
 ╭──────────────────────────────────────────╮
-│      [K][E][Y][R][E][C]                  │
-│      TRANSCRIPTION & RECORDING           │
+│ [K][E][Y][R][E][C]                       │ compact Wordmark (no tagline), as in 4.1
 │ Two quick permissions                    │ type.display
 │ KEYREC records and transcribes on this   │
 │ Mac. Nothing leaves your computer.       │
@@ -490,10 +597,11 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
 │ │   Needed to record your voice        │ │
 │ └──────────────────────────────────────┘ │
 │ System audio uses ScreenCaptureKit (13+) │ caption tertiary
-│                        [ CONTINUE ]      │ blue `act` cap, disabled until both (neutral cap, grey legend)
+│                                          │ 24px above the footer
+│                        [ CONTINUE ]      │ blue `act` cap, disabled until both (the blue cap at 45 %)
 ╰──────────────────────────────────────────╯
 ```
-`ALLOW` opens the System Settings pane, and the app polls the status every 1s. After Screen Recording is granted, macOS needs a relaunch: show "Relaunch KEYREC" (blue-glass cap). On Windows and Linux, skip straight to model choice (v1.6): the list became a crista Knob (tiny · base · small, resting on base, 52 px) in a sunken panel; beside it the model detail (name, size in DM Mono, "Recommended" on base, one-line description). Downloading: the knob dims and stops turning, the panel shows a progress bar with a ✕ to cancel, CONTINUE disabled. Not enough space: the panel warns "Needs N MB. Only M MB free on C:." and the footer suggests turning to tiny. Descriptions for tiny and small are still to be defined.
+`ALLOW` opens the System Settings pane, and the app polls the status every 1s. After Screen Recording is granted, macOS needs a relaunch: show "Relaunch KEYREC" (blue-glass cap). Header (2026-12-06): the compact Wordmark of 4.1, left-aligned, with no tagline; the first-run model screen uses the same header. Rhythm (2026-12-06): padding 16, header 40 (the Wordmark sits at the same spot as in Idle), 16 to the title, 4 title to lead, 16 lead to panel, 8 panel to caption, then at least 24 above the footer cap. The window fits its tallest state instead of leaving an empty band above CONTINUE: 360×368 (was 360×440). The first-run model screen (Windows and Linux) has the same rhythm and the same 360×368 window, so both first-run screens open at one size. On Windows and Linux, skip straight to model choice (v1.6): the list became a crista Knob (tiny · base · small, resting on base, 52 px) in a sunken panel; beside it the model detail (name, size in DM Mono, "Recommended" on base, one-line description). Downloading: the knob dims and stops turning, the panel shows a progress bar with a ✕ to cancel, CONTINUE disabled. Not enough space: the panel warns "Needs N MB. Only M MB free on C:." and the footer suggests turning to tiny. Descriptions for tiny and small are still to be defined.
 
 ---
 
@@ -544,15 +652,18 @@ Steps shown in the label: `SAVING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBIN
   - Caps are `<button>` with an `aria-label` (e.g. "Start recording").
   - The timer uses `role="timer"` and `aria-live="off"`. State changes are announced through an `aria-live="polite"` region ("Recording started", "Paused").
   - Meters use `role="meter"`.
+  - Pill (2026-12-06, 4.4): the mic mute is `<button aria-pressed aria-keyshortcuts="Control+Shift+U">` with the fixed label "Mute microphone"; Mute system is `aria-pressed` with the fixed label "Mute system audio"; Collapse controls has `aria-expanded="true"` and `aria-controls` pointing at the `role="group"` "More controls"; Keep controls open is a `menuitemcheckbox` with `aria-checked`. The pill's live region also says "Microphone muted", "Microphone on", "System audio muted", "System audio on", "Controls open" and "Controls collapsed". Focus is visible on every control; opening the controls moves focus to Collapse controls, collapsing moves it back to `⋯`.
 - **Reduced motion (`prefers-reduced-motion`):**
   - Springs are replaced by 120ms linear.
   - The REC pulse becomes a static dot with a steady glow.
   - Countdown digits cross-fade only.
   - The window morph becomes an instant resize.
+  - The pill widening for the controls kept open (280 ↔ 392) is instant; the controls appear without a fade.
 - **Reduced transparency / high contrast:** use the solid surfaces, remove backdrop blur, and darken borders to `rgba(0,0,0,0.3)`. Windows High Contrast follows `forced-colors`.
   - v1.1 CSS: `@media (prefers-reduced-transparency: reduce)` sets `.popup, .pill` to `surface.popupSolid` with no backdrop filter and drops the blur on blue-glass caps. `@media (prefers-contrast: more)` adds a 1px `rgba(0,0,0,.3)` outline (white at .3 in dark) to the pop-up, pill, menu, toast, wells and search field.
   - Never stack a translucent surface on another: a well inside the translucent pop-up gets an 80% solid base.
-- **Hit targets:** at least 28×28 (pill caps are 32).
+- **Alerts (3.7, 2026-12-06):** `role="status"` for info and all-set, `role="alert"` for warnings, errors and decisions, `role="alertdialog"` with `aria-label` for the Discard confirmation (focus on ✕ "Keep recording" when it opens; esc keeps; a Tab trap is not decided). The light is `aria-hidden`; the level is in the words. The ✕ has an `aria-label` of what it does. The auto-dismiss timer (only for alerts with no control) stops under the pointer or the focus. The hold to discard is also a held Space/Enter, and a click without a pointer confirms at once. Forced colors: the light is a `CanvasText` ring, filled with `Highlight` when lit; the plate gets a 1 px `CanvasText` border.
+- **Hit targets:** at least 28×28 (pill caps are 32; the pill's IconButtons, including the mutes, are 28×28).
 
 ---
 
@@ -584,21 +695,21 @@ Name every component `Category/Name`. Variant properties are Title Case and valu
 
 | Set | Properties | Build |
 |---|---|---|
-| `Keycap` | `Variant`=neutral,red-rec,blue-glass,orange,green,amber · `State`=rest,hover,pressed,active,disabled · `Size`=sm,md,lg,wide · `Theme`=light,dark | Root frame `Keycap` with auto layout vertical, hug, padding 0, and the effect style. Child `Face` uses auto layout horizontal, center/center, gap 4, padding H 0 (wide: 14), fixed height = size − wall, a linear fill (top→bottom), and the radius from the token. Children: `Dish` (absolute, inset 3, radial fill), `Legend` (text, Keycap style), `Icon` (instance swap, 16px, hidden by default), `LED` (absolute, 4×4 top-right offset 6, hidden unless active or red-rec). Pressed/active: set the Root's top padding to 3 or 2 to simulate translateY. Exposed props: `Label` (text), `Show Icon` (bool), `Icon` (instance swap), `Show LED` (bool). |
+| `Keycap` | `Variant`=neutral,red-rec,blue-glass,orange,green,amber,green-glass (OK, a state: rest only, no hover or press) · `State`=rest,hover,pressed,active,disabled · `Size`=sm,md,lg,wide · `Theme`=light,dark | Root frame `Keycap` with auto layout vertical, hug, padding 0, and the effect style. Child `Face` uses auto layout horizontal, center/center, gap 4, padding H 0 (wide: 14), fixed height = size − wall, a linear fill (top→bottom), and the radius from the token. Children: `Dish` (absolute, inset 3, radial fill), `Legend` (text, Keycap style), `Icon` (instance swap, 16px, hidden by default), `LED` (absolute, 4×4 top-right offset 6, hidden unless active or red-rec). Pressed/active: set the Root's top padding to 3 or 2 to simulate translateY. Exposed props: `Label` (text), `Show Icon` (bool), `Icon` (instance swap), `Show LED` (bool). |
 | `Timer` | `Size`=lg,sm · `State`=running,paused | Auto layout horizontal, gap 0. Text uses the Timer style. |
 | `LevelMeter` | `Size`=sm,lg · `Level`=0,25,50,75,100 · `Muted`=false,true | Auto layout horizontal, gap 2. 12 bar rectangles, 3 wide. |
 | `SourceRow` | `Type`=mic,system · `State`=on,off | Auto layout horizontal, fill width, height 36, gap 8, center. |
-| `SegmentedSource` | `Selected`=screen,window,region | Auto layout horizontal, gap 8, 3 Keycap/wide instances. |
-| `PinSwitch` | `On`=true,false · `Size`=sm,md · `Disabled`=false,true | Image fill from the pin frames (w/d per theme). |
+| `SegmentedSource` | `Selected`=screen,window,region | Auto layout horizontal, gap 8 (the least space), 3 Keycap/wide instances. In Sources the row is spread with `space-between` across the content width, 16 to 344 px (4.2). |
+| `PinSwitch` | `On`=true,false · `Size`=sm,md · `Disabled`=false,true · `Light`=true,false | Side lever V3 (3.5): fixed frame 36×30 (sm) or 58×48 (md); children `Base` (image fill `alav-base-w/d`), `Lit` (image fill `alav-base-w/d-on`, visible when On and not Disabled and Light), `Arm` (image fill `alav-pino`, rotation −26° off / +26° on about the pivot at 69.49 % of the 40/64 px sprite square). Disabled: opacity 40 %. |
 | `Knob` | `Values`=3,4 · `Value`=0..3 · `Size`=52,56 | Image fill from the crista frame nearest the detent angle; labels around. |
 | `Menu` | none (items via slot) | Auto layout vertical, padding 4, gap 0, width 200. Child `MenuItem` set `State`=default,hover,disabled · `Shortcut`=bool. |
-| `Toast` | `Tone`=info,success,warning,danger | Auto layout horizontal, width 280, padding 12, gap 10. |
+| `Toast` | `Level`=info,success,warning,error · `Close`=false,true · `Action`=none,text,key,key+text | Grid 16 + fill, width 328 (pill alerts: the pill width), padding 12 (bottom 8 with a key, 6 with text only), left padding 28 (light 8 + gap 8), gap 8. Child `Light` (8 px, absolute left 12 top 17, before the icon; the ✕ 28 px stays at top 7 right 8). No stripe. Key: `Keycap` `Size`=sm. |
 | `TranscriptSegment` | `State`=default,active,lowconf | Auto layout horizontal, gap 12, timestamp fixed 64 width. |
 | `TranscriptView` | none | Auto layout vertical, gap 6, padding 12, clip content, height fixed 260. |
 | `ProgressBar` | `Mode`=determinate,indeterminate · `Value`=0,25,50,75,100 | Height 4, fill width. |
-| `ModelRow` | `Status`=available,downloading,installed,selected | Auto layout horizontal, height 32, fill width, space-between. |
+| `ModelRow` | `Status`=available,downloading,installed,selected | Auto layout horizontal, height 32, fill width, space-between. Trailing slot min width 48: available = `Keycap` GET (`Size`=sm, wide); installed and selected = `Keycap` OK (`Variant`=green-glass, `Size`=sm, wide), selected also fills the radio with `focus`. |
 | `KeyCombo` | `Keys`=2,3 · `Recording`=false,true | Auto layout horizontal, gap 4, Keycap/sm instances. |
-| `Wordmark` | `Theme`=light,dark · `Tagline`=true,false | Auto layout vertical, gap 6. Row of 6 Keycap/sm (all neutral except C=red-rec with its LED), gap 4; variant `Compact`=true uses 20px caps, gap 3, no tagline. Tagline uses the Label style with tracking 24%. |
+| `Wordmark` | `Theme`=light,dark · `Tagline`=true,false | Auto layout vertical, gap 6. Row of 6 Keycap/sm (all neutral except C=red-rec with its LED), gap 4; variant `Compact`=true uses 20px caps, gap 3, no tagline. Tagline uses the Label style with tracking 24%. Screen frames use only `Compact`=true (3.9); `Tagline`=true is for brand material. |
 | `Popup` | `Form`=panel,pill · `Theme`=light,dark | Root with auto layout vertical, padding 16, gap 16, radius 18 (pill: 999, padding 8/12, horizontal, gap 10), Theme popup fill + background blur + Surface effect style. Child `Header` is horizontal, height 40, space-between. |
 
 ### 7.4 Screen frames

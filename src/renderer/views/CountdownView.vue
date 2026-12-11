@@ -1,14 +1,18 @@
 <!--
   Countdown (UI-06, DESIGN_SPEC 4.3, Jornada 09): 360×220. The lg neutral cap shows the digit
-  (28px legend), pressed once per beat, inside an 88px progress ring that fills each second; a ripple
-  leaves the cap on every beat, and in the last second ring and ripple turn red. "Recording starts…"
-  and [esc] cancel. Reduced motion: nothing moves, the ring is a static two thirds.
+  (28px legend), pressed once per beat. With every press a burst of particles leaves the cap's edges,
+  behind it (countdownParticles.ts, approved 2026-12-10, in place of the old ring and ripple): field
+  colours on 3 and 2, all --rec-dot on the 1. With each press the
+  cap shakes, as if it vibrated (kr-cd-shake, 320ms, 2026-12-10): the individual `translate` and
+  `rotate` properties, which compose with the press's transform; the :key per digit restarts it. "Recording starts…"
+  and [esc] cancel. Reduced motion: nothing moves and no particles.
 -->
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import Keycap from '../components/keycap/Keycap.vue'
 import { useRecording } from '../composables/useRecording'
 import { useT } from '../i18n'
+import { burst } from './countdownParticles'
 
 const t = useT()
 const { snapshot, send } = useRecording()
@@ -20,9 +24,30 @@ const digit = computed(() => {
   if (countdownEndsAt === null) return Math.max(1, countdownSec)
   return Math.max(1, Math.ceil((countdownEndsAt - now.value) / 1000))
 })
-const last = computed(() => digit.value <= 1)
+const fx = ref<HTMLElement | null>(null)
+let running: Animation[] = []
+
+function stopParticles(): void {
+  for (const a of running) a.cancel()
+  running = []
+}
+/** One burst per number, in step with the press and the shake (the keyed block is new). */
+function fire(): void {
+  stopParticles()
+  const reduced =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const host = fx.value
+  if (reduced || !host || typeof host.animate !== 'function') return
+  const beat = Math.min(2, Math.max(0, 3 - digit.value))
+  running = burst(host, beat)
+}
+watch(digit, () => {
+  void nextTick(fire)
+})
 
 function cancel(): void {
+  stopParticles()
   void send('toggleRecording')
 }
 function onKeydown(event: KeyboardEvent): void {
@@ -37,8 +62,10 @@ onMounted(() => {
     now.value = Date.now()
   }, 100)
   window.addEventListener('keydown', onKeydown)
+  fire()
 })
 onUnmounted(() => {
+  stopParticles()
   clearInterval(timer)
   window.removeEventListener('keydown', onKeydown)
 })
@@ -49,14 +76,10 @@ onUnmounted(() => {
     <div
       :key="digit"
       class="kr-countdown__cd"
-      :class="{ 'is-last': last }"
       role="timer"
       :aria-label="t('capture.countdown.timer', { count: digit })"
     >
-      <svg class="kr-countdown__ring" viewBox="0 0 88 88" aria-hidden="true">
-        <circle class="kr-countdown__track" cx="44" cy="44" r="42" />
-        <circle class="kr-countdown__arc" cx="44" cy="44" r="42" />
-      </svg>
+      <i ref="fx" class="kr-countdown__fx" aria-hidden="true"></i>
       <Keycap class="kr-countdown__cap" size="lg" pressed decorative>
         <b class="kr-countdown__digit">{{ digit }}</b>
       </Keycap>
@@ -73,6 +96,7 @@ onUnmounted(() => {
 
 <style>
 .kr-countdown {
+  overflow: clip;
   align-items: center;
   justify-content: center;
   gap: var(--space-6);
@@ -87,62 +111,42 @@ onUnmounted(() => {
   block-size: 88px;
 }
 
-.kr-countdown__cd::after {
-  content: '';
+.kr-countdown__fx {
   position: absolute;
-  inset: 0;
-  border: 2px solid var(--focus);
-  border-radius: 50%;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: 0;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+
+.kr-countdown__fx > i {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  block-size: 3px;
+  margin: -1.5px 0 0 -1.5px;
   opacity: 0;
-  pointer-events: none;
-  animation: kr-cd-ripple 1s ease-out both;
-}
-
-.kr-countdown__cd.is-last::after {
-  border-color: var(--rec-dot);
-}
-
-.kr-countdown__ring {
-  position: absolute;
-  inset: 0;
-  inline-size: 88px;
-  block-size: 88px;
-  transform: rotate(-90deg);
-  pointer-events: none;
-}
-
-.kr-countdown__ring circle {
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.kr-countdown__track {
-  stroke: var(--border-hairline);
-}
-
-.kr-countdown__arc {
-  stroke: var(--focus);
-  stroke-dasharray: 264;
-  stroke-dashoffset: 264;
-  animation: kr-cd-ring 1s linear both;
-}
-
-.kr-countdown__cd.is-last .kr-countdown__arc {
-  stroke: var(--rec-dot);
+  will-change: transform, opacity;
 }
 
 .kr-countdown__cap {
   --keycap-legend-size: 28px;
 
-  animation: kr-cd-tap 1s both;
+  position: relative;
+  z-index: 1;
+  transform-origin: center;
+  animation:
+    kr-cd-tap 1s both,
+    kr-cd-shake 320ms linear both;
 }
 
 .kr-countdown__digit {
   display: inline-block;
   font: inherit;
-  font-family: var(--font-mono);
-  animation: kr-cd-digit 100ms ease-out both;
+  animation: kr-cd-digit 300ms ease both;
 }
 
 .kr-countdown__line {
@@ -157,24 +161,6 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-}
-
-@keyframes kr-cd-ripple {
-  0% {
-    opacity: 0.45;
-    transform: scale(1);
-  }
-
-  100% {
-    opacity: 0;
-    transform: scale(1.45);
-  }
-}
-
-@keyframes kr-cd-ring {
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 
 @keyframes kr-cd-tap {
@@ -192,6 +178,54 @@ onUnmounted(() => {
   }
 }
 
+/* Only translate and rotate: they compose with kr-cd-tap's transform instead of replacing it. */
+@keyframes kr-cd-shake {
+  0% {
+    translate: 0;
+    rotate: 0deg;
+  }
+
+  12.5% {
+    translate: -2.5px;
+    rotate: -2deg;
+  }
+
+  25% {
+    translate: 2.5px;
+    rotate: 2deg;
+  }
+
+  37.5% {
+    translate: -2px;
+    rotate: -1.5deg;
+  }
+
+  50% {
+    translate: 2px;
+    rotate: 1.5deg;
+  }
+
+  62.5% {
+    translate: -1.2px;
+    rotate: -0.8deg;
+  }
+
+  75% {
+    translate: 1.2px;
+    rotate: 0.8deg;
+  }
+
+  87.5% {
+    translate: -0.5px;
+    rotate: -0.3deg;
+  }
+
+  100% {
+    translate: 0;
+    rotate: 0deg;
+  }
+}
+
 @keyframes kr-cd-digit {
   from {
     transform: scale(1.25);
@@ -203,15 +237,13 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kr-countdown__cd::after,
-  .kr-countdown__arc,
   .kr-countdown__cap,
   .kr-countdown__digit {
     animation: none;
   }
 
-  .kr-countdown__arc {
-    stroke-dashoffset: 88;
+  .kr-countdown__fx {
+    display: none;
   }
 }
 </style>

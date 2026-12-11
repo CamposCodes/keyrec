@@ -128,7 +128,28 @@ describe('Keycap: variants and sizes (DESIGN_SPEC 3.1)', () => {
       'orange',
       'green',
       'amber',
+      'green-glass',
     ])
+  })
+
+  it('draws the OK cap (green-glass, 2026-12-08) as a state: decorative, the sm wide size of GET', () => {
+    const { wrapper } = mountWithApp(Keycap, {
+      props: { variant: 'green-glass', size: 'sm', wide: true, decorative: true },
+      slots: { default: 'OK' },
+    })
+
+    expect(tagOf(wrapper)).toBe('SPAN')
+    expect(wrapper.attributes('aria-hidden')).toBe('true')
+    expect(wrapper.attributes('tabindex')).toBeUndefined()
+    expect(wrapper.classes()).toEqual(
+      expect.arrayContaining([
+        'keycap--green-glass',
+        'keycap--sm',
+        'keycap--wide',
+        'keycap--static',
+      ]),
+    )
+    expect(wrapper.text()).toBe('OK')
   })
 })
 

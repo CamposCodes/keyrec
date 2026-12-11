@@ -27,12 +27,12 @@
 
 /* ==========================================================================================
    Registered custom properties: the keycap sprites, and the sprites of the hardware controls
-   (the five frames of the PinSwitch, and the sheet of the Knob).
+   (the base, the lit base and the pin of the PinSwitch lever, and the sheet of the Knob).
    A relative url() in an ordinary custom property is resolved where var() is used, not where the
    property is declared, so it breaks as soon as a cap's rule sits in another stylesheet or in an
    inline <style> (seen in Chromium 156). Registered as <url>, the browser resolves it here, to an
    absolute URL that every element then inherits. Vite rewrites these urls like any other: a hashed
-   asset, or a data URI for a file under its 4 KB inline limit (dark.webp, the pin frames).
+   asset, or a data URI for a file under its 4 KB inline limit (dark.webp, most of the lever).
    ========================================================================================== */
 @property --keycap-sprite-neutral {
   syntax: '<url>';
@@ -70,36 +70,32 @@
   initial-value: url('../../../docs/design/keycaps/amber.webp');
 }
 
-/* PinSwitch frames 0 (off, lying down) to 4 (on, standing). The initial value is the light base;
-   the dark theme sets the dark one (hardware.pin.spriteLight and spriteDark in tokens.json). */
-@property --pin-sprite-0 {
+/* The OK cap (2026-12-08): green glass, a state and not an action. */
+@property --keycap-sprite-green-glass {
   syntax: '<url>';
   inherits: true;
-  initial-value: url('../../../docs/design/keycaps/hw/pin-w-0.webp');
+  initial-value: url('../../../docs/design/keycaps/greenglass.webp');
 }
 
-@property --pin-sprite-1 {
+/* PinSwitch, the side lever (V3): the PBT base, the same base with its slit lit, and the knurled pin
+   that turns over it. The initial values are the light base; the dark theme sets the dark one
+   (hardware.pin.spriteBase*, spriteLit* and spriteGrip in tokens.json). */
+@property --pin-sprite-base {
   syntax: '<url>';
   inherits: true;
-  initial-value: url('../../../docs/design/keycaps/hw/pin-w-1.webp');
+  initial-value: url('../../../docs/design/keycaps/hw/alav-base-w.webp');
 }
 
-@property --pin-sprite-2 {
+@property --pin-sprite-lit {
   syntax: '<url>';
   inherits: true;
-  initial-value: url('../../../docs/design/keycaps/hw/pin-w-2.webp');
+  initial-value: url('../../../docs/design/keycaps/hw/alav-base-w-on.webp');
 }
 
-@property --pin-sprite-3 {
+@property --pin-sprite-grip {
   syntax: '<url>';
   inherits: true;
-  initial-value: url('../../../docs/design/keycaps/hw/pin-w-3.webp');
-}
-
-@property --pin-sprite-4 {
-  syntax: '<url>';
-  inherits: true;
-  initial-value: url('../../../docs/design/keycaps/hw/pin-w-4.webp');
+  initial-value: url('../../../docs/design/keycaps/hw/alav-pino.webp');
 }
 
 /* Knob: the 31 frames of the crista knob side by side in one image (hardware.knob.sprite). */
@@ -180,12 +176,12 @@
   --size-keycap-md: 40px;
   --size-keycap-lg: 56px;
   /* v1.4. The Knob is a size x size dial in a box that is size + 56px tall (detent dots and value
-     labels). The PinSwitch sprite has transparent padding, so a pin is drawn at these sizes and
-     trimmed with negative margins to about 24x28 (sm) and 40x52 (md). Idle grew from 220 to 236
-     because the pins need 28px rows; the Countdown frame keeps 220. */
+     labels). The PinSwitch lever (V3, 2026-12-06) is drawn from square sprites of these sizes; its
+     control box is 36x30 (sm) and 58x48 (md), the sprite square overhanging it. Idle grew from 220
+     to 236 for its rows; the Countdown frame keeps 220. */
   --size-knob: 52px;
   --size-knob-lg: 56px;
-  --size-pin-sm: 44px;
+  --size-pin-sm: 40px;
   --size-pin-md: 64px;
   --size-idle-height: 236px;
 
@@ -271,7 +267,7 @@
    *   border-image: var(--keycap-sprite-<variant>) var(--keycap-slice) fill /
    *                 calc(<size> * var(--keycap-border-ratio)) stretch;
    *   padding: 0 calc(<size> * var(--keycap-pad-x-ratio)) calc(<size> * var(--keycap-pad-bottom-ratio));
-   * The sprite for the neutral cap depends on the theme (white, dark): see the theme blocks. All six
+   * The sprite for the neutral cap depends on the theme (white, dark): see the theme blocks. All seven
    * are registered with @property above. Under forced-colors the prototype drops the border-image
    * and draws a 1px ButtonText border instead; that belongs to the keycap component.
    */
@@ -280,6 +276,7 @@
   --keycap-sprite-orange: url('../../../docs/design/keycaps/orange.webp');
   --keycap-sprite-green: url('../../../docs/design/keycaps/green.webp');
   --keycap-sprite-amber: url('../../../docs/design/keycaps/amber.webp');
+  --keycap-sprite-green-glass: url('../../../docs/design/keycaps/greenglass.webp');
   --keycap-slice: 56;
   --keycap-border-ratio: 0.292;
   --keycap-pad-x-ratio: 0.2;
@@ -346,6 +343,17 @@
   --keycap-amber-dish: rgba(255, 200, 100, 0.8);
   --keycap-amber-dish-low: rgba(255, 170, 50, 0.8);
 
+  /* green-glass, the OK cap (2026-12-08). dish is opaque: the mean of greenglass.webp under the
+     legend, which the cap paints behind its dark legend (6.5:1). */
+  --keycap-green-glass-top: rgba(130, 215, 60, 0.55);
+  --keycap-green-glass-bottom: rgba(95, 170, 30, 0.7);
+  --keycap-green-glass-wall: rgba(40, 90, 10, 0.85);
+  --keycap-green-glass-legend: #0b2205;
+  --keycap-green-glass-skirt: rgba(100, 180, 40, 0.8);
+  --keycap-green-glass-skirt-low: rgba(40, 100, 12, 0.92);
+  --keycap-green-glass-dish: #73b12f;
+  --keycap-green-glass-dish-low: rgba(110, 190, 40, 0.78);
+
   /* The CSS cap (v1.1, superseded by the sprites) glows with 0 0 24px <glow> in the dark theme and
      halves the glow alpha while pressed. */
   --keycap-glow-blur-css: 24px;
@@ -353,11 +361,15 @@
   /*
    * Hardware controls, v1.4: the PinSwitch (DESIGN_SPEC 3.5) and the Knob (3.10). The values are
    * the "hardware" group of tokens.json; the sizes are --size-pin-sm, --size-pin-md, --size-knob and
-   * --size-knob-lg above, the five pin frames and the contact shadow of the knob are in the theme
-   * blocks (the base under the pin and the body of the knob differ per theme).
-   *   PinSwitch  background-image: var(--pin-sprite-<0..4>), frame 0 off and 4 on. A click walks the
-   *              frames one every --pin-frame-step; a vertical flick of --pin-flick-threshold sets
-   *              the state at once (up on, down off).
+   * --size-knob-lg above, the sprites of the lever base and the contact shadows of the base and the
+   * knob are in the theme blocks (the base and the body of the knob differ per theme).
+   *   PinSwitch  the side lever (V3): var(--pin-sprite-grip) turns about --pin-pivot (a fraction of
+   *              the sprite square) from -<--pin-throw>deg (off) to +<--pin-throw>deg (on) over
+   *              --pin-spring-duration with --ease-spring, above var(--pin-sprite-base); the lit
+   *              base var(--pin-sprite-lit) fades in over --duration-fast after --pin-light-delay
+   *              and out over --duration-instant. A press gives --pin-preload degrees; past
+   *              --pin-drag-slop of horizontal travel the lever follows the pointer 1:1 and
+   *              rubber-bands past the throw with --pin-rubber-band, like the knob.
    *   Knob       one image with --knob-frames frames side by side, one every --knob-angle-step
    *              degrees from --knob-angle-start. Frame <i> shows with
    *                background: var(--knob-sprite-crista) no-repeat calc(<i> / 30 * 100%) 0 / 3100% 100%
@@ -380,10 +392,17 @@
   --knob-drag-per-detent: 36px;
   --knob-spring-period: 300ms;
   --knob-rubber-band: 0.55;
-  --pin-frame-step: 30ms;
-  --pin-flick-threshold: 10px;
-  /* hardware.pin.shadow, a contact shadow for a filter. The knob's depends on the theme. */
-  --shadow-pin: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.3));
+  --pin-pivot: 0.6949;
+  --pin-throw: 26;
+  --pin-preload: 4;
+  --pin-drag-slop: 3px;
+  --pin-rubber-band: 0.55;
+  --pin-spring-duration: 260ms;
+  --pin-light-delay: 150ms;
+  /* hardware.pin.spriteGrip and shadowArm: the pin is the same metal in both themes. The base's
+     contact shadow, like the knob's, depends on the theme. */
+  --pin-sprite-grip: url('../../../docs/design/keycaps/hw/alav-pino.webp');
+  --shadow-pin-arm: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.22));
 
   /* Outline of the pop-up, pill, menu, toast, wells and search field. Set under increased contrast
      below; components apply it with outline: var(--outline-contrast); outline-offset: -1px. */
@@ -419,13 +438,12 @@
   --shadow-menu: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.16);
   --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.1);
 
-  /* Hardware controls: the pin on the light base (hardware.pin.spriteLight) and the knob's contact
-     shadow (hardware.knob.shadowLight). */
-  --pin-sprite-0: url('../../../docs/design/keycaps/hw/pin-w-0.webp');
-  --pin-sprite-1: url('../../../docs/design/keycaps/hw/pin-w-1.webp');
-  --pin-sprite-2: url('../../../docs/design/keycaps/hw/pin-w-2.webp');
-  --pin-sprite-3: url('../../../docs/design/keycaps/hw/pin-w-3.webp');
-  --pin-sprite-4: url('../../../docs/design/keycaps/hw/pin-w-4.webp');
+  /* Hardware controls: the light lever base, unlit and lit (hardware.pin.spriteBaseLight and
+     spriteLitLight), its contact shadow (hardware.pin.shadowLight) and the knob's
+     (hardware.knob.shadowLight). */
+  --pin-sprite-base: url('../../../docs/design/keycaps/hw/alav-base-w.webp');
+  --pin-sprite-lit: url('../../../docs/design/keycaps/hw/alav-base-w-on.webp');
+  --shadow-pin: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.28));
   --shadow-knob: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.32));
 
   /* keycap.neutral.* and the neutral sprite */
@@ -446,6 +464,7 @@
   --keycap-orange-glow: transparent;
   --keycap-green-glow: transparent;
   --keycap-amber-glow: transparent;
+  --keycap-green-glass-glow: transparent;
 
   /* shadow.keycap.sculpted.* (v1.1 CSS cap, superseded by the sprites). The pressed list carries a
      transparent 7th layer so that every state has seven layers and transitions pair layer by layer.
@@ -504,14 +523,13 @@
     --shadow-menu: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5);
     --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 
-    /* Hardware controls: the pin on the dark base (hardware.pin.spriteDark) and the knob's shadow
-       with a thin rim light, which separates the dark body from the dark panel
-       (hardware.knob.shadowDark). */
-    --pin-sprite-0: url('../../../docs/design/keycaps/hw/pin-d-0.webp');
-    --pin-sprite-1: url('../../../docs/design/keycaps/hw/pin-d-1.webp');
-    --pin-sprite-2: url('../../../docs/design/keycaps/hw/pin-d-2.webp');
-    --pin-sprite-3: url('../../../docs/design/keycaps/hw/pin-d-3.webp');
-    --pin-sprite-4: url('../../../docs/design/keycaps/hw/pin-d-4.webp');
+    /* Hardware controls: the dark lever base, unlit and lit (hardware.pin.spriteBaseDark and
+       spriteLitDark), and the shadows of the base and the knob with a thin rim light, which
+       separates a dark body from the dark panel (hardware.pin.shadowDark, knob.shadowDark). */
+    --pin-sprite-base: url('../../../docs/design/keycaps/hw/alav-base-d.webp');
+    --pin-sprite-lit: url('../../../docs/design/keycaps/hw/alav-base-d-on.webp');
+    --shadow-pin: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.3))
+      drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
     --shadow-knob: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.42))
       drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55));
 
@@ -533,6 +551,7 @@
     --keycap-orange-glow: rgba(255, 106, 26, 0.45);
     --keycap-green-glow: rgba(155, 225, 93, 0.4);
     --keycap-amber-glow: rgba(255, 170, 40, 0.4);
+    --keycap-green-glass-glow: rgba(155, 225, 93, 0.4);
 
     /* Derived: "dark raises the black alphas to 0.5-0.85" (tokens.json), hover and pressed
        declared on their own. */
@@ -590,14 +609,13 @@
   --shadow-menu: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5);
   --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 
-  /* Hardware controls: the pin on the dark base (hardware.pin.spriteDark) and the knob's shadow
-     with a thin rim light, which separates the dark body from the dark panel
-     (hardware.knob.shadowDark). */
-  --pin-sprite-0: url('../../../docs/design/keycaps/hw/pin-d-0.webp');
-  --pin-sprite-1: url('../../../docs/design/keycaps/hw/pin-d-1.webp');
-  --pin-sprite-2: url('../../../docs/design/keycaps/hw/pin-d-2.webp');
-  --pin-sprite-3: url('../../../docs/design/keycaps/hw/pin-d-3.webp');
-  --pin-sprite-4: url('../../../docs/design/keycaps/hw/pin-d-4.webp');
+  /* Hardware controls: the dark lever base, unlit and lit (hardware.pin.spriteBaseDark and
+     spriteLitDark), and the shadows of the base and the knob with a thin rim light, which
+     separates a dark body from the dark panel (hardware.pin.shadowDark, knob.shadowDark). */
+  --pin-sprite-base: url('../../../docs/design/keycaps/hw/alav-base-d.webp');
+  --pin-sprite-lit: url('../../../docs/design/keycaps/hw/alav-base-d-on.webp');
+  --shadow-pin: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.3))
+    drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
   --shadow-knob: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.42))
     drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55));
 
@@ -619,6 +637,7 @@
   --keycap-orange-glow: rgba(255, 106, 26, 0.45);
   --keycap-green-glow: rgba(155, 225, 93, 0.4);
   --keycap-amber-glow: rgba(255, 170, 40, 0.4);
+  --keycap-green-glass-glow: rgba(155, 225, 93, 0.4);
 
   /* Derived: "dark raises the black alphas to 0.5-0.85" (tokens.json), hover and pressed declared
      on their own. */

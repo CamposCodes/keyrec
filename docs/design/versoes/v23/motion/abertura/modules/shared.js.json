@@ -1,0 +1,4 @@
+{
+  "kind": "js",
+  "text": "// KEYREC: teclas renderizadas (sprites reais) e utilidades de posicionamento.\nwindow.W = {\n  cap(kit, id, letter, tone) {\n    const red = tone === 'red';\n    return '<div class=\"cap ' + id + (red ? ' red' : '') + '\"><img class=\"cap-img\" src=\"' + kit.assets.url(red ? 'cap-red.webp' : 'cap-white.webp') + '\" alt=\"\"><span class=\"cap-lg\">' + letter + '</span><i class=\"cap-led\"></i></div>';\n  },\n  shadow(id) { return '<div class=\"cap-sh ' + id + '\"></div>'; },\n  place(el, x, y, rot, sc, op) {\n    el.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) rotate(' + rot.toFixed(2) + 'deg) scale(' + sc.toFixed(4) + ')';\n    el.style.opacity = op.toFixed(3);\n  },\n  wrap(a) { return ((a + 180) % 360 + 360) % 360 - 180; },\n  led(el, v) { el.querySelector('.cap-led').style.opacity = v.toFixed(3); },\n};"
+}

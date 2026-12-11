@@ -349,38 +349,89 @@ describe('Select (DESIGN_SPEC 3.9)', () => {
 describe('Toast (DESIGN_SPEC 3.7)', () => {
   const css = styleOf(toastSfc)
 
-  it('is 280px wide, radius.md, surface.raised and shadow.menu', () => {
-    expectValue(css, '.kr-toast', 'inline-size', '280px')
+  it('takes the width of its host (328 by default), radius.md, surface.raised and shadow.menu', () => {
+    expectValue(css, '.kr-toast', 'inline-size', 'var(--kr-toast-width, 328px)')
     expectValue(css, '.kr-toast', 'border-radius', 'var(--radius-md)')
     expectValue(css, '.kr-toast', 'background', 'var(--surface-raised)')
     expectValue(css, '.kr-toast', 'box-shadow', 'var(--shadow-menu)')
-    expectValue(css, '.kr-toast', 'overflow', 'hidden')
+    expectNoValue(css, '.kr-toast', 'overflow')
   })
 
-  it('has 12px of padding, 16px at the left (the 4px stripe and 12px), and a 10px gap', () => {
+  it('has 12px of padding, the light and its gap before the 16px icon, an 8px gap to the text', () => {
+    expectValue(css, '.kr-toast', 'padding', 'var(--space-5)')
     expectValue(
       css,
       '.kr-toast',
-      'padding',
-      'var(--space-5) var(--space-5) var(--space-5) var(--space-6)',
+      'padding-inline-start',
+      'calc(var(--space-5) + 8px + var(--space-4))',
     )
-    expectValue(css, '.kr-toast', 'gap', '10px')
-    expectValue(css, '.kr-toast', 'align-items', 'flex-start')
+    expectValue(css, '.kr-toast', 'grid-template-columns', '16px minmax(0, 1fr)')
+    expectValue(css, '.kr-toast', 'column-gap', 'var(--space-4)')
+    // 8 under a key row and 6 under a text-only row: the visible gap stays 12.
+    expectValue(css, '.kr-toast--has-key', 'padding-block-end', 'var(--space-4)')
+    expectValue(css, '.kr-toast--has-text', 'padding-block-end', 'var(--space-3)')
   })
 
-  it('has a stripe of 4px at the left in the color of the tone, the full height', () => {
-    expectValue(css, '.kr-toast::before', 'inline-size', '4px')
-    expectValue(css, '.kr-toast::before', 'background', 'var(--kr-toast-tone)')
-    expectValue(css, '.kr-toast::before', 'inset-block', '0')
-    expectValue(css, '.kr-toast::before', 'inset-inline-start', '0')
+  it('has no stripe any more: no ::before, and no colour of a tone on the icon', () => {
+    expect(parseRules(css).some((rule) => rule.selectors.some((s) => s.includes('::before')))).toBe(
+      false,
+    )
+    expectValue(css, '.kr-toast__icon', 'color', 'var(--text-secondary)')
   })
 
-  it('takes the color of each tone from the semantic tokens: info, success, warning, danger', () => {
-    expectValue(css, '.kr-toast', '--kr-toast-tone', 'var(--info)')
-    expectValue(css, '.kr-toast--success', '--kr-toast-tone', 'var(--success)')
-    expectValue(css, '.kr-toast--warning', '--kr-toast-tone', 'var(--warning)')
-    expectValue(css, '.kr-toast--danger', '--kr-toast-tone', 'var(--danger)')
-    expectValue(css, '.kr-toast__icon', 'color', 'var(--kr-toast-tone)')
+  it('has the state light of 8px at left 12, top 17, aria-hidden in the markup', () => {
+    expectValue(css, '.kr-toast__light', 'position', 'absolute')
+    expectValue(css, '.kr-toast__light', 'inline-size', '8px')
+    expectValue(css, '.kr-toast__light', 'block-size', '8px')
+    expectValue(css, '.kr-toast__light', 'inset-inline-start', 'var(--space-5)')
+    expectValue(css, '.kr-toast__light', 'inset-block-start', '17px')
+    expectValue(css, '.kr-toast__light', 'border-radius', '50%')
+  })
+
+  it('lights it in the meter colours: off for info, meter-low, meter-mid, meter-high', () => {
+    expectValue(
+      css,
+      '.kr-toast',
+      '--kr-toast-light-off-fill',
+      'color-mix(in srgb, var(--text-secondary) 18%, transparent)',
+    )
+    expectValue(
+      css,
+      '.kr-toast',
+      '--kr-toast-light-off-rim',
+      'color-mix(in srgb, var(--text-secondary) 80%, transparent)',
+    )
+    expectValue(css, '.kr-toast', '--kr-toast-light-glow', 'none')
+    expectValue(css, '.kr-toast--success', '--kr-toast-light-fill', 'var(--meter-low)')
+    expectValue(css, '.kr-toast--warning', '--kr-toast-light-fill', 'var(--meter-mid)')
+    expectValue(css, '.kr-toast--danger', '--kr-toast-light-fill', 'var(--meter-high)')
+    expectValue(
+      css,
+      '.kr-toast--danger',
+      '--kr-toast-light-rim',
+      'color-mix(in srgb, var(--meter-high) 60%, var(--text-on-light))',
+    )
+    expectValue(
+      css,
+      ":where([data-theme='dark']) .kr-toast--danger",
+      '--kr-toast-light-rim',
+      'var(--meter-high)',
+    )
+  })
+
+  it('blinks the error light 3 times as it lights, then keeps it on', () => {
+    expect(declared(css, '.kr-toast--danger .kr-toast__light').get('animation')).toContain(
+      'kr-toast-fault 1080ms steps(1, end)',
+    )
+    expect(keyframes(css, 'kr-toast-fault')).toContain('opacity: 0.25')
+  })
+
+  it('puts the ✕ alone in the top-right corner, 7 from the top and 8 from the right', () => {
+    expectValue(css, '.kr-toast__close', 'position', 'absolute')
+    expectValue(css, '.kr-toast__close', 'inset-block-start', '7px')
+    expectValue(css, '.kr-toast__close', 'inset-inline-end', 'var(--space-4)')
+    expectValue(css, '.kr-toast .kr-toast__close svg', 'inline-size', '14px')
+    expectValue(css, '.kr-toast--closes .kr-toast__title', 'padding-inline-end', '24px')
   })
 
   it('sets the title in body-strong and the message in caption, in the secondary color', () => {
@@ -389,19 +440,22 @@ describe('Toast (DESIGN_SPEC 3.7)', () => {
     expectValue(css, '.kr-toast__message', 'color', 'var(--text-secondary)')
   })
 
-  it('has an action that is a 28px target, the focus color mixed toward the text to reach 4.5:1', () => {
-    expectValue(css, '.kr-toast__action', 'block-size', '28px')
+  it('has quiet text that is a 28px target, 12/16 weight 500, text.secondary, underlined at 45%', () => {
+    expectValue(css, '.kr-toast__text', 'min-block-size', '28px')
+    expectValue(css, '.kr-toast__text', 'font', '500 12px/16px var(--font-ui)')
+    expectValue(css, '.kr-toast__text', 'color', 'var(--text-secondary)')
+    expectValue(css, '.kr-toast__text', 'text-decoration', 'underline')
     expectValue(
       css,
-      '.kr-toast__action',
-      'color',
-      'color-mix(in srgb, var(--focus) 80%, var(--text-primary))',
+      '.kr-toast__text',
+      'text-decoration-color',
+      'color-mix(in srgb, var(--text-secondary) 45%, transparent)',
     )
-    expectValue(css, '.kr-toast__action', 'align-self', 'center')
+    expectValue(css, '.kr-toast__text:active', 'transform', 'scale(0.97)')
   })
 
-  it('hovers its action only on a fine pointer', () => {
-    expectValue(css, '.kr-toast__action:hover', 'background', 'var(--surface-sunken)', HOVER)
+  it('hovers its text only on a fine pointer', () => {
+    expectValue(css, '.kr-toast__text:hover', 'color', 'var(--text-primary)', HOVER)
     const hoverRules = parseRules(css).filter((rule) =>
       rule.selectors.some((selector) => selector.includes(':hover')),
     )
@@ -421,15 +475,26 @@ describe('Toast (DESIGN_SPEC 3.7)', () => {
     expect(keyframes(css, 'kr-toast-in')).toContain('translatey(var(--shift-toast))')
   })
 
-  it('only fades, over 120ms, with reduced motion (and --shift-toast is 0 there)', () => {
-    expectValue(css, '.kr-toast', 'animation-duration', 'var(--duration-fade)', MOTION)
-    expectValue(css, '.kr-toast', 'animation-timing-function', 'linear', MOTION)
+  it('lights the light 220ms after the plate, over 140ms', () => {
+    expectValue(
+      css,
+      '.kr-toast__light',
+      'animation',
+      'kr-toast-light-on var(--duration-fast) var(--ease-out) var(--duration-base) both',
+    )
   })
 
-  it('keeps its stripe in Windows High Contrast, as a system color, and gets a border', () => {
-    expectValue(css, '.kr-toast', 'border', '1px solid ButtonBorder', FORCED_COLORS)
-    expectValue(css, '.kr-toast::before', 'background', 'ButtonText', FORCED_COLORS)
-    expectValue(css, '.kr-toast::before', 'forced-color-adjust', 'none', FORCED_COLORS)
+  it('only fades, over 120ms, with reduced motion, the light on at once and no blink', () => {
+    expectValue(css, '.kr-toast', 'animation-duration', 'var(--duration-fade)', MOTION)
+    expectValue(css, '.kr-toast', 'animation-timing-function', 'linear', MOTION)
+    expectValue(css, '.kr-toast--danger .kr-toast__light', 'animation', 'none', MOTION)
+  })
+
+  it('keeps its light in Windows High Contrast, as a system color, and gets a border', () => {
+    expectValue(css, '.kr-toast', 'border', '1px solid CanvasText', FORCED_COLORS)
+    expectValue(css, '.kr-toast__light', 'forced-color-adjust', 'none', FORCED_COLORS)
+    expectValue(css, '.kr-toast--danger .kr-toast__light', 'background', 'Highlight', FORCED_COLORS)
+    expectValue(css, '.kr-toast__text', 'color', 'LinkText', FORCED_COLORS)
   })
 
   it('does not drag the window from a toast', () => {
@@ -440,12 +505,12 @@ describe('Toast (DESIGN_SPEC 3.7)', () => {
 describe('ToastHost', () => {
   const css = styleOf(toastHostSfc)
 
-  it('sits at the top of its positioned ancestor, centered, 280px wide, with an 8px gap', () => {
+  it('sits at the top of its positioned ancestor, centered, as wide as its alerts, with an 8px gap', () => {
     expectValue(css, '.kr-toast-host', 'position', 'absolute')
     expectValue(css, '.kr-toast-host', 'inset-block-start', 'var(--kr-toast-top, var(--space-4))')
     expectValue(css, '.kr-toast-host', 'inset-inline', '0')
     expectValue(css, '.kr-toast-host', 'margin-inline', 'auto')
-    expectValue(css, '.kr-toast-host', 'inline-size', '280px')
+    expectValue(css, '.kr-toast-host', 'inline-size', 'var(--kr-toast-width, 328px)')
     expectValue(css, '.kr-toast-host', 'gap', 'var(--space-4)')
     expectValue(css, '.kr-toast-host', 'flex-direction', 'column')
   })
@@ -455,15 +520,21 @@ describe('ToastHost', () => {
     expectValue(css, '.kr-toast-host > *', 'pointer-events', 'auto')
   })
 
-  it('leaves with a fade and the way back up, over 220ms with the in easing', () => {
+  it('leaves as the spec says: the light out in 80ms, then a fade and 4px up in 140ms', () => {
     expectValue(
       css,
       '.kr-toast-leave-active',
       'transition',
-      'opacity var(--duration-base) var(--ease-in), transform var(--duration-base) var(--ease-in)',
+      'opacity var(--duration-fast) var(--ease-in) var(--duration-instant), transform var(--duration-fast) var(--ease-in) var(--duration-instant)',
     )
     expectValue(css, '.kr-toast-leave-to', 'opacity', '0')
-    expectValue(css, '.kr-toast-leave-to', 'transform', 'translateY(var(--shift-toast))')
+    expectValue(css, '.kr-toast-leave-to', 'transform', 'translateY(calc(var(--shift-toast) / 2))')
+    expectValue(
+      css,
+      '.kr-toast.kr-toast-leave-to .kr-toast__light',
+      'background-color',
+      'var(--kr-toast-light-off-fill)',
+    )
   })
 
   it('only fades, over 120ms, with reduced motion', () => {
@@ -606,16 +677,16 @@ describe('TranscriptView (DESIGN_SPEC 3.8)', () => {
 describe('SourcePicker (DESIGN_SPEC 3.4)', () => {
   const css = styleOf(sourcePickerSfc)
 
-  it('has tiles 148px wide whose picture is 64px tall with radius.sm, and the name at 11px under it', () => {
+  it('has tiles 148px wide whose picture is 84px tall with radius.sm, and the name at 11px under it (4.2)', () => {
     expectValue(css, '.kr-thumb', 'inline-size', '148px')
-    expectValue(css, '.kr-thumb__image', 'block-size', '64px')
+    expectValue(css, '.kr-thumb__image', 'block-size', '84px')
     expectValue(css, '.kr-thumb__image', 'border-radius', 'var(--radius-sm)')
     expectValue(css, '.kr-thumb', 'font', 'var(--type-caption)')
     expectValue(css, '.kr-thumb', 'flex-direction', 'column')
   })
 
-  it('crops a thumbnail to the box: the listing gives 148x84 and the tile is 148x64', () => {
-    expectValue(css, '.kr-thumb__image img', 'object-fit', 'cover')
+  it('draws a thumbnail whole: the listing fits it into 148x84, the size of the tile', () => {
+    expectValue(css, '.kr-thumb__image img', 'object-fit', 'contain')
     expectValue(css, '.kr-thumb__image img', 'inline-size', '100%')
     expectValue(css, '.kr-thumb__image img', 'block-size', '100%')
   })
@@ -624,32 +695,108 @@ describe('SourcePicker (DESIGN_SPEC 3.4)', () => {
     expectValue(css, '.kr-thumb.is-selected .kr-thumb__image', 'outline', '2px solid var(--focus)')
     expectValue(css, '.kr-thumb.is-selected .kr-thumb__image', 'outline-offset', '2px')
     expectValue(css, '.kr-thumb.is-selected', 'color', 'var(--text-primary)')
+    expectValue(css, '.kr-thumb.is-selected', 'font-weight', '500')
     expectValue(css, '.kr-thumb', 'color', 'var(--text-secondary)')
   })
 
-  it('draws a tile with no picture yet as a quiet gradient of the surface colors', () => {
+  it('shows keyboard focus on the picture, the outline gap filled with focus at 30 %, even on the chosen tile', () => {
+    expectValue(css, '.kr-thumb:focus-visible', 'outline', 'none')
     expectValue(
       css,
-      '.kr-thumb__image',
-      'background',
-      'linear-gradient(135deg, var(--surface-sunken), var(--border-hairline)), var(--surface-well-base)',
+      '.kr-thumb:focus-visible .kr-thumb__image',
+      'outline',
+      '2px solid var(--focus)',
+    )
+    expectValue(
+      css,
+      '.kr-thumb:focus-visible .kr-thumb__image',
+      'box-shadow',
+      '0 0 0 2px color-mix(in srgb, var(--focus) 30%, transparent)',
     )
   })
 
-  it('lays the tiles out in two columns of 148px, and scrolls when the view leaves it too little room', () => {
+  it('draws the area kept with the edge of the overlay, a veil outside it, and its size in DM Mono', () => {
+    expectValue(css, '.kr-thumb__area', 'border', '1px solid var(--text-on-color)')
+    expectValue(
+      css,
+      '.kr-thumb__area',
+      'box-shadow',
+      '0 0 0 0.5px color-mix(in srgb, var(--text-on-light) 70%, transparent), 0 0 0 999px color-mix(in srgb, var(--text-on-light) 42%, transparent)',
+    )
+    expectValue(css, '.kr-thumb__size', 'font', '400 10px/12px var(--font-mono)')
+    expectValue(
+      css,
+      '.kr-thumb__size',
+      'background',
+      'color-mix(in srgb, var(--text-on-light) 62%, transparent)',
+    )
+  })
+
+  it('draws a tile with no picture yet on the sunken ground, the icon of its kind in tertiary', () => {
+    expectValue(css, '.kr-thumb__image', 'background', 'var(--surface-sunken)')
+    expectValue(css, '.kr-thumb__image', 'color', 'var(--text-tertiary)')
+  })
+
+  it('lays the tiles out in two columns of 148px spread like the mode caps, in a scroller of their own', () => {
     expectValue(css, '.kr-source-picker__grid', 'grid-template-columns', 'repeat(2, 148px)')
+    expectValue(css, '.kr-source-picker__grid', 'justify-content', 'space-between')
+    expectValue(css, '.kr-source-picker__grid', 'row-gap', 'var(--space-5)')
     expectValue(css, '.kr-source-picker__grid', 'overflow-y', 'auto')
     expectValue(css, '.kr-source-picker__grid', 'min-block-size', '0')
     expectValue(css, '.kr-source-picker__grid', 'flex', '1 1 auto')
+    expectValue(css, '.kr-source-picker__grid', 'scrollbar-gutter', 'stable')
   })
 
-  it('keeps the outline of the chosen tile inside the scroller: padding, and the margin that undoes it', () => {
-    expectValue(css, '.kr-source-picker__grid', 'padding', 'var(--space-2)')
-    expectValue(css, '.kr-source-picker__grid', 'margin', 'calc(var(--space-2) * -1)')
+  it('keeps the outline of the chosen tile inside the scroller, and its scrollbar in the padding of the pop-up', () => {
+    expectValue(
+      css,
+      '.kr-source-picker__grid',
+      'padding-block',
+      'var(--kr-grid-pad) var(--space-4)',
+    )
+    expectValue(
+      css,
+      '.kr-source-picker__grid',
+      'padding-inline',
+      'var(--kr-grid-pad) var(--space-3)',
+    )
+    expectValue(
+      css,
+      '.kr-source-picker__grid',
+      'margin-inline',
+      'calc(var(--kr-grid-pad) * -1) calc((var(--space-3) + var(--kr-grid-gutter)) * -1)',
+    )
+    expectValue(
+      css,
+      '.kr-source-picker__grid',
+      'scroll-padding-block',
+      'var(--kr-grid-pad) var(--space-4)',
+    )
+  })
+
+  it('fades the edge where tiles are hidden over 10px', () => {
+    expectValue(
+      css,
+      ".kr-source-picker__grid[data-hidden='below']",
+      'mask-image',
+      'linear-gradient(to bottom, var(--text-on-light) calc(100% - 10px), transparent)',
+    )
+    expectValue(
+      css,
+      ".kr-source-picker__grid[data-hidden='above']",
+      'mask-image',
+      'linear-gradient(to bottom, transparent, var(--text-on-light) 10px)',
+    )
   })
 
   it('has a 6px scrollbar on the grid that draws only its thumb', () => {
-    expectValue(css, '.kr-source-picker__grid::-webkit-scrollbar', 'inline-size', '6px')
+    expectValue(
+      css,
+      '.kr-source-picker__grid::-webkit-scrollbar',
+      'inline-size',
+      'var(--kr-grid-gutter)',
+    )
+    expectValue(css, '.kr-source-picker__grid', '--kr-grid-gutter', '6px')
     expectValue(
       css,
       '.kr-source-picker__grid::-webkit-scrollbar-thumb',
@@ -668,7 +815,13 @@ describe('SourcePicker (DESIGN_SPEC 3.4)', () => {
     expectValue(css, '.kr-source-picker__channels', 'gap', 'var(--space-5)')
   })
 
-  it('sets the CAPTURE label as a tracked micro label in the secondary color (DESIGN_SPEC 2.4, 6)', () => {
+  it('makes each channel fill its column, so that a long device name never spills over the other one', () => {
+    // A column sized to its content (justify-items: center) grows to the width of a nowrap name:
+    // it spilled over the System column and past the left edge of the window.
+    expectValue(css, '.kr-source-picker__channels', 'justify-items', 'stretch')
+  })
+
+  it('sets the MODE and grid labels as tracked micro labels in the secondary color (DESIGN_SPEC 2.4, 6)', () => {
     expectValue(css, '.kr-source-picker__label', 'font', 'var(--type-label)')
     expectValue(css, '.kr-source-picker__label', 'letter-spacing', 'var(--type-label-tracking)')
     expectValue(css, '.kr-source-picker__label', 'text-transform', 'var(--type-label-transform)')
@@ -712,6 +865,26 @@ describe('SourceRow (DESIGN_SPEC 3.4)', () => {
     expectValue(css, '.kr-source-row__device', 'color', 'var(--text-secondary)')
     expectValue(css, '.kr-source-row__device-name', 'text-overflow', 'ellipsis')
     expectValue(css, '.kr-source-row__device-name', 'white-space', 'nowrap')
+  })
+
+  it('cuts a long device name at its end, inside the column, with the chevron kept', () => {
+    // The start of the name is what tells two devices apart: it stays, the end gives way.
+    expectValue(css, '.kr-source-row__device-name', 'overflow', 'hidden')
+    expectValue(css, '.kr-source-row__device-name', 'text-align', 'start')
+    expectValue(css, '.kr-source-row__device-name', 'min-inline-size', '0')
+    expectValue(css, '.kr-source-row__device', 'max-inline-size', '100%')
+    expectValue(css, '.kr-source-row__device', 'min-inline-size', '0')
+    // The anchor of the menu is capped at the column, and the button at the column plus the
+    // padding that its negative margin gives back.
+    expectValue(css, '.kr-source-row__menu', 'max-inline-size', '100%')
+    expectValue(css, '.kr-source-row__menu', 'min-inline-size', '0')
+    expectValue(
+      css,
+      '.kr-source-row__device--button',
+      'max-inline-size',
+      'calc(100% + 2 * var(--space-3))',
+    )
+    expectValue(css, '.kr-source-row__device--button .kr-icon', 'flex', 'none')
   })
 
   it('makes the device button a 28px target without growing its layout box', () => {

@@ -114,7 +114,7 @@ import {
 //
 // Room under the pill. The pill's window is 248×48, and two things show right under it: the ⋯ menu
 // (DESIGN_SPEC 4.4, Jornada 10), 200 wide, 8px under the pill and under the ⋯, and the warnings of a
-// recording that runs (Jornada 12), 280 wide and 12px under it. The page measures both and says how
+// recording that runs (Jornada 12), as wide as the pill (280) and 12px under it (DESIGN_SPEC 3.7). The page measures both and says how
 // high they are (`recording.setPillSpace`); the window then grows by the gap and that height (to the
 // toast's 280px for toasts), so the pill does not move, and shrinks back when they are gone. It grows
 // down while the pill is in the upper half of its work area and up once the pill is in the lower half

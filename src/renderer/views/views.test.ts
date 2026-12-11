@@ -1,15 +1,17 @@
 import { flushPromises } from '@vue/test-utils'
 import { ref, type Component } from 'vue'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '../../../tests/component/helpers/mountWithApp'
 import { createContractKeyrec } from '../../../tests/component/helpers/fakeKeyrec'
 import type { PermissionsSnapshot } from '../../shared/ipc/permissions'
 import type { RecordingSnapshot } from '../../shared/ipc/recording'
+import type { SourceList } from '../../shared/ipc/capture-sources'
 import type { Transcript } from '../../shared/transcription/types'
 import { DEFAULT_SETTINGS } from '../../shared/settingsSchema'
 import { RECORDING_STATES } from '../../shared/machine/states'
 import { BOOT_SNAPSHOT, recordingSnapshotKey } from '../plugins/recording'
 import CountdownView from './CountdownView.vue'
+import countdownSfc from './CountdownView.vue?raw'
 import DoneView from './DoneView.vue'
 import ErrorView from './ErrorView.vue'
 import IdleView from './IdleView.vue'
@@ -75,6 +77,17 @@ describe('Idle', () => {
     ])
   })
 
+  it('shows a kept area on its source line, by its size, and REC records it (DESIGN_SPEC 4.2)', async () => {
+    const { wrapper, api } = mountView(IdleView, {
+      state: 'idle',
+      source: { kind: 'region', id: null },
+      region: { x: 480, y: 270, width: 960, height: 540 },
+    })
+    expect(wrapper.get('.kr-idle__source').text()).toContain('960 × 540')
+    await wrapper.get('[aria-label="rec, Start recording"]').trigger('click')
+    expect(api.recording.command).toHaveBeenCalledWith('toggleRecording')
+  })
+
   it('disables the system audio with its reason where capture.caps says unavailable', async () => {
     const { wrapper } = mountView(IdleView, { state: 'idle' }, (fake) => {
       fake.keyrec.capture.getCapabilities.mockResolvedValue(CAPS_LINUX)
@@ -84,7 +97,10 @@ describe('Idle', () => {
     expect(sys.attributes('disabled')).toBeDefined()
     expect(sys.attributes('aria-checked')).toBe('false')
     expect(wrapper.text()).toContain('Not available on this system')
-    expect(wrapper.find('.kr-idle__cut').exists()).toBe(true)
+    expect(wrapper.find('.kr-level-meter__cut').exists()).toBe(true)
+    expect(wrapper.find('[role="meter"].kr-level-meter--cut').attributes('aria-label')).toBe(
+      'Unavailable',
+    )
   })
 
   it('veils everything but ✕ when the disk is too full, in Portuguese too', () => {
@@ -118,15 +134,92 @@ describe('Sources', () => {
     expect(api.recording.command.mock.calls.map(([c]) => c)).toEqual(['back'])
   })
 
-  it('with the area kept from the overlay, REC records it without opening the overlay again', async () => {
+  it('with the area kept, the footer has the caption and DONE only: DONE goes back to Idle with it (2026-12-09)', async () => {
     const { wrapper, api } = mountView(SourceSelectView, {
       state: 'sourceSelect',
       source: { kind: 'region', id: null },
     })
-    expect(wrapper.text()).toContain('Area selected')
-    await wrapper.get('[aria-label="Record the selected area"]').trigger('click')
-    expect(api.recording.command).toHaveBeenCalledWith('toggleRecording')
+    const foot = wrapper.get('.kr-view__foot')
+    expect(foot.get('.kr-sources__region').text()).toBe('Area kept for your next recording.')
+    // One key, the same DONE as without an area: no REC in Sources (DESIGN_SPEC 4.2).
+    expect(foot.findAll('button').map((button) => button.text())).toEqual(['Done'])
+    expect(wrapper.find('.keycap--red-rec').exists()).toBe(false)
+    await foot.get('button').trigger('click')
+    expect(api.recording.command.mock.calls.map(([c]) => c)).toEqual(['back'])
     expect(api.recording.chooseSource).not.toHaveBeenCalled()
+  })
+
+  it('without an area, the footer is DONE alone, with no caption', () => {
+    const { wrapper } = mountView(SourceSelectView, { state: 'sourceSelect' })
+    const foot = wrapper.get('.kr-view__foot')
+    expect(foot.find('.kr-sources__region').exists()).toBe(false)
+    expect(foot.findAll('button').map((button) => button.text())).toEqual(['Done'])
+  })
+
+  describe('the area kept, on its display (DESIGN_SPEC 4.2, preview P1)', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='
+    const LISTING: SourceList = {
+      picker: 'app',
+      sources: [
+        { id: 'screen:1:0', kind: 'screen', name: 'Display 1', displayId: '1', thumbnail: JPEG },
+        { id: 'screen:2:0', kind: 'screen', name: 'Display 2', displayId: '2', thumbnail: JPEG },
+        { id: 'window:9:0', kind: 'window', name: 'Terminal', displayId: '', thumbnail: JPEG },
+      ],
+    }
+
+    function mountKept(screen = { width: 1920, height: 1080, ratio: 1 }) {
+      vi.stubGlobal('screen', { width: screen.width, height: screen.height })
+      vi.stubGlobal('devicePixelRatio', screen.ratio)
+      return mountView(
+        SourceSelectView,
+        {
+          state: 'sourceSelect',
+          source: { kind: 'region', id: null },
+          region: { x: 480, y: 270, width: 960, height: 540 },
+        },
+        (fake) => {
+          fake.keyrec.sources.list.mockResolvedValue(LISTING)
+        },
+      )
+    }
+
+    it('lists the displays under the Region label, the first one chosen with the area on it', async () => {
+      const { wrapper } = mountKept()
+      await flushPromises()
+      expect(wrapper.get('.kr-source-picker__label--grid').text()).toBe('Region')
+      const tiles = wrapper.findAll('.kr-thumb')
+      expect(tiles.map((tile) => tile.get('.kr-thumb__name').text())).toEqual([
+        'Display 1',
+        'Display 2',
+      ])
+      expect(tiles.map((tile) => tile.attributes('aria-checked'))).toEqual(['true', 'false'])
+      expect(tiles[1]?.find('.kr-thumb__area').exists()).toBe(false)
+      const area = tiles[0]?.get('.kr-thumb__area')
+      expect(area?.attributes('style')).toContain('left: 25%')
+      expect(area?.attributes('style')).toContain('top: 25%')
+      expect(area?.attributes('style')).toContain('width: 50%')
+      expect(area?.attributes('style')).toContain('height: 50%')
+      expect(area?.get('.kr-thumb__size').text()).toBe('960 × 540')
+    })
+
+    it('measures the display in physical pixels: the size of this screen times its scale', async () => {
+      const { wrapper } = mountKept({ width: 960, height: 540, ratio: 2 })
+      await flushPromises()
+      expect(wrapper.get('.kr-thumb__area').attributes('style')).toContain('left: 25%')
+    })
+
+    it('goes to SCREEN on the other display, and keeps the area on its own', async () => {
+      const { wrapper, api } = mountKept()
+      await flushPromises()
+      await wrapper.findAll('.kr-thumb')[0]?.trigger('click')
+      expect(api.recording.chooseSource).not.toHaveBeenCalled()
+      await wrapper.findAll('.kr-thumb')[1]?.trigger('click')
+      expect(api.recording.chooseSource).toHaveBeenCalledWith({ kind: 'screen', id: 'screen:2:0' })
+    })
   })
 
   it('explains the disabled system audio', async () => {
@@ -149,6 +242,116 @@ describe('Countdown', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await flushPromises()
     expect(api.recording.command).toHaveBeenCalledWith('toggleRecording')
+  })
+
+  it('restarts the shake with every new digit: a fresh element per number', async () => {
+    vi.useFakeTimers()
+    try {
+      const { wrapper } = mountView(CountdownView, {
+        state: 'countdown',
+        countdownEndsAt: Date.now() + 2500,
+        countdownSec: 3,
+      })
+      const first = wrapper.get('.kr-countdown__cap').element
+      vi.advanceTimersByTime(200)
+      await flushPromises()
+      // Same number: same element, the shake is not restarted.
+      expect(wrapper.get('.kr-countdown__cap').element).toBe(first)
+      vi.advanceTimersByTime(400)
+      await flushPromises()
+      expect(wrapper.get('[role="timer"]').attributes('aria-label')).toBe('Recording starts in 2')
+      const second = wrapper.get('.kr-countdown__cap').element
+      expect(second).not.toBe(first)
+      vi.advanceTimersByTime(1000)
+      await flushPromises()
+      expect(wrapper.get('[role="timer"]').attributes('aria-label')).toBe('Recording starts in 1')
+      expect(wrapper.get('.kr-countdown__cap').element).not.toBe(second)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  describe('the particles (in place of the ring, 2026-12-10)', () => {
+    // A getter: the deadline is taken when the test mounts, not when the file loads.
+    const live = {
+      state: 'countdown' as const,
+      get countdownEndsAt() {
+        return Date.now() + 2500
+      },
+      countdownSec: 3,
+    }
+    const stubMotion = () => {
+      const cancel = vi.fn()
+      const animate = vi.fn(() => ({ cancel }) as unknown as Animation)
+      Object.defineProperty(HTMLElement.prototype, 'animate', {
+        value: animate,
+        configurable: true,
+      })
+      return { animate, cancel }
+    }
+    afterEach(() => {
+      delete (HTMLElement.prototype as { animate?: unknown }).animate
+    })
+
+    it('the ring and the ripple are gone; the timer keeps its role and label', () => {
+      const { wrapper } = mountView(CountdownView, live)
+      expect(wrapper.find('svg').exists()).toBe(false)
+      expect(countdownSfc).not.toMatch(/kr-countdown__ring|kr-cd-ring|kr-cd-ripple|::after/u)
+      expect(wrapper.get('[role="timer"]').attributes('aria-label')).toBe('Recording starts in 3')
+    })
+
+    it('fires 12 particles on the 3, behind the cap, hidden from assistive tech', async () => {
+      const { animate, cancel } = stubMotion()
+      const { wrapper } = mountView(CountdownView, live)
+      await flushPromises()
+      const fx = wrapper.get('.kr-countdown__fx')
+      expect(fx.attributes('aria-hidden')).toBe('true')
+      expect(fx.findAll('i')).toHaveLength(12)
+      expect(animate).toHaveBeenCalledTimes(12)
+      wrapper.unmount()
+      expect(cancel).toHaveBeenCalledTimes(12)
+    })
+
+    it('does not fire with reduced motion', async () => {
+      const { animate } = stubMotion()
+      const { wrapper } = mountWithApp(CountdownView, {
+        reducedMotion: true,
+        global: {
+          provide: { [recordingSnapshotKey as symbol]: ref({ ...BOOT_SNAPSHOT, ...live }) },
+        },
+      })
+      await flushPromises()
+      expect(animate).not.toHaveBeenCalled()
+      expect(wrapper.get('.kr-countdown__fx').findAll('i')).toHaveLength(0)
+    })
+  })
+
+  describe('the shake (kr-cd-shake)', () => {
+    const css = countdownSfc
+    const block = (re: RegExp): string => re.exec(css)?.[1] ?? ''
+
+    it('runs 320ms, linear, on the cap, alongside the press', () => {
+      const cap = block(/\n\.kr-countdown__cap \{([^}]*)\}/u)
+      expect(cap).toMatch(/kr-cd-tap 1s both,\s*kr-cd-shake 320ms linear both/u)
+      expect(cap).toMatch(/transform-origin: center/u)
+    })
+
+    it('moves only translate and rotate, through the values of the decision', () => {
+      const frames = block(/@keyframes kr-cd-shake \{([\s\S]*?)\n\}/u)
+      const props = [...frames.matchAll(/([a-z-]+):/gu)].map((m) => m[1])
+      expect(new Set(props)).toEqual(new Set(['translate', 'rotate']))
+      const offsets = [...frames.matchAll(/([\d.]+)% \{/gu)].map((m) => Number(m[1]))
+      expect(offsets).toEqual([0, 12.5, 25, 37.5, 50, 62.5, 75, 87.5, 100])
+      const x = [...frames.matchAll(/translate: (-?[\d.]+)/gu)].map((m) => Number(m[1]))
+      expect(x).toEqual([0, -2.5, 2.5, -2, 2, -1.2, 1.2, -0.5, 0])
+      const r = [...frames.matchAll(/rotate: (-?[\d.]+)deg/gu)].map((m) => Number(m[1]))
+      expect(r).toEqual([0, -2, 2, -1.5, 1.5, -0.8, 0.8, -0.3, 0])
+    })
+
+    it('does not shake with reduced motion', () => {
+      const reduced = block(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/u)
+      expect(reduced).toMatch(/\.kr-countdown__cap,[\s\S]*?animation: none/u)
+    })
   })
 })
 

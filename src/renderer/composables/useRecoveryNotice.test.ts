@@ -31,7 +31,7 @@ it('draws the recovery toast with Discard and Recover, as the v18 journey does (
   const { wrapper, recording } = mountNotice([{ id: 'rec-1', durationMs: 1000, truncated: false }])
   await flushPromises()
   const toast = wrapper.get('.kr-toast')
-  expect(toast.get('.kr-toast__secondary').text()).toBe('Discard')
+  expect(toast.get('.kr-toast__text').text()).toBe('Discard')
   expect(toast.get('.kr-toast__primary').text()).toBe('Recover')
   await toast.get('.kr-toast__primary').trigger('click')
   expect(recording.openRecording).toHaveBeenCalledWith({ recordingId: 'rec-1' })
@@ -43,7 +43,7 @@ it('sends every recovered recording to the trash on Discard (FR-06)', async () =
     { id: 'rec-2', durationMs: 2000, truncated: true },
   ])
   await flushPromises()
-  await wrapper.get('.kr-toast__secondary').trigger('click')
+  await wrapper.get('.kr-toast__text').trigger('click')
   expect(library.discardRecovered).toHaveBeenCalledWith({ id: 'rec-1' })
   expect(library.discardRecovered).toHaveBeenCalledWith({ id: 'rec-2' })
   expect(recording.openRecording).not.toHaveBeenCalled()

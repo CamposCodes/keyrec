@@ -18,6 +18,7 @@
     "audio": "Áudio",
     "screens": "Telas",
     "windows": "Janelas",
+    "region": "Região",
     "noScreens": "Nenhuma tela encontrada.",
     "noWindows": "Nenhuma janela encontrada.",
     "portal": "O sistema vai perguntar qual tela compartilhar quando a gravação começar.",
@@ -31,6 +32,7 @@
     "deviceButton": "{channel}: {device}",
     "noDevice": "Nenhum dispositivo",
     "clipping": "Saturando",
-    "noSignal": "Sem sinal"
+    "noSignal": "Sem sinal",
+    "unavailable": "Indisponível"
   }
 }

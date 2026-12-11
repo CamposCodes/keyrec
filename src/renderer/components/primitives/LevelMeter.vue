@@ -14,6 +14,9 @@
   Bars are never animated by script. At most one timer runs, and only while a tick is held or falling.
 
   `muted` empties the bars. (The slashed icon of 3.3 belongs to the row that holds the meter.)
+  `cut` is an input that is not there (unavailable, 3.3): the bars are empty and a diagonal stroke
+  crosses them, so it never reads as merely off. The holder names it "Unavailable" through `label`;
+  Idle (4.1) and Sources (4.2) draw it the same way. The merged pill meter never takes it.
   `role="meter"`: the accessible value follows the lit bars, not each reading, so a screen reader is
   not flooded. The name comes from `label`, by default "Audio level".
 -->
@@ -31,10 +34,12 @@ const props = withDefaults(
     bars?: 8 | 12
     size?: 'sm' | 'lg'
     muted?: boolean
+    /** The input is unavailable: empty bars crossed by a diagonal stroke. */
+    cut?: boolean
     /** The accessible name. Default: "Audio level". */
     label?: string
   }>(),
-  { level: 0, peak: undefined, bars: 12, size: 'sm', muted: false, label: undefined },
+  { level: 0, peak: undefined, bars: 12, size: 'sm', muted: false, cut: false, label: undefined },
 )
 
 const t = useT()
@@ -42,9 +47,11 @@ const t = useT()
 const zones = computed(() =>
   Array.from({ length: props.bars }, (_, index) => barZone(index, props.bars)),
 )
-const lit = computed(() => (props.muted ? 0 : levelToBars(props.level, props.bars)))
+// Muted or cut, the bars are empty whatever the signal says.
+const empty = computed(() => props.muted || props.cut)
+const lit = computed(() => (empty.value ? 0 : levelToBars(props.level, props.bars)))
 const peakTarget = computed(() => {
-  if (props.muted) return 0
+  if (empty.value) return 0
   return props.peak === undefined ? lit.value : levelToBars(props.peak, props.bars)
 })
 
@@ -82,14 +89,11 @@ watch([peakTarget, lit], ([target, current]) => {
   }
 })
 
-watch(
-  () => props.muted,
-  (muted) => {
-    if (!muted) return
-    held.value = 0
-    cancel()
-  },
-)
+watch(empty, (isEmpty) => {
+  if (!isEmpty) return
+  held.value = 0
+  cancel()
+})
 
 watch(
   () => props.bars,
@@ -102,12 +106,18 @@ onBeforeUnmount(cancel)
 
 const name = computed(() => props.label ?? t('primitives.levelMeter.label'))
 const valueNow = computed(() => Math.round((lit.value / props.bars) * 100))
+// The stroke runs corner to corner over the bars: 3px each with 2px between them.
+const cutWidth = computed(() => props.bars * 3 + (props.bars - 1) * 2)
+const cutPath = computed(() => `M-1 15 ${cutWidth.value + 1} 1`)
 </script>
 
 <template>
   <span
     class="kr-level-meter"
-    :class="[`kr-level-meter--${size}`, { 'kr-level-meter--muted': muted }]"
+    :class="[
+      `kr-level-meter--${size}`,
+      { 'kr-level-meter--muted': muted, 'kr-level-meter--cut': cut },
+    ]"
     role="meter"
     :aria-label="name"
     aria-valuemin="0"
@@ -124,6 +134,16 @@ const valueNow = computed(() => Math.round((lit.value / props.bars) * 100))
         { 'is-lit': index < lit, 'is-peak': index + 1 === held && held > lit },
       ]"
     />
+    <svg
+      v-if="cut"
+      class="kr-level-meter__cut"
+      :viewBox="`0 0 ${cutWidth} 16`"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path class="kr-level-meter__cut-gap" :d="cutPath" />
+      <path class="kr-level-meter__cut-line" :d="cutPath" />
+    </svg>
   </span>
 </template>
 
@@ -177,6 +197,35 @@ const valueNow = computed(() => Math.round((lit.value / props.bars) * 100))
 
 .kr-level-meter__bar.is-peak {
   opacity: 0.9;
+}
+
+/* Unavailable (3.3): a stroke from the bottom left to the top right, over a gap in the surface
+   colour so that it reads apart from the bars. */
+.kr-level-meter--cut {
+  position: relative;
+}
+
+.kr-level-meter__cut {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.kr-level-meter__cut path {
+  fill: none;
+}
+
+.kr-level-meter__cut-gap {
+  stroke: var(--surface-popup-solid);
+  stroke-width: 4.5;
+}
+
+.kr-level-meter__cut-line {
+  stroke: var(--text-secondary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 
 @media (prefers-reduced-motion: reduce) {

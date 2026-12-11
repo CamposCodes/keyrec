@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
 import ToastHost from './ToastHost.vue'
-import { TOAST_DURATION_MS } from './types.ts'
+import { TOAST_DURATION_MS, TOAST_TEXT_DURATION_MS } from './types.ts'
 import { MAX_TOASTS, useToasts } from './useToasts.ts'
 
 // UI-12: the list of toasts that views add to (useToasts) and the host that draws it (ToastHost).
@@ -20,7 +20,7 @@ afterEach(() => {
 })
 
 describe('useToasts', () => {
-  it('adds a toast with the defaults: info, 4 seconds, no message and no action', () => {
+  it('adds a toast with the defaults: info, 4 seconds, no message, no control', () => {
     show({ title: 'Saved' })
 
     expect(toasts.value).toEqual([
@@ -29,11 +29,39 @@ describe('useToasts', () => {
         tone: 'info',
         title: 'Saved',
         message: undefined,
+        icon: undefined,
         actionLabel: undefined,
         onAction: undefined,
+        actionDeletes: false,
+        textLabel: undefined,
+        onText: undefined,
+        close: false,
+        closeLabel: undefined,
+        onClose: undefined,
         duration: TOAST_DURATION_MS,
       },
     ])
+  })
+
+  it('follows the rule of DESIGN_SPEC 3.7 for the ✕ and the time', () => {
+    show({ tone: 'warning', title: 'Low disk space' })
+    show({ tone: 'success', title: 'Saved', textLabel: 'Show' })
+    show({ title: 'Recover?', actionLabel: 'Recover', textLabel: 'Discard' })
+    expect(toasts.value.map(({ close, duration }) => ({ close, duration }))).toEqual([
+      { close: true, duration: 0 },
+      { close: false, duration: TOAST_TEXT_DURATION_MS },
+      { close: false, duration: 0 },
+    ])
+
+    clear()
+    show({
+      tone: 'danger',
+      title: 'Recording failed',
+      actionLabel: 'Open',
+      close: true,
+      closeLabel: 'Not now',
+    })
+    expect(toasts.value[0]).toMatchObject({ close: true, closeLabel: 'Not now', duration: 0 })
   })
 
   it('keeps what it is given', () => {
@@ -45,7 +73,7 @@ describe('useToasts', () => {
       message: '⌘⇧R is taken',
       actionLabel: 'Change',
       onAction,
-      duration: 0,
+      duration: 1000,
     })
 
     expect(toasts.value[0]).toMatchObject({
@@ -54,7 +82,7 @@ describe('useToasts', () => {
       message: '⌘⇧R is taken',
       actionLabel: 'Change',
       onAction,
-      duration: 0,
+      duration: 1000,
     })
   })
 
@@ -121,14 +149,14 @@ describe('ToastHost', () => {
     const host = mountHost()
 
     show({ tone: 'success', title: 'Copied 1,842 words', message: 'On the clipboard.' })
-    show({ title: 'Saved', actionLabel: 'Show' })
+    show({ title: 'Saved', textLabel: 'Show' })
     await nextTick()
 
     expect(shown(host)).toEqual(['Copied 1,842 words', 'Saved'])
     const [first, second] = host.findAll('.kr-toast')
     expect(first?.classes()).toContain('kr-toast--success')
     expect(first?.find('.kr-toast__message').text()).toBe('On the clipboard.')
-    expect(second?.find('.kr-toast__action').text()).toBe('Show')
+    expect(second?.find('.kr-toast__text').text()).toBe('Show')
   })
 
   it('draws the icon that a toast chose, and the one of its tone for the others', async () => {
@@ -145,26 +173,76 @@ describe('ToastHost', () => {
     ])
   })
 
-  it('draws a choice of two as keycaps under the text, the primary last, and runs the one pressed', async () => {
+  it('draws a decision as quiet text and one key, the key last, and runs the one pressed', async () => {
     const host = mountHost()
     const onAction = vi.fn()
-    const onSecondary = vi.fn()
+    const onText = vi.fn()
 
-    show({ title: 'Decide', actionLabel: 'Open', onAction, secondaryLabel: 'Discard', onSecondary })
+    show({ title: 'Decide', actionLabel: 'Open', onAction, textLabel: 'Discard', onText })
     await nextTick()
 
     const toast = host.get('.kr-toast')
-    expect(toast.find('.kr-toast__action').exists()).toBe(false)
     expect(
       toast
-        .get('.kr-toast__decision')
+        .get('.kr-toast__actions')
         .findAll('button')
         .map((button) => button.text()),
     ).toEqual(['Discard', 'Open'])
-    await toast.get('.kr-toast__secondary').trigger('click')
-    expect(onSecondary).toHaveBeenCalledOnce()
+    expect(toast.find('.kr-toast__close').exists()).toBe(false)
+    await toast.get('.kr-toast__text').trigger('click')
+    expect(onText).toHaveBeenCalledOnce()
     expect(onAction).not.toHaveBeenCalled()
+    await nextTick()
     expect(shown(host)).toEqual([])
+  })
+
+  it('runs the ✕ of a toast and takes the toast away', async () => {
+    const host = mountHost()
+    const onClose = vi.fn()
+    show({ tone: 'warning', title: 'Low disk space', onClose })
+    await nextTick()
+
+    await host.get('.kr-toast__close').trigger('click')
+    await nextTick()
+
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(shown(host)).toEqual([])
+  })
+
+  it('closes the newest alert that Esc may close, when the focus is elsewhere', async () => {
+    const host = mountHost()
+    const onClose = vi.fn()
+    show({ title: 'Recover?', actionLabel: 'Recover', textLabel: 'Discard' })
+    show({ tone: 'warning', title: 'Low disk space', onClose })
+    show({ title: 'Blocked', tone: 'danger', close: false, duration: 0 })
+    await nextTick()
+
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    document.body.dispatchEvent(escape)
+    await nextTick()
+
+    expect(escape.defaultPrevented).toBe(true)
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(shown(host)).toEqual(['Recover?', 'Blocked'])
+
+    // Nothing left that Esc closes: the key goes on to the view.
+    const again = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    document.body.dispatchEvent(again)
+    expect(again.defaultPrevented).toBe(false)
+    expect(shown(host)).toEqual(['Recover?', 'Blocked'])
+  })
+
+  it('leaves Esc to a control that took it first', async () => {
+    const host = mountHost()
+    show({ tone: 'warning', title: 'Low disk space' })
+    await nextTick()
+
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    escape.preventDefault()
+    document.body.dispatchEvent(escape)
+    await nextTick()
+
+    expect(shown(host)).toEqual(['Low disk space'])
   })
 
   it('takes a toast away after its 4 seconds, and only that one', async () => {
@@ -204,7 +282,7 @@ describe('ToastHost', () => {
     show({ title: 'Saved', actionLabel: 'Show', onAction })
     await nextTick()
 
-    await host.get('.kr-toast__action').trigger('click')
+    await host.get('.kr-toast__primary').trigger('click')
     await nextTick()
 
     expect(onAction).toHaveBeenCalledTimes(1)
@@ -213,10 +291,10 @@ describe('ToastHost', () => {
 
   it('takes the toast away on its action even when the toast has no function to run', async () => {
     const host = mountHost()
-    show({ title: 'Saved', actionLabel: 'Show' })
+    show({ title: 'Saved', textLabel: 'Show' })
     await nextTick()
 
-    await host.get('.kr-toast__action').trigger('click')
+    await host.get('.kr-toast__text').trigger('click')
     await nextTick()
 
     expect(shown(host)).toEqual([])

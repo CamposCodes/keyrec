@@ -166,10 +166,10 @@ describe('Surface', () => {
     expectValue(css, '.kr-surface--panel', 'border-radius', 'var(--radius-popup)')
   })
 
-  it('is the pill of DESIGN_SPEC 4.4: a row, padding 0 6 0 12, gap 6, fully round, children do not shrink', () => {
+  it('is the pill of DESIGN_SPEC 4.4: a row, padding 0 16 at both ends, gap 6, fully round, children do not shrink', () => {
     expectValue(css, '.kr-surface--pill', 'display', 'flex')
     expectValue(css, '.kr-surface--pill', 'align-items', 'center')
-    expectValue(css, '.kr-surface--pill', 'padding', '0 var(--space-3) 0 var(--space-5)')
+    expectValue(css, '.kr-surface--pill', 'padding', '0 var(--space-6)')
     expectValue(css, '.kr-surface--pill', 'gap', 'var(--space-3)')
     expectValue(css, '.kr-surface--pill', 'border-radius', 'var(--radius-pill)')
     expectValue(css, '.kr-surface--pill > *', 'flex', 'none')

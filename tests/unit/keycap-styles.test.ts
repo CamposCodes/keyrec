@@ -69,7 +69,7 @@ describe('the stylesheets of the keycap family', () => {
   )
 
   it('takes every keycap token that UI-01 prepared, and reaches the sprites through them', () => {
-    for (const variant of ['red-rec', 'blue-glass', 'orange', 'green', 'amber']) {
+    for (const variant of ['red-rec', 'blue-glass', 'orange', 'green', 'amber', 'green-glass']) {
       expect(keycapCss).toContain(`var(--keycap-sprite-${variant})`)
       expect(keycapCss).toContain(`var(--keycap-${variant}-legend)`)
       expect(keycapCss).toContain(`var(--keycap-${variant}-glow)`)
@@ -110,6 +110,19 @@ describe('the stylesheets of the keycap family', () => {
       .replace(fine?.[0] ?? '', '')
       .replace(/@media \(forced-colors: active\)[\s\S]*$/, '')
     expect(rest).not.toContain(':hover')
+  })
+
+  it('fades a disabled cap to 45 %, and keeps the blue cap blue, with no glow (DESIGN_SPEC 3.1)', () => {
+    expect(keycapCss).toMatch(
+      /\.keycap:where\(:disabled\) \.keycap__cap \{\s*opacity: var\(--keycap-disabled-opacity\);\s*filter: var\(--keycap-disabled-filter\);/,
+    )
+    const blue = /\.keycap--blue-glass:where\(:disabled\) \.keycap__cap \{([^}]*)\}/.exec(
+      keycapCss,
+    )?.[1]
+    expect(blue).toBeDefined()
+    // The opacity comes from the rule of every cap; the blue rule only keeps the colour.
+    expect(blue).not.toContain('opacity')
+    expect(blue).toMatch(/filter:\s*none/)
   })
 
   it('stops the recording light under reduced motion', () => {

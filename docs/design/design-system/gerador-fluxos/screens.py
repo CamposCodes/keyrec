@@ -5,8 +5,8 @@ DESIGN_SPEC section 4. Where an existing preview diverges from the spec (listed 
 the spec wins here. `h` maps a control key to a badge tag, or (tag, position), to mark a click.
 
 Spacing uses the token scale (space-1..10: 2 4 6 8 12 16 20 24 32 40). Text that people need to
-read uses text-primary or text-secondary; text-tertiary is kept for timestamps, shortcut hints and
-placeholders (DESIGN_SPEC section 6).
+read uses text-primary or text-secondary; text-tertiary is kept for timestamps and placeholders.
+Shortcut hints always use text-secondary (DESIGN_SPEC 3.6 and 6).
 """
 import pathlib
 import re
@@ -33,6 +33,8 @@ ICONS = {
     'left': '<path d="m15 18-6-6 6-6"/>',
     'right': '<path d="m9 18 6-6-6-6"/>',
     'check': '<path d="M20 6 9 17l-5-5"/>',
+    'app-window': '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/>',
+    'scan': '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>',
     'monitor': '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
     'mic': '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
     'mic-off': '<path d="m2 2 20 20"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/>'
@@ -42,6 +44,7 @@ ICONS = {
     'monitor-off': '<path d="M17 17H4a2 2 0 0 1-2-2V5c0-1.5 1-2 1-2"/><path d="M22 15V5a2 2 0 0 0-2-2H9"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m2 2 20 20"/>',
     'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
     'folder': '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+    'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
     'play': '<path d="M6 3l14 9-14 9V3Z"/>',
     'circle-check': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
     'more': '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
@@ -52,11 +55,17 @@ ICONS = {
     'retry': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
     'hard-drive': '<path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'
                   '<path d="M6 16h.01"/><path d="M10 16h.01"/>',
+    # pílula: mudo e controles abertos (2026-12-06, direção C)
+    'flag': '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+    'trash-2': '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>'
+               '<path d="M10 11v6"/><path d="M14 11v6"/>',
+    'chevrons-right-left': '<path d="m20 17-5-5 5-5"/><path d="m4 17 5-5-5-5"/>',
 }
 
-# tone -> (color token, default icon); toasts and inline notes share it
-TONES = {'info': ('var(--info)', 'info'), 'success': ('var(--success)', 'circle-check'),
-         'warning': ('var(--warning)', 'alert'), 'danger': ('var(--rec)', 'circle-x')}
+# tone -> (state light, default icon); alerts and inline notes share it (DESIGN_SPEC 3.7, "lâmpada de painel", 2026-12-06).
+# The tone is a light with the pin-light recipe (3.5) in the meter colours, never a coloured stripe or icon:
+# info = unlit lens, success = meter-low, warning = meter-mid, danger = meter-high (blinks 3x when it lights, then steady).
+TONES = {'info': ('off', 'info'), 'success': ('ok', 'check'), 'warning': ('warn', 'alert'), 'danger': ('err', 'circle-x')}
 
 
 def ic(name, style=''):
@@ -89,7 +98,7 @@ def iconbtn(name, label, expanded=None):
 
 # Atalhos globais: fonte única. O app detecta o SO e mostra só o que funciona nele
 # (macOS ⌘⇧letra; Windows e Linux Ctrl+Shift+letra; não existe tecla Win). Toda tela com atalho usa isto.
-SHORTCUT_LETTER = {'start': 'R', 'pause': 'P', 'marker': 'M', 'show': 'K'}
+SHORTCUT_LETTER = {'start': 'R', 'pause': 'P', 'marker': 'M', 'show': 'K', 'mute': 'U'}   # mute: Mute mic (2026-12-06)
 
 
 def shortcut(action, os='mac'):
@@ -107,10 +116,13 @@ def shortcut_keys(action, os='mac'):
 def wordmark(tag=False, led='off'):
     """K E Y R E C (docs/design/MARCA.md): só o c é colorido, as outras teclas são neutras.
     Regra do LED (v1.6): o LED do c só existe enquanto algo está sendo GRAVADO.
-    led: 'off' (padrão: repouso, app aberto, materiais; tecla vermelha SEM LED) · 'blink' (gravando).
-    tag=True: wordmark completo com a tagline (só Permissões, primeira execução, abertura e marketing);
-    sem tagline é o compacto do cabeçalho, com teclas de 20 px."""
-    led_cls = {'off': '', 'blink': ' led-on led-blink'}[led]
+    led: 'off' (padrão: repouso, app aberto, materiais; tecla vermelha SEM LED) · 'blink' (gravando) ·
+    'lit' (cabeçalho do Idle depois da abertura, 2026-12-09: o c inteiro aceso, .kc.red.lit com o kr-breathe da
+    pílula; MARCA §6, DESIGN_SPEC 2.8 e 4.1; fonte da animação: docs/design/motion/abertura/abertura-idle.html).
+    Telas do app (todas, também Permissões e primeiro modelo, v21): só o compacto do cabeçalho,
+    sem tagline, com teclas de 20 px. tag=True (wordmark completo com a tagline) fica para
+    material de marca e marketing; nenhuma tela do app o usa."""
+    led_cls = {'off': '', 'blink': ' led-on led-blink', 'lit': ' lit'}[led]
     caps = ''.join(kc(c, 'sm') for c in 'KEYRE') + kc('C', 'sm red' + led_cls, led=led == 'blink')
     t = '<div class="tag">Transcription &amp; Recording</div>' if tag else ''
     cls = 'wordmark' if tag else 'wordmark compact'
@@ -134,18 +146,29 @@ def meter(lit, n=12, muted=False, cut=False):
 import sys as _sys, pathlib as _pl
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent.parent / 'gerador-hardware'))
 import hwkit  # noqa: E402
+import particulas  # noqa: E402  (contagem: partículas no lugar do anel, 2026-12-10)
 
-IDLE_H, SRC_H, DONE_H = 236, 400, 480   # DESIGN_SPEC v1.4 (Idle grew 16px for the pin switches)
-SET_H, PERM_H, MODEL_H = 520, 440, 380
+IDLE_H, SRC_H, DONE_H = 236, 428, 480   # DESIGN_SPEC v1.4 (Idle grew 16px for the pin switches); Sources 428 (4.2, 2026-12-09)
+SET_H = 520
+# v21 (2026-12-06): as duas telas de primeira vez medem 360x368, a altura do conteúdo mais alto
+# (Permissões: legenda em 291) + 24 de respiro sobre o rodapé + tecla 36 + borda 16. Antes 440 e 380.
+PERM_H = MODEL_H = 368
+ABOUT_H = 440   # Sobre (dentro de Settings) não mudou
 
 CAPTION = 'font-size:11px;line-height:14px;color:var(--text-secondary)'
 MONO_SM = 'font:400 12px/18px var(--font-mono)'
 TITLE = 'font:500 15px/20px var(--font-display)'
 
 
-def toggle(on=True, disabled=False, label='Switch', md=False):
-    # the old pill toggle is gone: every on/off is the knurled pin switch (static in the cards)
-    return hwkit.pin(on, label, md=md, static=True, disabled=disabled)
+def toggle(on=True, disabled=False, label='Switch', md=False, led=True):
+    """PinSwitch, alavanca de lado V3 (2026-12-06, spec 3.5): o pino serrilhado visto de lado sobre a base de PBT, com a
+    fenda de luz; bundle.css /* pino: alavanca de lado V3 */. Parado nos cartões (data-static, fora do tab)."""
+    c = 'pin md' if md else 'pin'
+    c += '' if led else ' no-led'
+    d = ' disabled' if disabled else ''
+    return (f'<button type="button" class="{c}" role="switch" aria-checked="{"true" if on else "false"}" '
+            f'aria-label="{label}" tabindex="-1" data-static{d}>'
+            '<i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button>')
 
 
 def knob(label, values, index, size=52):
@@ -159,11 +182,14 @@ def select(text, width=None, open_=False):
             f'background:var(--surface-sunken);white-space:nowrap;{ring}{w}">{text} {ic("down", "color:var(--text-secondary)")}</span>')
 
 
+def lamp(tone, small=False):
+    """The alert's state light (3.7): the pin-light recipe in the meter colours; aria-hidden, the words carry it."""
+    return f'<i class="lamp {TONES[tone][0]}{" s" if small else ""}" aria-hidden="true"></i>'
+
+
 def note_line(text, tone='warning', indent=0):
-    """Inline caption under a row: the icon carries the tone, the text stays readable (text-secondary)."""
-    var, icon = TONES[tone]
-    return (f'<div style="display:flex;align-items:flex-start;gap:6px;padding-left:{indent}px;{CAPTION}">'
-            f'{ic(icon, f"width:12px;height:12px;margin-top:1px;color:{var}")}<span>{text}</span></div>')
+    """Inline caption under a row: a 6 px state light carries the tone, the text stays readable (text-secondary)."""
+    return (f'<div class="note" style="padding-left:{indent}px">{lamp(tone, True)}<span>{text}</span></div>')
 
 
 def ck(text, on=False):
@@ -209,7 +235,7 @@ def idle(h=None, source=('Screen', 'Display 1'), mic_on=True, sys_on=True, sys_d
                 f'<span style="display:flex;align-items:center;gap:8px">{tg}{meter(lit if on and not blocked else 0, muted=not on or blocked, cut=disabled)}</span></div>')
 
     rows = row('Mic', 6, mic_dev, 'mic', mic_on) + row('Sys', 3, sys_dev, 'sys', sys_on, sys_disabled)
-    rec = hit(h, 'rec', kc('REC', 'lg red', led=True, disabled=rec_disabled), r=16, g=5)
+    rec = hit(h, 'rec', kc('REC', 'lg red', disabled=rec_disabled), r=16, g=5)
     lab_color = 'var(--text-secondary)' if rec_disabled else 'var(--text-primary)'
     veil = '<i class="veil"></i>' if blocked else ''
     if blocked:
@@ -217,76 +243,187 @@ def idle(h=None, source=('Screen', 'Display 1'), mic_on=True, sys_on=True, sys_d
         gear = f'<span class="veil-wrap">{gear}{veil}</span>'
         rec = f'<span class="veil-wrap" style="display:flex">{rec}{veil}</span>'
     body = f'<div style="display:flex;flex-direction:column;gap:6px">{src}{rows}</div>'
-    hint = f'<span style="{MONO_SM};color:var(--text-tertiary)">{shortcut("start", os)}</span>'
+    hint = f'<span style="{MONO_SM};color:var(--text-secondary)">{shortcut("start", os)}</span>'
     if blocked:
         # bloqueado: medidores parados (nada é monitorado) e o atalho de gravar também fica sob o véu
         body = f'<div class="veil-wrap">{body}{veil}</div>'
         hint = f'<span class="veil-wrap">{hint}{veil}</span>'
     return (f'<div class="popup" style="height:{IDLE_H}px;gap:8px">'
-            f'<div class="hdr">{wordmark()}<div style="display:flex;gap:4px">{gear}{close}</div></div>'
+            # abertura (2026-12-09): o quadro parado é o estado depois dela, o c vermelho aceso
+            f'<div class="hdr">{wordmark(led="lit")}<div style="display:flex;gap:8px">{gear}{close}</div></div>'
             f'{body}'
-            f'<div style="display:flex;align-items:center;gap:12px;margin-top:auto">{rec}'
-            f'<b style="flex:1;{TITLE};color:{lab_color}">{rec_label}</b>{hint}</div></div>')
+            # v21: a ação primária fica na ponta direita (DESIGN_SPEC 3.1); rótulo e atalho empilhados à esquerda
+            f'<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto">'
+            f'<div style="display:grid;gap:4px;min-width:0"><b style="{TITLE};color:{lab_color}">{rec_label}</b>{hint}</div>'
+            f'{rec}</div></div>')
 
 
-# ---------------------------------------------------------------- 02 Sources (360x400)
-def _thumb(h, i, mode, name, detail, selected):
-    if selected:
-        edge = 'outline:2px solid var(--focus);outline-offset:2px;'
-        check = ('<span style="position:absolute;top:4px;right:4px;width:16px;height:16px;border-radius:50%;'
-                 f'background:var(--focus);color:#fff;display:grid;place-items:center">{ic("check", "width:10px;height:10px;stroke-width:3")}</span>')
-    else:
-        edge, check = 'box-shadow:inset 0 0 0 1px var(--border-hairline);', ''
-    if mode == 'window':
-        dots = '<i style="width:4px;height:4px;border-radius:50%;background:var(--text-tertiary)"></i>' * 3
-        inner = (f'<div style="height:12px;flex:none;display:flex;align-items:center;gap:4px;padding:0 6px;background:var(--border-hairline)">{dots}</div>'
-                 f'<div style="flex:1;display:grid;place-items:center;{CAPTION}">{detail}</div>')
-    else:
-        inner = f'<div style="flex:1;display:grid;place-items:center;font:400 11px/14px var(--font-mono);color:var(--text-secondary)">{detail}</div>'
-    box = (f'<div style="position:relative;width:148px;height:64px;box-sizing:border-box;border-radius:6px;display:flex;flex-direction:column;'
-           f'overflow:hidden;background:var(--surface-sunken);{edge}">{inner}{check}</div>')
+# ---------------------------------------------------------------- 02 Sources (360x428)
+# Spec 4.2 (2026-12-08, decisões do Gabriel): MODO primeiro, miniaturas 148x84 em duas colunas space-between
+# (16 a 344 px) numa rolagem só delas, nome sob a miniatura, região guardada na miniatura do monitor (P1).
+THUMB_W, THUMB_H = 148, 84
+# A grade rola dentro do espaço que sobra entre a linha de modo e os canais: em 360x428 cabe uma fileira inteira
+# (84 + 6 + 14) mais a folga do contorno (4 em cima, 8 embaixo, sobre os vãos vizinhos): 118 px, medido no
+# cartão e no app (SourceSelectView em 360x428; os 8 px a mais de 2026-12-09 ficam acima do rodapé, não na grade).
+GRID_VIEW_H = 118
+GRID_ROW_GAP = 12
+# A legenda da área guardada (2026-12-09): sem tecla REC em Fontes, ela diz só que a área vale para a próxima gravação.
+REGION_NOTE = 'Area kept for your next recording.'
+
+
+def _mini(art):
+    """Stand-in of the OS picture inside a thumbnail (spec 4.2): a believable miniature in muted neutral colours,
+    never KEYREC colours. It is the system's content, like the desktop behind the region overlay."""
+    def win(x, y, w, ht, body='#EEF0F3', bar='#D6DAE1', lines='rgba(30,34,44,.16)', z=1):
+        rows = ''.join(f'<i style="display:block;height:2px;margin:0 0 3px;width:{v}%;border-radius:1px;background:{lines}"></i>'
+                       for v in (82, 64, 74, 40))
+        return (f'<i style="position:absolute;left:{x}%;top:{y}%;width:{w}%;height:{ht}%;z-index:{z};border-radius:2px;overflow:hidden;'
+                f'background:{body};box-shadow:0 1px 3px rgba(0,0,0,.28)">'
+                f'<i style="display:block;height:5px;background:{bar}"></i><i style="display:block;padding:4px 5px 0">{rows}</i></i>')
+    taskbar = ('<i style="position:absolute;left:0;right:0;bottom:0;height:7px;background:rgba(18,20,26,.58);display:flex;'
+               'align-items:center;justify-content:center;gap:3px">'
+               + '<i style="width:4px;height:4px;border-radius:1px;background:rgba(255,255,255,.55)"></i>' * 5 + '</i>')
+    if art == 'desk-a':
+        bg = 'radial-gradient(90% 120% at 15% 0%,#A7B6CC,transparent 60%),linear-gradient(160deg,#6A7D98,#3B4A62)'
+        inner = win(8, 12, 50, 58) + win(42, 30, 48, 52, z=2) + taskbar
+    elif art == 'desk-b':
+        bg = 'radial-gradient(90% 120% at 85% 0%,#D9C2AE,transparent 60%),linear-gradient(160deg,#9C877A,#5A4C57)'
+        inner = win(14, 14, 72, 64) + taskbar
+    elif art == 'term':
+        bg = '#1C1F26'
+        rows = ''.join(f'<i style="display:block;height:2px;margin:0 0 4px;width:{v}%;border-radius:1px;background:rgba(220,226,236,{a})"></i>'
+                       for v, a in ((58, .5), (34, .32), (72, .32), (46, .32), (64, .5), (38, .32), (52, .32), (20, .6)))
+        inner = f'<i style="display:block;height:9px;background:#2A2E37"></i><i style="display:block;padding:6px 9px 0">{rows}</i>'
+    else:   # a window of a document, a page or a list: the title bar, then lines of content
+        accent = {'doc': '#D6DAE1', 'mail': '#C9D3E2', 'cal': '#D8D2C8', 'sheet': '#CFDACB', 'notes': '#E2DCC4'}.get(art, '#D6DAE1')
+        rows = ''.join(f'<i style="display:block;height:2px;margin:0 0 4px;width:{v}%;border-radius:1px;background:rgba(30,34,44,.16)"></i>'
+                       for v in (70, 88, 54, 80, 36, 76, 62, 84, 44))
+        side = (f'<i style="position:absolute;left:0;top:9px;bottom:0;width:26%;background:{accent};opacity:.55"></i>'
+                if art in ('mail', 'notes') else '')
+        pad = '7px 9px 0 calc(26% + 8px)' if side else '8px 10px 0'
+        inner = (f'<i style="display:block;height:9px;background:{accent}"></i>{side}'
+                 f'<i style="display:block;padding:{pad}">{rows}</i>')
+        bg = '#F4F5F7'
+    return bg, inner
+
+
+def _crop(rect, size):
+    """The kept area on its display's thumbnail (spec 4.2, P1): the overlay's box scaled down, a veil outside it
+    and the size in a DM Mono chip inside its top-left corner."""
+    x, y, w, ht = rect
+    box = (f'<i style="position:absolute;left:{x}%;top:{y}%;width:{w}%;height:{ht}%;box-sizing:border-box;z-index:3;'
+           'border:1px solid #fff;box-shadow:0 0 0 .5px rgba(0,0,0,.7),0 0 0 999px rgba(0,0,0,.42)"></i>')
+    chip = (f'<span style="position:absolute;left:calc({x}% + 3px);top:calc({y}% + 3px);z-index:4;padding:0 3px;border-radius:3px;'
+            f'background:rgba(0,0,0,.62);color:#fff;font:400 10px/12px var(--font-mono);white-space:nowrap">{size}</span>')
+    return box + chip
+
+
+def _thumb(h, i, art, name, selected, crop=None):
+    """A tile (spec 4.2): the 148x84 picture on surface.sunken with a hairline, the name under it.
+    Chosen: 2px focus outline 2px out and the name in text.primary 500; no check badge."""
+    edge = 'outline:2px solid var(--focus);outline-offset:2px;' if selected else ''
+    bg, inner = _mini(art)
+    over = _crop(*crop) if crop else ''
+    box = (f'<div style="position:relative;width:{THUMB_W}px;height:{THUMB_H}px;box-sizing:border-box;border-radius:6px;overflow:hidden;'
+           f'background:{bg};{edge}">{inner}{over}'
+           '<i style="position:absolute;inset:0;z-index:5;border-radius:6px;box-shadow:inset 0 0 0 .5px var(--border-hairline)"></i></div>')
     box = hit(h, f'thumb{i}', box, r=9, g=3, pos='br')
     color = 'var(--text-primary);font-weight:500' if selected else 'var(--text-secondary)'
-    return (f'<div style="display:flex;flex-direction:column;gap:6px">{box}'
-            f'<span style="font-size:11px;line-height:14px;color:{color}">{name}</span></div>')
+    return (f'<div style="display:flex;flex-direction:column;gap:6px;width:{THUMB_W}px;min-width:0">{box}'
+            f'<span style="font-size:11px;line-height:14px;color:{color};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{name}</span></div>')
 
 
-def sources(h=None, mode='screen', sel=0, mic_on=True, sys_on=True, dev_menu=False):
-    back = (f'<span style="display:flex;align-items:center;gap:2px;color:var(--focus)">{ic("left")}Back</span>')
+SRC_DISPLAYS = (('Display 1', 'desk-a'), ('Display 2', 'desk-b'))
+SRC_WINDOWS = (('Docs · KEYREC', 'doc'), ('Terminal', 'term'), ('Meeting notes', 'notes'),
+               ('Inbox · Mail', 'mail'), ('Calendar', 'cal'), ('Budget 2027', 'sheet'))
+
+
+def _grid(h, tiles, scroll=0):
+    """The scroller of the grid (spec 4.2): it takes the room left and scrolls on its own; its padding (4 px, 8 px at
+    the bottom, over the gaps around it) holds the chosen outline; an 8 px fade where tiles are hidden; a 6 px thumb
+    in the right padding of the pop-up. The card is a still, so the thumb is drawn (the renderer hides scrollbars)."""
+    rows = (len(tiles) + 1) // 2
+    full = 4 + rows * (THUMB_H + 20) + (rows - 1) * GRID_ROW_GAP + 8
+    view = GRID_VIEW_H
+    more = full > view
+    scroll = min(scroll, max(0, full - view))
+    above, below = more and scroll > 0, more and scroll < full - view
+    top_stops = 'transparent 0,#000 10px' if above else '#000 0'
+    bottom_stops = '#000 calc(100% - 10px),transparent 100%' if below else '#000 100%'
+    grid = (f'<div style="display:grid;grid-template-columns:repeat(2,{THUMB_W}px);justify-content:space-between;row-gap:{GRID_ROW_GAP}px;'
+            f'padding:4px 6px 8px 4px;transform:translateY(-{scroll}px)">{"".join(tiles)}</div>')
+    if not more:
+        # Everything fits: no scrollbar and no fade, and nothing is clipped (the click markers may stick out).
+        return f'<div class="fx-clip-ok" style="flex:1 1 auto;min-height:0;margin:-4px -16px -8px -4px;padding-right:10px">{grid}</div>'
+    th = max(24, round(view * view / full))
+    top = round((view - th) * scroll / (full - view))
+    bar = (f'<i style="position:absolute;right:4px;top:{top}px;width:6px;height:{th}px;border-radius:3px;'
+           # --scrollbar-thumb do app (tokens.css); o design system ainda não tem o token, daí o valor de reserva.
+           'background:var(--scrollbar-thumb,rgba(128,128,134,.45))"></i>')
+    return (f'<div class="fx-clip-ok" style="position:relative;flex:1 1 auto;min-height:0;margin:-4px -16px -8px -4px">'
+            f'<div style="position:absolute;inset:0 10px 0 0;overflow:hidden;'
+            f'-webkit-mask-image:linear-gradient(180deg,{top_stops},{bottom_stops})">{grid}</div>{bar}</div>')
+
+
+def sources(h=None, mode='screen', sel=0, mic_on=True, sys_on=True, dev_menu=False, region_kept=False,
+            sys_disabled=False, sys_dev='System Audio', windows=2, scroll=0,
+            region_rect=(22, 18, 50, 50), region_size='1280 × 720'):
+    """Ordem A (spec 4.2, 2026-12-08): MODO e as três teclas, as miniaturas (rótulo e grade), os canais, DONE.
+    windows: quantas janelas há em WINDOW (6 mostra a grade rolando); scroll: px já rolados na grade.
+    region_kept=True (modo REGION, com a área já escolhida, P1): o rótulo vira Region, a miniatura do monitor
+    mostra a área (region_rect em % do monitor, region_size no chip) e o rodapé tem a legenda REGION_NOTE à
+    esquerda e só o DONE, que volta ao Idle com a área guardada; o REC do Idle grava a área (2026-12-09, Gabriel).
+    Rodapé (2026-12-09, "respiro"): 16 px acima (o vão de seção, spec 2.5), 16 embaixo e 16 à direita.
+    sys_disabled=True: áudio do sistema indisponível, como no Idle (spec 3.3, 4.2, 2026-12-06): pino desativado,
+    medidor cortado (.meter.cut) e o motivo no lugar do dispositivo, sem ▾ (não há lista)."""
+    back = (f'<span style="display:flex;align-items:center;gap:2px;color:var(--text-secondary)">{ic("left")}Back</span>')
     back = hit(h, 'back', back, r=6, g=3, pos='t')
     caps = ''
     for m in ('screen', 'window', 'region'):
         on = m == mode
         cap = kc(m.upper(), 'act', led=on, extra=' aria-pressed="true"' if on else '')
         caps += hit(h, m, cap, r=12, g=3, pos='l' if m == 'screen' else 'tr')
-    names = {'screen': (('Display 1', '2560 × 1440'), ('Display 2', '1920 × 1080')),
-             'window': (('Safari', 'Docs · KEYREC'), ('Terminal', 'zsh · 120×32')),
-             'region': (('Display 1', '2560 × 1440'), ('Display 2', '1920 × 1080'))}[mode]
-    thumbs = ''.join(_thumb(h, i, mode, nm, det, i == sel) for i, (nm, det) in enumerate(names))
-    thumbs_label = 'Windows' if mode == 'window' else 'Displays'
+    tile_src = SRC_WINDOWS[:windows] if mode == 'window' else SRC_DISPLAYS
+    crop = (region_rect, region_size) if region_kept else None
+    thumbs = [_thumb(h, i, art, nm, i == sel, crop if i == sel else None) for i, (nm, art) in enumerate(tile_src)]
+    thumbs_label = {'window': 'Windows', 'region': 'Region' if region_kept else 'Displays'}.get(mode, 'Displays')
 
-    def arow(eng, name, lit, key, on, open_=False):
+    def arow(eng, name, lit, key, on, open_=False, disabled=False):
         mark = 'color:var(--text-primary);' if open_ else ''
-        dd = hit(h, key + '_dev', f'<span class="hw-sub" style="display:flex;align-items:center;gap:2px;{mark}">{name}{ic("down", "width:12px;height:12px")}</span>', r=6, g=2, pos='b')
-        tg = hit(h, key, toggle(on, label=eng, md=True), r=10, g=1, pos='r')
-        return (f'<div class="hw-unit"><span class="hw-eng">{eng}</span>{tg}{meter(lit if on else 0, muted=not on)}{dd}</div>')
+        if disabled:
+            dd = hit(h, key + '_dev', f'<span class="hw-sub">{name}</span>', r=6, g=2, pos='b')
+        else:
+            # Um nome longo é cortado no fim, dentro da coluna, e a seta fica (spec 4.2, 2026-12-08).
+            dd = hit(h, key + '_dev', f'<span class="hw-sub" style="display:flex;align-items:center;gap:2px;min-width:0;{mark}">'
+                     f'<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{name}</span>'
+                     f'{ic("down", "width:12px;height:12px;flex:none")}</span>', r=6, g=2, pos='b', style='max-width:100%;min-width:0')
+        tg = hit(h, key, toggle(on, disabled, label=eng, md=True), r=10, g=1, pos='r')
+        return (f'<div class="hw-unit"><span class="hw-eng">{eng}</span>{tg}'
+                f'{meter(lit if on else 0, muted=not on, cut=disabled)}{dd}</div>')
 
     overlay = ''
     if dev_menu:
         items = [('dev0', ck('MacBook Pro Mic', True)), ('dev1', ck('AirPods Pro')), ('dev2', ck('Studio Display Mic')),
                  '-', ('dev3', ck('System default'))]
-        overlay = menu_list(items, width=200, h=h, style='position:absolute;left:24px;bottom:84px;z-index:5')
+        overlay = menu_list(items, width=200, h=h, style='position:absolute;left:24px;bottom:92px;z-index:5')   # sobre o nome do microfone (os canais ficam 68 px acima da borda)
     done = hit(h, 'done', kc('DONE', 'act'), r=12, g=4)
+    note = f'<p style="margin:0;flex:1;min-width:0;{CAPTION}">{REGION_NOTE}</p>' if region_kept else ''
+    # O cabeçalho avança 4 px sobre a margem e sobre o vão, como o do app (.kr-view__hdr): sem isso a grade
+    # de 148x84 não cabe na janela (spec 4.2).
     return (f'<div class="popup" style="position:relative;height:{SRC_H}px;gap:8px">'
-            f'<div class="hdr"><div style="display:flex;align-items:center;gap:12px">{back}'
+            f'<div class="hdr" style="margin:-4px 0"><div style="display:flex;align-items:center;gap:12px">{back}'
             f'<b style="{TITLE}">Sources</b></div></div>'
-            f'<div style="display:flex;flex-direction:column;gap:8px"><span class="kr-label">{thumbs_label}</span>'
-            f'<div style="display:flex;gap:16px">{thumbs}</div></div>'
-            f'<div style="display:flex;flex-direction:column;gap:6px"><span class="kr-label" id="src-mode">Mode</span>'
-            f'<div class="kr-row" role="group" aria-labelledby="src-mode">{caps}</div></div>'
-            f'<div class="hw-ch" style="padding-top:4px">'
-            f'{arow("Mic", "MacBook Pro Mic", 6, "amic", mic_on, dev_menu)}{arow("System", "System Audio", 3, "asys", sys_on)}</div>'
-            f'<div style="display:flex;justify-content:flex-end;margin-top:auto">{done}</div>{overlay}</div>')
+            f'<div style="display:flex;flex-direction:column;gap:6px;flex:none"><span class="kr-label" id="src-mode">Mode</span>'
+            # As três teclas de modo espalhadas na linha (spec 4.2, 2026-12-08, pedido do Gabriel).
+            f'<div class="kr-row" style="justify-content:space-between" role="group" aria-labelledby="src-mode">{caps}</div></div>'
+            # Ordem A (2026-12-08): as miniaturas depois do modo, numa rolagem só delas que ocupa o espaço que sobra.
+            f'<div class="fx-clip-ok" style="display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0">'
+            f'<span class="kr-label">{thumbs_label}</span>{_grid(h, thumbs, scroll)}</div>'
+            # Cada canal ocupa a sua metade: medido pelo conteúdo, um nome longo invadiria o outro.
+            f'<div class="hw-ch" style="justify-items:stretch">'
+            f'{arow("Mic", "MacBook Pro Mic", 6, "amic", mic_on, dev_menu)}{arow("System", sys_dev, 3, "asys", sys_on, disabled=sys_disabled)}</div>'
+            # Rodapé (2026-12-09): 8 do vão da janela + 8 = 16 px acima dos canais; uma tecla só, DONE, nos dois estados.
+            f'<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:auto;padding-top:8px">{note}{done}</div>{overlay}</div>')
 
 
 # ---------------------------------------------------------------- 02b Region overlay
@@ -324,35 +461,79 @@ def region(h=None, size='640 × 400', width=576, height=300):
 
 # ---------------------------------------------------------------- 03 Countdown (360x220)
 def countdown(h=None, digit=3, live=False):
-    """The digit key sits inside a thin progress ring that fills once per second (spec 4.3).
-    live=True (component preview only) adds the CSS loop 3-2-1: the key sinks 2px and returns on each beat,
-    the digit settles 1.25 -> 1, the ring refills. The card PNG is a still: ring about two thirds full."""
+    """The digit key, with colored particles bursting from its edges on each beat (spec 4.3, approved 2026-12-10; they
+    replace the old progress ring and ripple). live=True (component preview only) adds the CSS loop 3-2-1 (the key sinks
+    2px, shakes and the digit settles 1.25 -> 1) and empty particle slots that the preview script paints (particulas.JS).
+    The card PNG is a still: the burst of 3 at 150 ms, positions precomputed from the same seeds (particulas.still)."""
     esc = hit(h, 'esc', kc('esc', 'sm'), r=11, g=4)
     digits = ''.join(f'<b style="--i:{i}">{n}</b>' for i, n in enumerate(range(digit, 0, -1))) if live else f'<b>{digit}</b>'
-    ring = ('<svg class="cd-ring" viewBox="0 0 88 88" aria-hidden="true"><circle class="track" cx="44" cy="44" r="42"/>'
-            '<circle class="arc" cx="44" cy="44" r="42"/></svg>')
+    fx = ('<i class="cd-fx" aria-hidden="true">' + '<i></i>' * 16 + '</i>') if live else particulas.still(digit)
     return ('<div class="popup" style="height:220px;align-items:center;justify-content:center">'
-            f'<div class="cd{" cd-live" if live else ""}">{ring}'
+            f'<div class="cd{" cd-live" if live else ""}">{fx}'
             f'<button class="kc lg is-pressed" tabindex="-1" role="timer" aria-label="Recording starts in {digit}"><span style="font-size:28px">{digits}</span></button></div>'
             f'<div style="display:flex;align-items:center;gap:12px;color:var(--text-secondary)">Recording starts…'
             f'<span style="display:flex;align-items:center;gap:8px">{esc}<span style="{CAPTION}">cancel</span></span></div></div>')
 
 
-# ---------------------------------------------------------------- 04/05 Recording pill (248x48), DESIGN_SPEC 4.4 / 4.5
+# ---------------------------------------------------------------- 04/05 Recording pill (280x48), DESIGN_SPEC 4.4 / 4.5
 def timer(time='00:12:47', paused=False):
     hh, mm, ss = time.split(':')
     p = ' paused' if paused else ''
     return f'<span class="timer sm{p}" role="timer"><b>{hh}</b><i>:</i><b>{mm}</b><i>:</i><b>{ss}</b></span>'
 
 
-def pill(h=None, paused=False, time='00:12:47', lit=5, muted=False, menu_open=None):
-    """timer meter ... [II] [■ lit] ⋯ while recording; timer(blinking) empty-meter ... [▶] [■ off] ⋯ when paused.
-    There is no REC dot: the lit stop cap is the recording light (spec 4.4)."""
-    more = hit(h, 'more', iconbtn('more', 'More', expanded=menu_open), r=7, g=1)
+def toggle_btn(name, label, pressed=False, disabled=False, title='', keys=''):
+    """IconButton na forma de alternância (spec 3.9, 2026-12-06): aria-pressed; afundado = fundo surface.sunken."""
+    d = ' disabled' if disabled else ''
+    t = f' title="{title}"' if title else ''
+    k = f' aria-keyshortcuts="{keys}"' if keys else ''
+    return (f'<button class="iconbtn tgl" tabindex="-1" aria-label="{label}" aria-pressed="{"true" if pressed else "false"}"'
+            f'{d}{t}{k}>{ic(name)}</button>')
+
+
+def mic_button(h=None, mic='live', os='mac'):
+    """Mudo do microfone na pílula (spec 4.4): live = mic · muted = mic-off afundado · off = indisponível (40 %, sem clique).
+    O rótulo acessível é fixo ("Mute microphone"); o estado vai no aria-pressed."""
+    title = {'live': f'Mute mic · {shortcut("mute", os)}', 'muted': f'Unmute mic · {shortcut("mute", os)}',
+             'off': 'Microphone unavailable'}[mic]
+    btn = toggle_btn('mic' if mic == 'live' else 'mic-off', 'Mute microphone', pressed=mic == 'muted', disabled=mic == 'off',
+                     title=title, keys='Control+Shift+U')
+    return hit(h, 'mic', btn, r=7, g=1)
+
+
+def pill(h=None, paused=False, time='00:12:47', lit=5, muted=False, menu_open=None, mic='live', sys_='live',
+         expanded=False, os='mac'):
+    """[II] ⋯ timer meter [mic] ... [■ lit] while recording; [▶] ⋯ timer(blinking) empty-meter [mic] ... [■ off] when paused.
+    There is no REC dot: the lit stop cap is the recording light (spec 4.4).
+    mic: 'live' | 'muted' | 'off' (unavailable). sys_: 'live' | 'muted'. muted=True (legado): nada entra (mic e sistema mudos).
+    expanded: direção C (2026-12-06), "Keep controls open": Mute system, Add marker, fio e Discard… na mesma fileira,
+    392×48; o ⋯ vira Collapse controls. Compacta 280×48; padding 16 nas duas pontas (2026-12-08)."""
+    if muted:
+        mic, sys_ = ('muted' if mic == 'live' else mic), 'muted'
+    if expanded:
+        more = hit(h, 'collapse', '<button class="iconbtn" tabindex="-1" aria-label="Collapse controls" title="Collapse controls" '
+                   'aria-expanded="true">' + ic('chevrons-right-left') + '</button>', r=7, g=1)
+    else:
+        more = hit(h, 'more', iconbtn('more', 'More', expanded=menu_open), r=7, g=1)
     stop = hit(h, 'stop', kc('■', 'sm red' + ('' if paused else ' lit'), extra=' aria-label="Stop"'), r=10, g=2, pos='tr')
-    empty = paused or muted
+    # o medidor junto mostra só o que vai para o arquivo; nada entrando = estado mudo (spec 3.3)
+    silent = mic != 'live' and sys_ != 'live'
+    empty = paused or silent
     bars = ''.join(f'<b class="{"" if empty or i > lit else "l"}"></b>' for i in range(1, 13))
-    mtr = (f'<div class="meter" role="meter" aria-valuenow="{0 if empty else lit}" aria-valuemin="0" aria-valuemax="8">{bars}</div>')
+    mcls = 'meter muted' if silent and not paused else 'meter'
+    mtr = (f'<div class="{mcls}" role="meter" aria-valuenow="{0 if empty else lit}" aria-valuemin="0" aria-valuemax="8">{bars}</div>'
+           f'{mic_button(h, mic, os)}')
+    extra = ''
+    if expanded:
+        extra = ('<span class="pill-more" role="group" aria-label="More controls">'
+                 + hit(h, 'sys', toggle_btn('volume' if sys_ == 'live' else 'volume-x', 'Mute system audio', pressed=sys_ == 'muted',
+                                            title='Unmute system audio' if sys_ == 'muted' else 'Mute system audio'), r=7, g=1)
+                 + hit(h, 'marker', f'<button class="iconbtn" tabindex="-1" aria-label="Add marker" title="Add marker · {shortcut("marker", os)}" '
+                                    f'aria-keyshortcuts="Control+Shift+M"{" disabled" if paused else ""}>{ic("flag")}</button>', r=7, g=1)
+                 + '<i class="pill-sep" aria-hidden="true"></i>'
+                 + hit(h, 'discard', '<button class="iconbtn" tabindex="-1" aria-label="Discard recording…" title="Discard…">'
+                                     + ic('trash-2') + '</button>', r=7, g=1)
+                 + '</span>')
     if paused:
         ctl = hit(h, 'resume', kc('▶', 'sm', extra=' aria-label="Resume"'), r=10, g=2, pos='tl')
         state = '<span class="sr-only" aria-live="polite">Paused</span>'
@@ -363,26 +544,31 @@ def pill(h=None, paused=False, time='00:12:47', lit=5, muted=False, menu_open=No
         ctl = hit(h, 'pause', kc(bars_icon, 'sm', extra=' aria-label="Pause"'), r=10, g=2, pos='tl')
         state = ''
     # main controls at the two ends, the stop (the recording light) at the far right, where the eye lands;
-    # pause/resume at the far left, then the ⋯ menu and the readouts (time, meter) in the middle
-    return (f'<div class="pill">{ctl}{more}{timer(time, paused)}{mtr}{state}'
-            f'<span style="flex:1"></span>{stop}</div>')
+    # pause/resume at the far left, then the ⋯ menu and the readouts (time, meter, mic) in the middle.
+    # No spacer element: the stop is the last child and bundle.css pushes it with margin-left:auto (a spacer
+    # would cost two gaps, which the 16 px padding at both ends needs, spec 4.4)
+    cls = 'pill open' if expanded else 'pill'
+    return f'<div class="{cls}">{ctl}{more}{timer(time, paused)}{mtr}{extra}{state}{stop}</div>'
 
 
-def menu(h=None, mute_mic='Mute mic', mute_sys='Mute system', os='mac'):
-    items = [('mutemic', mute_mic), ('mutesys', mute_sys), ('marker', 'Add marker', shortcut('marker', os)), '-',
+def menu(h=None, mute_mic='Mute mic', mute_sys='Mute system', os='mac', keep=False, mic_off=False, paused=False):
+    """Menu ⋯ da pílula (spec 4.4, 2026-12-06): 224 px; Keep controls open é uma caixa de seleção (check à direita)."""
+    check = ic('check', 'width:13px;height:13px') if keep else ''
+    keep_txt = f'<span>Keep controls open</span>{check}'
+    items = [('mutemic', mute_mic, shortcut('mute', os), 'dis' if mic_off else ''), ('mutesys', mute_sys),
+             ('marker', 'Add marker', shortcut('marker', os), 'dis' if paused else ''), '-',
+             ('keep', keep_txt), '-',
              ('discard', 'Discard…')]
-    return menu_list(items, width=200, h=h)
+    return menu_list(items, width=224, h=h)
 
 
-def discard_confirm(h=None, time='12:47'):
-    """The Discard item opens this small confirmation under the pill; esc keeps recording."""
-    keep = hit(h, 'keep', kc('KEEP', 'sm'), r=11, g=3, pos='tl')
-    drop = hit(h, 'confirm', kc('DISCARD', 'sm red'), r=11, g=3)
-    return ('<div class="menu" role="alertdialog" aria-label="Discard recording" style="width:248px;padding:12px;display:flex;flex-direction:column;gap:4px">'
-            '<b style="font-weight:500;line-height:18px">Discard this recording?</b>'
-            f'<p style="margin:0;{CAPTION}">{time} of video and audio will be deleted. This can’t be undone.</p>'
-            f'<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px">'
-            f'<span style="{MONO_SM};color:var(--text-tertiary);margin-right:auto">esc keeps</span>{keep}{drop}</div></div>')
+def discard_confirm(h=None, time='12:47', width=None):
+    """The Discard item opens this confirmation under the pill (3.7, Jornada 11). KEEP only closed it, so it is the ✕
+    ("Keep recording", focused when it opens; esc does the same). DISCARD is the one key and is held 600 ms."""
+    return toast('warning', 'Discard this recording?', f'{time} of video and audio will be deleted. Hold to discard.',
+                 ['Discard'], h={'action': (h or {}).get('confirm'), 'close': (h or {}).get('keep')} if h else None,
+                 icon='alert', keycaps=True, close=True, close_label='Keep recording', hint='keeps', hold=True,
+                 role='alertdialog', width=width or pill_alert_w(), focus_close=True)
 
 
 # ---------------------------------------------------------------- 06 Processing (360x200)
@@ -400,7 +586,7 @@ def processing(h=None, step='Transcribing', pct=64, quote='“…e então decidi
         quote_html = f'<i style="flex:1;min-width:0;color:var(--text-secondary);font-size:12px;line-height:16px">{quote}</i>'
     return ('<div class="popup" style="height:200px;gap:4px">'
             f'<div class="hdr">{wordmark(tag=False)}{close}</div>'
-            f'<span class="kr-label" style="color:var(--focus)">{step}</span>'
+            f'<span class="kr-label" style="color:var(--text-secondary)">{step}</span>'
             '<b style="font-weight:500">meeting-2026-11-27.webm · 12:47</b>'
             f'<div style="display:flex;align-items:center;gap:8px;height:16px">{bar}'
             f'<span style="font:400 12px/16px var(--font-mono);color:var(--text-secondary);width:32px;text-align:right">{pct_txt}</span></div>'
@@ -428,7 +614,8 @@ def done(h=None, search=None, state='ok', lang_banner=False):
     close = hit(h, 'close', iconbtn('x', 'Close'), r=8, g=0)
     failed = state != 'ok'
     if failed:
-        head = (f'<span style="display:flex;color:var(--rec)">{ic("circle-x")}</span><b style="{TITLE}">Not transcribed</b>'
+        # one error, one light (3.7): the danger light in the header and, larger, in a recessed bezel in the well
+        head = (f'<span class="bezel sm">{lamp("danger")}</span><b style="{TITLE}">Not transcribed</b>'
                 f'<span style="{CAPTION}">12:47 · video saved</span>')
     else:
         head = (f'<span class="ok" style="display:flex">{ic("circle-check")}</span><b style="{TITLE}">Ready</b>'
@@ -436,18 +623,18 @@ def done(h=None, search=None, state='ok', lang_banner=False):
     if failed:
         title, desc = {'failed': ('Transcription failed', 'whisper stopped at 41%: not enough memory for the medium model.'),
                        'noaudio': ('Couldn’t extract the audio', 'ffmpeg exited with an error. The video file is safe.')}[state]
-        # mesma regra dos avisos com decisão: alternativa neutra antes, ação primária (azul) por último
+        # regra dos botões de aviso (3.7): uma tecla só, a primária (RETRY, azul); a alternativa é texto
         retry = hit(h, 'retry', kc('RETRY', 'act blue'), r=11, g=3)
-        smaller = hit(h, 'smaller', kc('USE A SMALLER MODEL', 'act'), r=11, g=3, pos='tl') if state == 'failed' else ''
+        smaller = hit(h, 'smaller', '<button class="lk" tabindex="-1">Use a smaller model</button>', r=7, g=2, pos='tl') if state == 'failed' else ''
         body = (f'<div style="height:{WELL_H}px;box-sizing:border-box" class="well">'
                 '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:0 12px">'
-                f'{ic("alert", "width:20px;height:20px;color:var(--warning)")}'
+                f'<span class="bezel blink">{lamp("danger")}</span>'
                 f'<b style="font-weight:500;margin-top:4px">{title}</b><span style="{CAPTION}">{desc}</span>'
                 f'<div style="display:flex;align-items:center;gap:12px;margin-top:8px">{smaller}{retry}</div></div></div>')
     else:
         field = f'<div class="search">{ic("search")}{search or "Search transcript"}</div>'
         if search:
-            field = f'<div class="search" style="color:var(--text-primary)">{ic("search", "color:var(--text-tertiary)")}{search}</div>'
+            field = f'<div class="search" style="color:var(--text-primary)">{ic("search", "color:var(--text-secondary)")}{search}</div>'
         field = hit(h, 'search', field, r=7, g=3, blk=True, pos='tl')
         segs = SEGS
         if search:
@@ -463,9 +650,9 @@ def done(h=None, search=None, state='ok', lang_banner=False):
                     f'<span>No matches for “{search}”<br>Try fewer letters.</span></div>')
         banner = ''
         if lang_banner:
-            rerun = hit(h, 'rerun', f'<span style="display:flex;align-items:center;gap:2px;color:var(--focus);font-weight:500">Re-run as…{ic("down", "width:12px;height:12px")}</span>', r=6, g=2, pos='r')
-            banner = (f'<div style="display:flex;align-items:center;gap:6px;min-height:24px;padding:0 8px;border-radius:4px;'
-                      f'background:rgba(47,107,255,.08);{CAPTION}">{ic("info", "width:12px;height:12px;color:var(--info)")}'
+            # aviso em linha (3.7): luz apagada de 6 px (info), sem faixa azul; a ação é texto
+            rerun = hit(h, 'rerun', '<button class="lk" tabindex="-1" style="margin:0 -6px 0 0">Re-run as…</button>', r=6, g=2, pos='r')
+            banner = (f'<div class="note" style="min-height:28px;padding:0 8px">{lamp("info", True)}'
                       f'<span style="flex:1">Detected PT · 42% sure</span>{rerun}</div>')
         thumb = '' if (search or not rows) else _scroll_thumb(44, 64)
         body = (f'<div class="well fx-clip-ok" style="position:relative;height:{WELL_H}px;box-sizing:border-box;overflow:hidden">'
@@ -478,23 +665,25 @@ def done(h=None, search=None, state='ok', lang_banner=False):
     link = 'display:flex;gap:6px;align-items:center'
     openv = hit(h, 'open', f'<span style="{link}">{ic("play")}Open video</span>', r=6, g=3, pos='l')
     folder = hit(h, 'folder', f'<span style="{link}">{ic("folder")}Show in folder</span>', r=6, g=3, pos='r')
-    newrec = hit(h, 'newrec', kc('NEW REC', 'red act', led=True), r=12, g=3, pos='br')
+    newrec = hit(h, 'newrec', kc('NEW REC', 'red act'), r=12, g=3, pos='br')
     return (f'<div class="popup" style="height:{DONE_H}px;gap:12px">'
             f'<div class="hdr"><div style="display:flex;align-items:center;gap:8px">{head}</div>'
-            f'<div style="display:flex;gap:4px">{gear}{close}</div></div>'
+            f'<div style="display:flex;gap:8px">{gear}{close}</div></div>'
             f'{body}'
             '<div style="display:flex;flex-direction:column;gap:8px"><span class="kr-label">Export</span>'
             f'<div style="display:flex;justify-content:center">{fknob}</div>'
             f'<div style="display:flex;gap:8px;justify-content:center;align-items:center">{exports}{copy}{newrec}</div></div>'
-            f'<div style="display:flex;gap:16px;color:var(--focus);margin-top:auto;justify-content:center">{openv}{folder}</div></div>')
+            f'<div style="display:flex;gap:16px;color:var(--text-secondary);margin-top:auto;justify-content:center">{openv}{folder}</div></div>')
 
 
 # ---------------------------------------------------------------- 08 Settings (360x520, scrolls)
 def _model(h, key, name, size, note, state, on=False, pct=38, msg='', tone='warning'):
-    """state: ok · get · getdis (GET disabled) · dl (downloading) · none (no trailing control)."""
+    """state: ok · get · getdis (GET disabled) · dl (downloading) · none (no trailing control).
+    ok (2026-12-08): the OK key, green glass, the same kc sm as GET, also on the chosen row (the blue radio marks
+    the choice). A state, not an action: a span with role img, not a button."""
     radio = f'<span class="r {"on" if on else ""}"></span>'
     if state == 'ok':
-        tail = f'<span class="ok" style="display:flex">{ic("check")}</span>'
+        tail = f'<span class="kc sm greenglass" role="img" aria-label="{name} downloaded"><span>OK</span></span>'
     elif state in ('get', 'getdis'):
         tail = hit(h, 'get_' + name, kc('GET', 'sm', disabled=state == 'getdis'), r=11, g=2, pos='l')
     elif state == 'none':
@@ -508,7 +697,7 @@ def _model(h, key, name, size, note, state, on=False, pct=38, msg='', tone='warn
     row = f'<div class="model">{radio}<span class="n">{name}</span><span class="s">{size}</span><span class="d">{note}</span>{tail}</div>'
     row = hit(h, key, row, r=7, g=2, blk=True, pos='tl')
     if msg:
-        row += f'<div style="margin:-2px 0 6px">{note_line(msg, tone, indent=22)}</div>'
+        row += f'<div style="margin:-4px 0 0">{note_line(msg, tone, indent=22)}</div>'
     return row
 
 
@@ -540,7 +729,7 @@ def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause=''
     """view: 'top', 'bottom' (scrolled to the end) or an int scroll offset in px.
     msgs: {model name: (caption, tone)} shown under a model row."""
     msgs = msgs or {}
-    back = f'<span style="display:flex;align-items:center;gap:2px;color:var(--focus)">{ic("left")}Back</span>'
+    back = f'<span style="display:flex;align-items:center;gap:2px;color:var(--text-secondary)">{ic("left")}Back</span>'
     back = hit(h, 'back', back, r=6, g=3, pos='t')
 
     def m(key, name, size, note, state, pct=38):
@@ -553,20 +742,22 @@ def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause=''
             m('row_medium', 'medium', '1.5 GB', 'best', medium, 61) +
             m('row_large', 'large-v3', '2.9 GB', 'max', large))
     lang = hit(h, 'language', select('Auto-detect', 210, open_='lang' in overlay), r=8, g=3, pos='tl')
-    chk_row = _row('Translate to English', hit(h, 'translate', toggle(translate, label='Translate to English'), r=8, g=1, pos='l'))
+    # v21: linhas com pino têm 36 px (o alvo do pino tem 32 px), assim dois alvos nunca se tocam
+    chk_row = _row('Translate to English', hit(h, 'translate', toggle(translate, label='Translate to English'), r=8, g=1, pos='l'), 36)
     keys = (_keys(h, 'k_start', 'Start / Stop', shortcut_keys('start', os), warn=warn_start) +
             _keys(h, 'k_pause', 'Pause / Resume', shortcut_keys('pause', os), recording=rec_pause, warn=warn_pause) +
             _keys(h, 'k_marker', 'Marker', shortcut_keys('marker', os)) +
+            _keys(h, 'k_mute', 'Mute mic', shortcut_keys('mute', os)) +   # 2026-12-06: mudo do microfone
             _keys(h, 'k_show', 'Show / Hide', shortcut_keys('show', os)))
     change = hit(h, 'change', kc('CHANGE', 'sm'), r=11, g=3, pos='l')
     fmt = hit(h, 'format', select('MP4', open_='fmt' in overlay), r=8, g=3, pos='t')
     qual = hit(h, 'quality', select('High'), r=8, g=3, pos='t')
 
-    def grow(key, label, ctl, round_=999):
-        return _row(label, hit(h, key, ctl, r=round_, g=3, pos='l'))
+    def grow(key, label, ctl, round_=999, min_h=28):
+        return _row(label, hit(h, key, ctl, r=round_, g=3, pos='l'), min_h)
 
-    general = (grow('launch', 'Launch at login', toggle(True, label='Launch at login'), 8) +
-               grow('hide', 'Hide pop-up in capture', toggle(True, label='Hide pop-up in capture'), 8) +
+    general = (grow('launch', 'Launch at login', toggle(True, label='Launch at login'), 8, 36) +
+               grow('hide', 'Hide pop-up in capture', toggle(True, label='Hide pop-up in capture'), 8, 36) +
                grow('uilang', 'App language', select('English'), 8) +
                '<div class="hw-ch" style="margin-top:8px">'
                + hit(h, 'countdown', f'<div class="hw-unit" style="width:148px;padding-top:4px"><span class="hw-eng">Countdown</span>{knob("Countdown", ["off", "3 s", "5 s", "10 s"], 1)}</div>', r=12, g=2, pos='tl')
@@ -574,7 +765,8 @@ def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause=''
                + '</div>')
     sec = 'display:flex;flex-direction:column;gap:4px'
     folder_txt = f'<span style="{MONO_SM};color:var(--text-secondary)">~/Movies/KEYREC</span>'
-    content = (f'<div style="display:flex;flex-direction:column"><span class="kr-label" style="margin-bottom:4px">Model</span>{rows}</div>'
+    # v21: 6 px entre as linhas de modelo, para as teclas GET não formarem uma peça contínua
+    content = (f'<div style="display:flex;flex-direction:column;gap:6px"><span class="kr-label" style="margin-bottom:-2px">Model</span>{rows}</div>'
                f'<div style="{sec}">{_row("<span class=kr-label>Language</span>", lang)}{chk_row}</div>'
                f'<div style="{sec}"><span class="kr-label">Hotkeys</span>{keys}</div>'
                f'<div style="{sec}"><span class="kr-label">Output</span>'
@@ -616,7 +808,7 @@ def format_menu(h=None, top=0):
     return lst.replace('role="menu"', 'role="listbox" data-fmt', 1)
 
 
-# ---------------------------------------------------------------- 09 Permissions (360x440)
+# ---------------------------------------------------------------- 09 Permissions (360x368)
 def permissions(h=None, screen=False, mic=False, foot='disabled'):
     def row(icon, name, desc, key, granted, border=''):
         if granted:
@@ -635,7 +827,8 @@ def permissions(h=None, screen=False, mic=False, foot='disabled'):
     else:
         buttons = kc('CONTINUE', 'blue act', disabled=True)
     return (f'<div class="popup" style="height:{PERM_H}px;gap:16px">'
-            f'<div style="display:flex;justify-content:center">{wordmark(tag=True)}</div>'
+            # v21 (2026-12-06): o mesmo cabeçalho compacto do Idle, à esquerda e sem tagline
+            f'<div class="hdr">{wordmark()}</div>'
             '<div><b style="display:block;font:500 22px/28px var(--font-display);letter-spacing:-.22px">Two quick permissions</b>'
             '<p style="margin:4px 0 0;color:var(--text-secondary);line-height:18px">KEYREC records and transcribes on this Mac. Nothing leaves your computer.</p></div>'
             '<div style="display:flex;flex-direction:column;gap:8px"><div style="border-radius:10px;background:var(--surface-sunken)">'
@@ -645,7 +838,7 @@ def permissions(h=None, screen=False, mic=False, foot='disabled'):
             f'<div style="display:flex;justify-content:flex-end;margin-top:auto">{buttons}</div></div>')
 
 
-# ---------------------------------------------------------------- 09b First-run model (Windows and Linux, 360x440)
+# ---------------------------------------------------------------- 09b First-run model (Windows and Linux, 360x368)
 def first_model(h=None, state='pick'):
     """spec 4.9: on Windows and Linux the first run skips permissions and asks for a model.
     The choice is the crest knob (tiny · base · small, base recommended) with the chosen model's size and
@@ -658,7 +851,7 @@ def first_model(h=None, state='pick'):
     name = ('<span style="display:flex;align-items:baseline;gap:8px">'
             '<b style="font:500 15px/20px var(--font-display)">base</b>'
             '<span style="font:400 12px/18px var(--font-mono);color:var(--text-secondary)">142 MB</span></span>')
-    badge = '' if busy else '<span style="color:var(--focus);font-weight:500">Recommended</span>'
+    badge = '' if busy else '<span style="color:var(--text-secondary);font-weight:500">Recommended</span>'
     desc = '<span style="display:block;color:var(--text-secondary);line-height:18px">Balanced speed and accuracy.</span>'
     if busy:
         cancel = hit(h, 'cancel_base', iconbtn('x', 'Cancel download'), r=7, g=0, pos='tr')
@@ -680,40 +873,77 @@ def first_model(h=None, state='pick'):
         foot_txt = 'Free some space or turn to tiny (75 MB).'
         cont = kc('CONTINUE', 'blue act', disabled=True)
     return (f'<div class="popup" style="height:{MODEL_H}px;gap:16px">'
-            f'<div style="display:flex;justify-content:center">{wordmark(tag=True)}</div>'
+            # v21 (2026-12-06): o mesmo cabeçalho compacto do Idle, à esquerda e sem tagline
+            f'<div class="hdr">{wordmark()}</div>'
             '<div><b style="display:block;font:500 22px/28px var(--font-display);letter-spacing:-.22px">Pick a transcription model</b>'
             '<p style="margin:4px 0 0;color:var(--text-secondary);line-height:18px">Whisper runs on this computer. You can switch models later in Settings.</p></div>'
             f'<div style="display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;background:var(--surface-sunken)">{dial}{detail}</div>'
             f'<div style="display:flex;align-items:center;gap:12px;margin-top:auto"><span style="flex:1;{CAPTION}">{foot_txt}</span>{cont}</div></div>')
 
 
-# ---------------------------------------------------------------- toasts (3.7)
-def toast(tone, title, desc, action=None, h=None, icon=None, keycaps=False):
-    """keycaps=True: os botões de decisão viram teclas (a primária, a última, em azul; as outras neutras)."""
-    var, default_icon = TONES[tone]
+# ---------------------------------------------------------------- alerts (3.7): "lâmpada de painel", 2026-12-06
+# A plate (surface-raised) with a state light in the top-right corner, the pin-light recipe (3.5) in the meter colours.
+# Buttons: at most ONE key per alert (the primary, the system's small key kc sm, 32 px, blue, or red when it deletes); any other real
+# choice is quiet text; a button that would only close (OK, Dismiss, Keep) is not drawn: it is the ✕ in the corner
+# (iconbtn 28 px, ic('x') 14 px, aria-label of what it does), and esc does the same.
+# Behaviour: if an alert has a control (✕, key or text action) it stays until used; if it has none it goes after 4 s
+# (the timer stops under the pointer or the focus). Warnings and errors with no decision stay with a ✕ (this replaces
+# the old "every toast goes after 4 s"). Decisions stay until chosen; blocking alerts stay while the block lasts.
+ALERT_W = 328        # under the panel: the content edges (360 - 2 x 16)
+
+
+def pill_alert_w():
+    """Under the pill an alert is as wide as the pill (3.7: the alert takes the width of its host)."""
+    return globals().get('PILL_W', 280)
+
+
+def toast(tone, title, desc, action=None, h=None, icon=None, keycaps=False, close=None, close_label='Dismiss',
+          hint=None, hold=False, role=None, width=None, focus_close=False):
+    """action: one label or a list; the LAST is the primary. keycaps=True draws the primary as the one key (blue, or
+    red with hold=True); the others are text. Without keycaps every action is text (e.g. Show).
+    close: None = by rule (warning and danger with no decision get the ✕), True or False to force it.
+    h keys: action (primary), action2 / action3 (text), close (the ✕)."""
+    kind, default_icon = TONES[tone]
+    acts = action if isinstance(action, (list, tuple)) else ([action] if action else [])
+    decision = keycaps and bool(acts)
+    if close is None:
+        close = tone in ('warning', 'danger') and not decision
     act = ''
-    if action:
-        acts = action if isinstance(action, (list, tuple)) else [action]
-        keys = ['action', 'action2', 'action3']
-        # botões de decisão à direita; a ação primária (última da lista) fica na extrema direita
-        last = len(acts) - 1
-        if keycaps:
-            act = ''.join(hit(h, keys[i], kc(a, 'tk blue' if i == last else 'tk'), r=8, g=0, pos='b')
-                          for i, a in enumerate(acts))
-        else:
-            act = ''.join(hit(h, keys[i], f'<a class="{"" if i == last else "sec"}">{a}</a>', r=6, g=0, pos='b')
-                          for i, a in enumerate(acts))
-        act = f'<span class="acts">{act}</span>'
-    return (f'<div class="toast" style="--tone:{var}" role="status">{ic(icon or default_icon)}<div style="flex:1;min-width:0"><b>{title}</b>'
-            f'<p>{desc}</p>{act}</div></div>')
+    if acts:
+        names = ['action', 'action2', 'action3']
+        prim = acts[-1] if keycaps else None
+        texts = acts[:-1] if keycaps else acts
+        out = ''
+        if hint:
+            out += f'<span class="hint"><span class="kc mini" aria-hidden="true"><span>esc</span></span>{hint}</span>'
+        # h keys follow the position in the list (action, action2, ...), as before
+        for n, a in enumerate(texts):
+            out += hit(h, names[n], f'<button class="lk" tabindex="-1">{a}</button>', r=7, g=0, pos='b')
+        if prim:
+            var = 'red hold' if hold else 'blue'
+            fill = '<i class="fill" aria-hidden="true"></i>' if hold else ''
+            # the system's small key (kc sm, 32 px, legend 10 px), the same as GET, ALLOW and CHANGE in the panel rows
+            out += hit(h, names[len(acts) - 1], f'<button class="kc sm {var}" tabindex="-1"><span>{prim}</span>{fill}</button>', r=11, g=2, pos='b')
+        act = f'<div class="acts">{out}</div>'
+    x = ''
+    if close:
+        ring = ' style="outline:2px solid var(--focus);outline-offset:1px"' if focus_close else ''
+        x = hit(h, 'close', f'<button class="iconbtn x" tabindex="-1" aria-label="{close_label}"{ring}>{ic("x")}</button>', r=8, g=0)
+    role = role or ('alert' if (tone in ('warning', 'danger') or decision) else 'status')
+    lab = f' aria-label="{title}"' if role == 'alertdialog' else ''
+    cls = 'toast' + (' has-x' if close else '') + (' blink' if tone == 'danger' else '')
+    stays = 'control' if (close or acts) else 'timed'
+    return (f'<div class="{cls}" style="--w:{width or ALERT_W}px" role="{role}"{lab} data-stays="{stays}">{lamp(tone)}{ic(icon or default_icon)}'
+            f'<div class="tx"><b>{title}</b><p>{desc}</p>{act}</div>' + (f'<span class="corner">{x}</span>' if x else '') + '</div>')
 
 
-def welcome_toast(static=True):
+def welcome_toast(static=True, width=None):
     """Aviso de boas-vindas (Idle, primeira vez): as seis teclas K E Y R E C descem em sequência (0,72 s no total,
-    bundle.css kr-welcome-press); sem movimento reduzido elas só aparecem paradas. static=True congela nos cartões."""
+    bundle.css kr-welcome-press); sem movimento reduzido elas só aparecem paradas. static=True congela nos cartões.
+    É um "tudo certo": luz verde antes do título, sem controle, some em 4 s."""
     cls = 'toast welcome static' if static else 'toast welcome'
-    return (f'<div class="{cls}" style="--tone:var(--success)" role="status">{wordmark()}'
-            f'<div><b>You’re all set</b><p>Nothing leaves your computer.</p></div></div>')
+    return (f'<div class="{cls}" style="--w:{width or ALERT_W}px" role="status" data-stays="timed">{wordmark()}'
+            f'<div><b>{lamp("success")}You’re all set</b><p>Nothing leaves your computer.</p></div></div>')
 
 
 # ---------------------------------------------------------------- Library (inside Settings, 360x520) · plan 04 §4.4
@@ -725,7 +955,7 @@ LIB = [('Today', [('meeting-2026-11-27', '12:47', '1,842 words · pt-BR', 'ok'),
 
 
 def library(h=None, menu_open=False, empty=False, os='mac'):
-    back = hit(h, 'back', f'<span style="display:flex;align-items:center;gap:2px;color:var(--focus)">{ic("left")}Back</span>', r=6, g=3, pos='t')
+    back = hit(h, 'back', f'<span style="display:flex;align-items:center;gap:2px;color:var(--text-secondary)">{ic("left")}Back</span>', r=6, g=3, pos='t')
     search = hit(h, 'search', f'<div class="search" style="background:var(--surface-sunken)">{ic("search")}Search recordings and transcripts</div>', r=7, g=3, blk=True, pos='tl')
     body = ''
     if empty:
@@ -758,7 +988,7 @@ def library(h=None, menu_open=False, empty=False, os='mac'):
         items = [('mopen', 'Open transcript'), ('mvideo', 'Open video'), ('mfolder', 'Show in folder'), ('mcopy', 'Copy transcript'),
                  ('mrerun', 'Re-transcribe…'), '-', ('mtrash', 'Move to Trash')]
         overlay = menu_list(items, width=200, h=h, style='position:absolute;right:20px;top:160px;z-index:5')
-    folder = hit(h, 'folder', f'<span style="display:flex;gap:6px;align-items:center;color:var(--focus)">{ic("folder")}Open recordings folder</span>', r=6, g=3, pos='r')
+    folder = hit(h, 'folder', f'<span style="display:flex;gap:6px;align-items:center;color:var(--text-secondary)">{ic("folder")}Open recordings folder</span>', r=6, g=3, pos='r')
     return (f'<div class="popup" style="position:relative;height:{SET_H}px;gap:8px">'
             f'<div class="hdr"><div style="display:flex;align-items:center;gap:12px">{back}<b style="{TITLE}">Recordings</b></div>'
             f'<span style="{MONO_SM};color:var(--text-secondary)">{"0" if empty else "14 · 3.2 GB"}</span></div>'
@@ -767,34 +997,19 @@ def library(h=None, menu_open=False, empty=False, os='mac'):
 
 
 # ---------------------------------------------------------------- About and updates (inside Settings, 360x440) · plan 04 §5.3
-def about(h=None, state='current'):
-    back = hit(h, 'back', f'<span style="display:flex;align-items:center;gap:2px;color:var(--focus)">{ic("left")}Back</span>', r=6, g=3, pos='t')
-    if state == 'available':
-        status = (f'<div style="display:flex;align-items:center;gap:8px">{ic("info", "color:var(--info)")}'
-                  '<b style="flex:1;font-weight:500">Version 1.1.0 is ready</b></div>'
-                  '<div class="well" style="gap:4px;padding:12px;font-size:12px;line-height:16px;color:var(--text-secondary)">'
-                  '<span>· Faster transcription on Apple silicon</span><span>· Search keeps your place in long transcripts</span>'
-                  '<span>· Fixes the meter freezing after sleep</span></div>'
-                  f'<span style="{CAPTION}">Installs when KEYREC restarts. Never during a recording.</span>')
-        action = hit(h, 'restart', kc('RESTART TO UPDATE', 'blue act'), r=12, g=4)
-    else:
-        status = (f'<div style="display:flex;align-items:center;gap:8px"><span class="ok" style="display:flex">{ic("circle-check")}</span>'
-                  f'<b style="flex:1;font-weight:500">Up to date</b><span style="{CAPTION}">checked 10 min ago</span></div>')
-        action = hit(h, 'check', kc('CHECK NOW', 'act'), r=12, g=4)
-    chan = hit(h, 'channel', select('Stable'), r=8, g=3, pos='l')
-    auto = hit(h, 'auto', toggle(True, label='Download updates automatically'), r=8, g=1, pos='l')
-    links = ('<span style="display:flex;gap:12px;font-size:11px;line-height:14px;white-space:nowrap">'
-             + hit(h, 'notes', '<span style="color:var(--focus)">Release notes</span>', r=6, g=2, pos='b')
-             + hit(h, 'licenses', '<span style="color:var(--focus)">Licenses</span>', r=6, g=2, pos='b') + '</span>')
-    return (f'<div class="popup" style="height:{PERM_H}px;gap:16px">'
+def about(h=None):
+    """Sobre (v1.6.4): atualização manual, sem auto-update (decisão de 2026-12-04; PKG-06 é futuro).
+    Diz como atualizar e leva à página de Releases do GitHub, o único host externo permitido."""
+    back = hit(h, 'back', f'<span style="display:flex;align-items:center;gap:2px;color:var(--text-secondary)">{ic("left")}Back</span>', r=6, g=3, pos='t')
+    release = hit(h, 'release', f'<span style="display:flex;align-items:center;gap:6px;color:var(--text-secondary)">{ic("download")}Download new version</span>', r=6, g=3, pos='r')
+    return (f'<div class="popup" style="height:{ABOUT_H}px;gap:16px">'
             f'<div class="hdr"><div style="display:flex;align-items:center;gap:12px">{back}<b style="{TITLE}">About</b></div></div>'
             '<div style="display:flex;align-items:center;gap:12px">'
             f'{wordmark(tag=False)}<span style="display:flex;flex-direction:column;gap:2px"><b style="font-weight:500">KEYREC 1.0.0</b>'
-            f'<span style="{CAPTION}">whisper.cpp 1.9.6</span></span></div>'
-            f'<div style="display:flex;flex-direction:column;gap:8px">{status}{links}</div>'
-            f'<div class="fx-clip-ok" style="display:flex;flex-direction:column;gap:4px"><span class="kr-label">Updates</span>'
-            f'{_row("Channel", chan)}{_row("Download updates automatically", auto)}</div>'
-            f'<div style="display:flex;justify-content:flex-end;margin-top:auto">{action}</div></div>')
+            f'<span style="{CAPTION}">Records and transcribes on this computer. Nothing leaves it.</span></span></div>'
+            '<div style="display:flex;flex-direction:column;gap:8px"><span class="kr-label">Updates</span>'
+            f'<span style="{CAPTION}">KEYREC updates by hand: download the newest release from GitHub and install it over this one.</span>'
+            f'{release}</div></div>')
 
 
 # ---------------------------------------------------------------- OS chrome around the pop-up (context, not app screens)

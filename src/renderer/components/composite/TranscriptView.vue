@@ -275,7 +275,7 @@ function onKeydown(event: KeyboardEvent): void {
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  color: var(--text-tertiary);
+  color: var(--text-secondary); /* the search icon: secondary, the placeholder stays tertiary */
   box-shadow: 0 0 0 0.5px var(--border-hairline);
   outline: var(--outline-contrast);
   outline-offset: -1px;

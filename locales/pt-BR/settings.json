@@ -74,6 +74,10 @@
     "emptyTitle": "Nenhuma gravação ainda",
     "emptyBody": "Aperte REC ou {shortcut} para fazer a primeira.",
     "noResults": "Nenhuma transcrição tem “{query}”.",
+    "loadErrorTitle": "Não foi possível ler a biblioteca",
+    "loadErrorBody": "As gravações continuam no disco.",
+    "searchError": "A busca não rodou. Tente de novo.",
+    "retry": "Tentar de novo",
     "openFolder": "Abrir pasta de gravações",
     "actionFailed": "Não deu certo. O arquivo pode ter mudado de lugar.",
     "retranscribing": "Transcrevendo de novo…"

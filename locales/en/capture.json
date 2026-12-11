@@ -24,9 +24,7 @@
     "displays": "Displays",
     "windows": "Windows",
     "mode": "Mode",
-    "rec": "REC",
-    "recName": "Record the selected area",
-    "regionKept": "Area selected. REC records it."
+    "regionKept": "Area kept for your next recording."
   },
   "unavailable": {
     "linuxLoopbackDisabled": "Not available on this system",

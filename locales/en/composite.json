@@ -16,8 +16,9 @@
   "sources": {
     "capture": "Mode",
     "audio": "Audio",
-    "screens": "Screens",
+    "screens": "Displays",
     "windows": "Windows",
+    "region": "Region",
     "noScreens": "No screens found.",
     "noWindows": "No windows found.",
     "portal": "The desktop will ask which screen to share when recording starts.",
@@ -31,6 +32,7 @@
     "deviceButton": "{channel}: {device}",
     "noDevice": "No device",
     "clipping": "Clipping",
-    "noSignal": "No signal"
+    "noSignal": "No signal",
+    "unavailable": "Unavailable"
   }
 }

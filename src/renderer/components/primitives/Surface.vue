@@ -3,8 +3,10 @@
   forms of the window.
 
     form="panel"  the 360px pop-up: 16px padding, a column with a 16px gap, radius 18.
-    form="pill"   the recording pill (248x48): a row, padding 0 6 0 12, gap 6, children never shrink,
-                  radius 999. The whole pill is a window drag handle; its buttons stay clickable.
+    form="pill"   the recording pill (248x48): a row, padding 0 16 at both ends, gap 6, children
+                  never shrink, radius 999. The whole pill is a window drag handle; its buttons stay
+                  clickable. The 16 puts the 30px cap at each end in the curve of the 24px end
+                  radius with 9px around it, and keeps its focus ring 4px inside (DESIGN_SPEC 4.4).
 
   The surface fills its parent. In the app the parent is the window (html, body and the app root are
   100% high), so it follows the window while main resizes it. Main decides how the window is blurred
@@ -74,7 +76,7 @@ withDefaults(
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 0 var(--space-3) 0 var(--space-5);
+  padding: 0 var(--space-6);
   border-radius: var(--radius-pill);
   /* The ⋯ button of the pill is 24px wide (IconButton reads this). */
   --kr-icon-button-inline-size: 24px;

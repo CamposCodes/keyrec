@@ -24,9 +24,7 @@
     "displays": "Telas",
     "windows": "Janelas",
     "mode": "Modo",
-    "rec": "REC",
-    "recName": "Gravar a área escolhida",
-    "regionKept": "Área escolhida. REC grava essa área."
+    "regionKept": "Área guardada para a próxima gravação."
   },
   "unavailable": {
     "linuxLoopbackDisabled": "Indisponível neste sistema",

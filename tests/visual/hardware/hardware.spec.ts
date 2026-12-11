@@ -24,8 +24,8 @@ import { KNOB_MOTION_DEFAULTS as motion } from '../../../src/renderer/components
 // UI-03b: the hardware controls in a real Chromium (docs/plan/05-test-strategy.md sections 4.3, 9, 10).
 //
 // jsdom draws no component CSS, so everything the stylesheet decides is measured here: the layout
-// box of the pin, the sprite of each theme, the frames of the knob sheet and the positions of its
-// dots and labels, the walk of the pin frame by frame, the drag and the spring of the knob in a real
+// box of the lever, the sprites of each theme, the frames of the knob sheet and the positions of its
+// dots and labels, the spring and the drag of the lever, the drag and the spring of the knob in a real
 // event loop, the press, the focus rings, the reduced-motion and forced-colors drawing. The page is
 // the story page of the controls (tests/visual/hardware/index.html, drawn by
 // src/renderer/components/hardware/HardwareGallery.vue). A Vite dev server starts for the run and
@@ -208,36 +208,40 @@ async function focusByKeyboard(page: Page, target: Locator): Promise<void> {
     .toBe(true)
 }
 
-interface Stamp {
-  readonly frame: string
-  readonly at: number
-}
-
-/** Starts recording every change of the frame of a pin, with the time of each. */
-const recordFrames = (pin: Locator): Promise<void> =>
-  pin.evaluate((element) => {
-    const stamps: { frame: string; at: number }[] = [
-      { frame: element.getAttribute('data-frame') ?? '', at: performance.now() },
-    ]
-    new MutationObserver(() => {
-      stamps.push({ frame: element.getAttribute('data-frame') ?? '', at: performance.now() })
-    }).observe(element, { attributes: true, attributeFilter: ['data-frame'] })
-    Reflect.set(element, '__stamps', stamps)
+/** The angle the arm of a lever shows now, in degrees: minus the throw is off, plus it is on. */
+const armAngle = (pin: Locator): Promise<number> =>
+  pin.locator('.pin-switch__arm').evaluate((element) => {
+    const matrix = getComputedStyle(element).transform
+    const [a = Number.NaN, b = Number.NaN] =
+      /^matrix\(([^)]*)\)$/.exec(matrix)?.[1]?.split(',').map(Number) ?? []
+    return (Math.atan2(b, a) * 180) / Math.PI
   })
 
-const readFrames = (pin: Locator): Promise<Stamp[]> =>
-  pin.evaluate((element) => Reflect.get(element, '__stamps') as { frame: string; at: number }[])
+/** The opacity of the lit base over the base: 0 is the slit out, 1 is the slit lit. */
+const lightOf = async (pin: Locator): Promise<number> =>
+  Number.parseFloat(await css(pin.locator('.pin-switch__light'), 'opacity'))
 
-const frameNumbers = async (pin: Locator): Promise<string[]> =>
-  (await readFrames(pin)).map((stamp) => stamp.frame)
+/** Starts recording the angle of the arm on every frame, from now. */
+const recordAngles = (pin: Locator): Promise<void> =>
+  pin.locator('.pin-switch__arm').evaluate((element) => {
+    const angles: number[] = []
+    const sample = (): void => {
+      const [a = 0, b = 0] =
+        /^matrix\(([^)]*)\)$/
+          .exec(getComputedStyle(element).transform)?.[1]
+          ?.split(',')
+          .map(Number) ?? []
+      angles.push((Math.atan2(b, a) * 180) / Math.PI)
+      if (angles.length < 40) requestAnimationFrame(sample)
+    }
+    sample()
+    Reflect.set(element, '__angles', angles)
+  })
 
-/** The layout box that a pin leaves to its neighbours: its size plus its (negative) margins. */
-async function layoutBox(pin: Locator): Promise<[number, number]> {
-  return [
-    (await px(pin, 'width')) + (await px(pin, 'margin-left')) + (await px(pin, 'margin-right')),
-    (await px(pin, 'height')) + (await px(pin, 'margin-top')) + (await px(pin, 'margin-bottom')),
-  ]
-}
+const readAngles = (pin: Locator): Promise<number[]> =>
+  pin
+    .locator('.pin-switch__arm')
+    .evaluate((element) => Reflect.get(element, '__angles') as number[])
 
 interface Drawn {
   readonly lower: number
@@ -385,7 +389,7 @@ test.describe('the policy of the app', () => {
     expect(response).toContain("style-src 'self'")
     // The page is complete: the controls are drawn from their stylesheets and their bound styles.
     const pin = pinIn(page, 'light', 'sm', 'on')
-    expect(await px(pin, 'width')).toBe(44)
+    expect(await px(pin, 'width')).toBe(36)
     const unit = page.getByTestId('unit-countdown-light')
     await expectDrawnAt(unit, 1, 4)
     expect(await violations(page)).toEqual([])
@@ -417,47 +421,77 @@ test.describe('the policy of the app', () => {
 // PinSwitch (DESIGN_SPEC 3.5)
 // ---------------------------------------------------------------------------------------------
 
-test.describe('PinSwitch: the box', () => {
+test.describe('PinSwitch: the box of the lever (DESIGN_SPEC 3.5)', () => {
   test.beforeEach(async ({ gallery }) => {
     await gallery.open()
   })
 
-  test('is a 44px square (64px for md) that leaves a layout box of 24x28 (40x52)', async ({
+  test('is a 36x30 box (58x48 for md) with no margin, the sprite square overhanging it', async ({
     gallery,
   }) => {
     const { page } = gallery
     const sm = pinIn(page, 'light', 'sm', 'off')
     const md = pinIn(page, 'light', 'md', 'off')
 
-    expect(await px(sm, 'width')).toBe(44)
-    expect(await px(sm, 'height')).toBe(44)
-    expect(await layoutBox(sm)).toEqual([24, 28])
-    expect(await px(md, 'width')).toBe(64)
-    expect(await px(md, 'height')).toBe(64)
-    expect(await layoutBox(md)).toEqual([40, 52])
-    // The button keeps the whole square to take the pointer.
-    expect(await sm.boundingBox()).toMatchObject({ width: 44, height: 44 })
-    expect(await md.boundingBox()).toMatchObject({ width: 64, height: 64 })
+    expect(await sm.boundingBox()).toMatchObject({ width: 36, height: 30 })
+    expect(await md.boundingBox()).toMatchObject({ width: 58, height: 48 })
+    for (const pin of [sm, md]) {
+      expect(await css(pin, 'margin')).toBe('0px')
+    }
+    const art = sm.locator('.pin-switch__art')
+    expect(await art.boundingBox()).toMatchObject({ width: 40, height: 40 })
+    expect(await md.locator('.pin-switch__art').boundingBox()).toMatchObject({
+      width: 64,
+      height: 64,
+    })
   })
 
-  test('takes 28px of a row of Idle, which is what the pin needs', async ({ gallery }) => {
+  test('takes the pointer 1px above and below its box at sm: a hit box 32px tall', async ({
+    gallery,
+  }) => {
+    const { page } = gallery
+    const pin = pinIn(page, 'light', 'sm', 'off')
+    const box = await pin.boundingBox()
+    if (box === null) throw new Error('The pin is not on screen.')
+    const hit = (x: number, y: number) =>
+      page.evaluate(
+        ([px, py]) =>
+          document.elementFromPoint(px ?? 0, py ?? 0)?.closest('[role="switch"]') ?? null,
+        [x, y],
+      )
+    const name = (x: number, y: number) =>
+      page.evaluate(
+        ([px, py]) =>
+          document
+            .elementFromPoint(px ?? 0, py ?? 0)
+            ?.closest('[role="switch"]')
+            ?.getAttribute('aria-label') ?? null,
+        [x, y],
+      )
+    const middle = box.x + box.width / 2
+
+    expect(await name(middle, box.y - 0.5)).toBe('Example off')
+    expect(await name(middle, box.y + box.height + 0.5)).toBe('Example off')
+    expect(await hit(middle, box.y - 2)).toBeNull()
+    expect(await hit(middle, box.y + box.height + 2)).toBeNull()
+  })
+
+  test('sits in a 32px row of Idle, which is what its hit box needs', async ({ gallery }) => {
     const rows = gallery.page.getByTestId('rows-light')
     const lines = await rows.locator('.gallery__line').all()
 
     for (const line of lines) {
       const box = await line.boundingBox()
-      expect(box?.height).toBe(28)
-      const pin = line.getByRole('switch')
-      // The margin box of the pin is the row: it neither grows the row nor leaves a gap in it.
-      expect((await layoutBox(pin))[1]).toBe(28)
+      expect(box?.height).toBe(32)
+      const pin = await line.getByRole('switch').boundingBox()
+      // Centred: the box of the lever leaves 1px above and below, which its hit box takes.
+      expect((pin?.y ?? 0) - (box?.y ?? 0)).toBe(1)
     }
     const [first, second] = await Promise.all(lines.map((line) => line.boundingBox()))
-    expect((second?.y ?? 0) - (first?.y ?? 0)).toBe(28)
+    expect((second?.y ?? 0) - (first?.y ?? 0)).toBe(32)
   })
 
-  test('is not selectable text, and does not scroll the page under a flick', async ({
-    gallery,
-  }) => {
+  test('is not selectable text, and does not pan the page under a drag', async ({ gallery }) => {
     const pin = pinIn(gallery.page, 'light', 'sm', 'off')
 
     expect(await css(pin, 'touch-action')).toBe('none')
@@ -468,8 +502,10 @@ test.describe('PinSwitch: the box', () => {
   test('shows the constants that the script reads, on the control itself', async ({ gallery }) => {
     const pin = pinIn(gallery.page, 'light', 'sm', 'off')
 
-    expect((await css(pin, '--pin-frame-step')).trim()).toBe('30ms')
-    expect((await css(pin, '--pin-flick-threshold')).trim()).toBe('10px')
+    expect((await css(pin, '--pin-throw')).trim()).toBe('26')
+    expect((await css(pin, '--pin-preload')).trim()).toBe('4')
+    expect((await css(pin, '--pin-drag-slop')).trim()).toBe('3px')
+    expect((await css(pin, '--pin-rubber-band')).trim()).toBe('0.55')
   })
 })
 
@@ -479,40 +515,33 @@ test.describe('PinSwitch: the sprites of the theme (DESIGN_SPEC 3.5)', () => {
   })
 
   for (const theme of THEMES) {
-    const base = theme === 'light' ? 'pin-w' : 'pin-d'
+    const base = theme === 'light' ? 'alav-base-w' : 'alav-base-d'
 
-    test(`${theme}: the five frames come from the ${theme} base, the current one at full size`, async ({
+    test(`${theme}: the base and the lit base of the ${theme} theme, the one pin of both`, async ({
       gallery,
     }) => {
-      const { page } = gallery
-      for (const [state, frame] of [
-        ['off', 0],
-        ['on', 4],
-      ] as const) {
-        const image = pinIn(page, theme, 'sm', state).locator('.pin-switch__pin')
-        const layers = (await css(image, 'background-image')).match(/url\("[^"]+"\)/g) ?? []
+      const pin = pinIn(gallery.page, theme, 'sm', 'off')
 
-        expect(layers, `${theme} ${state}`).toHaveLength(5)
-        layers.forEach((layer, index) => {
-          expect(layer).toContain(`/keycaps/hw/${base}-${String(index)}.webp`)
-        })
-        const sizes = (await css(image, 'background-size')).split(',').map((size) => size.trim())
-        expect(
-          sizes.flatMap((size, index) => (size === '100% 100%' ? [index] : [])),
-          `${theme} ${state}`,
-        ).toEqual([frame])
-        expect(sizes.filter((size) => size === '0px 0px')).toHaveLength(4)
-      }
+      expect(await css(pin.locator('.pin-switch__base'), 'background-image')).toContain(
+        `/keycaps/hw/${base}.webp`,
+      )
+      expect(await css(pin.locator('.pin-switch__light'), 'background-image')).toContain(
+        `/keycaps/hw/${base}-on.webp`,
+      )
+      expect(await css(pin.locator('.pin-switch__arm'), 'background-image')).toContain(
+        '/keycaps/hw/alav-pino.webp',
+      )
     })
   }
 
-  test('the frames are 144px squares, so that every frame is the same picture size', async ({
-    gallery,
-  }) => {
+  test('the sprites are 192px squares, so that they lie on one another', async ({ gallery }) => {
     const { page } = gallery
-    const image = pinIn(page, 'dark', 'md', 'on').locator('.pin-switch__pin')
-    const urls = ((await css(image, 'background-image')).match(/url\("([^"]+)"\)/g) ?? []).map(
-      (layer) => /url\("([^"]+)"\)/.exec(layer)?.[1] ?? '',
+    const pin = pinIn(page, 'dark', 'md', 'on')
+    const urls = await Promise.all(
+      ['.pin-switch__arm', '.pin-switch__base', '.pin-switch__light'].map(async (layer) => {
+        const image = await css(pin.locator(layer), 'background-image')
+        return /url\("([^"]+)"\)/.exec(image)?.[1] ?? ''
+      }),
     )
 
     const sizes = await page.evaluate(
@@ -527,7 +556,7 @@ test.describe('PinSwitch: the sprites of the theme (DESIGN_SPEC 3.5)', () => {
         ),
       urls,
     )
-    expect(sizes).toEqual(Array.from({ length: 5 }, () => [144, 144]))
+    expect(sizes).toEqual(Array.from({ length: 3 }, () => [192, 192]))
   })
 
   test('follows the OS theme when no ancestor sets data-theme', async ({ gallery }) => {
@@ -537,91 +566,101 @@ test.describe('PinSwitch: the sprites of the theme (DESIGN_SPEC 3.5)', () => {
         panel.removeAttribute('data-theme')
       }
     })
-    const image = pinIn(page, 'light', 'sm', 'off').locator('.pin-switch__pin')
+    const image = pinIn(page, 'light', 'sm', 'off').locator('.pin-switch__base')
 
     await page.emulateMedia({ colorScheme: 'dark' })
-    await expect.poll(() => css(image, 'background-image')).toContain('/pin-d-0.webp')
+    await expect.poll(() => css(image, 'background-image')).toContain('/alav-base-d.webp')
 
     await page.emulateMedia({ colorScheme: 'light' })
-    await expect.poll(() => css(image, 'background-image')).toContain('/pin-w-0.webp')
+    await expect.poll(() => css(image, 'background-image')).toContain('/alav-base-w.webp')
   })
 
-  test('draws the contact shadow of the token on the pin', async ({ gallery }) => {
-    const image = pinIn(gallery.page, 'light', 'sm', 'on').locator('.pin-switch__pin')
+  test('draws the contact shadows of the tokens: the base of the theme, and the arm', async ({
+    gallery,
+  }) => {
+    const light = pinIn(gallery.page, 'light', 'sm', 'on')
+    const dark = pinIn(gallery.page, 'dark', 'sm', 'on')
 
-    expect(await css(image, 'filter')).toBe('drop-shadow(rgba(0, 0, 0, 0.3) 0px 3px 3px)')
+    expect(await css(light.locator('.pin-switch__base'), 'filter')).toBe(
+      'drop-shadow(rgba(0, 0, 0, 0.28) 0px 3px 3px)',
+    )
+    expect(await css(dark.locator('.pin-switch__base'), 'filter')).toBe(
+      'drop-shadow(rgba(255, 255, 255, 0.3) 0px 0px 0.6px) drop-shadow(rgba(0, 0, 0, 0.5) 0px 3px 4px)',
+    )
+    expect(await css(light.locator('.pin-switch__arm'), 'filter')).toBe(
+      'drop-shadow(rgba(0, 0, 0, 0.22) 0px 2px 2px)',
+    )
   })
 })
 
-test.describe('PinSwitch: a click, a flick and the keys (DESIGN_SPEC 3.5)', () => {
+test.describe('PinSwitch: a click, a drag and the keys (DESIGN_SPEC 3.5)', () => {
   test.beforeEach(async ({ gallery }) => {
     await gallery.open()
   })
 
-  test('walks the frames 1, 2, 3, 4 about 30ms apart, and the state is the new one at once', async ({
+  test('rests at -26° off and +26° on, with the slit out and lit', async ({ gallery }) => {
+    const { page } = gallery
+    const off = pinIn(page, 'light', 'md', 'off')
+    const on = pinIn(page, 'light', 'md', 'on')
+
+    expect(await armAngle(off)).toBeCloseTo(-26, 1)
+    expect(await lightOf(off)).toBe(0)
+    expect(await armAngle(on)).toBeCloseTo(26, 1)
+    await expect.poll(() => lightOf(on)).toBe(1)
+  })
+
+  test('springs across on a click: the state is the new one at once, the light comes on late', async ({
     gallery,
   }) => {
     const pin = pinIn(gallery.page, 'light', 'sm', 'off')
-    await recordFrames(pin)
+    await recordAngles(pin)
 
     await pin.click()
     await expect(pin).toBeChecked()
-    await expect.poll(() => pin.getAttribute('data-frame')).toBe('4')
+    await expect.poll(() => armAngle(pin)).toBeCloseTo(26, 1)
+    await expect.poll(() => lightOf(pin)).toBe(1)
 
-    const stamps = await readFrames(pin)
-    expect(stamps.map((stamp) => stamp.frame)).toEqual(['0', '1', '2', '3', '4'])
-    for (let index = 2; index < stamps.length; index += 1) {
-      // setTimeout never fires early; a busy machine fires it late, so there is no upper bound
-      // on one step, only on the whole walk.
-      expect((stamps[index]?.at ?? 0) - (stamps[index - 1]?.at ?? 0)).toBeGreaterThanOrEqual(25)
-    }
-    expect((stamps[4]?.at ?? 0) - (stamps[1]?.at ?? 0)).toBeLessThan(1_000)
+    // The arm went through the middle, frame by frame: no jump from one side to the other.
+    const angles = await readAngles(pin)
+    expect(angles.some((angle) => angle > -20 && angle < 20)).toBe(true)
+    // The press gave toward on before the release (it is never further off than -26).
+    expect(Math.min(...angles)).toBeGreaterThan(-26.5)
   })
 
-  test('walks back when it is clicked again, from 4 to 0', async ({ gallery }) => {
-    const pin = pinIn(gallery.page, 'light', 'sm', 'on')
-    await recordFrames(pin)
-
-    await pin.click()
-    await expect(pin).not.toBeChecked()
-    await expect.poll(() => pin.getAttribute('data-frame')).toBe('0')
-
-    expect(await frameNumbers(pin)).toEqual(['4', '3', '2', '1', '0'])
-  })
-
-  test('is instant under reduced motion', async ({ gallery }) => {
+  test('jumps under reduced motion', async ({ gallery }) => {
     const { page } = gallery
     await emulate(page, { reducedMotion: 'reduce' })
     const pin = pinIn(page, 'light', 'sm', 'off')
-    await recordFrames(pin)
 
     await pin.click()
     await expect(pin).toBeChecked()
-    await expect.poll(() => pin.getAttribute('data-frame')).toBe('4')
+    await nextFrames(page, 1)
 
-    expect(await frameNumbers(pin)).toEqual(['0', '4'])
+    expect(await armAngle(pin)).toBeCloseTo(26, 1)
+    expect(await lightOf(pin)).toBe(1)
   })
 
   for (const key of ['Space', 'Enter']) {
-    test(`flips at once, with no walk, on ${key}`, async ({ gallery }) => {
+    test(`flips at once, with no motion, on ${key}`, async ({ gallery }) => {
       const { page } = gallery
       const pin = pinIn(page, 'dark', 'md', 'off')
       await focusByKeyboard(page, pin)
-      await recordFrames(pin)
 
       await page.keyboard.press(key)
-
       await expect(pin).toBeChecked()
-      await expect.poll(() => pin.getAttribute('data-frame')).toBe('4')
-      expect(await frameNumbers(pin)).toEqual(['0', '4'])
+      await nextFrames(page, 1)
+      expect(await armAngle(pin)).toBeCloseTo(26, 1)
+      expect(await lightOf(pin)).toBe(1)
 
       await page.keyboard.press(key)
       await expect(pin).not.toBeChecked()
-      expect(await frameNumbers(pin)).toEqual(['0', '4', '0'])
+      await nextFrames(page, 1)
+      expect(await armAngle(pin)).toBeCloseTo(-26, 1)
+      expect(await lightOf(pin)).toBe(0)
     })
   }
 
-  test('sets the state while the press is still down when it travels 10px up, and down again', async ({
+  test('follows the pointer 1:1 while dragged, and lands on the side it is let go on', async ({
     gallery,
   }) => {
     const { page } = gallery
@@ -630,91 +669,71 @@ test.describe('PinSwitch: a click, a flick and the keys (DESIGN_SPEC 3.5)', () =
 
     await page.mouse.move(x, y)
     await page.mouse.down()
-    await page.mouse.move(x, y - 6, { steps: 2 })
+    await page.mouse.move(x + 4, y, { steps: 2 })
+    await page.mouse.move(x + 12, y, { steps: 4 })
+    // The drag starts (at 4px) from where the arm is: between -26° and the -22° of the press.
+    // From there, 8px over the 25.8px from the pivot to the knurl of md: 17.8°.
+    const turned = (8 / (0.4029 * 64)) * (180 / Math.PI)
+    const angle = await armAngle(pin)
+    expect(angle).toBeGreaterThan(-26 + turned - 0.5)
+    expect(angle).toBeLessThan(-22 + turned + 0.5)
     await expect(pin).not.toBeChecked()
 
-    await page.mouse.move(x, y - 14, { steps: 3 })
-    // Up is on, and the pointer has not been released.
-    await expect(pin).toBeChecked()
-    await expect.poll(() => pin.getAttribute('data-frame')).toBe('4')
-
+    await page.mouse.move(x + 30, y, { steps: 4 })
+    await restPointer(page)
     await page.mouse.up()
-    // The release and the click that comes with it do not toggle it back.
-    await expect(pin).toBeChecked()
 
-    await page.mouse.down()
-    await page.mouse.move(x, y + 14, { steps: 3 })
-    await expect(pin).not.toBeChecked()
-    await page.mouse.up()
-    await expect(pin).not.toBeChecked()
-    await expect.poll(() => pin.getAttribute('data-frame')).toBe('0')
+    await expect(pin).toBeChecked()
+    await expect.poll(() => armAngle(pin)).toBeCloseTo(26, 1)
+    // The click that comes with the release does not toggle it back.
+    await expect(pin).toBeChecked()
   })
 
-  test('takes the flick even when the pointer leaves the pin', async ({ gallery }) => {
+  test('springs back when a slow drag does not cross the middle', async ({ gallery }) => {
+    const { page } = gallery
+    const pin = pinIn(page, 'light', 'md', 'on')
+    const { x, y } = await centerOf(pin)
+
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x - 10, y, { steps: 4 })
+    await restPointer(page)
+    await page.mouse.up()
+
+    await expect(pin).toBeChecked()
+    await expect.poll(() => armAngle(pin)).toBeCloseTo(26, 1)
+  })
+
+  test('keeps following the drag when the pointer leaves the switch', async ({ gallery }) => {
     const { page } = gallery
     const pin = pinIn(page, 'light', 'sm', 'off')
     const { x, y } = await centerOf(pin)
 
     await page.mouse.move(x, y)
     await page.mouse.down()
-    // Far to the right and up: out of the pin, which has the pointer captured.
-    await page.mouse.move(x + 300, y - 40, { steps: 5 })
+    // Far to the right and down: out of the switch, which has the pointer captured.
+    await page.mouse.move(x + 300, y + 40, { steps: 6 })
+    // The rubber band holds it short of twice the throw.
+    const angle = await armAngle(pin)
+    expect(angle).toBeGreaterThan(26)
+    expect(angle).toBeLessThan(52)
+    await page.mouse.up()
 
     await expect(pin).toBeChecked()
-    await page.mouse.up()
   })
 
-  test('is a click when the press travels less than 10px', async ({ gallery }) => {
+  test('is a tap when the press travels less than 3px', async ({ gallery }) => {
     const { page } = gallery
     const pin = pinIn(page, 'light', 'sm', 'off')
     const { x, y } = await centerOf(pin)
 
     await page.mouse.move(x, y)
     await page.mouse.down()
-    await page.mouse.move(x + 2, y - 5)
+    await page.mouse.move(x + 2, y + 5)
     await expect(pin).not.toBeChecked()
     await page.mouse.up()
 
     await expect(pin).toBeChecked()
-  })
-
-  test('takes the click on the square that its margins gave away, which is empty sprite', async ({
-    gallery,
-  }) => {
-    const { page } = gallery
-    const pin = pinIn(page, 'light', 'sm', 'off')
-    const box = await pin.boundingBox()
-    if (box === null) throw new Error('The pin is not on screen.')
-
-    // 6px inside a corner of the 44px square (the corner itself is rounded away): transparent
-    // padding of the sprite, and still the pin.
-    await page.mouse.click(box.x + 6, box.y + 6)
-
-    await expect(pin).toBeChecked()
-  })
-
-  test('turns around from the frame it shows when clicked in the middle of a walk', async ({
-    gallery,
-  }) => {
-    const { page } = gallery
-    const pin = pinIn(page, 'light', 'md', 'off')
-    await recordFrames(pin)
-
-    // Two clicks 45ms apart, from the page itself: the second lands between two frames of the walk.
-    await pin.evaluate(async (element) => {
-      element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
-      await new Promise((done) => setTimeout(done, 45))
-      element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
-    })
-    await expect(pin).not.toBeChecked()
-    await expect.poll(() => pin.getAttribute('data-frame')).toBe('0')
-
-    // However the timers fell, the pin never jumped: every change of the frame is one step.
-    const frames = (await frameNumbers(pin)).map(Number)
-    expect(frames.length).toBeGreaterThan(3)
-    for (let index = 1; index < frames.length; index += 1) {
-      expect(Math.abs((frames[index] ?? 0) - (frames[index - 1] ?? 0))).toBe(1)
-    }
   })
 })
 
@@ -723,7 +742,7 @@ test.describe('PinSwitch: focus and disabled (DESIGN_SPEC 3.5, 6)', () => {
     await gallery.open()
   })
 
-  test('draws the ring 2px, 6px inside the square, in the focus color of the theme', async ({
+  test('draws the ring 2px, 2px outside the box, in the focus color of the theme', async ({
     gallery,
   }) => {
     const { page } = gallery
@@ -736,14 +755,14 @@ test.describe('PinSwitch: focus and disabled (DESIGN_SPEC 3.5, 6)', () => {
 
       expect(await css(pin, 'outline-style')).toBe('solid')
       expect(await px(pin, 'outline-width')).toBe(2)
-      expect(await px(pin, 'outline-offset')).toBe(-6)
+      expect(await px(pin, 'outline-offset')).toBe(2)
       expect(await css(pin, 'outline-color')).toBe(color)
       await pin.blur()
       expect(await css(pin, 'outline-style')).toBe('none')
     }
   })
 
-  test('draws no ring when the pin is clicked', async ({ gallery }) => {
+  test('draws no ring when the switch is clicked', async ({ gallery }) => {
     const pin = pinIn(gallery.page, 'light', 'sm', 'off')
 
     await pin.click()
@@ -751,27 +770,31 @@ test.describe('PinSwitch: focus and disabled (DESIGN_SPEC 3.5, 6)', () => {
     expect(await css(pin, 'outline-style')).toBe('none')
   })
 
-  test('fades a disabled pin to 40%, and neither a click nor a key nor a flick moves it', async ({
+  test('fades a disabled switch to 40% with its light out, and nothing moves it', async ({
     gallery,
   }) => {
     const { page } = gallery
     const pin = pinIn(page, 'light', 'sm', 'disabled-off')
+    const onButOut = pinIn(page, 'light', 'sm', 'disabled-on')
 
     expect(await pin.isDisabled()).toBe(true)
     expect(await css(pin, 'opacity')).toBe('0.4')
     expect(await css(pin, 'cursor')).toBe('default')
+    // On, but unavailable: the lever says on, the slit stays out.
+    expect(await armAngle(onButOut)).toBeCloseTo(26, 1)
+    expect(await lightOf(onButOut)).toBe(0)
 
     const { x, y } = await centerOf(pin)
     await page.mouse.move(x, y)
     await page.mouse.down()
-    await page.mouse.move(x, y - 20, { steps: 4 })
+    await page.mouse.move(x + 30, y, { steps: 4 })
     await page.mouse.up()
     await pin.click({ force: true })
     await pin.focus()
     await page.keyboard.press('Space')
 
     await expect(pin).not.toBeChecked()
-    expect(await pin.getAttribute('data-frame')).toBe('0')
+    expect(await armAngle(pin)).toBeCloseTo(-26, 1)
   })
 
   test('is a tab stop in the order of the page, and a disabled one is not', async ({ gallery }) => {
@@ -1457,9 +1480,11 @@ test.describe('accessibility modes (DESIGN_SPEC 6)', () => {
     expect(await css(unit.locator('.knob__frame').first(), 'background-image')).toContain(
       'nk-crista-sheet.webp',
     )
-    const pin = pinIn(page, 'light', 'sm', 'on').locator('.pin-switch__pin')
+    const pin = pinIn(page, 'light', 'sm', 'on').locator('.pin-switch__art')
     expect(await css(pin, 'forced-color-adjust')).toBe('none')
-    expect(await css(pin, 'background-image')).toContain('pin-w-0.webp')
+    expect(await css(pin.locator('.pin-switch__base'), 'background-image')).toContain(
+      'alav-base-w.webp',
+    )
 
     // The text and the dots are the palette of the user.
     const canvasText = await color('CanvasText')
@@ -1516,8 +1541,8 @@ test.describe('accessibility modes (DESIGN_SPEC 6)', () => {
     const { page } = gallery
     await page.emulateMedia({ forcedColors: 'active' })
 
-    const dark = pinIn(page, 'dark', 'sm', 'on').locator('.pin-switch__pin')
-    expect(await css(dark, 'background-image')).toContain('pin-d-0.webp')
+    const dark = pinIn(page, 'dark', 'sm', 'on').locator('.pin-switch__base')
+    expect(await css(dark, 'background-image')).toContain('alav-base-d.webp')
   })
 })
 

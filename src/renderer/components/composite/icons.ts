@@ -4,7 +4,7 @@
  * no dependency (`lucide-vue-next` would be a DEP-AMEND).
  *
  * Where they come from. The set is the Icons group of the design system (docs/design/design-system/
- * project/assets/Icons: 22 icons, 24x24, drawn at 16px with a 1.75 stroke), and the paths are the
+ * project/assets/Icons: 24 icons, 24x24, drawn at 16px with a 1.75 stroke), and the paths are the
  * ones that group holds, so the app looks like the design. They are an earlier revision of Lucide:
  * twelve of the first 21 differ from the files of the current release (lucide-static 1.84.0), a few only
  * in the order of the elements, most in redrawn geometry (pause, play, volume, mic-off ...). The
@@ -39,6 +39,15 @@ export const ICONS = {
       ['path', { d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3' }],
       ['path', { d: 'M12 9v4' }],
       ['path', { d: 'M12 17h.01' }],
+    ],
+  },
+  'app-window': {
+    lucide: 'app-window',
+    nodes: [
+      ['rect', { x: '2', y: '4', width: '20', height: '16', rx: '2' }],
+      ['path', { d: 'M10 4v4' }],
+      ['path', { d: 'M2 8h20' }],
+      ['path', { d: 'M6 4v4' }],
     ],
   },
   check: {
@@ -161,6 +170,15 @@ export const ICONS = {
   play: {
     lucide: 'play',
     nodes: [['path', { d: 'M6 3l14 9-14 9V3Z' }]],
+  },
+  scan: {
+    lucide: 'scan',
+    nodes: [
+      ['path', { d: 'M3 7V5a2 2 0 0 1 2-2h2' }],
+      ['path', { d: 'M17 3h2a2 2 0 0 1 2 2v2' }],
+      ['path', { d: 'M21 17v2a2 2 0 0 1-2 2h-2' }],
+      ['path', { d: 'M7 21H5a2 2 0 0 1-2-2v-2' }],
+    ],
   },
   search: {
     lucide: 'search',

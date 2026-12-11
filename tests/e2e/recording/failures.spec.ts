@@ -72,15 +72,17 @@ test.describe('recording faults', () => {
     await expect
       .poll(warnings, { timeout: 15_000 })
       .toContainEqual(expect.objectContaining({ kind: 'micDisconnected' }))
-    // The warning shows right under the pill (Jornada 12), with the struck microphone, and the
-    // pill's window grows to the 280px toast while it is there, then goes back to 248x48.
+    // The warning shows right under the pill (Jornada 12), with the struck microphone, as wide as the
+    // pill (DESIGN_SPEC 3.7): the pill's window grows down while it is there. A warning stays until
+    // its ✕ is used, and then the window goes back to 248x48.
     const toast = popup.locator('.kr-toast-host--pill .kr-toast', {
       hasText: 'Microphone disconnected',
     })
     await expect(toast).toBeVisible()
     await expect(toast.locator('svg.kr-toast__icon')).toHaveAttribute('data-icon', 'mic-off')
-    await expect.poll(() => popupSize(app)).toMatchObject({ width: 280 })
-    expect((await popupSize(app))?.height).toBeGreaterThan(48 + 12)
+    await expect.poll(async () => (await popupSize(app))?.height ?? 0).toBeGreaterThan(48 + 12)
+    expect((await popupSize(app))?.width).toBe(248)
+    await toast.getByRole('button', { name: 'Dismiss' }).click()
     await expect.poll(() => popupSize(app), { timeout: 10_000 }).toEqual({ width: 248, height: 48 })
     // Still recording, and still writing, after the microphone went away.
     const bytes = async () => (await manifests(workDir))[0]?.data.bytes ?? 0
@@ -160,7 +162,7 @@ test.describe('recording faults', () => {
     await useVideos(next.app, workDir)
     await expect(next.popup.getByText('Recording recovered')).toBeVisible({ timeout: 30_000 })
     // The notice draws Discard and Recover (Jornada 06); Discard sends the partial to the trash.
-    await next.popup.locator('.kr-toast__secondary').click()
+    await next.popup.locator('.kr-toast__text').click()
     // The shell seam records the trash instead of emptying the folder: the partial was asked for.
     // The toast sends the discard and goes away at once, so the trash is waited for.
     const [only] = await manifests(workDir)

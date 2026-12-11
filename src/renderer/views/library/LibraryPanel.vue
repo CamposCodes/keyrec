@@ -54,6 +54,10 @@ const api = (): LibraryApi => props.api ?? window.keyrec
 const items = ref<readonly LibraryRecording[]>([])
 const total = ref(0)
 const loaded = ref(false)
+/** The list could not be read: an error with a retry, never the empty state (DESIGN_SPEC 4.8). */
+const loadError = ref(false)
+/** The last search failed: an error line, never "no results". */
+const searchError = ref(false)
 const query = ref('')
 const hits = ref<readonly LibrarySearchHit[] | null>(null)
 const openMenu = ref<string | null>(null)
@@ -66,6 +70,7 @@ const groups = computed(() => groupRecordings(items.value))
 const searching = computed(() => query.value.trim() !== '')
 
 async function load(): Promise<void> {
+  loadError.value = false
   try {
     const page = await api().library.list({ limit: 200 })
     items.value = page.items
@@ -73,6 +78,7 @@ async function load(): Promise<void> {
     totalBytes.value = page.totalBytes
   } catch {
     items.value = []
+    loadError.value = true
   } finally {
     loaded.value = true
   }
@@ -83,6 +89,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 let searchSeq = 0
 watch(query, (text) => {
   if (timer !== undefined) clearTimeout(timer)
+  searchError.value = false
   if (text.trim() === '') {
     hits.value = null
     return
@@ -95,7 +102,9 @@ watch(query, (text) => {
         if (seq === searchSeq) hits.value = page.hits
       })
       .catch(() => {
-        if (seq === searchSeq) hits.value = []
+        if (seq !== searchSeq) return
+        hits.value = null
+        searchError.value = true
       })
   }, 150)
 })
@@ -263,10 +272,24 @@ function setMenu(id: string, open: boolean): void {
             </button>
           </li>
         </ul>
+        <p v-else-if="searchError" class="kr-library__none" role="alert">
+          {{ t('settings.library.searchError') }}
+        </p>
         <p v-else-if="hits" class="kr-library__none">
           {{ t('settings.library.noResults', { query: query.trim() }) }}
         </p>
       </template>
+
+      <div v-else-if="loaded && loadError" class="kr-library__empty" role="alert">
+        <Icon name="alert" :size="20" class="kr-library__error-icon" />
+        <b class="kr-library__empty-title">{{ t('settings.library.loadErrorTitle') }}</b>
+        <span class="t-caption kr-library__empty-body">{{
+          t('settings.library.loadErrorBody')
+        }}</span>
+        <button type="button" class="kr-link" @click="load">
+          {{ t('settings.library.retry') }}
+        </button>
+      </div>
 
       <div v-else-if="loaded && items.length === 0" class="kr-library__empty">
         <Icon name="folder" :size="20" class="kr-library__empty-icon" />
@@ -391,7 +414,7 @@ function setMenu(id: string, open: boolean): void {
 }
 .kr-library__search-icon {
   flex: none;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 .kr-library__search input {
   flex: 1;
@@ -543,6 +566,9 @@ function setMenu(id: string, open: boolean): void {
   align-items: center;
   gap: var(--space-2);
   text-align: center;
+}
+.kr-library__error-icon {
+  color: var(--warning);
 }
 .kr-library__empty-icon {
   color: var(--text-secondary);

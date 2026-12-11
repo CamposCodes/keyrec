@@ -1,11 +1,16 @@
 <!--
   ModelManager (TRX-11): the model list of Settings (DESIGN_SPEC 4.8, journey screens 17 and 18).
-  One 32px row per model: a radio, the name, the size (mono), a one-word note and, at the end, a ✓
-  in success when the model is on disk, the GET cap when it is not (or a download stopped or
-  failed: GET resumes it), or the bar, the percent and a cancel ✕ while it downloads. A failed
-  download shows a caption under its row. A row with ✓ is chosen with a click; the radio marks the
-  chosen one. A downloaded model that is not chosen shows a delete ✕ in place of its ✓ on hover and
-  on focus.
+  One 32px row per model, 6px apart: a radio, the name, the size (mono), a one-word note and, at the
+  end, the OK cap (green-glass, 2026-12-08) when the model is on disk, the GET cap when it is not (or
+  a download stopped or failed: GET resumes it), or the bar, the percent and a cancel ✕ while it
+  downloads. When a download finishes, GET becomes OK in the same place and size (sm wide). A failed
+  download shows a caption under its row. A downloaded row is chosen with a click; the blue radio
+  marks the chosen one, and the chosen row keeps its OK cap (DESIGN_SPEC 4.8). A downloaded model
+  that is not chosen shows a delete ✕ in place of its OK on hover and on focus.
+
+  OK is a state, not an action: there is nothing to do with a model that is already on disk (the row
+  chooses it, the ✕ deletes it). So the cap is decorative (no button, no focus stop, no press) and
+  the span around it names the state for assistive tech ("tiny downloaded", role img).
 
   <ModelManager v-model="settings.transcription.model" />
 -->
@@ -110,8 +115,15 @@ watch(
         </button>
         <span class="kr-model__tail">
           <template v-if="rowState(model) === 'ok'">
-            <span class="kr-model__check" :class="{ 'has-delete': model.name !== selected }">
-              <Icon name="check" :label="t('transcription.models.downloaded')" />
+            <span
+              class="kr-model__ok"
+              :class="{ 'has-delete': model.name !== selected }"
+              role="img"
+              :aria-label="t('transcription.models.downloadedLabel', { name: model.name })"
+            >
+              <Keycap variant="green-glass" size="sm" wide decorative>{{
+                t('transcription.models.ok')
+              }}</Keycap>
             </span>
             <IconButton
               v-if="model.name !== selected"
@@ -170,6 +182,8 @@ watch(
 .kr-models {
   display: flex;
   flex-direction: column;
+  /* 6px between rows (v21): the 32px GET caps would otherwise touch and read as one block. */
+  gap: var(--space-3);
 }
 .kr-model {
   display: flex;
@@ -201,7 +215,7 @@ watch(
   box-sizing: border-box;
   inline-size: 14px;
   block-size: 14px;
-  border: 1.5px solid var(--text-tertiary);
+  border: 1.5px solid var(--text-secondary); /* tertiary is under 3:1 for a control (DESIGN_SPEC 6) */
   border-radius: 50%;
 }
 .kr-model.is-selected .kr-model__radio {
@@ -225,17 +239,18 @@ watch(
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  min-inline-size: 32px;
+  /* The width of the OK cap (sm wide, min 48), so the delete ✕ that replaces it on hover moves
+     nothing in the row. */
+  min-inline-size: 48px;
 }
-.kr-model__check {
+.kr-model__ok {
   display: flex;
-  color: var(--success);
 }
 .kr-model__delete {
   display: none;
 }
-.kr-model:hover .kr-model__check.has-delete,
-.kr-model:focus-within .kr-model__check.has-delete {
+.kr-model:hover .kr-model__ok.has-delete,
+.kr-model:focus-within .kr-model__ok.has-delete {
   display: none;
 }
 .kr-model:hover .kr-model__delete,
