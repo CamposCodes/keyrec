@@ -28,6 +28,29 @@ function mountAlerts(initial: Partial<RecordingSnapshot>) {
   return { wrapper, set }
 }
 
+it('welcomes the first run as it leaves the permissions for Idle (DESIGN_SPEC 4.1, Jornada 03)', async () => {
+  const { wrapper, set } = mountAlerts({ state: 'permissions' })
+  await set({ state: 'idle' })
+  const toast = wrapper.get('.kr-toast')
+  expect(toast.classes()).toEqual(
+    expect.arrayContaining(['kr-toast--welcome', 'kr-toast--success']),
+  )
+  expect(toast.attributes('role')).toBe('status')
+  expect(toast.find('.wordmark').exists()).toBe(true)
+  // The light sits in the title row, before the title; there is no icon and no control.
+  expect(toast.find('.kr-toast__title .kr-toast__light').exists()).toBe(true)
+  expect(toast.find('svg.kr-toast__icon').exists()).toBe(false)
+  expect(toast.find('button').exists()).toBe(false)
+  expect(toast.text()).toContain("You're all set")
+  expect(toast.text()).toContain('Nothing leaves your computer.')
+})
+
+it('does not welcome an Idle that comes from anywhere else', async () => {
+  const { wrapper, set } = mountAlerts({ state: 'sourceSelect' })
+  await set({ state: 'idle' })
+  expect(wrapper.find('.kr-toast').exists()).toBe(false)
+})
+
 it("shows Can't start recording while Idle is blocked for want of disk, and takes it away after", async () => {
   const { wrapper, set } = mountAlerts({ state: 'idle', error: null })
   expect(wrapper.find('.kr-toast').exists()).toBe(false)

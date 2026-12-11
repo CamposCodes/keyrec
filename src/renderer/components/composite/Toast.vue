@@ -29,6 +29,10 @@
                 does. Not focusable
   dialog        a destructive confirmation (Discard this recording?): role="alertdialog" named by
                 the title, and the focus goes to the ✕ when it opens
+  welcome       the welcome of the first run (DESIGN_SPEC 3.7 and 4.1, "You're all set"): the compact
+                Wordmark on top, whose keys press 2px in sequence (60ms stagger, 180ms each, 0.72s,
+                no LED; still with reduced motion), then the light before the title (the wordmark
+                has no icon) and the body under the title. Its tone is success
   duration      how long it stays, in ms. By rule when left out: 4000 with no control, 6000 for an
                 "all set" whose only control is text, 0 (until used) with any other control
   action        the key was pressed
@@ -59,6 +63,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useT } from '../../i18n'
 import Keycap from '../keycap/Keycap.vue'
+import Wordmark from '../keycap/Wordmark.vue'
 import IconButton from '../primitives/IconButton.vue'
 import Icon from './Icon.vue'
 import type { IconName } from './icons.ts'
@@ -85,6 +90,7 @@ const props = withDefaults(
     hold?: boolean
     hint?: string
     dialog?: boolean
+    welcome?: boolean
   }>(),
   {
     tone: 'info',
@@ -100,6 +106,7 @@ const props = withDefaults(
     hold: false,
     hint: undefined,
     dialog: false,
+    welcome: false,
   },
 )
 const emit = defineEmits<{ dismiss: []; action: []; text: []; close: [] }>()
@@ -267,6 +274,7 @@ function onKeydown(event: KeyboardEvent): void {
         'kr-toast--closes': closes,
         'kr-toast--has-key': hasKey,
         'kr-toast--has-text': hasText && !hasKey,
+        'kr-toast--welcome': welcome,
       },
     ]"
     :role="role"
@@ -277,10 +285,13 @@ function onKeydown(event: KeyboardEvent): void {
     @focusout="onFocusOut"
     @keydown="onKeydown"
   >
-    <span class="kr-toast__light" aria-hidden="true" />
-    <Icon class="kr-toast__icon" :name="iconName" :data-icon="iconName" />
+    <Wordmark v-if="welcome" compact class="kr-toast__wordmark" />
+    <span v-if="!welcome" class="kr-toast__light" aria-hidden="true" />
+    <Icon v-if="!welcome" class="kr-toast__icon" :name="iconName" :data-icon="iconName" />
     <div class="kr-toast__body">
-      <div class="kr-toast__title">{{ title }}</div>
+      <div class="kr-toast__title">
+        <span v-if="welcome" class="kr-toast__light" aria-hidden="true" />{{ title }}
+      </div>
       <div v-if="message !== undefined && message !== ''" class="kr-toast__message">
         {{ message }}
       </div>
@@ -459,6 +470,75 @@ function onKeydown(event: KeyboardEvent): void {
   overflow-wrap: anywhere;
 }
 
+/* The welcome (DESIGN_SPEC 3.7, 4.1; bundle.css .toast.welcome): a column, the Wordmark on top, 8px
+   to the title; the light sits in the title row before it (8px, 8px gap) and the body lines up with
+   the title. The plate's padding is 12 all round: no icon column. */
+.kr-toast.kr-toast--welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  padding-inline-start: var(--space-5);
+}
+
+.kr-toast--welcome .kr-toast__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.kr-toast--welcome .kr-toast__title > .kr-toast__light {
+  position: static;
+  flex: none;
+}
+
+.kr-toast--welcome .kr-toast__message {
+  padding-inline-start: calc(8px + var(--space-4));
+}
+
+/* The keys press 2px in sequence: 60ms stagger, 180ms each, after the plate's first 120ms. */
+.kr-toast__wordmark > :first-child > * {
+  animation: kr-welcome-press 180ms ease-out both;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(1) {
+  animation-delay: 120ms;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(2) {
+  animation-delay: 180ms;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(4) {
+  animation-delay: 300ms;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(5) {
+  animation-delay: 360ms;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(6) {
+  animation-delay: 420ms;
+}
+
+@keyframes kr-welcome-press {
+  0% {
+    transform: translateY(0);
+  }
+
+  45% {
+    transform: translateY(2px);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
 /* Only the ✕ pads the right: a second line never runs under it. */
 .kr-toast--closes .kr-toast__title,
 .kr-toast--closes .kr-toast__message {
@@ -600,7 +680,8 @@ function onKeydown(event: KeyboardEvent): void {
   }
 
   .kr-toast__light,
-  .kr-toast--danger .kr-toast__light {
+  .kr-toast--danger .kr-toast__light,
+  .kr-toast__wordmark > :first-child > * {
     animation: none;
   }
 

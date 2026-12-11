@@ -42,6 +42,7 @@ describe('useToasts', () => {
         hold: false,
         hint: undefined,
         dialog: false,
+        welcome: false,
       },
     ])
   })

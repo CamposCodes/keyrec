@@ -60,6 +60,8 @@ export interface ToastOptions {
   readonly hint?: string
   /** A destructive confirmation: role="alertdialog", the focus on the ✕ when it opens. */
   readonly dialog?: boolean
+  /** The welcome of the first run (DESIGN_SPEC 3.7, 4.1): the Wordmark over the title, no icon. */
+  readonly welcome?: boolean
 }
 
 export interface ToastItem {
@@ -80,6 +82,7 @@ export interface ToastItem {
   readonly hold: boolean
   readonly hint: string | undefined
   readonly dialog: boolean
+  readonly welcome: boolean
 }
 
 const toasts = shallowRef<readonly ToastItem[]>([])
@@ -121,6 +124,7 @@ function show(options: ToastOptions): number {
     hold: options.hold ?? false,
     hint: options.hint,
     dialog: options.dialog ?? false,
+    welcome: options.welcome ?? false,
   }
   toasts.value = [...toasts.value, item].slice(-MAX_TOASTS)
   return item.id

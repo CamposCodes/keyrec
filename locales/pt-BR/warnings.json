@@ -11,5 +11,9 @@
   "start": {
     "blocked": "Não dá para gravar",
     "blockedBody": "Menos de 500 MB livres neste disco. Libere espaço e o KEYREC se desbloqueia sozinho."
+  },
+  "welcome": {
+    "title": "Tudo pronto",
+    "body": "Nada sai do seu computador."
   }
 }

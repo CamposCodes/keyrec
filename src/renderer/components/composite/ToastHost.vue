@@ -78,6 +78,7 @@ onBeforeUnmount(() => {
       :hold="item.hold"
       :hint="item.hint"
       :dialog="item.dialog"
+      :welcome="item.welcome"
       @dismiss="dismiss(item.id)"
       @action="act(item)"
       @text="actText(item)"
