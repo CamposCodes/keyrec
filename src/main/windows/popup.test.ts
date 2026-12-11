@@ -988,27 +988,32 @@ describe('the toasts under the pill (Jornada 12)', () => {
     expect(h.window.bounds).toEqual(bounds(820, 12, 280, 48))
   })
 
-  it('does not change a panel, which draws its toasts inside itself', () => {
+  it('grows a panel down for its alerts, 12px under it and 328 wide (DESIGN_SPEC 3.7)', () => {
     const h = shownIn('idle')
     const before = h.window.bounds
     h.manager.setPillSpace(toasts(70))
 
+    // 70 rounds up to 72; the panel keeps its place and the window grows down by 12 + 72.
+    expect(h.window.bounds).toEqual({ ...before, height: before.height + 12 + 72 })
+    expect(h.window.callsLike('setShape').at(-1)).toBe('setShape:360x236@0,0,328x72@16,248')
+    expect(h.manager.pillSpace.toasts).toBe(72)
+
+    h.manager.setPillSpace(toasts(0))
     expect(h.window.bounds).toEqual(before)
-    expect(h.window.callsLike('setShape')).toEqual([])
-    // Nor keeps the number for a pill to come: the pill's page says its own.
-    expect(h.manager.pillSpace.toasts).toBe(0)
+    expect(h.window.callsLike('setShape').at(-1)).toBe('setShape:')
   })
 
-  it('drops the room for the toasts when the pill becomes a panel, before the morph', () => {
+  it('keeps the alerts when the pill becomes a panel, and drops the menu', () => {
     const h = pill()
-    h.manager.setPillSpace(toasts(70))
+    h.manager.setPillSpace({ menu: 120, toasts: 70 })
     h.manager.setState('stopping')
-    expect(h.window.callsLike('setShape').at(-1)).toBe('setShape:')
+    expect(h.window.callsLike('setShape').at(-1)).toBe('setShape:360x200@0,0,328x72@16,212')
     h.clock.advance(RESIZE_DURATION_MS + 50)
-    expect(h.window.bounds.width).toBe(360)
-    expect(h.manager.pillSpace.toasts).toBe(0)
+    expect([h.window.bounds.width, h.window.bounds.height]).toEqual([360, 200 + 12 + 72])
+    expect(h.manager.pillSpace).toEqual({ menu: 0, toasts: 72 })
 
-    // The next pill starts without toasts.
+    // The page says when they are gone, and the next pill starts without them.
+    h.manager.setPillSpace(toasts(0))
     h.manager.setState('recording')
     h.clock.advance(RESIZE_DURATION_MS + 50)
     expect([h.window.bounds.width, h.window.bounds.height]).toEqual([280, 48])

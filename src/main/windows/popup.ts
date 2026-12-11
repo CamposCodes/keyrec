@@ -316,10 +316,10 @@ export class PopupManager {
    * and the pill stays where it is. A panel keeps its size.
    */
   setPillSpace(space: PillSpace): void {
-    // A panel has no room to make: numbers that come late, after the pill, are dropped.
+    // A panel has no menu under it (a late number from the pill is dropped), only its alerts.
     const pill = layoutFor(this.currentState).form === 'pill'
     const menu = pill ? roundPillSpace(space.menu) : 0
-    const toasts = pill ? roundPillSpace(space.toasts) : 0
+    const toasts = roundPillSpace(space.toasts)
     if (menu === this.underPill.menu && toasts === this.underPill.toasts) return
     // The way the window grows is decided as the room opens, from where the pill is now, and kept
     // while it stays open, so that a menu does not jump from one side of the pill to the other.
@@ -328,7 +328,7 @@ export class PopupManager {
     if (opening && this.hasRoom()) this.growth = this.growthAt(this.pillPlace())
     const win = this.alive()
     const layout = this.layout()
-    if (win === undefined || layout.form !== 'pill') return
+    if (win === undefined) return
     if (win.isVisible() && this.anchor !== undefined) {
       const display = this.displayOfAnchor(this.anchor)
       this.moveTo(clampInto(this.boundsAt(this.anchor, layout), display.workArea), false)
@@ -686,8 +686,13 @@ export class PopupManager {
   setState(state: PopupState): void {
     const previous = this.layout()
     this.currentState = state
-    // The menu and the toasts under the pill go with it: a panel draws them inside itself.
-    if (layoutFor(state).form !== 'pill') this.underPill = NO_PILL_SPACE
+    // The pill's menu goes with it. The alerts stay: a panel shows them under itself too (3.7),
+    // and the page sends their new height when they move to the other form's host.
+    if (layoutFor(state).form !== 'pill' && this.underPill.menu > 0)
+      this.underPill =
+        this.underPill.toasts > 0
+          ? Object.freeze({ menu: 0, toasts: this.underPill.toasts })
+          : NO_PILL_SPACE
     const layout = this.layout()
     const win = this.alive()
     if (win === undefined) {
@@ -759,7 +764,8 @@ export class PopupManager {
     let anchor: Point
     let chosen = false
     if (layout.form === 'panel') {
-      anchor = centreAnchor(display.workArea, layout)
+      // Centred by the panel itself: the alerts under it do not move it up.
+      anchor = centreAnchor(display.workArea, this.stateLayout())
     } else {
       ;({ anchor, chosen } = this.pillHome(display))
       this.growth = this.growthAt(anchor)
@@ -1041,7 +1047,7 @@ export class PopupManager {
     const display = this.displayOfAnchor(this.anchor)
     // Not `home`: a place that could not be cleared above must not be used again.
     if (layout.form === 'panel') {
-      this.anchor = centreAnchor(display.workArea, layout)
+      this.anchor = centreAnchor(display.workArea, this.stateLayout())
     } else {
       this.anchor = this.pillDefault(display)
       this.growth = this.growthAt(this.anchor)

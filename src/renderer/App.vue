@@ -3,9 +3,9 @@
   with the window material that main chose (UI-05), and in it the view of the state, which changes
   with a ViewTransition. The state is the mirror of the machine in main (useRecording).
 
-  Toasts (alerts, DESIGN_SPEC 3.7). A panel draws them inside itself, at its top, 328 wide (its
-  content edges). The pill is too small for one, so in the pill form they show right under it
-  (Jornada 12): a ToastHost 12px below the pill, as wide as the pill.
+  Toasts (alerts, DESIGN_SPEC 3.7). They show under their host: 12px under a panel, 328 wide (its
+  content edges) and centred, and 12px under the pill, as wide as the pill (Jornada 12). Main grows
+  the window down to hold them (usePillSpace); the panel keeps its own height above that room.
 
   The ⋯ menu of the pill (DESIGN_SPEC 4.4, Jornada 10) opens under the ⋯: 224 wide, 8px under the
   pill and 44px from its left edge (`pill_menu` of jornada.py, PILL_MENU_* of
@@ -30,6 +30,10 @@ import { usePillSpace } from './composables/usePillSpace'
 import { usePopupContext } from './composables/usePopupContext'
 import { VIEW_FILES, formOf, viewFor } from './views'
 
+/** DESIGN_SPEC 3.7: an alert 12px under its panel; the room is capped as main caps it (sizes.ts). */
+const PANEL_TOAST_GAP = 12
+const MAX_PILL_SPACE = 400
+
 const material = readWindowMaterial(window.location.search)
 const { state, send } = useRecording()
 // The "Recording recovered" toast of a start after a crash (Jornada 06).
@@ -43,11 +47,19 @@ const key = computed(() => VIEW_FILES[state.value])
 // The ⋯ menu and the toasts under the pill: main makes room for them in the window.
 const pillToasts = useTemplateRef<{ $el: HTMLElement }>('pillToasts')
 const surface = useTemplateRef<{ $el: HTMLElement }>('surface')
-const { growth } = usePillSpace({
-  toasts: computed(() => pillToasts.value?.$el),
+const panelToasts = useTemplateRef<{ $el: HTMLElement }>('panelToasts')
+const { growth, room } = usePillSpace({
+  toasts: computed(() => (form.value === 'pill' ? pillToasts.value : panelToasts.value)?.$el),
   menuScope: computed(() => (form.value === 'pill' ? surface.value?.$el : undefined)),
 })
 const up = computed(() => form.value === 'pill' && growth.value === 'up')
+// The room main made under a panel for its alerts: the gap and their height, rounded as main rounds
+// it (src/main/windows/sizes.ts). The panel keeps its height above it, the alerts show in it.
+const panelRoom = computed(() => {
+  const toasts = room.value.toasts
+  if (form.value !== 'panel' || toasts <= 0) return 0
+  return PANEL_TOAST_GAP + Math.ceil(Math.min(toasts, MAX_PILL_SPACE) / 4) * 4
+})
 // The controls kept open (DESIGN_SPEC 4.4, `pill.controls`): the pill, and the alerts under it, are
 // 392 wide. Main widens the window from the same setting.
 const { settings } = usePopupContext()
@@ -60,6 +72,7 @@ const open = computed(() => form.value === 'pill' && settings.value?.pill.contro
     :material="material"
     :form="form"
     :class="{ 'kr-surface--up': up, 'kr-surface--open': open }"
+    :style="panelRoom > 0 ? { blockSize: `calc(100% - ${panelRoom}px)` } : undefined"
   >
     <main data-testid="app-root" class="kr-stage" :class="`kr-stage--${form}`">
       <ViewTransition>
@@ -71,8 +84,13 @@ const open = computed(() => form.value === 'pill' && settings.value?.pill.contro
         />
       </ViewTransition>
     </main>
-    <ToastHost v-if="form === 'panel'" />
   </Surface>
+  <ToastHost
+    v-if="form === 'panel'"
+    ref="panelToasts"
+    class="kr-toast-host--panel"
+    :style="{ '--kr-panel-room': `${panelRoom}px` }"
+  />
   <ToastHost
     v-if="form === 'pill'"
     ref="pillToasts"
@@ -85,6 +103,15 @@ const open = computed(() => form.value === 'pill' && settings.value?.pill.contro
 #app {
   position: relative;
   height: 100dvh;
+  /* The alerts wait below the window until main has grown it for them. */
+  overflow: hidden;
+}
+
+/* DESIGN_SPEC 3.7: a panel's alerts 12px under it, 328 wide (its content edges), centred. Until main
+   has made the room (0) they sit just below the window, measured but not seen. */
+.kr-toast-host.kr-toast-host--panel {
+  --kr-toast-top: calc(100% - var(--kr-panel-room, 0px) + var(--space-5));
+  --kr-toast-width: calc(var(--size-popup-width) - 2 * var(--space-6));
 }
 
 .kr-surface > .kr-stage {

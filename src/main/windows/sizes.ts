@@ -46,6 +46,14 @@ export const TOAST_WIDTH = PILL_WIDTH
 export const PILL_TOAST_GAP = 12
 
 /**
+ * An alert of a panel (DESIGN_SPEC 3.7: "Under the panel 328 (the content edges, 360 − 2 × 16),
+ * centred"; "the cards draw the alert 12 px under its host"). While one shows, the panel's window
+ * grows down to hold it, as the pill's does (`withPillSpace`), and the panel keeps its height.
+ */
+export const PANEL_TOAST_WIDTH = PANEL_WIDTH - 2 * 16
+export const PANEL_TOAST_GAP = 12
+
+/**
  * The ⋯ menu of the pill (DESIGN_SPEC 4.4 and 3.6, Jornada 10 "Menu ⋯", `pill_menu` of jornada.py):
  * 224 wide (the Windows hint "Ctrl+Shift+M" does not fit in 200), 8px under the pill and 44px from its
  * left edge, under the ⋯. It fits inside the pill's 280px, so the window only grows down while it is
@@ -234,10 +242,16 @@ export type PillGrowth = 'down' | 'up'
  * here). The window grows by the gap and that height, never wider: the toasts take the pill's
  * width (280, or 392 with the controls kept open). When both show the window holds the taller.
  * Which way it grows is not a question of size: the window manager keeps the pill where it is, and moves the window's top up by
- * `pillOffset` when it grows up. A panel draws its menus and toasts inside itself and is never changed.
+ * `pillOffset` when it grows up. A panel draws its menus inside itself; its alerts show 12px under it
+ * (DESIGN_SPEC 3.7), so its window grows down by that gap and their height, at the same width.
  */
 export function withPillSpace(layout: PopupLayout, space: PillSpace): PopupLayout {
-  if (layout.form !== 'pill') return layout
+  if (layout.form === 'panel') {
+    // A panel has no ⋯ menu under it: only its alerts, 12px under it (DESIGN_SPEC 3.7).
+    const toasts = roundPillSpace(space.toasts)
+    if (toasts === 0) return layout
+    return Object.freeze({ ...layout, height: layout.height + PANEL_TOAST_GAP + toasts })
+  }
   const menu = roundPillSpace(space.menu)
   const toasts = roundPillSpace(space.toasts)
   const below = Math.max(
@@ -259,7 +273,8 @@ export function withPillSpace(layout: PopupLayout, space: PillSpace): PopupLayou
  * moves up so that the pill stays where it is on screen.
  */
 export function pillOffset(layout: PopupLayout, space: PillSpace, growth: PillGrowth): number {
-  if (growth === 'down') return 0
+  // A panel always grows down: its alerts show under it.
+  if (growth === 'down' || layout.form === 'panel') return 0
   return withPillSpace(layout, space).height - layout.height
 }
 
@@ -285,6 +300,18 @@ export function pillShape(
 ): ShapeRect[] {
   const grown = withPillSpace(layout, space)
   if (grown === layout) return []
+  if (layout.form === 'panel') {
+    // The panel, and its alerts 12px under it, centred on the content edges.
+    return [
+      { x: 0, y: 0, width: layout.width, height: layout.height },
+      {
+        x: Math.round((layout.width - PANEL_TOAST_WIDTH) / 2),
+        y: layout.height + PANEL_TOAST_GAP,
+        width: PANEL_TOAST_WIDTH,
+        height: grown.height - layout.height - PANEL_TOAST_GAP,
+      },
+    ]
+  }
   const left = Math.round((grown.width - layout.width) / 2)
   const up = growth === 'up'
   // Where the pill is, and so where the room starts: under it, or ending above it.

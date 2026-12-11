@@ -249,11 +249,19 @@ describe('the room under the pill: the ⋯ menu and the toasts (Jornadas 10 and 
     expect(roundPillSpace(0.5)).toBe(4)
   })
 
-  it('never changes a panel, which draws its menus and toasts inside itself', () => {
-    expect(withPillSpace(layoutFor('idle'), space(96, 80))).toBe(layoutFor('idle'))
-    expect(withPillSpace(layoutFor('stopping'), space(96, 80))).toBe(layoutFor('stopping'))
-    expect(pillShape(layoutFor('idle'), space(96, 80))).toEqual([])
-    expect(pillShape(layoutFor('idle'), space(96, 80), 'up')).toEqual([])
+  it('grows a panel down for its alerts only, 12px under it and 328 wide (DESIGN_SPEC 3.7)', () => {
+    expect(withPillSpace(layoutFor('idle'), space(96, 0))).toBe(layoutFor('idle'))
+    expect(withPillSpace(layoutFor('idle'), space(96, 80))).toEqual({
+      ...layoutFor('idle'),
+      height: 236 + 12 + 80,
+    })
+    expect(pillShape(layoutFor('idle'), space(96, 80))).toEqual([
+      { x: 0, y: 0, width: 360, height: 236 },
+      { x: 16, y: 248, width: 328, height: 80 },
+    ])
+    expect(pillShape(layoutFor('idle'), space(96, 80), 'up')).toEqual(
+      pillShape(layoutFor('idle'), space(96, 80)),
+    )
     expect(pillOffset(layoutFor('idle'), space(96, 80), 'up')).toBe(0)
   })
 })
