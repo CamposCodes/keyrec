@@ -5,7 +5,7 @@ import { defineContract, defineSamples } from './core'
 
 // The `hotkeys` IPC domain (UI-09): what became of the global hotkeys, which is what the settings screen
 // needs to show a conflict, and the way to let a combination be typed there. The hotkeys themselves are
-// settings (`hotkeys.startStop`, `.pause`, `.marker`, `.showHide` of src/shared/settingsSchema.ts) and a
+// settings (`hotkeys.startStop`, `.pause`, `.marker`, `.micMute`, `.showHide` of src/shared/settingsSchema.ts) and a
 // page changes them with `settings.set`; this domain only reports what the operating system did with
 // them. The manager is src/main/hotkeys/manager.ts, and the handlers that answer these channels are
 // src/main/ipc/handlers/hotkeys.ts. This file holds no Node or Electron code: main, the preload and the
@@ -126,6 +126,7 @@ const allRegistered: HotkeysSnapshot = {
     startStop: { accelerator: DEFAULT_HOTKEYS.startStop, state: 'registered' },
     pause: { accelerator: DEFAULT_HOTKEYS.pause, state: 'registered' },
     marker: { accelerator: DEFAULT_HOTKEYS.marker, state: 'registered' },
+    micMute: { accelerator: DEFAULT_HOTKEYS.micMute, state: 'registered' },
     showHide: { accelerator: DEFAULT_HOTKEYS.showHide, state: 'registered' },
   },
   suspended: false,
@@ -139,6 +140,7 @@ const troubled: HotkeysSnapshot = {
     startStop: { accelerator: 'CommandOrControl+Alt+!', state: 'registered' },
     pause: { accelerator: 'CommandOrControl+Alt+Shift+1', state: 'duplicate' },
     marker: { accelerator: DEFAULT_HOTKEYS.marker, state: 'conflict' },
+    micMute: { accelerator: DEFAULT_HOTKEYS.micMute, state: 'registered' },
     showHide: { accelerator: DEFAULT_HOTKEYS.showHide, state: 'inactive' },
   },
   suspended: true,

@@ -134,6 +134,8 @@ describe('starting with the file of version 0 (fixture v0.json)', () => {
       startStop: 'CommandOrControl+Alt+R',
       pause: 'CommandOrControl+Alt+P',
       marker: 'CommandOrControl+Alt+M',
+      // Mute mic (DESIGN_SPEC 4.4) came after version 0: a file without it gets the default.
+      micMute: DEFAULT_HOTKEYS.micMute,
       showHide: DEFAULT_HOTKEYS.showHide,
     },
     storage: { ...DEFAULT_SETTINGS.storage, outputDir: 'C:\\Users\\ana\\Videos\\KEYREC' },
@@ -271,6 +273,7 @@ describe('starting with a file that has bad values (fixture invalid.json)', () =
       hotkeys: { ...DEFAULT_HOTKEYS, startStop: 'CommandOrControl+Alt+R' },
       storage: { outputDir: '/home/ana/KEYREC', retentionDays: null, maxLibraryGB: null },
       window: { positions: { '1': { x: 10, y: 20 } }, pillEdge: 'top' },
+      pill: { controls: 'compact' },
       updates: { channel: 'beta', autoDownload: true },
     })
   })
@@ -509,6 +512,7 @@ describe('set', () => {
       'hotkeys',
       'storage',
       'window',
+      'pill',
       'updates',
     ])
   })

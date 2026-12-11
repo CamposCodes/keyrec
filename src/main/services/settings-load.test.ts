@@ -87,6 +87,8 @@ describe('migrateSettings: version 0 to 1 (fixture v0.json)', () => {
         startStop: 'CommandOrControl+Alt+R',
         pause: 'CommandOrControl+Alt+P',
         marker: 'CommandOrControl+Alt+M',
+        // Mute mic (DESIGN_SPEC 4.4) came after version 0: its default.
+        micMute: 'CommandOrControl+Shift+U',
         showHide: 'CommandOrControl+Shift+K',
       },
       storage: { ...DEFAULT_SETTINGS.storage, outputDir: 'C:\\Users\\ana\\Videos\\KEYREC' },
@@ -268,10 +270,12 @@ describe('repairSettings', () => {
         pause: 'CommandOrControl+Shift+P',
         // It was the same combination as startStop, and the later of the two is the one that goes.
         marker: 'CommandOrControl+Shift+M',
+        micMute: 'CommandOrControl+Shift+U',
         showHide: 'CommandOrControl+Shift+K',
       },
       storage: { outputDir: '/home/ana/KEYREC', retentionDays: null, maxLibraryGB: null },
       window: { positions: { '1': { x: 10, y: 20 } }, pillEdge: 'top' },
+      pill: { controls: 'compact' },
       updates: { channel: 'beta', autoDownload: true },
     })
   })
@@ -352,6 +356,7 @@ describe('repairSettings', () => {
       startStop: 'Ctrl+Alt+1',
       pause: DEFAULT_HOTKEYS.pause,
       marker: 'Ctrl+Alt+3',
+      micMute: DEFAULT_HOTKEYS.micMute,
       showHide: DEFAULT_HOTKEYS.showHide,
     })
     expect(repair?.repaired).toEqual(['hotkeys.pause'])
@@ -374,12 +379,14 @@ describe('repairSettings', () => {
         startStop: 'CommandOrControl+Shift+P',
         pause: 'CommandOrControl+Shift+P',
         marker: 'CommandOrControl+Shift+P',
+        micMute: 'CommandOrControl+Shift+P',
         showHide: 'CommandOrControl+Shift+P',
       },
     })
 
     expect(repair?.settings.hotkeys).toEqual(DEFAULT_HOTKEYS)
-    expect(new Set(Object.values(repair?.settings.hotkeys ?? {})).size).toBe(4)
+    // Five actions since Mute mic (DESIGN_SPEC 4.4), five different combinations.
+    expect(new Set(Object.values(repair?.settings.hotkeys ?? {})).size).toBe(5)
   })
 
   it('does not change the content it was given', () => {

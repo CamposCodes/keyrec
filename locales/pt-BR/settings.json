@@ -16,6 +16,7 @@
     "startStop": "Gravar / Parar",
     "pause": "Pausar / Retomar",
     "marker": "Marcador",
+    "micMute": "Silenciar mic",
     "showHide": "Mostrar / Esconder",
     "press": "Aperte as teclas…",
     "change": "{action}: {combo}. Clique para trocar.",

@@ -1,7 +1,7 @@
 import { createLogger } from '../log'
 
 // What a global hotkey tells the rest of main (UI-09). Show/Hide is not here: it moves the pop-up and
-// nothing else, so the manager does it itself (`getPopup().toggle()`, ./manager.ts). The other three
+// nothing else, so the manager does it itself (`getPopup().toggle()`, ./manager.ts). The other four
 // are about a recording, and the one recording machine of KEYREC (CAP-09, src/shared/machine) lives in
 // main, so the hotkeys are plain objects with a `type`, which is the shape of an XState event:
 //
@@ -27,15 +27,17 @@ export type HotkeyEvent =
   | { readonly type: 'HOTKEY_START_STOP' }
   | { readonly type: 'HOTKEY_PAUSE' }
   | { readonly type: 'HOTKEY_MARKER' }
+  | { readonly type: 'HOTKEY_MIC_MUTE' }
 
 /** The actions of the settings that become a `HotkeyEvent`: every one but `showHide`. */
-export type EventHotkeyAction = 'startStop' | 'pause' | 'marker'
+export type EventHotkeyAction = 'startStop' | 'pause' | 'marker' | 'micMute'
 
 /** The `type` of the event of each action. */
 export const HOTKEY_EVENT_TYPES: Readonly<Record<EventHotkeyAction, HotkeyEvent['type']>> = {
   startStop: 'HOTKEY_START_STOP',
   pause: 'HOTKEY_PAUSE',
   marker: 'HOTKEY_MARKER',
+  micMute: 'HOTKEY_MIC_MUTE',
 }
 
 export type HotkeyEventListener = (event: HotkeyEvent) => void

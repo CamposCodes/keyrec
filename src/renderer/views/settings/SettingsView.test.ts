@@ -16,6 +16,7 @@ function snapshot(platform: HotkeysSnapshot['platform'] = 'darwin'): HotkeysSnap
       startStop: entry(DEFAULT_SETTINGS.hotkeys.startStop),
       pause: entry(DEFAULT_SETTINGS.hotkeys.pause),
       marker: entry(DEFAULT_SETTINGS.hotkeys.marker),
+      micMute: entry(DEFAULT_SETTINGS.hotkeys.micMute),
       showHide: entry(DEFAULT_SETTINGS.hotkeys.showHide),
     },
     suspended: false,
