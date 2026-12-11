@@ -1,18 +1,25 @@
 <!--
-  Sources (UI-06, DESIGN_SPEC 4.2, Jornada 07): 360×400. "‹ Back  Sources"; the SourcePicker
-  (thumbnails, mode caps, the two audio channels); DONE. No Save: every choice holds at once. REGION
-  hides the pop-up and opens the crosshair overlay (CAP-08). The system-audio channel is disabled
-  with the reason when capture.caps says it is unavailable. After Enter in the overlay the machine is
-  back here with the area kept (Jornada 08): REGION stays latched, and REC records that area without
-  opening the overlay again. The area holds through DONE, Back and Idle until another source is
-  chosen, and REC in Idle records it too.
+  Sources (UI-06, DESIGN_SPEC 4.2, Jornada 07): 360×428. "‹ Back  Sources"; the SourcePicker (mode
+  caps, the grid of displays or windows, the two audio channels); DONE. No Save: every choice holds
+  at once. REGION hides the pop-up and opens the crosshair overlay (CAP-08). The system-audio channel
+  is disabled with the reason when capture.caps says it is unavailable. After Enter in the overlay
+  the machine is back here with the area kept (Jornada 08): REGION stays latched, the grid reads
+  Region and draws the area on its display's tile (preview P1), and the footer has the caption and
+  DONE only (2026-12-09): there is no REC here, DONE goes back to Idle with the area kept and the REC
+  of Idle records it, as for every source. The area holds through DONE, Back and Idle until another
+  source is chosen (another display's tile is one: it goes to SCREEN).
+
+  What the snapshot gives of the area is its rectangle in physical pixels of its display, and not
+  which display or how big it is (they stay in main, recording-snapshot.ts). Until it carries them,
+  the area is drawn on the first display, against the size of the display this window is on: right
+  on one display, an estimate on several.
 -->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import type { CaptureSource } from '../../shared/ipc/capture-sources'
 import Icon from '../components/composite/Icon.vue'
 import SourcePicker from '../components/composite/SourcePicker.vue'
-import type { AudioChannel, AudioDevice } from '../components/composite/types'
+import type { AudioChannel, AudioDevice, SourceRegionPreview } from '../components/composite/types'
 import Keycap from '../components/keycap/Keycap.vue'
 import type { SourceKind } from '../components/keycap/types'
 import { useRecording } from '../composables/useRecording'
@@ -60,12 +67,38 @@ const source = computed<SourceKind>({
   get: () => snapshot.value.source.kind,
   set: () => undefined,
 })
+// The display the kept area is drawn on (see the top of this file): the first one listed.
+const regionTile = computed(() => sources.value.find((item) => item.kind === 'screen') ?? null)
+
+const region = computed<SourceRegionPreview | null>(() => {
+  const area = snapshot.value.region
+  const tile = regionTile.value
+  if (snapshot.value.source.kind !== 'region' || area === null || tile === null) return null
+  const ratio = window.devicePixelRatio || 1
+  const width = Math.max(window.screen.width * ratio, area.x + area.width, 1)
+  const height = Math.max(window.screen.height * ratio, area.y + area.height, 1)
+  return {
+    tileId: tile.id,
+    x: area.x / width,
+    y: area.y / height,
+    width: area.width / width,
+    height: area.height / height,
+    aspect: width / height,
+    size: `${String(area.width)} × ${String(area.height)}`,
+  }
+})
+
 const sourceId = computed<string | null>({
-  get: () =>
-    snapshot.value.source.id ??
-    sources.value.find((item) => item.kind === snapshot.value.source.kind)?.id ??
-    null,
+  get: () => {
+    if (snapshot.value.source.kind === 'region') return region.value?.tileId ?? null
+    return (
+      snapshot.value.source.id ??
+      sources.value.find((item) => item.kind === snapshot.value.source.kind)?.id ??
+      null
+    )
+  },
   set: (id) => {
+    // Under REGION the grid lists the displays: another one is a choice of SCREEN.
     const kind = snapshot.value.source.kind === 'window' ? 'window' : 'screen'
     void chooseSource({ kind, id })
   },
@@ -133,22 +166,14 @@ onUnmounted(() => {
       :sources="sources"
       :picker="picker"
       :loading="loading"
+      :region="region"
       @select="onSelect"
     />
 
-    <p v-if="source === 'region'" class="kr-sources__region">
-      {{ t('capture.sources.regionKept') }}
-    </p>
-
     <div class="kr-view__foot">
-      <Keycap
-        v-if="source === 'region'"
-        size="act"
-        variant="red-rec"
-        :aria-label="t('capture.sources.recName')"
-        @click="send('toggleRecording')"
-        >{{ t('capture.sources.rec') }}</Keycap
-      >
+      <p v-if="source === 'region'" class="kr-sources__region">
+        {{ t('capture.sources.regionKept') }}
+      </p>
       <Keycap size="act" @click="send('back')">{{ t('capture.sources.done') }}</Keycap>
     </div>
   </section>
@@ -177,9 +202,19 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
+/* The footer sits 16 px under the channels, the section gap: the view's 8 px gap and 8 more
+   (DESIGN_SPEC 4.2, 2026-12-09). The window grew by those 8 px, so the grid keeps its height. */
+.kr-sources > .kr-view__foot {
+  padding-block-start: var(--space-4);
+}
+
+/* The caption of a kept area sits in the footer, at the left of DONE (DESIGN_SPEC 4.2, P1). */
 .kr-sources__region {
+  flex: 1 1 auto;
+  min-inline-size: 0;
   margin: 0;
   font: var(--type-caption);
+  letter-spacing: var(--type-caption-tracking);
   color: var(--text-secondary);
 }
 

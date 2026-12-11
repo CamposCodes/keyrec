@@ -338,7 +338,8 @@ const state = reactive<Record<Theme, ReturnType<typeof initialState>>>({
   block-size: 88px;
 }
 
-/* The compact rows of Idle: the pin at the left, the label, the device name. */
+/* The compact rows of Idle: the lever at the left, the label, the device name. A row is 32px, the
+   height of the lever's hit box (DESIGN_SPEC 3.5, 4.1). */
 .gallery__rows {
   display: flex;
   flex-direction: column;
@@ -349,7 +350,7 @@ const state = reactive<Record<Theme, ReturnType<typeof initialState>>>({
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  block-size: 28px;
+  block-size: 32px;
 }
 
 .gallery__name {

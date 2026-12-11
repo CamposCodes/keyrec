@@ -74,6 +74,10 @@
     "emptyTitle": "No recordings yet",
     "emptyBody": "Press REC or {shortcut} to make the first one.",
     "noResults": "No transcripts match “{query}”.",
+    "loadErrorTitle": "Couldn’t read the library",
+    "loadErrorBody": "Your recordings are still on disk.",
+    "searchError": "The search didn’t run. Try again.",
+    "retry": "Try again",
     "openFolder": "Open recordings folder",
     "actionFailed": "That didn’t work. The file may have moved.",
     "retranscribing": "Transcribing again…"

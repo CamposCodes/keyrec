@@ -1,45 +1,65 @@
 <!--
-  Toast (UI-12): a short message that appears over the pop-up and goes away by itself
-  (DESIGN_SPEC 3.7, the design system's Toast): "Copied 1,842 words", "Saved to ~/Movies/KEYREC", a
-  hotkey that another app already holds.
+  Toast (UI-12): an alert, "lâmpada de painel" (DESIGN_SPEC 3.7, direction A, 2026-12-06/08). Every
+  alert is the same plate with a state light at the left, like an indicator lamp on a rack panel,
+  then the icon of its subject, the title and the body. No stripe, no coloured icon, no new colours.
 
   <Toast tone="success" title="Copied 1,842 words" message="The transcript is on the clipboard." />
-  <Toast title="Saved" message="meeting.srt" action-label="Show" @action="reveal" @dismiss="drop" />
+  <Toast tone="success" title="Saved" message="meeting.srt" text-label="Show" @text="reveal" @dismiss="drop" />
+  <Toast title="Recover the last recording?" action-label="Recover" text-label="Discard" @action="open" @text="drop" />
 
-  tone          info (default), success, warning or danger: the color of the stripe and of the icon
+  tone          info (default, the light off), success (meter-low), warning (meter-mid) or danger
+                (meter-high, it blinks 3 times as it lights). The words carry the level too
   title         one short line, in body-strong
   message       what else there is to say, in caption. Optional
-  icon          the icon, when it should not be the tone's own (TOAST_ICONS): `hard-drive` for a disk
-                warning, `mic-off` for a microphone gone (Jornada 12). It keeps the tone's color
-  action-label  the text of the action at the right ("Show"), a real button. Optional
-  secondary-label  a second action, for a choice of two ("Discard" beside "Open"). With it the toast
-                is a decision: both actions are keycaps under the text, the primary (action-label)
-                blue and last (DESIGN_SPEC 4). Optional, and only with action-label
-  duration      how long it stays, in ms: 4000 by default (DESIGN_SPEC 3.7); 0 keeps it until the
-                owner removes it
-  action        the action was pressed
-  secondary     the second action was pressed
+  icon          the icon of the subject (`hard-drive`, `mic-off`), when the level's own one
+                (TOAST_ICONS) says less. Always in text.secondary
+  action-label  the legend of the one key: the primary action, the system's small key (sm, 32px) at
+                the far right of the action row, blue. Optional
+  action-deletes  the key deletes something: red instead of blue
+  text-label    a quiet text action (Show, Discard, Record without mic), at the left of the row
+  close         the ✕ alone in the top-right corner, for what only closes (OK, Dismiss, Not now).
+                By rule when left out: a warning or an error with no key has one
+  close-label   what the ✕ does, its accessible name: "Dismiss" by default ("Not now", "Keep
+                recording")
+  duration      how long it stays, in ms. By rule when left out: 4000 with no control, 6000 for an
+                "all set" whose only control is text, 0 (until used) with any other control
+  action        the key was pressed
+  text          the text action was pressed
+  close         the ✕ was pressed, or Esc with the focus on the alert
   dismiss       the time is up: the owner takes the toast away. Nothing is removed by the toast itself
 
   The timer stops while the pointer is over the toast or the focus is inside it, and the rest of the
-  time runs when both have left, so a person who goes for the action is not beaten to it (WCAG 2.2.1).
-  Most toasts are not made by hand: ToastHost.vue shows the ones that useToasts() raises.
+  time runs when both have left (WCAG 2.2.1). Tab order: text → key → ✕. Esc does what the ✕ does,
+  and closes a timed alert with no control; ToastHost also listens for Esc while the focus is
+  elsewhere. Most toasts are not made by hand: ToastHost.vue shows the ones that useToasts() raises.
 
-  Semantics. info and success are role="status" (polite), warning and danger are role="alert". The
-  icon is decoration: the tone is also in the stripe and in the words of the title.
+  Semantics. info and success are role="status" (polite); warning, danger and any decision (an
+  alert with the key) are role="alert". The light and the icon are aria-hidden.
 
-  The look: 280px wide, radius.md, surface.raised, shadow.menu, a 4px stripe at the left, padding 12
-  (16 at the left), a 10px gap. It enters by sliding 8px down while it fades in, over 220ms; with
-  reduced motion it only fades, over 120ms. The action takes the `focus` color, mixed a fifth of the
-  way to the text color, because the `focus` blue alone is 4.2:1 on the raised surface in the light
-  theme (WCAG AA asks 4.5:1 of text this small).
+  The look (DESIGN_SPEC 3.7): surface.raised, radius.md, shadow.menu, padding 12 (at the bottom 8
+  under a key row, 6 under a text-only row, so the visible gap stays 12). Light 8px at left 12 top 17,
+  icon 16px at left 28 top 13, text from 52; the ✕ (28×28, 14px glyph) at top 7 right 8, and 24px
+  kept free at the right of the title and the body when it is there. The width is the host's
+  (--kr-toast-width, 328 by default: the panel's content edges).
+
+  Motion. It enters with a fade and 8px down over 220ms easing.out; the light comes on 220ms later,
+  a 140ms colour change, and an error then blinks 3 times (1080ms, steps). Leaving (ToastHost): the
+  light goes out in 80ms, then the plate fades and rises 4px in 140ms. Reduced motion: opacity only,
+  120ms linear, the light on at once, no blink. Forced colours: a border, the light in system colours.
 -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useT } from '../../i18n'
 import Keycap from '../keycap/Keycap.vue'
+import IconButton from '../primitives/IconButton.vue'
 import Icon from './Icon.vue'
 import type { IconName } from './icons.ts'
-import { TOAST_DURATION_MS, TOAST_ICONS, type ToastTone } from './types.ts'
+import {
+  TOAST_ICONS,
+  toastClosesByDefault,
+  toastDurationByDefault,
+  type ToastTone,
+} from './types.ts'
 
 const props = withDefaults(
   defineProps<{
@@ -48,7 +68,10 @@ const props = withDefaults(
     message?: string
     icon?: IconName
     actionLabel?: string
-    secondaryLabel?: string
+    actionDeletes?: boolean
+    textLabel?: string
+    close?: boolean
+    closeLabel?: string
     duration?: number
   }>(),
   {
@@ -56,29 +79,44 @@ const props = withDefaults(
     message: undefined,
     icon: undefined,
     actionLabel: undefined,
-    secondaryLabel: undefined,
-    duration: TOAST_DURATION_MS,
+    actionDeletes: false,
+    textLabel: undefined,
+    // `undefined` on purpose: "by rule" has to stay different from false.
+    close: undefined,
+    closeLabel: undefined,
+    duration: undefined,
   },
 )
-const emit = defineEmits<{ dismiss: []; action: []; secondary: [] }>()
+const emit = defineEmits<{ dismiss: []; action: []; text: []; close: [] }>()
+const t = useT()
 
-const hasAction = computed(() => props.actionLabel !== undefined && props.actionLabel !== '')
-// A choice of two is a decision: DESIGN_SPEC 4 draws its actions as keycaps under the text.
-const isDecision = computed(
-  () => hasAction.value && props.secondaryLabel !== undefined && props.secondaryLabel !== '',
+const hasKey = computed(() => props.actionLabel !== undefined && props.actionLabel !== '')
+const hasText = computed(() => props.textLabel !== undefined && props.textLabel !== '')
+const controls = computed(() => ({
+  tone: props.tone,
+  hasKey: hasKey.value,
+  hasText: hasText.value,
+}))
+const closes = computed(() => props.close ?? toastClosesByDefault(controls.value))
+const duration = computed(
+  () => props.duration ?? toastDurationByDefault({ ...controls.value, close: closes.value }),
 )
 
 // The icon says which one it is (data-icon), so that a test can tell the disk from the alert.
 const iconName = computed<IconName>(() => props.icon ?? TOAST_ICONS[props.tone])
 
+const role = computed(() =>
+  props.tone === 'warning' || props.tone === 'danger' || hasKey.value ? 'alert' : 'status',
+)
+
 const root = ref<HTMLElement | null>(null)
 
 // ---------------------------------------------------------------------------------------------
-// the 4 seconds: they run while nobody is on the toast, and what is left of them waits otherwise
+// the time: it runs while nobody is on the toast, and what is left of it waits otherwise
 // ---------------------------------------------------------------------------------------------
 
 let timer: ReturnType<typeof setTimeout> | undefined
-let remaining = props.duration
+let remaining = duration.value
 let startedAt = 0
 let hovered = false
 let focused = false
@@ -94,7 +132,7 @@ function run(): void {
   if (timer !== undefined || hovered || focused) return
   if (!Number.isFinite(remaining) || remaining <= 0) {
     // 0 (or less) is "stay"; a toast whose time ran out while it was held goes at once.
-    if (props.duration > 0 && remaining <= 0) emit('dismiss')
+    if (duration.value > 0 && remaining <= 0) emit('dismiss')
     return
   }
   startedAt = Date.now()
@@ -122,69 +160,96 @@ function onFocusOut(event: FocusEvent): void {
   hold({ focused: false })
 }
 
-// ---------------------------------------------------------------------------------------------
-
-const role = computed(() =>
-  props.tone === 'warning' || props.tone === 'danger' ? 'alert' : 'status',
-)
+// Esc does what the ✕ does; an alert with no control at all and a time of its own goes too. A
+// decision with no ✕ (Recover) and a blocking alert (no control, no time) do not.
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
+  if (closes.value) {
+    event.preventDefault()
+    event.stopPropagation()
+    emit('close')
+  } else if (!hasKey.value && !hasText.value && duration.value > 0) {
+    event.preventDefault()
+    event.stopPropagation()
+    emit('dismiss')
+  }
+}
 </script>
 
 <template>
   <div
     ref="root"
     class="kr-toast"
-    :class="`kr-toast--${tone}`"
+    :class="[
+      `kr-toast--${tone}`,
+      {
+        'kr-toast--closes': closes,
+        'kr-toast--has-key': hasKey,
+        'kr-toast--has-text': hasText && !hasKey,
+      },
+    ]"
     :role="role"
     @pointerenter="hold({ hovered: true })"
     @pointerleave="hold({ hovered: false })"
     @focusin="hold({ focused: true })"
     @focusout="onFocusOut"
+    @keydown="onKeydown"
   >
+    <span class="kr-toast__light" aria-hidden="true" />
     <Icon class="kr-toast__icon" :name="iconName" :data-icon="iconName" />
     <div class="kr-toast__body">
       <div class="kr-toast__title">{{ title }}</div>
       <div v-if="message !== undefined && message !== ''" class="kr-toast__message">
         {{ message }}
       </div>
-      <div v-if="isDecision" class="kr-toast__decision">
-        <Keycap size="sm" wide class="kr-toast__secondary" @click="emit('secondary')">{{
-          secondaryLabel
-        }}</Keycap>
+      <div v-if="hasKey || hasText" class="kr-toast__actions">
+        <button v-if="hasText" type="button" class="kr-toast__text" @click="emit('text')">
+          {{ textLabel }}
+        </button>
         <Keycap
+          v-if="hasKey"
           size="sm"
           wide
-          variant="blue-glass"
+          :variant="actionDeletes ? 'red-rec' : 'blue-glass'"
           class="kr-toast__primary"
           @click="emit('action')"
           >{{ actionLabel }}</Keycap
         >
       </div>
     </div>
-    <button
-      v-if="hasAction && !isDecision"
-      type="button"
-      class="kr-toast__action"
-      @click="emit('action')"
+    <IconButton
+      v-if="closes"
+      class="kr-toast__close"
+      :label="closeLabel ?? t('common.actions.dismiss')"
+      @click="emit('close')"
     >
-      {{ actionLabel }}
-    </button>
+      <Icon name="x" :size="14" />
+    </IconButton>
   </div>
 </template>
 
 <style>
 .kr-toast {
-  --kr-toast-tone: var(--info);
+  /* The light of each level (DESIGN_SPEC 3.7): the pin-light recipe in the meter colours. Off is a
+     lens of text.secondary at 18% with its rim at 80%, and no glow. */
+  --kr-toast-light-off-fill: color-mix(in srgb, var(--text-secondary) 18%, transparent);
+  --kr-toast-light-off-rim: color-mix(in srgb, var(--text-secondary) 80%, transparent);
+  --kr-toast-light-fill: var(--kr-toast-light-off-fill);
+  --kr-toast-light-rim: var(--kr-toast-light-off-rim);
+  --kr-toast-light-glow: none;
 
   position: relative;
-  display: flex;
+  display: grid;
   flex: none;
-  align-items: flex-start;
-  gap: 10px;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: var(--space-4);
+  align-items: start;
   box-sizing: border-box;
-  inline-size: 280px;
-  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
+  inline-size: var(--kr-toast-width, 328px);
+  /* 12 all round; at the left the light (8) and its gap (8) come first, so the icon sits at 28. */
+  padding: var(--space-5);
+  padding-inline-start: calc(var(--space-5) + 8px + var(--space-4));
   border-radius: var(--radius-md);
-  overflow: hidden;
   background: var(--surface-raised);
   color: var(--text-primary);
   font: var(--type-body);
@@ -197,35 +262,91 @@ const role = computed(() =>
   animation: kr-toast-in var(--duration-base) var(--ease-out) both;
 }
 
+/* The optical bottom: the key's face ends above its wall and link text sits 6px inside its 28px
+   target, so 8 and 6 keep the visible gap at 12. */
+.kr-toast--has-key {
+  padding-block-end: var(--space-4);
+}
+
+.kr-toast--has-text {
+  padding-block-end: var(--space-3);
+}
+
 .kr-toast--success {
-  --kr-toast-tone: var(--success);
+  --kr-toast-light-fill: var(--meter-low);
+  --kr-toast-light-rim: color-mix(in srgb, var(--meter-low) 45%, var(--text-on-light));
+  --kr-toast-light-glow: 0 0 6px 1px var(--meter-low);
 }
 
 .kr-toast--warning {
-  --kr-toast-tone: var(--warning);
+  --kr-toast-light-fill: var(--meter-mid);
+  --kr-toast-light-rim: color-mix(in srgb, var(--meter-mid) 45%, var(--text-on-light));
+  --kr-toast-light-glow: 0 0 6px 1px color-mix(in srgb, var(--meter-mid) 80%, transparent);
 }
 
 .kr-toast--danger {
-  --kr-toast-tone: var(--danger);
+  --kr-toast-light-fill: var(--meter-high);
+  --kr-toast-light-rim: color-mix(in srgb, var(--meter-high) 60%, var(--text-on-light));
+  --kr-toast-light-glow: 0 0 6px 1px color-mix(in srgb, var(--meter-high) 70%, transparent);
 }
 
-/* The accent stripe: 4px, the full height, cut to the corners by overflow. */
-.kr-toast::before {
-  content: '';
+/* In dark the rim is the light's own colour: the darkened rim vanishes on the dark plate. The same
+   two scopes as tokens.css: a forced data-theme="dark", or an OS that prefers dark. */
+:where([data-theme='dark']) .kr-toast--success {
+  --kr-toast-light-rim: var(--meter-low);
+}
+
+:where([data-theme='dark']) .kr-toast--warning {
+  --kr-toast-light-rim: var(--meter-mid);
+}
+
+:where([data-theme='dark']) .kr-toast--danger {
+  --kr-toast-light-rim: var(--meter-high);
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme='light'])) .kr-toast--success {
+    --kr-toast-light-rim: var(--meter-low);
+  }
+
+  :where(:root:not([data-theme='light'])) .kr-toast--warning {
+    --kr-toast-light-rim: var(--meter-mid);
+  }
+
+  :where(:root:not([data-theme='light'])) .kr-toast--danger {
+    --kr-toast-light-rim: var(--meter-high);
+  }
+}
+
+/* The state light: 8px at left 12, top 17, centred on the 18px title line (centre 21). */
+.kr-toast__light {
   position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  inline-size: 4px;
-  background: var(--kr-toast-tone);
+  inset-block-start: 17px;
+  inset-inline-start: var(--space-5);
+  box-sizing: border-box;
+  inline-size: 8px;
+  block-size: 8px;
+  border: 1px solid var(--kr-toast-light-rim);
+  border-radius: 50%;
+  background: var(--kr-toast-light-fill);
+  box-shadow: var(--kr-toast-light-glow);
+  /* It comes on once the plate is in: a 140ms colour change, 220ms after the plate starts. */
+  animation: kr-toast-light-on var(--duration-fast) var(--ease-out) var(--duration-base) both;
+}
+
+/* An error blinks 3 times as it lights (1080ms, steps), then stays on. */
+.kr-toast--danger .kr-toast__light {
+  animation:
+    kr-toast-light-on var(--duration-fast) var(--ease-out) var(--duration-base) both,
+    kr-toast-fault 1080ms steps(1, end) calc(var(--duration-base) + var(--duration-fast)) 1;
 }
 
 .kr-toast__icon {
   margin-block-start: 1px;
-  color: var(--kr-toast-tone);
+  color: var(--text-secondary);
 }
 
 .kr-toast__body {
-  flex: 1 1 auto;
   min-inline-size: 0;
 }
 
@@ -243,36 +364,71 @@ const role = computed(() =>
   overflow-wrap: anywhere;
 }
 
-/* The action: a button that reads as a link. 28px tall, which is the least that a target may be
-   (DESIGN_SPEC 6), and the negative margin keeps the toast's rhythm. */
-.kr-toast__action {
-  flex: none;
-  align-self: center;
+/* Only the ✕ pads the right: a second line never runs under it. */
+.kr-toast--closes .kr-toast__title,
+.kr-toast--closes .kr-toast__message {
+  padding-inline-end: 24px;
+}
+
+/* The action row, aligned with the title: text at the left, the one key at the far right. */
+.kr-toast__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-5);
+  margin-block-start: var(--space-4);
+}
+
+.kr-toast--has-text .kr-toast__actions {
+  justify-content: flex-start;
+  margin-block-start: var(--space-1);
+}
+
+.kr-toast__text:not(:last-child) {
+  margin-inline-end: auto;
+}
+
+/* Quiet text: 12/16 weight 500, text.secondary, underlined at 45%, a 28px target whose text lines up
+   with the title (the 6px of padding are pulled back). */
+.kr-toast__text {
   box-sizing: border-box;
-  block-size: 28px;
-  margin: calc(var(--space-2) * -1);
+  min-block-size: 28px;
+  margin-inline-start: calc(var(--space-3) * -1);
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
-  color: color-mix(in srgb, var(--focus) 80%, var(--text-primary));
-  font: var(--type-body-strong);
-  letter-spacing: var(--type-body-strong-tracking);
+  color: var(--text-secondary);
+  font: 500 12px/16px var(--font-ui);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--text-secondary) 45%, transparent);
+  text-underline-offset: 3px;
   cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    transform 120ms var(--ease-out-strong);
 }
 
-/* A decision (DESIGN_SPEC 4, Jornada 06): sm keycaps under the text, at the right, the primary one
-   (blue) last. */
-.kr-toast__decision {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-4);
-  margin-block-start: var(--space-4);
+.kr-toast__text:active {
+  transform: scale(0.97);
+}
+
+/* The ✕, alone in the top-right corner: 28×28 at top 7, right 8, its glyph 14px. */
+.kr-toast__close {
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-end: var(--space-4);
+}
+
+.kr-toast .kr-toast__close svg {
+  inline-size: 14px;
+  block-size: 14px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .kr-toast__action:hover {
-    background: var(--surface-sunken);
+  .kr-toast__text:hover {
+    color: var(--text-primary);
   }
 }
 
@@ -283,27 +439,69 @@ const role = computed(() =>
   }
 }
 
-/* DESIGN_SPEC 6: no slide, a 120ms fade. (--shift-toast is already 0 under reduced motion.) */
+@keyframes kr-toast-light-on {
+  from {
+    border-color: var(--kr-toast-light-off-rim);
+    background-color: var(--kr-toast-light-off-fill);
+    box-shadow: none;
+  }
+}
+
+@keyframes kr-toast-fault {
+  0%,
+  33%,
+  66% {
+    opacity: 1;
+  }
+
+  16%,
+  50%,
+  83% {
+    opacity: 0.25;
+  }
+}
+
+/* DESIGN_SPEC 6: no slide, a 120ms fade; the light on at once, no blink. (--shift-toast is 0 there.) */
 @media (prefers-reduced-motion: reduce) {
   .kr-toast {
     animation-duration: var(--duration-fade);
     animation-timing-function: linear;
   }
+
+  .kr-toast__light,
+  .kr-toast--danger .kr-toast__light {
+    animation: none;
+  }
+
+  .kr-toast__text {
+    transition: none;
+  }
 }
 
-/* Windows High Contrast turns backgrounds into the canvas color: the stripe would vanish, so it is
-   given a system color (which is kept), and the toast gets a border where its shadow was. */
+/* Windows High Contrast turns backgrounds into the canvas colour: the plate gets a border where its
+   shadow was, and the light keeps a system colour (lit: Highlight; off: a ring on the canvas). */
 @media (forced-colors: active) {
   .kr-toast {
-    border: 1px solid ButtonBorder;
+    border: 1px solid CanvasText;
   }
 
-  .kr-toast::before {
-    background: ButtonText;
+  .kr-toast__light,
+  .kr-toast--danger .kr-toast__light {
+    border-color: CanvasText;
+    background: Canvas;
+    box-shadow: none;
     forced-color-adjust: none;
+    animation: none;
   }
 
-  .kr-toast__action {
+  .kr-toast--success .kr-toast__light,
+  .kr-toast--warning .kr-toast__light,
+  .kr-toast--danger .kr-toast__light {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .kr-toast__text {
     color: LinkText;
   }
 }

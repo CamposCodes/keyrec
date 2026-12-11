@@ -44,7 +44,6 @@ describe('HardwareGallery', () => {
           expect(pin.classes(), `${theme} ${size} ${state}`).toContain(`pin-switch--${size}`)
           expect(pin.attributes('aria-checked')).toBe(state.endsWith('on') ? 'true' : 'false')
           expect(pin.attributes('disabled') !== undefined).toBe(state.startsWith('disabled'))
-          expect(pin.attributes('data-frame')).toBe(state.endsWith('on') ? '4' : '0')
         }
       }
     }

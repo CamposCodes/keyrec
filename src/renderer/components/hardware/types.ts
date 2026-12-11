@@ -3,9 +3,9 @@
 // and the lists without going through the `*.vue` stand-in of env.d.ts.
 
 /**
- * Sizes of the `PinSwitch` (DESIGN_SPEC 3.5): `sm` is `--size-pin-sm` (44, the rows of Idle and
- * Settings), `md` is `--size-pin-md` (64, the channel columns of Sources). The sprite carries
- * transparent padding, which negative margins trim: the layout box is about 24x28 and 40x52.
+ * Sizes of the `PinSwitch` lever (DESIGN_SPEC 3.5): `sm` draws from a `--size-pin-sm` (40) sprite
+ * square in a 36x30 box with a 32px tall hit box (the rows of Idle and Settings), `md` from a
+ * `--size-pin-md` (64) square in a 58x48 box (the channel columns of Sources).
  */
 export const PIN_SIZES = ['sm', 'md'] as const
 export type PinSize = (typeof PIN_SIZES)[number]

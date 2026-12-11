@@ -71,7 +71,7 @@ describe('model helpers', () => {
 })
 
 describe('ModelManager', () => {
-  it('draws 32px rows with ✓, GET, the bar and the error caption', async () => {
+  it('draws 32px rows with OK, GET, the bar and the error caption', async () => {
     const { wrapper } = setup()
     await flushPromises()
     const states = wrapper
@@ -89,6 +89,37 @@ describe('ModelManager', () => {
     expect(wrapper.get('[data-model="base"] [role="radio"]').attributes('aria-checked')).toBe(
       'true',
     )
+  })
+
+  it('shows a downloaded model as the OK cap: green glass, the size of GET, a state and not a button', async () => {
+    const { wrapper } = setup()
+    await flushPromises()
+    for (const name of ['tiny', 'base']) {
+      const ok = wrapper.get(`[data-model="${name}"] .kr-model__ok`)
+      expect(ok.attributes('role')).toBe('img')
+      expect(ok.attributes('aria-label')).toBe(`${name} downloaded`)
+      const cap = ok.get('.keycap')
+      expect(cap.element.tagName).toBe('SPAN')
+      expect(cap.attributes('aria-hidden')).toBe('true')
+      expect(cap.classes()).toEqual(
+        expect.arrayContaining([
+          'keycap--green-glass',
+          'keycap--sm',
+          'keycap--wide',
+          'keycap--static',
+        ]),
+      )
+      expect(cap.text()).toBe('OK')
+    }
+    // The GET cap it replaces has the same size: sm wide.
+    expect(wrapper.get('[data-model="small"] .keycap').classes()).toEqual(
+      expect.arrayContaining(['keycap--neutral', 'keycap--sm', 'keycap--wide']),
+    )
+    // The chosen row keeps its OK cap, and only the others can be deleted.
+    expect(wrapper.get('[data-model="base"] .kr-model__ok').classes()).not.toContain('has-delete')
+    expect(wrapper.find('[data-model="base"] .kr-model__delete').exists()).toBe(false)
+    expect(wrapper.get('[data-model="tiny"] .kr-model__ok').classes()).toContain('has-delete')
+    expect(wrapper.find('.kr-model__check').exists()).toBe(false)
   })
 
   it('downloads, cancels, deletes and selects through the bridge', async () => {
@@ -120,5 +151,8 @@ describe('ModelManager', () => {
     fake.emit('models.onChanged', model('medium', 'installed'))
     await flushPromises()
     expect(wrapper.get('[data-model="medium"]').attributes('data-state')).toBe('ok')
+    // The finished download turns into the OK cap in the place of the bar.
+    expect(wrapper.get('[data-model="medium"] .keycap--green-glass').text()).toBe('OK')
+    expect(wrapper.find('[data-model="medium"] .kr-model__progress').exists()).toBe(false)
   })
 })

@@ -25,11 +25,12 @@ export const PILL_WIDTH = 248
 export const PILL_HEIGHT = 48
 
 /**
- * A toast under the pill (Jornada 12, "Toast 280 sob a pílula"): 280 wide (DESIGN_SPEC 3.7), centred
- * under the 248px pill, so it overhangs it by 16px on each side, and 12px below it (the gap of the
- * journey's column). While one shows, the pill's window grows to hold it (`withPillSpace`).
+ * An alert under the pill (Jornada 12, DESIGN_SPEC 3.7): as wide as the pill and aligned with it
+ * ("the alert takes the width of its host"; App.vue sets --kr-toast-width to the pill's width), and
+ * 12px below it (the gap of the journey's column). While one shows, the pill's window grows down to
+ * hold it (`withPillSpace`), and no wider.
  */
-export const TOAST_WIDTH = 280
+export const TOAST_WIDTH = PILL_WIDTH
 export const PILL_TOAST_GAP = 12
 
 /**
@@ -140,18 +141,24 @@ function pill(options: LayoutOptions = {}): PopupLayout {
   })
 }
 
+/** The Sources panel: 360×428 (DESIGN_SPEC 4.2), which the region overlays keep while they show. */
+export const SOURCES_HEIGHT = 428
+
 /** The processing panel: 360×200, which stays until it has something to show. */
 const PROCESSING_HEIGHT = 200
 
 export const POPUP_LAYOUTS: Readonly<Record<PopupState, PopupLayout>> = Object.freeze({
   // The window before the machine has reported: the idle size, kept on screen while it settles.
   boot: panel(IDLE_HEIGHT, { revealOnEnter: false }),
-  permissions: panel(440),
+  // First-run permissions (DESIGN_SPEC 4.9, 2026-12-06): the window fits its tallest state, 360×368.
+  permissions: panel(368),
   idle: panel(IDLE_HEIGHT, { hideOnBlur: true, revealOnEnter: false }),
-  sourceSelect: panel(400, { hideOnBlur: true }),
+  // Sources (DESIGN_SPEC 4.2): 360×428, for the 148×84 thumbnails (2026-12-08) and 16 px above the
+  // footer (2026-12-09).
+  sourceSelect: panel(SOURCES_HEIGHT, { hideOnBlur: true }),
   // The overlays (CAP-08) take the screen. The pop-up hides, and keeps the size of the state it
   // returns to, which is `sourceSelect`.
-  regionSelect: panel(400, { visible: false, revealOnEnter: false }),
+  regionSelect: panel(SOURCES_HEIGHT, { visible: false, revealOnEnter: false }),
   // The streams are acquired before the countdown starts, so the window is already out of the
   // capture. It hides for the last 200 ms unless the person asked to see it (CAP-09 does that).
   countdown: panel(220, { hideOnBlur: true, capturing: true }),

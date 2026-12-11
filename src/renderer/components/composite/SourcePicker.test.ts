@@ -6,7 +6,7 @@ import { disposeTheme } from '../../composables/useTheme'
 import type { SourceKind } from '../keycap/types.ts'
 import { keyEvent } from './composite.testkit'
 import SourcePicker from './SourcePicker.vue'
-import type { AudioChannel, SourceTile } from './types.ts'
+import type { AudioChannel, SourceRegionPreview, SourceTile } from './types.ts'
 
 // UI-12: the SourcePicker, the body of the Sources screen. The capture caps, the grid of screens or
 // windows with its radio-group keyboard, the portal and empty notes, and the two channels. How it
@@ -46,6 +46,7 @@ interface PickerOptions {
   sources?: readonly SourceTile[]
   picker?: 'app' | 'portal'
   loading?: boolean
+  region?: SourceRegionPreview | null
   mic?: AudioChannel
   system?: AudioChannel
   locale?: 'en' | 'pt-BR'
@@ -70,6 +71,12 @@ function mountPicker(options: PickerOptions = {}) {
 
 const caps = (wrapper: VueWrapper) => wrapper.findAll('[role="radiogroup"] > [data-source]')
 const grid = (wrapper: VueWrapper) => wrapper.find('.kr-source-picker__grid')
+const gridLabel = (wrapper: VueWrapper) => wrapper.find('.kr-source-picker__label--grid')
+/** The name of the grid: the visible label it points at with aria-labelledby. */
+const gridName = (wrapper: VueWrapper) => {
+  const id = grid(wrapper).attributes('aria-labelledby') ?? ''
+  return wrapper.find(`[id="${id}"]`).text()
+}
 const tiles = (wrapper: VueWrapper) => wrapper.findAll('.kr-thumb')
 const tileNames = (wrapper: VueWrapper) =>
   tiles(wrapper).map((tile) => tile.get('.kr-thumb__name').text())
@@ -81,13 +88,25 @@ afterEach(() => {
 })
 
 describe('SourcePicker: the structure', () => {
-  it('has the grid, the mode label and caps, and the two audio channels, in that order (v1.6)', () => {
+  it('has the mode label and caps, the grid label and grid, then the two audio channels, in that order (order A)', () => {
     const { wrapper } = mountPicker()
 
     expect((wrapper.element as Element).tagName).toBe('SECTION')
     expect(wrapper.get('.kr-source-picker__label').text()).toBe('Mode')
     expect(caps(wrapper).map((cap) => cap.text())).toEqual(['Screen', 'Window', 'Region'])
     expect(grid(wrapper).exists()).toBe(true)
+    const order = [
+      '.kr-source-picker__capture',
+      '.kr-source-picker__label--grid',
+      '.kr-source-picker__grid',
+      '.kr-source-picker__channels',
+    ].map((selector) => wrapper.get(selector).element)
+    for (let i = 1; i < order.length; i += 1) {
+      const before = order[i - 1] as Element
+      expect(
+        before.compareDocumentPosition(order[i] as Element) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    }
     const channels = wrapper.get('[aria-label="Audio"]')
     expect(channels.attributes('role')).toBe('group')
     expect(rowsOf(wrapper).map((row) => row.attributes('aria-label'))).toEqual([
@@ -113,7 +132,7 @@ describe('SourcePicker: the structure', () => {
     const { wrapper } = mountPicker({ locale: 'pt-BR' })
 
     expect(wrapper.get('.kr-source-picker__label').text()).toBe('Modo')
-    expect(grid(wrapper).attributes('aria-label')).toBe('Telas')
+    expect(gridName(wrapper)).toBe('Telas')
     expect(rowsOf(wrapper).map((row) => row.get('.kr-source-row__label').text())).toEqual([
       'Mic',
       'Sistema',
@@ -130,11 +149,13 @@ describe('SourcePicker: the structure', () => {
 })
 
 describe('SourcePicker: the grid of screens and windows', () => {
-  it('shows the screens under SCREEN, with their names under the tiles, as a radio group named "Screens"', () => {
+  it('shows the screens under SCREEN, with their names under the tiles, as a radio group named by its visible label', () => {
     const { wrapper } = mountPicker({ source: 'screen' })
 
     expect(grid(wrapper).attributes('role')).toBe('radiogroup')
-    expect(grid(wrapper).attributes('aria-label')).toBe('Screens')
+    expect(gridLabel(wrapper).text()).toBe('Displays')
+    expect(gridName(wrapper)).toBe('Displays')
+    expect(grid(wrapper).attributes('aria-label')).toBeUndefined()
     expect(tileNames(wrapper)).toEqual(['Display 1', 'Display 2'])
     for (const tile of tiles(wrapper)) {
       expect(tile.element.tagName).toBe('BUTTON')
@@ -145,15 +166,16 @@ describe('SourcePicker: the grid of screens and windows', () => {
   it('shows the windows under WINDOW, named "Windows"', () => {
     const { wrapper } = mountPicker({ source: 'window' })
 
-    expect(grid(wrapper).attributes('aria-label')).toBe('Windows')
+    expect(gridName(wrapper)).toBe('Windows')
     expect(tileNames(wrapper)).toEqual(['Figma: KEYREC', 'Terminal', 'Meeting notes'])
   })
 
-  it('shows no grid under REGION: the pop-up hides and the overlay takes over', () => {
+  it('shows the displays under REGION with no area kept, as SCREEN does', () => {
     const { wrapper } = mountPicker({ source: 'region' })
 
-    expect(grid(wrapper).exists()).toBe(false)
-    expect(note(wrapper).exists()).toBe(false)
+    expect(gridName(wrapper)).toBe('Displays')
+    expect(tileNames(wrapper)).toEqual(['Display 1', 'Display 2'])
+    expect(wrapper.find('.kr-thumb__area').exists()).toBe(false)
   })
 
   it('swaps the grid when the cap changes', async () => {
@@ -421,7 +443,7 @@ describe('SourcePicker: the audio channels', () => {
     expect(rowsOf(wrapper)[0]?.get('.kr-source-row__device').text()).toBe('USB headset')
   })
 
-  it('shows a channel that cannot be used with its explanation and its pin off', () => {
+  it('shows a channel that cannot be used with its explanation, its pin off and its meter cut', () => {
     const { wrapper } = mountPicker({
       system: {
         ...SYSTEM,
@@ -432,10 +454,11 @@ describe('SourcePicker: the audio channels', () => {
     })
 
     const system = rowsOf(wrapper)[1]
-    expect(system?.get('.kr-source-row__note').text()).toBe(
+    expect(system?.get('.kr-source-row__device').text()).toBe(
       'System audio is not available on Linux in this version.',
     )
     expect(system?.get('[role="switch"]').attributes('disabled')).toBeDefined()
+    expect(system?.find('.kr-level-meter__cut').exists()).toBe(true)
   })
 
   it('passes a disabled channel on to the pin', () => {
@@ -450,5 +473,112 @@ describe('SourcePicker: the audio channels', () => {
     await wrapper.setProps({ mic: { ...MIC, reading: { rms: -9, peak: -0.4 } } })
 
     expect(rowsOf(wrapper)[0]?.get('.kr-source-row__clip').classes()).toContain('is-lit')
+  })
+})
+
+describe('SourcePicker: the tiles (DESIGN_SPEC 4.2)', () => {
+  it('shows the icon of its kind in a tile whose picture has not come yet', () => {
+    const { wrapper } = mountPicker({ source: 'window' })
+
+    const placeholders = tiles(wrapper).map((tile) => tile.find('.kr-thumb__placeholder').exists())
+    expect(placeholders).toEqual([false, false, true])
+  })
+
+  it('carries the full name in the tooltip, for a name cut with an ellipsis', () => {
+    const { wrapper } = mountPicker({ source: 'window' })
+
+    expect(tiles(wrapper).map((tile) => tile.attributes('title'))).toEqual([
+      'Figma: KEYREC',
+      'Terminal',
+      'Meeting notes',
+    ])
+  })
+})
+
+describe('SourcePicker: the region kept (preview P1)', () => {
+  const REGION: SourceRegionPreview = {
+    tileId: 'screen:1:0',
+    x: 0.25,
+    y: 0.2,
+    width: 0.5,
+    height: 0.5,
+    aspect: 16 / 9,
+    size: '1280 × 720',
+  }
+
+  it('names the grid Region and draws the area, with its size, on the tile of its display only', () => {
+    const { wrapper } = mountPicker({ source: 'region', sourceId: 'screen:1:0', region: REGION })
+
+    expect(gridName(wrapper)).toBe('Region')
+    expect(tileNames(wrapper)).toEqual(['Display 1', 'Display 2'])
+    const [first, second] = tiles(wrapper)
+    expect(first?.attributes('aria-checked')).toBe('true')
+    const area = first?.get('.kr-thumb__area')
+    expect(area?.attributes('style')).toBe('left: 25%; top: 20%; width: 50%; height: 50%;')
+    expect(area?.get('.kr-thumb__size').text()).toBe('1280 × 720')
+    expect(second?.find('.kr-thumb__area').exists()).toBe(false)
+  })
+
+  it('lays the area on the picture in the shape of the display, contained in 148x84', () => {
+    const wide = mountPicker({ source: 'region', region: REGION }).wrapper
+    expect(wide.get('.kr-thumb__frame').attributes('style')).toBe('width: 148px; height: 83px;')
+
+    const square = mountPicker({ source: 'region', region: { ...REGION, aspect: 4 / 3 } }).wrapper
+    expect(square.get('.kr-thumb__frame').attributes('style')).toBe('width: 112px; height: 84px;')
+  })
+
+  it('keeps an area that reaches past the display inside its picture', () => {
+    const { wrapper } = mountPicker({
+      source: 'region',
+      region: { ...REGION, x: 0.75, y: -0.1, width: 0.5, height: 1.4 },
+    })
+
+    expect(wrapper.get('.kr-thumb__area').attributes('style')).toBe(
+      'left: 75%; top: 0%; width: 25%; height: 100%;',
+    )
+  })
+
+  it('draws no area outside REGION, or for a display that is not listed', () => {
+    expect(
+      mountPicker({ source: 'screen', region: REGION }).wrapper.find('.kr-thumb__area').exists(),
+    ).toBe(false)
+    const gone = mountPicker({ source: 'region', region: { ...REGION, tileId: 'screen:9:0' } })
+    expect(gone.wrapper.find('.kr-thumb__area').exists()).toBe(false)
+    expect(gridName(gone.wrapper)).toBe('Displays')
+  })
+
+  it('speaks Brazilian Portuguese', () => {
+    const { wrapper } = mountPicker({ source: 'region', region: REGION, locale: 'pt-BR' })
+
+    expect(gridName(wrapper)).toBe('Região')
+  })
+})
+
+describe('SourcePicker: the scroller of the grid', () => {
+  function sized(element: Element, metrics: { top: number; client: number; scroll: number }) {
+    Object.defineProperty(element, 'clientHeight', { configurable: true, value: metrics.client })
+    Object.defineProperty(element, 'scrollHeight', { configurable: true, value: metrics.scroll })
+    ;(element as HTMLElement).scrollTop = metrics.top
+  }
+
+  it('marks the edges where tiles are hidden, for the fade, and none when all of them fit', async () => {
+    const { wrapper } = mountPicker({ source: 'window' })
+    const element = grid(wrapper).element
+
+    sized(element, { top: 0, client: 118, scroll: 118 })
+    await grid(wrapper).trigger('scroll')
+    expect(grid(wrapper).attributes('data-hidden')).toBeUndefined()
+
+    sized(element, { top: 0, client: 118, scroll: 348 })
+    await grid(wrapper).trigger('scroll')
+    expect(grid(wrapper).attributes('data-hidden')).toBe('below')
+
+    sized(element, { top: 60, client: 118, scroll: 348 })
+    await grid(wrapper).trigger('scroll')
+    expect(grid(wrapper).attributes('data-hidden')).toBe('both')
+
+    sized(element, { top: 230, client: 118, scroll: 348 })
+    await grid(wrapper).trigger('scroll')
+    expect(grid(wrapper).attributes('data-hidden')).toBe('above')
   })
 })

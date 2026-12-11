@@ -247,6 +247,7 @@ const SPRITE: Record<KeycapVariant, Record<Theme, string>> = {
   orange: { light: 'orange', dark: 'orange' },
   green: { light: 'green', dark: 'green' },
   amber: { light: 'amber', dark: 'amber' },
+  'green-glass': { light: 'greenglass', dark: 'greenglass' },
 }
 
 // DESIGN_SPEC 2.3, "Legend": #2A2A2A and #E8E6E1 on neutral, white on red and blue, #2A1300 on
@@ -258,6 +259,7 @@ const INK: Record<KeycapVariant, Record<Theme, string>> = {
   orange: { light: 'rgb(42, 19, 0)', dark: 'rgb(42, 19, 0)' },
   green: { light: 'rgb(26, 46, 10)', dark: 'rgb(26, 46, 10)' },
   amber: { light: 'rgb(42, 26, 0)', dark: 'rgb(42, 26, 0)' },
+  'green-glass': { light: 'rgb(11, 34, 5)', dark: 'rgb(11, 34, 5)' },
 }
 
 test.describe('the cap', () => {
@@ -919,6 +921,7 @@ const MIN_CONTRAST: Record<KeycapVariant, number> = {
   orange: 4.5,
   green: 4.5,
   amber: 4.5,
+  'green-glass': 4.5,
 }
 
 test.describe('the legend on the sprite', () => {

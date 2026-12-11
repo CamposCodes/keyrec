@@ -34,7 +34,7 @@ test.describe('boot and permissions', () => {
       await expect(popup.getByRole('button', { name: /Allow: /u }).first()).toBeVisible()
       await expect
         .poll(async () => (await popupWindow(app, popup)).bounds)
-        .toMatchObject({ width: 360, height: 440 })
+        .toMatchObject({ width: 360, height: 368 })
     })
   })
 
@@ -109,7 +109,7 @@ test.describe('choosing a source', () => {
     await expect(popup.getByRole('heading', { name: 'Sources' })).toBeVisible()
     await expect
       .poll(async () => (await popupWindow(app, popup)).bounds)
-      .toMatchObject({ width: 360, height: 400 })
+      .toMatchObject({ width: 360, height: 428 })
   })
 
   test('SM-06 Sources goes back to Idle with Done', async ({ popup, machine }) => {
@@ -176,13 +176,16 @@ test.describe('choosing a source', () => {
       }
     }
     // SM-08: Enter goes back to Sources with the area kept, and starts nothing: the overlays close and
-    // the pop-up shows again. The start from Sources then records that area.
+    // the pop-up shows again. DONE then goes back to Idle with the area, and REC there records it.
     await machine.waitFor('sourceSelect')
     await expect.poll(async () => (await overlays()).length).toBe(0)
     await expect.poll(async () => (await popupWindow(app, popup)).visible).toBe(true)
     expect(await manifests(workDir)).toHaveLength(0)
-    // Sources keeps REGION latched and offers REC, which records the area without a new overlay.
-    await popup.getByRole('button', { name: 'Record the selected area', exact: true }).click()
+    // Sources keeps REGION latched and has no REC of its own (DESIGN_SPEC 4.2, 2026-12-09): DONE goes
+    // back to Idle with the area kept, and the REC of Idle records it without a new overlay.
+    await popup.getByRole('button', { name: 'Done', exact: true }).click()
+    await machine.waitFor('idle')
+    await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
     // Two steps, as in startRecording: the prepare (capture window, streams, crop, frame) and then
     // the 3 s countdown each get their own wait. The prepare of an area took 9 s on a CI runner.
     await machine.waitFor('countdown', { timeout: 20_000 })
@@ -504,8 +507,8 @@ test.describe('recording', () => {
       .poll(warnings, { timeout: 25_000 })
       .toContainEqual(expect.objectContaining({ kind: 'lowDisk' }))
     expect((await snapshot(popup)).state).toBe('recording')
-    // A toast goes after 4 s, so each one is checked whole in one assertion: separate checks can
-    // outlast it on a slow runner.
+    // Each toast is checked whole in one assertion (a warning now stays with its ✕, DESIGN_SPEC 3.7,
+    // but a single check keeps the test independent of that).
     const diskIcon = popup.locator('svg.kr-toast__icon[data-icon="hard-drive"]')
     // The early warning shows under the pill, with the disk (Jornada 12).
     await expect(

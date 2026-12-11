@@ -215,7 +215,7 @@ function indexOf(row: Row): number {
             <span class="kr-lang__mark">
               <Icon v-if="entry.value === model" name="check" />
             </span>
-            {{ entry.label }}
+            <span class="kr-lang__label" data-overflow="ellipsis">{{ entry.label }}</span>
           </li>
           <li v-else-if="entry.kind === 'separator'" class="kr-lang__sep" role="separator" />
           <li v-else class="kr-lang__heading t-label" role="presentation">
@@ -253,6 +253,10 @@ function indexOf(row: Row): number {
 }
 .kr-lang__field.is-open {
   box-shadow: inset 0 0 0 1px var(--focus);
+}
+.kr-lang__field:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 .kr-lang__field:disabled {
   opacity: 0.4;
@@ -292,9 +296,13 @@ function indexOf(row: Row): number {
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
 }
+/* The input drops its own outline, so the field shows the focus (DESIGN_SPEC 6). */
+.kr-lang__search:focus-within {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
 .kr-lang__search-icon {
   flex: none;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 .kr-lang__search input {
   flex: 1;
@@ -335,6 +343,12 @@ function indexOf(row: Row): number {
   font: var(--type-body);
   white-space: nowrap;
   cursor: pointer;
+}
+.kr-lang__label {
+  /* A language name is a value of any length (05 section 4.3): it may end in an ellipsis. */
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
 }
 .kr-lang__option.is-active {
   background: var(--focus);

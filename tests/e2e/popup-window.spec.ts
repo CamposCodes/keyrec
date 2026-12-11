@@ -370,7 +370,7 @@ test.describe('the size of each state', () => {
 
     await setState(app, 'sourceSelect')
     await expect.poll(async () => (await windowInfo(app)).visible).toBe(true)
-    await expectSize(app, 360, 400, 'sourceSelect')
+    await expectSize(app, 360, 428, 'sourceSelect')
   })
 
   test('grows the pill down for the open ⋯ menu, and back to 248x48 when it closes', async ({

@@ -71,7 +71,7 @@ function declarationsOf(
 describe('the stylesheets of the hardware controls', () => {
   it('found the tokens of UI-01 to check against', () => {
     expect(declaredTokens.size).toBeGreaterThan(100)
-    expect(declaredTokens.has('--pin-sprite-0')).toBe(true)
+    expect(declaredTokens.has('--pin-sprite-base')).toBe(true)
     expect(declaredTokens.has('--knob-sprite-crista')).toBe(true)
   })
 
@@ -118,61 +118,125 @@ describe('the stylesheets of the hardware controls', () => {
   })
 })
 
-describe('the PinSwitch stylesheet (DESIGN_SPEC 3.5)', () => {
-  const root = declarationsOf(pinRules, '.pin-switch')
-
-  it('is a 44px square (64px for md) whose negative margins trim the layout box to 24x28 (40x52)', () => {
-    expect(token('--size-pin-sm')).toBe('44px')
-    expect(token('--size-pin-md')).toBe('64px')
-    expect(root.get('--ps-size')).toBe('var(--size-pin-sm)')
-    expect(root.get('inline-size')).toBe('var(--ps-size)')
-    expect(root.get('block-size')).toBe('var(--ps-size)')
-    expect(root.get('margin')).toBe('calc(var(--ps-trim-y) * -1) calc(var(--ps-trim-x) * -1)')
-
-    // sm: 44 - 2 * 10 = 24 wide, 44 - 2 * 8 = 28 tall. md: 64 - 2 * 12 = 40 wide, 64 - 2 * 6 = 52.
-    const md = declarationsOf(pinRules, '.pin-switch--md')
-    expect(md.get('--ps-size')).toBe('var(--size-pin-md)')
-    const trim = (rule: ReadonlyMap<string, string>, axis: 'x' | 'y'): number =>
-      Number.parseFloat(rule.get(`--ps-trim-${axis}`) ?? '')
-    expect([44 - 2 * trim(root, 'x'), 44 - 2 * trim(root, 'y')]).toEqual([24, 28])
-    expect([64 - 2 * trim(md, 'x'), 64 - 2 * trim(md, 'y')]).toEqual([40, 52])
-  })
-
-  it('draws the five frames as the layers of one background, in the order of the tokens', () => {
-    const pin = declarationsOf(pinRules, '.pin-switch__pin')
-
-    expect(pin.get('background-image')?.replace(/\s+/g, ' ')).toBe(
-      [0, 1, 2, 3, 4].map((frame) => `var(--pin-sprite-${String(frame)})`).join(', '),
+describe('the PinSwitch stylesheet: the side lever, V3 (DESIGN_SPEC 3.5)', () => {
+  /** The declarations of the rule whose only selector is this one (not a shared list). */
+  const own = (selector: string): ReadonlyMap<string, string> => {
+    const rule = pinRules.find(
+      (candidate) =>
+        candidate.media.length === 0 &&
+        candidate.selectors.length === 1 &&
+        candidate.selectors[0] === selector,
     )
-    expect(pin.get('filter')).toBe('var(--shadow-pin)')
-    expect(pin.get('pointer-events')).toBe('none')
+    if (rule === undefined) throw new Error(`no rule of its own for ${selector}`)
+    return rule.declarations
+  }
+  const root = own('.pin-switch')
+  const md = own('.pin-switch--md')
+  const art = own('.pin-switch__art')
+  const arm = own('.pin-switch__arm')
+  const light = own('.pin-switch__light')
+  const lit = own(".pin-switch[aria-checked='true']:not(:disabled) .pin-switch__light")
+
+  it('is a 36x30 box (58x48 for md) drawn from a 40px sprite square (64px), with no margin', () => {
+    expect(token('--size-pin-sm')).toBe('40px')
+    expect(token('--size-pin-md')).toBe('64px')
+    expect(root.get('--ps-sprite')).toBe('var(--size-pin-sm)')
+    expect(md.get('--ps-sprite')).toBe('var(--size-pin-md)')
+    expect([root.get('--ps-width'), root.get('--ps-height')]).toEqual(['36px', '30px'])
+    expect([md.get('--ps-width'), md.get('--ps-height')]).toEqual(['58px', '48px'])
+    expect(root.get('inline-size')).toBe('var(--ps-width)')
+    expect(root.get('block-size')).toBe('var(--ps-height)')
+    expect(root.get('margin')).toBe('0')
   })
 
-  it('sizes only the layer of the current frame', () => {
-    for (const frame of [0, 1, 2, 3, 4]) {
-      const sizes = declarationsOf(
-        pinRules,
-        `.pin-switch[data-frame='${String(frame)}'] .pin-switch__pin`,
-      )
-        .get('background-size')
-        ?.split(',')
-        .map((size) => size.trim())
-      expect(sizes, `frame ${String(frame)}`).toHaveLength(5)
-      expect(
-        sizes?.flatMap((size, layer) => (size === '100% 100%' ? [layer] : [])),
-        `frame ${String(frame)}`,
-      ).toEqual([frame])
-    }
+  it('reaches 32px tall to the pointer at sm, through a hit box 1px past the box', () => {
+    expect(root.get('--ps-hit-y')).toBe('1px')
+    expect(md.get('--ps-hit-y')).toBe('0px')
+    expect(30 + 2 * Number.parseFloat(root.get('--ps-hit-y') ?? '')).toBe(32)
+    const hit = declarationsOf(pinRules, '.pin-switch::before')
+    expect(hit.get('position')).toBe('absolute')
+    expect(hit.get('inset')).toBe('calc(var(--ps-hit-y) * -1) 0')
+  })
+
+  it('centres the sprite square across the box, its top 11.3% of the square above it', () => {
+    expect(art.get('inline-size')).toBe('var(--ps-sprite)')
+    expect(art.get('block-size')).toBe('var(--ps-sprite)')
+    expect(art.get('inset-inline-start')).toBe('calc((var(--ps-width) - var(--ps-sprite)) / 2)')
+    expect(art.get('inset-block-start')).toBe('calc(var(--ps-sprite) * -0.113)')
+    expect(art.get('pointer-events')).toBe('none')
+    // The turning arm is clipped to that square, so its empty corners widen no scroller.
+    expect(own('.pin-switch__swing').get('overflow')).toBe('clip')
+  })
+
+  it('draws the pin, the base of the theme and the lit base from the sprite tokens', () => {
+    expect(arm.get('background-image')).toBe('var(--pin-sprite-grip)')
+    expect(own('.pin-switch__base').get('background-image')).toBe('var(--pin-sprite-base)')
+    expect(light.get('background-image')).toBe('var(--pin-sprite-lit)')
+    expect(arm.get('filter')).toBe('var(--shadow-pin-arm)')
+    expect(own('.pin-switch__base').get('filter')).toBe('var(--shadow-pin)')
+  })
+
+  it('turns the arm about the pivot from minus the throw (off) to plus the throw (on)', () => {
+    expect(token('--pin-throw')).toBe('26')
+    expect(token('--pin-pivot')).toBe('0.6949')
+    expect(arm.get('transform-origin')).toBe('50% calc(var(--pin-pivot) * 100%)')
+    expect(arm.get('transform')).toBe('rotate(calc(var(--pin-throw) * -1deg))')
     expect(
-      declarationsOf(pinRules, '.pin-switch__pin').get('background-size')?.replace(/\s+/g, ' '),
-    ).toBe('0 0, 0 0, 0 0, 0 0, 0 0')
+      declarationsOf(pinRules, ".pin-switch[aria-checked='true'] .pin-switch__arm").get(
+        'transform',
+      ),
+    ).toBe('rotate(calc(var(--pin-throw) * 1deg))')
   })
 
-  it('rings the focus 2px, 6px inside the square', () => {
+  it('springs the arm in 260ms; the light comes on 150ms late over 140ms and goes out in 80ms', () => {
+    expect(token('--pin-spring-duration')).toBe('260ms')
+    expect(token('--pin-light-delay')).toBe('150ms')
+    expect(arm.get('transition')).toBe('transform var(--pin-spring-duration) var(--ease-spring)')
+    expect(light.get('opacity')).toBe('0')
+    expect(light.get('transition')).toBe('opacity var(--duration-instant) var(--ease-out-strong)')
+    expect(lit.get('opacity')).toBe('1')
+    expect(lit.get('transition')).toBe(
+      'opacity var(--duration-fast) var(--ease-out-strong) var(--pin-light-delay)',
+    )
+  })
+
+  it('keeps the light out when disabled, and leaves it out with led false', () => {
+    // The rule that lights it excludes :disabled, so a disabled switch that is on stays dark.
+    expect(
+      pinRules.some((rule) =>
+        rule.selectors.some(
+          (s) => s.includes(':disabled .pin-switch__light') && !s.includes(':not(:disabled)'),
+        ),
+      ),
+    ).toBe(false)
+    expect(declarationsOf(pinRules, '.pin-switch--no-led .pin-switch__light').get('display')).toBe(
+      'none',
+    )
+  })
+
+  it('jumps with the still class and under reduced motion: no transition at all', () => {
+    for (const selector of [
+      '.pin-switch--still .pin-switch__arm',
+      '.pin-switch--still .pin-switch__light',
+      ".pin-switch--still[aria-checked='true']:not(:disabled) .pin-switch__light",
+    ]) {
+      expect(declarationsOf(pinRules, selector).get('transition'), selector).toBe('none')
+    }
+    const reduced = ['(prefers-reduced-motion: reduce)']
+    for (const selector of [
+      '.pin-switch__arm',
+      '.pin-switch__light',
+      ".pin-switch[aria-checked='true']:not(:disabled) .pin-switch__light",
+    ]) {
+      expect(declarationsOf(pinRules, selector, reduced).get('transition'), selector).toBe('none')
+    }
+  })
+
+  it('rings the focus 2px, 2px outside the box', () => {
     const ring = declarationsOf(pinRules, '.pin-switch:focus-visible')
 
     expect(ring.get('outline')).toBe('2px solid var(--focus)')
-    expect(ring.get('outline-offset')).toBe('-6px')
+    expect(ring.get('outline-offset')).toBe('2px')
   })
 
   it('fades a disabled switch to 40%', () => {
@@ -182,19 +246,23 @@ describe('the PinSwitch stylesheet (DESIGN_SPEC 3.5)', () => {
     expect(disabled.get('cursor')).toBe('default')
   })
 
-  it('does not scroll the page under a vertical flick', () => {
+  it('does not pan the page under a drag, and shows the grabbing hand during one', () => {
     expect(root.get('touch-action')).toBe('none')
+    expect(declarationsOf(pinRules, '.pin-switch--grabbing').get('cursor')).toBe('grabbing')
   })
 
   it('keeps the picture as it is under forced colors', () => {
-    const forced = declarationsOf(pinRules, '.pin-switch__pin', ['(forced-colors: active)'])
+    const forced = declarationsOf(pinRules, '.pin-switch__art', ['(forced-colors: active)'])
 
     expect(forced.get('forced-color-adjust')).toBe('none')
   })
 
-  it('has no transition: the walk of the frames is script (reduced motion is instant there)', () => {
-    expect(pinCss).not.toMatch(/transition/)
+  it('animates with transitions only: the arm, the light, nothing else', () => {
     expect(pinCss).not.toMatch(/animation/)
+    const moving = pinRules
+      .filter((rule) => rule.declarations.has('transition'))
+      .flatMap((rule) => rule.selectors)
+    for (const selector of moving) expect(selector).toMatch(/__(?:arm|light)$/)
   })
 })
 
@@ -331,11 +399,12 @@ describe('the Knob stylesheet (DESIGN_SPEC 3.10)', () => {
 describe('the constants that the scripts fall back on', () => {
   it('are the values of the tokens', () => {
     expect(PIN_MOTION_DEFAULTS).toEqual({
-      frameStepMs: Number.parseFloat(token('--pin-frame-step')),
-      flickPx: Number.parseFloat(token('--pin-flick-threshold')),
+      throwDeg: Number(token('--pin-throw')),
+      preloadDeg: Number(token('--pin-preload')),
+      dragSlopPx: Number.parseFloat(token('--pin-drag-slop')),
+      rubberBand: Number(token('--pin-rubber-band')),
     })
-    expect(token('--pin-frame-step')).toMatch(/^\d+ms$/)
-    expect(token('--pin-flick-threshold')).toMatch(/^\d+px$/)
+    expect(token('--pin-drag-slop')).toMatch(/^\d+px$/)
 
     const knob = (name: string): number => Number(token(`--knob-${name}`))
     expect(KNOB_MOTION_DEFAULTS).toEqual({

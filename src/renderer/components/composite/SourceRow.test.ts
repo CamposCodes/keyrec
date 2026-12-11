@@ -148,6 +148,38 @@ describe('SourceRow: the column of Sources', () => {
 
     expect(deviceButton(wrapper).text()).toBe('Default microphone')
   })
+
+  it('draws a long device name once, whole, in one slot that the stylesheet cuts, with the chevron after it', () => {
+    // A name of Windows that is wider than the column (Gabriel's report, 2026-12-08). The cut and
+    // the width are the stylesheet's (styles.test.ts); here, the one text and the full name.
+    const long = 'Microfone (2- Tecnologia Intel® Smart Sound para microfones digitais)'
+    const devices = [{ id: 'intel', label: long }, ...DEVICES]
+    const { wrapper } = mountRow({ devices, deviceId: 'intel', locale: 'pt-BR' })
+
+    const button = deviceButton(wrapper)
+    // The menu's anchor carries the class that caps it at the width of the column.
+    expect(button.element.parentElement?.classList).toContain('kr-source-row__menu')
+    expect(button.findAll('.kr-source-row__device-name')).toHaveLength(1)
+    const name = button.get('.kr-source-row__device-name')
+    expect(name.text()).toBe(long)
+    expect(name.attributes('data-overflow')).toBe('ellipsis')
+    expect(name.attributes('title')).toBe(long)
+    // Nothing else in the button draws text: only the name and the chevron, in that order.
+    const children = Array.from(button.element.children)
+    expect(children).toHaveLength(2)
+    expect(children[0]).toBe(name.element)
+    expect(children[1]?.classList).toContain('kr-icon')
+    expect(button.text()).toBe(long)
+    expect(button.attributes('aria-label')).toContain(long)
+  })
+
+  it('gives a plain device name its full text as a tooltip, and a reason none', () => {
+    const plain = mountRow({ devices: [], deviceId: null, deviceName: 'System Audio' }).wrapper
+    expect(plain.get('.kr-source-row__device-name').attributes('title')).toBe('System Audio')
+
+    const reason = mountRow({ unavailable: 'Not available on this system' }).wrapper
+    expect(reason.get('.kr-source-row__device-name').attributes('title')).toBeUndefined()
+  })
 })
 
 describe('SourceRow: the compact row of Idle', () => {
@@ -398,32 +430,48 @@ describe('SourceRow: a channel that cannot be used here', () => {
     expect(pin(wrapper).attributes('disabled')).toBeDefined()
   })
 
-  it('says why, in words that the view chose, and ties the switch to them', () => {
+  it('says why in place of the device, with no menu, and ties the switch to the words', () => {
     const { wrapper } = mountRow({ unavailable: EXPLANATION })
 
-    expect(note(wrapper).text()).toBe(EXPLANATION)
-    // The explanation is not a hint: it has no warning icon.
-    expect(note(wrapper).find('svg').exists()).toBe(false)
+    // As in Idle (DESIGN_SPEC 4.2): the reason takes the place of the device, read in full.
+    expect(wrapper.get('.kr-source-row__device').text()).toBe(EXPLANATION)
+    expect(wrapper.get('.kr-source-row__device-name').attributes('data-overflow')).toBeUndefined()
+    expect(deviceButton(wrapper).exists()).toBe(false)
+    // The explanation is not a hint: no line under it, no warning icon.
+    expect(note(wrapper).exists()).toBe(false)
     expect(live(wrapper).text()).toBe(EXPLANATION)
     expect(pin(wrapper).attributes('aria-describedby')).toBe(live(wrapper).attributes('id'))
   })
 
-  it('has its meter muted, and no clip and no hint, whatever the readings say', async () => {
+  it('has its meter cut, and no clip and no hint, whatever the readings say', async () => {
     vi.useFakeTimers()
     const { wrapper } = mountRow({ unavailable: EXPLANATION, reading: loud })
 
     await vi.advanceTimersByTimeAsync(NO_SIGNAL_AFTER_MS * 2)
     await nextTick()
 
+    // The cut of Idle (DESIGN_SPEC 3.3): empty bars crossed by a diagonal stroke, named Unavailable.
+    expect(meter(wrapper).classes()).toContain('kr-level-meter--cut')
+    expect(meter(wrapper).find('.kr-level-meter__cut').exists()).toBe(true)
+    expect(meter(wrapper).attributes('aria-label')).toBe('Unavailable')
     expect(meter(wrapper).attributes('aria-valuetext')).toBe('Muted')
+    expect(wrapper.findAll('.kr-level-meter__bar.is-lit')).toHaveLength(0)
     expect(led(wrapper).classes()).not.toContain('is-lit')
-    expect(note(wrapper).text()).toBe(EXPLANATION)
+    expect(note(wrapper).exists()).toBe(false)
+    expect(wrapper.get('.kr-source-row__device').text()).toBe(EXPLANATION)
+  })
+
+  it('names the cut meter in the language of the app', () => {
+    const { wrapper } = mountRow({ unavailable: EXPLANATION, locale: 'pt-BR' })
+
+    expect(meter(wrapper).attributes('aria-label')).toBe('Indisponível')
   })
 
   it('takes the place of the device text in the compact row', () => {
     const { wrapper } = mountRow({ layout: 'row', unavailable: EXPLANATION })
 
     expect(wrapper.get('.kr-source-row__device').text()).toBe(EXPLANATION)
+    expect(meter(wrapper).find('.kr-level-meter__cut').exists()).toBe(true)
   })
 
   it('does not describe the switch when there is nothing to explain', () => {
@@ -437,5 +485,6 @@ describe('SourceRow: a channel that cannot be used here', () => {
 
     expect(pin(wrapper).attributes('disabled')).toBeUndefined()
     expect(note(wrapper).exists()).toBe(false)
+    expect(meter(wrapper).find('.kr-level-meter__cut').exists()).toBe(false)
   })
 })

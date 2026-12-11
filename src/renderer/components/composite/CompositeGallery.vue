@@ -30,6 +30,7 @@ import {
   type AudioChannel,
   type MenuEntry,
   type SelectOption,
+  type SourceRegionPreview,
   type SourceTile,
 } from './types.ts'
 import { useToasts } from './useToasts.ts'
@@ -51,6 +52,7 @@ interface Copy {
     Record<(typeof TOAST_TONES)[number], { title: string; message: string }>
   >
   readonly show: string
+  readonly retry: string
   readonly sources: {
     readonly display: (index: number) => string
     readonly systemUnavailable: string
@@ -84,6 +86,7 @@ const COPY: Readonly<Record<'en' | 'pt-BR', Copy>> = {
       danger: { title: 'Recording failed', message: 'Screen permission was revoked.' },
     },
     show: 'Show',
+    retry: 'Retry',
     sources: {
       display: (index) => `Display ${String(index)}`,
       systemUnavailable: 'System audio is not available on Linux in this version.',
@@ -123,6 +126,7 @@ const COPY: Readonly<Record<'en' | 'pt-BR', Copy>> = {
       danger: { title: 'A gravação falhou', message: 'A permissão de tela foi revogada.' },
     },
     show: 'Mostrar',
+    retry: 'Tentar de novo',
     sources: {
       display: (index) => `Tela ${String(index)}`,
       systemUnavailable: 'O áudio do sistema não está disponível no Linux nesta versão.',
@@ -190,6 +194,17 @@ const SEGMENTS: readonly Segment[] = [
 // ---------------------------------------------------------------------------------------------
 // the source picker: two displays, four windows, drawn thumbnails
 // ---------------------------------------------------------------------------------------------
+
+// The area kept from the region overlay, on the first display (DESIGN_SPEC 4.2, preview P1).
+const KEPT_REGION: SourceRegionPreview = {
+  tileId: 'screen:1:0',
+  x: 0.22,
+  y: 0.18,
+  width: 0.5,
+  height: 0.5,
+  aspect: 16 / 9,
+  size: '1280 × 720',
+}
 
 const sources = computed<SourceTile[]>(() => [
   {
@@ -499,7 +514,18 @@ onBeforeUnmount(() => {
               :tone="tone"
               :title="copy.toasts[tone].title"
               :message="copy.toasts[tone].message"
-              :action-label="tone === 'info' ? copy.show : undefined"
+              :text-label="tone === 'info' ? copy.show : undefined"
+              :duration="0"
+            />
+          </div>
+          <div :data-testid="`toast-${theme}-decision`">
+            <Toast
+              tone="danger"
+              :title="copy.toasts.danger.title"
+              :message="copy.toasts.danger.message"
+              :action-label="copy.retry"
+              :text-label="copy.show"
+              :close="true"
               :duration="0"
             />
           </div>
@@ -561,7 +587,9 @@ onBeforeUnmount(() => {
             v-model:source="state[theme].regionSource"
             v-model:mic="state[theme].quietMic"
             v-model:system="state[theme].unavailableSystem"
+            :source-id="KEPT_REGION.tileId"
             :sources="sources"
+            :region="KEPT_REGION"
           />
         </div>
         <div class="gallery__popup" :data-testid="`sources-portal-${theme}`">
@@ -690,7 +718,7 @@ onBeforeUnmount(() => {
 
 .gallery__toasts {
   display: grid;
-  grid-template-columns: repeat(2, 280px);
+  grid-template-columns: repeat(2, 328px);
   gap: var(--space-4) var(--space-6);
 }
 

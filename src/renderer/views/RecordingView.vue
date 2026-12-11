@@ -89,7 +89,8 @@ async function discard(): Promise<void> {
   try {
     await api.discard()
     show({
-      tone: 'warning',
+      // Info (DESIGN_SPEC 3.7): the light off, no control, gone after 4 s.
+      tone: 'info',
       title: t('capture.pill.discarded'),
       message: t('capture.pill.discardedBody'),
     })
@@ -114,8 +115,7 @@ function onConfirmKeydown(event: KeyboardEvent): void {
     @keydown="onConfirmKeydown"
   >
     <b class="kr-pill__question">{{ t('capture.pill.discardTitle') }}</b>
-    <span class="kr-pill__spacer" />
-    <Keycap ref="keep" size="sm" compact @click="confirming = false">{{
+    <Keycap ref="keep" class="kr-pill__end" size="sm" compact @click="confirming = false">{{
       t('capture.pill.keep')
     }}</Keycap>
     <Keycap size="sm" compact variant="red-rec" @click="discard">{{
@@ -152,9 +152,9 @@ function onConfirmKeydown(event: KeyboardEvent): void {
           ? t('capture.pill.paused')
           : t('capture.pill.recording')
     }}</span>
-    <span class="kr-pill__spacer" />
     <Keycap
       v-if="props.paused"
+      class="kr-pill__end"
       size="sm"
       compact
       :aria-label="t('capture.pill.resume')"
@@ -163,6 +163,7 @@ function onConfirmKeydown(event: KeyboardEvent): void {
     /></Keycap>
     <Keycap
       v-else
+      class="kr-pill__end"
       size="sm"
       compact
       :aria-label="t('capture.pill.pause')"
@@ -192,9 +193,11 @@ function onConfirmKeydown(event: KeyboardEvent): void {
   flex: none;
 }
 
-.kr-pill__spacer {
-  flex: 1 1 0;
-  min-inline-size: 0;
+/* The trailing controls sit at the far end. An auto margin, not a spacer element: a spacer would
+   cost two gaps, and the pill needs those 6px for its 16px end padding (DESIGN_SPEC 4.4). The
+   section in the selector outweighs the scoped margin: 0 of Keycap. */
+section.kr-pill > .kr-pill__end {
+  margin-inline-start: auto;
 }
 
 .kr-pill__marker {
@@ -202,8 +205,18 @@ function onConfirmKeydown(event: KeyboardEvent): void {
   color: var(--text-secondary);
 }
 
+/* The question gives way, never the caps: with `flex: none` (.kr-pill > *) a long question pushed
+   the red DISCARD cap past the end of the pill (40px in en, more in pt-BR). */
+.kr-pill > .kr-pill__question {
+  flex: 0 1 auto;
+}
+
 .kr-pill__question {
+  overflow: hidden;
+  min-inline-size: 0;
   font-weight: 500;
+  /* A fallback only: the copy must fit (the i18n check still flags a cut). */
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

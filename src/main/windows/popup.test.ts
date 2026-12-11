@@ -443,7 +443,7 @@ describe('where a window opens that nobody has put anywhere', () => {
     h.manager.setState('sourceSelect')
     h.startReady()
     h.manager.show()
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 400))
+    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 428))
   })
 })
 
@@ -508,7 +508,7 @@ describe('the place that a person gave the window', () => {
 
     h.manager.setState('sourceSelect')
     h.clock.advance(RESIZE_DURATION_MS + 50)
-    expect(h.window.bounds).toEqual(bounds(500, 300, 360, 400))
+    expect(h.window.bounds).toEqual(bounds(500, 300, 360, 428))
   })
 
   it('is kept per display', () => {
@@ -630,11 +630,11 @@ describe('the size of each state', () => {
     const middle = h.window.bounds
     expect(early.height).toBeGreaterThan(236)
     expect(middle.height).toBeGreaterThan(early.height)
-    expect(middle.height).toBeLessThan(400)
+    expect(middle.height).toBeLessThan(428)
     expect([early.x, early.y, early.width]).toEqual([780, 100, 360])
 
     h.clock.advance(RESIZE_DURATION_MS - 240 + 16)
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 400))
+    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 428))
     expect(moves(h, from).length).toBeGreaterThan(10)
     expect(h.clock.pending).toBeLessThanOrEqual(1)
   })
@@ -686,10 +686,10 @@ describe('the size of each state', () => {
     const before = moves(h).length
 
     h.manager.setState('sourceSelect')
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 400))
+    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 428))
     h.clock.advance(RESIZE_DURATION_MS + 50)
 
-    expect(moves(h, before)).toEqual(['setBounds:360x400@780,100'])
+    expect(moves(h, before)).toEqual(['setBounds:360x428@780,100'])
   })
 
   it('takes over from where it is when the state changes in the middle of a morph', () => {
@@ -698,11 +698,11 @@ describe('the size of each state', () => {
     h.clock.advance(100)
     const midway = h.window.bounds.height
     expect(midway).toBeGreaterThan(236)
-    expect(midway).toBeLessThan(400)
+    expect(midway).toBeLessThan(428)
 
     h.manager.setState('done')
     h.clock.advance(16)
-    // The first steps of the second morph start from the midway height, not from 236 or 400.
+    // The first steps of the second morph start from the midway height, not from 236 or 428.
     expect(h.window.bounds.height).toBeGreaterThanOrEqual(midway)
     expect(h.window.bounds.height).toBeLessThan(480)
 
@@ -758,16 +758,16 @@ describe('the toasts under the pill (Jornada 12)', () => {
     return h
   }
 
-  it('grows the pill to the 280px toast, 12px under it, keeping the pill where it is', () => {
+  it('grows the pill down for the alerts, 12px under it and as wide as it, keeping the pill where it is', () => {
     const h = pill()
     h.manager.setPillSpace(toasts(70))
 
-    // 280 wide around the same centre; 48 + 12 + 72 (70 rounded up to a multiple of 4) high.
-    expect(h.window.bounds).toEqual(bounds(820, 12, 280, 132))
+    // The pill's 248 (DESIGN_SPEC 3.7); 48 + 12 + 72 (70 rounded up to a multiple of 4) high.
+    expect(h.window.bounds).toEqual(bounds(836, 12, 248, 132))
     expect(h.manager.pillSpace.toasts).toBe(72)
     // At once: the toast slides in by itself.
     expect(h.clock.pending).toBeLessThanOrEqual(1)
-    expect(h.window.callsLike('setShape')).toEqual(['setShape:248x48@16,0,280x72@0,60'])
+    expect(h.window.callsLike('setShape')).toEqual(['setShape:248x48@0,0,248x72@0,60'])
   })
 
   it('shrinks back to the pill, a plain rectangle again, once the toasts are gone', () => {
@@ -776,10 +776,7 @@ describe('the toasts under the pill (Jornada 12)', () => {
     h.manager.setPillSpace(toasts(0))
 
     expect(h.window.bounds).toEqual(bounds(836, 12, 248, 48))
-    expect(h.window.callsLike('setShape')).toEqual([
-      'setShape:248x48@16,0,280x72@0,60',
-      'setShape:',
-    ])
+    expect(h.window.callsLike('setShape')).toEqual(['setShape:248x48@0,0,248x72@0,60', 'setShape:'])
   })
 
   it('reshapes only when the room changes, and ignores a height that is not a number', () => {
@@ -827,15 +824,15 @@ describe('the toasts under the pill (Jornada 12)', () => {
     h.manager.setPillSpace(toasts(40))
     h.manager.show()
 
-    expect(h.window.bounds).toEqual(bounds(820, 12, 280, 100))
-    expect(h.window.callsLike('setShape')).toEqual(['setShape:248x48@16,0,280x40@0,60'])
+    expect(h.window.bounds).toEqual(bounds(836, 12, 248, 100))
+    expect(h.window.callsLike('setShape')).toEqual(['setShape:248x48@0,0,248x40@0,60'])
   })
 
   it('grows on macOS too, with no shape: the system has none', () => {
     const h = pill({ host: MACOS })
     h.manager.setPillSpace(toasts(70))
 
-    expect([h.window.bounds.width, h.window.bounds.height]).toEqual([280, 132])
+    expect([h.window.bounds.width, h.window.bounds.height]).toEqual([248, 132])
     expect(h.window.callsLike('setShape')).toEqual([])
   })
 })
@@ -871,14 +868,12 @@ describe('the ⋯ menu under the pill (DESIGN_SPEC 4.4, Jornada 10)', () => {
     expect(h.window.callsLike('setShape').at(-1)).toBe('setShape:')
   })
 
-  it('holds the menu and the toasts at once, the taller of the two, at the toast width', () => {
+  it('holds the menu and the toasts at once, the taller of the two, at the pill width', () => {
     const h = pill()
     h.manager.setPillSpace({ menu: 96, toasts: 40 })
 
-    expect(h.window.bounds).toEqual(bounds(820, 12, 280, 152))
-    expect(h.window.callsLike('setShape')).toEqual([
-      'setShape:248x48@16,0,200x96@60,56,280x40@0,60',
-    ])
+    expect(h.window.bounds).toEqual(bounds(836, 12, 248, 152))
+    expect(h.window.callsLike('setShape')).toEqual(['setShape:248x48@0,0,200x96@44,56,248x40@0,60'])
   })
 
   it('does not change a panel, and forgets the menu when the pill goes', () => {
@@ -935,7 +930,7 @@ describe('a window that is hidden when the state changes', () => {
 
     h.manager.setState('sourceSelect')
     expect(h.window.isVisible()).toBe(true)
-    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 400))
+    expect(h.window.bounds).toEqual(bounds(780, 100, 360, 428))
   })
 
   it('does not show for the overlays, even when the page becomes ready later', () => {

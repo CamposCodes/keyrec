@@ -97,8 +97,13 @@ describe('CompositeGallery', () => {
           `kr-toast--${tone}`,
         )
       }
-      expect(cell(wrapper, `toast-${theme}-info`).find('.kr-toast__action').exists()).toBe(true)
-      expect(cell(wrapper, `toast-${theme}-success`).find('.kr-toast__action').exists()).toBe(false)
+      expect(cell(wrapper, `toast-${theme}-info`).find('.kr-toast__text').exists()).toBe(true)
+      expect(cell(wrapper, `toast-${theme}-success`).find('.kr-toast__text').exists()).toBe(false)
+      // The decision: one key, the text, and the ✕ in the corner (DESIGN_SPEC 3.7).
+      const decision = cell(wrapper, `toast-${theme}-decision`)
+      expect(decision.findAll('.kr-toast__primary')).toHaveLength(1)
+      expect(decision.find('.kr-toast__text').exists()).toBe(true)
+      expect(decision.find('.kr-toast__close').exists()).toBe(true)
       expect(cell(wrapper, `toast-host-${theme}`).findAll('.kr-toast')).toHaveLength(1)
     }
   })
@@ -143,7 +148,9 @@ describe('CompositeGallery', () => {
       expect(windows.findAll('.kr-thumb')).toHaveLength(4)
 
       const state = cell(wrapper, `sources-state-${theme}`)
-      expect(state.find('.kr-source-picker__grid').exists()).toBe(false)
+      // A region kept (preview P1): the displays, the area drawn on the first one.
+      expect(state.findAll('.kr-thumb')).toHaveLength(2)
+      expect(state.findAll('.kr-thumb__area')).toHaveLength(1)
       expect(state.find('.kr-source-row__clip').exists()).toBe(true)
 
       const portal = cell(wrapper, `sources-portal-${theme}`)

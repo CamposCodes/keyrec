@@ -141,7 +141,7 @@ async function cancel(): Promise<void> {
 }
 
 .kr-processing__step {
-  color: var(--focus);
+  color: var(--text-secondary); /* a 10px label: the focus blue is 3.9:1 (DESIGN_SPEC 6) */
 }
 
 .kr-processing__title {

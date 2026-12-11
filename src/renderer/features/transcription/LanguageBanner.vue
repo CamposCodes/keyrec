@@ -77,7 +77,7 @@ function pick(id: string): void {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--focus);
+  color: var(--text-secondary); /* a text link: never the focus blue (DESIGN_SPEC 6) */
   font: var(--type-caption);
   font-weight: 500;
   cursor: pointer;

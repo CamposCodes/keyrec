@@ -4,7 +4,9 @@
   <Keycap variant="red-rec" size="lg" aria-label="Start recording" @click="start">rec</Keycap>
 
   Props
-    variant     neutral | red-rec | blue-glass | orange | green | amber (status only)
+    variant     neutral | red-rec | blue-glass | orange | green | amber (status only) | green-glass
+                (the OK cap, 2026-12-08: a state, never an action; use it with `decorative` inside an
+                element that names the state, like the downloaded model of Settings)
     size        sm 32 | act 36 | md 40 | lg 56 | wide (40 tall, width follows the legend, min 64,
                 padding 14). `act` (v1.6) is the footer action cap with a long legend (CONTINUE, RETRY,
                 SAVE, COPY, NEW REC) and the mode caps of Sources: min width 88, padding 12, legend
@@ -20,7 +22,8 @@
     led         true or false forces the LED. Unset, a latched cap shows its green LED and a red-rec
                 cap shows none (the Wordmark's C sets it)
     decorative  a <span aria-hidden> that cannot be focused or clicked: the Wordmark's caps
-    disabled    native disabled: 45% opacity, desaturated, out of the tab order
+    disabled    native disabled: 45% opacity, desaturated, out of the tab order. blue-glass stays the
+                same blue at 45%, with no glow and no lift (DESIGN_SPEC 3.1, every CONTINUE)
 
   The legend is the default slot: lowercase Sora, or an icon (16px). A legend that is only a glyph
   (■, ii, an icon) needs an aria-label. Everything else (aria-label, data-*, class, role, tabindex,
@@ -257,6 +260,13 @@ const classes = computed(() => [
   --kc-glow: var(--keycap-amber-glow);
 }
 
+/* The OK cap (2026-12-08): the glass of blue-glass, tinted with the green of the meter and the LED. */
+.keycap--green-glass {
+  --kc-sprite: var(--keycap-sprite-green-glass);
+  --kc-ink: var(--keycap-green-glass-legend);
+  --kc-glow: var(--keycap-green-glass-glow);
+}
+
 /* ===== the cap: a nine-sliced sprite, so a wide cap keeps its corners (DESIGN_SPEC 2.7) ===== */
 .keycap__cap {
   position: relative;
@@ -319,6 +329,15 @@ const classes = computed(() => [
 /* And orange (dark ink), whose sprite a check cannot read either: its opaque skirt colour. */
 .keycap--orange .keycap__legend {
   background-color: var(--keycap-orange-skirt);
+}
+
+/* green-glass: the switch mount shows through the glass right under the legend, and its dark cross
+   would strike the letters through. The backing is the opaque mean of the dish
+   (--keycap-green-glass-dish) with a feathered edge, so it clears the cross under the letters
+   without drawing a box. Dark ink on it: 6.5:1. */
+.keycap--green-glass .keycap__legend {
+  background-color: var(--keycap-green-glass-dish);
+  box-shadow: 0 0 3px 2px var(--keycap-green-glass-dish);
 }
 
 .keycap__legend :slotted(svg) {
@@ -407,6 +426,13 @@ const classes = computed(() => [
 .keycap:where(:disabled) .keycap__cap {
   opacity: var(--keycap-disabled-opacity);
   filter: var(--keycap-disabled-filter);
+}
+
+/* The blue (advance) cap waits as itself (DESIGN_SPEC 3.1, 2026-12-06): the same blue at 45%, not
+   desaturated, with no glow and no lift. `none` interpolates into the rest list when CONTINUE turns
+   on. */
+.keycap--blue-glass:where(:disabled) .keycap__cap {
+  filter: none;
 }
 
 /* A decorative cap is a picture: nothing to click. */

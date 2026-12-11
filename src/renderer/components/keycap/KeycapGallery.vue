@@ -24,6 +24,7 @@ const LEGENDS: Readonly<Record<KeycapVariant, string>> = {
   orange: 'copy',
   green: 'go',
   amber: 'ii',
+  'green-glass': 'ok',
 }
 
 const SIZES = [

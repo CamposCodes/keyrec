@@ -1447,7 +1447,7 @@ test.describe('TranscriptView', () => {
 
 test.describe('SourcePicker', () => {
   for (const theme of THEMES) {
-    test(`${theme}: draws the tiles 148x64, radius.sm, two to a row 8px apart, with the name under each`, async ({
+    test(`${theme}: draws the tiles 148x84, radius.sm, two to a row spread to the edges, with the name under each`, async ({
       gallery,
     }) => {
       const picker = gallery.page.getByTestId(`sources-${theme}`)
@@ -1457,22 +1457,18 @@ test.describe('SourcePicker', () => {
       const first = await rect(tiles.nth(0))
       const second = await rect(tiles.nth(1))
       expect(first.width).toBe(148)
-      expect(second.x - first.x).toBeCloseTo(148 + 8, 0)
+      // Two 148px columns spread across the 328px of the content, like the mode caps (DESIGN_SPEC 4.2).
+      expect(second.x - first.x).toBeCloseTo(328 - 148, 0)
       const image = tiles.nth(0).locator('.kr-thumb__image')
       const box = await rect(image)
-      expect([box.width, box.height]).toEqual([148, 64])
+      expect([box.width, box.height]).toEqual([148, 84])
       expect(await css(image, 'border-top-left-radius')).toBe('6px')
-      // The name is a chip inside the image, 6px from its bottom left corner, white on a dark scrim.
+      // The name sits under the picture, 6px below it, at 11px.
       const name = tiles.nth(0).locator('.kr-thumb__name')
-      const chip = await rect(name)
-      expect(chip.x).toBeCloseTo(box.x + 6, 0)
-      expect(chip.bottom).toBeCloseTo(box.bottom - 6, 0)
+      const label = await rect(name)
+      expect(label.x).toBeCloseTo(box.x, 0)
+      expect(label.y).toBeCloseTo(box.bottom + 6, 0)
       expect(await css(name, 'font-size')).toBe('11px')
-      for (const index of [0, 1]) {
-        expect(await css(tiles.nth(index).locator('.kr-thumb__name'), 'color')).toBe(
-          'rgb(255, 255, 255)',
-        )
-      }
     })
 
     test(`${theme}: outlines the chosen tile 2px in the focus color, 2px out`, async ({
@@ -1490,7 +1486,7 @@ test.describe('SourcePicker', () => {
     })
   }
 
-  test('crops a thumbnail of 148x84 to the box of 148x64, and a tile without one is a gradient', async ({
+  test('draws a thumbnail of 148x84 whole in its box, and a tile without one shows the icon of its kind', async ({
     gallery,
   }) => {
     const picker = gallery.page.getByTestId('sources-window-light')
@@ -1504,12 +1500,10 @@ test.describe('SourcePicker', () => {
     ])
     expect(natural).toEqual([148, 84])
     const drawn = await rect(image)
-    expect([drawn.width, drawn.height]).toEqual([148, 64])
-    expect(await css(image, 'object-fit')).toBe('cover')
+    expect([drawn.width, drawn.height]).toEqual([148, 84])
+    expect(await css(image, 'object-fit')).toBe('contain')
     await expect(without.locator('img')).toHaveCount(0)
-    expect(await css(without.locator('.kr-thumb__image'), 'background-image')).toContain(
-      'linear-gradient',
-    )
+    await expect(without.locator('.kr-thumb__placeholder')).toHaveCount(1)
   })
 
   test('scrolls the grid of windows when the view leaves it too little room, without cutting the outline', async ({
@@ -1546,23 +1540,28 @@ test.describe('SourcePicker', () => {
     await expect(second).toHaveAttribute('aria-checked', 'true')
     await expect(first).toHaveAttribute('aria-checked', 'false')
     expect(await first.getAttribute('tabindex')).toBe('-1')
-    // The ring of the focus is the one of the app, around the tile.
-    expect(await px(second, 'outline-width')).toBe(2)
-    expect(await css(second, 'outline-color')).toBe(COLORS.light.focus)
+    // The ring of the focus is drawn around the picture, its gap filled with the focus color.
+    const picture = second.locator('.kr-thumb__image')
+    expect(await px(picture, 'outline-width')).toBe(2)
+    expect(await css(picture, 'outline-color')).toBe(COLORS.light.focus)
+    expect(await css(picture, 'box-shadow')).not.toBe('none')
   })
 
-  test('says that there is no grid on a Wayland session, and has none for REGION', async ({
+  test('says that there is no grid on a Wayland session, and shows the area kept under REGION', async ({
     gallery,
   }) => {
     const { page } = gallery
     const portal = page.getByTestId('sources-portal-light')
     const region = page.getByTestId('sources-state-light')
 
-    await expect(portal.getByRole('radiogroup', { name: 'Screens' })).toHaveCount(0)
+    await expect(portal.getByRole('radiogroup')).toHaveCount(0)
     await expect(portal.locator('.kr-source-picker__note')).toHaveText(
       'The desktop will ask which screen to share when recording starts.',
     )
-    await expect(region.getByRole('radiogroup', { name: /Screens|Windows/ })).toHaveCount(0)
+    const kept = region.getByRole('radiogroup', { name: 'Region' })
+    await expect(kept.getByRole('radio')).toHaveCount(2)
+    await expect(kept.locator('.kr-thumb__area')).toHaveCount(1)
+    await expect(kept.locator('.kr-thumb__size')).toHaveText('1280 × 720')
   })
 
   for (const theme of THEMES) {

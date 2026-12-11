@@ -7,21 +7,135 @@
   <Wordmark />                      with the tagline
   <Wordmark :tagline="false" />     the caps only
 
+  <Wordmark compact opening />      the Idle header: the opening, then the C lit and breathing
+
   The whole mark is one image for assistive technology, named "KEYREC, Transcription & recording".
   Its caps are decorative Keycaps, so nothing inside it can take the focus.
+
+  `opening` (Idle only, 2026-12-09): once per launch, the first time the mark is on screen, a beat
+  runs along the caps and the C, white until then, sinks, turns red and lights up; then it breathes
+  with the recording light of the pill (Keycap's `lit`) for as long as the mark is shown. Later
+  mounts in the same launch show the C lit and breathing at once. Under reduced motion there is no
+  beat and no breathing: the C is red and lit, steady (Keycap stops the breathing). The motion and
+  its source are in wordmarkOpening.ts. It is decoration: the caps are aria-hidden and take no
+  pointer, so nothing waits for it.
 -->
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useT } from '../../i18n'
 import Keycap from './Keycap.vue'
 import type { KeycapVariant } from './types.ts'
+import {
+  OPENING_MS,
+  beatKeyframes,
+  cKeyframes,
+  claimOpening,
+  openingPlayed,
+  prefersReducedMotion,
+} from './wordmarkOpening.ts'
 
-withDefaults(defineProps<{ tagline?: boolean; compact?: boolean }>(), {
-  tagline: true,
-  compact: false,
-})
+const props = withDefaults(
+  defineProps<{ tagline?: boolean; compact?: boolean; opening?: boolean }>(),
+  {
+    tagline: true,
+    compact: false,
+    opening: false,
+  },
+)
 
 const t = useT()
+
+// The C. Without `opening` it is the plain red cap, unlit, as everywhere else.
+const cRed = ref(true)
+const cPressed = ref(false)
+const cLit = ref(false)
+const cIgniting = ref(false)
+const running = ref(false)
+
+function settle(): void {
+  cRed.value = true
+  cPressed.value = false
+  cIgniting.value = false
+  cLit.value = true
+}
+
+if (props.opening) {
+  if (openingPlayed()) settle()
+  else if (prefersReducedMotion()) {
+    claimOpening()
+    settle()
+  } else cRed.value = false
+}
+
+const capsEl = ref<HTMLElement>()
+const timers: ReturnType<typeof setTimeout>[] = []
+const animations: Animation[] = []
+let waitingForVisibility = false
+
+function at(ms: number, run: () => void): void {
+  timers.push(setTimeout(run, ms))
+}
+
+function play(): void {
+  if (!claimOpening()) {
+    settle()
+    return
+  }
+  running.value = true
+  const caps = Array.from(capsEl.value?.children ?? []) as HTMLElement[]
+  caps.forEach((cap, index) => {
+    if (typeof cap.animate !== 'function') return
+    const frames = index < 5 ? beatKeyframes(index) : cKeyframes()
+    animations.push(cap.animate(frames, { duration: OPENING_MS.total, easing: 'linear' }))
+  })
+  at(OPENING_MS.cHit, () => {
+    cPressed.value = true
+  })
+  at(OPENING_MS.cBottom, () => {
+    cPressed.value = false
+    cRed.value = true
+  })
+  at(OPENING_MS.lit, () => {
+    cIgniting.value = true
+    cLit.value = true
+  })
+  at(OPENING_MS.breathe, () => {
+    cIgniting.value = false
+  })
+  at(OPENING_MS.total, () => {
+    running.value = false
+  })
+}
+
+// A hidden window (the pop-up is made hidden at launch) waits until it is shown.
+function onVisibilityChange(): void {
+  if (document.visibilityState === 'hidden') return
+  stopWaiting()
+  play()
+}
+
+function stopWaiting(): void {
+  if (!waitingForVisibility) return
+  waitingForVisibility = false
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+}
+
+onMounted(() => {
+  if (!props.opening || cLit.value) return
+  if (document.visibilityState !== 'hidden') {
+    play()
+    return
+  }
+  waitingForVisibility = true
+  document.addEventListener('visibilitychange', onVisibilityChange)
+})
+
+// Leaving half way (REC pressed during the opening) stops it; the next mount finds it played.
+onBeforeUnmount(() => {
+  stopWaiting()
+  for (const timer of timers) clearTimeout(timer)
+  for (const animation of animations) animation.cancel()
+})
 
 const CAPS: readonly {
   readonly legend: string
@@ -41,14 +155,22 @@ const label = computed(() =>
 </script>
 
 <template>
-  <div class="wordmark" :class="{ 'wordmark--compact': compact }" role="img" :aria-label="label">
-    <span class="wordmark__caps">
+  <div
+    class="wordmark"
+    :class="{ 'wordmark--compact': compact, 'wordmark--opening': running }"
+    role="img"
+    :aria-label="label"
+  >
+    <span ref="capsEl" class="wordmark__caps">
       <Keycap
         v-for="(cap, index) in CAPS"
         :key="index"
         decorative
         size="sm"
-        :variant="cap.variant"
+        :class="{ wordmark__c: index === 5, 'wordmark__c--igniting': index === 5 && cIgniting }"
+        :variant="index === 5 && !cRed ? 'neutral' : cap.variant"
+        :pressed="index === 5 && cPressed"
+        :lit="index === 5 && cLit"
         :led="false"
       >
         {{ cap.legend }}
@@ -80,6 +202,27 @@ const label = computed(() =>
 
   font-size: 8px;
   font-weight: 400;
+}
+
+/* The opening (wordmarkOpening.ts). The keyframes move the outer element of each cap; these are
+   the pivots of the prototype's squash and press. */
+.wordmark--opening :deep(.keycap) {
+  transform-origin: 100% 55%;
+}
+
+.wordmark--opening :deep(.wordmark__c) {
+  transform-origin: 50% 70%;
+
+  /* The press of the C: the keyframes carry its 2px, so the cap inside does not travel again, and
+     its shadow tightens in the 60ms of the prototype. */
+  --keycap-press-travel: 0px;
+  --duration-press: 60ms;
+}
+
+/* The C lights up in 120ms (the lit filter as a transition), and only then breathes. */
+.wordmark .wordmark__c--igniting :deep(.keycap__cap) {
+  animation: none;
+  transition: filter var(--duration-fade) linear;
 }
 
 /* type.label with +0.24em tracking, in text.secondary (DESIGN_SPEC 3.9, 6). */

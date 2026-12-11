@@ -209,8 +209,9 @@ async function save(): Promise<void> {
       tone: 'success',
       title: t('views.done.saved', { ext: exportFormat.value }),
       message: t('views.done.savedBody'),
-      actionLabel: t('common.actions.show'),
-      onAction: () => void reveal(),
+      // Quiet text, not a key (DESIGN_SPEC 3.7): an "all set" with a text action stays 6 s.
+      textLabel: t('common.actions.show'),
+      onText: () => void reveal(),
     })
   } catch (error) {
     report(error)

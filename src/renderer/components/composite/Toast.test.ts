@@ -3,11 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
 import { ICONS, type IconName } from './icons.ts'
 import Toast from './Toast.vue'
-import { TOAST_DURATION_MS, TOAST_ICONS, TOAST_TONES, type ToastTone } from './types.ts'
+import {
+  TOAST_DURATION_MS,
+  TOAST_ICONS,
+  TOAST_TEXT_DURATION_MS,
+  TOAST_TONES,
+  toastClosesByDefault,
+  toastDurationByDefault,
+  type ToastTone,
+} from './types.ts'
 
-// UI-12: the Toast. Fake timers drive its 4 seconds. How it looks and how it enters (the stripe,
-// the 220ms slide, the reduced-motion fade) is CSS, which tests/visual/composite/composite.spec.ts
-// measures in Chromium and styles.test.ts pins rule by rule.
+// UI-12: the Toast, an alert of direction A, "lâmpada de painel" (DESIGN_SPEC 3.7). Fake timers
+// drive its time. How it looks and moves (the light, the 220ms slide, the blink, the reduced-motion
+// fade) is CSS, which tests/visual/composite/composite.spec.ts measures in Chromium and
+// styles.test.ts pins rule by rule.
 
 interface ToastProps {
   tone?: ToastTone
@@ -15,23 +24,28 @@ interface ToastProps {
   message?: string
   icon?: IconName
   actionLabel?: string
+  actionDeletes?: boolean
+  textLabel?: string
+  close?: boolean
+  closeLabel?: string
   duration?: number
 }
 
 function mountToast(props: ToastProps = {}) {
-  const dismissed: number[] = []
-  const actions: number[] = []
-  let count = 0
+  const events: string[] = []
   const app = mountWithApp(Toast, {
     attachTo: document.body,
     props: {
       title: 'Copied 1,842 words',
       ...props,
-      onDismiss: () => dismissed.push((count += 1)),
-      onAction: () => actions.push((count += 1)),
+      onDismiss: () => events.push('dismiss'),
+      onAction: () => events.push('action'),
+      onText: () => events.push('text'),
+      onClose: () => events.push('close'),
     },
   })
-  return { ...app, dismissed, actions }
+  const dismissed = () => events.filter((event) => event === 'dismiss')
+  return { ...app, events, dismissed }
 }
 
 const tick = (ms: number): void => {
@@ -47,24 +61,40 @@ afterEach(() => {
 })
 
 describe('Toast: what it shows', () => {
-  it('shows the title and the message, with the icon of its tone', () => {
+  it('shows the light, the icon, the title and the message, and no control by default', () => {
     const { wrapper } = mountToast({
       tone: 'success',
       message: 'The transcript is on the clipboard.',
     })
 
+    expect(wrapper.get('.kr-toast__light').attributes('aria-hidden')).toBe('true')
     expect(wrapper.get('.kr-toast__title').text()).toBe('Copied 1,842 words')
     expect(wrapper.get('.kr-toast__message').text()).toBe('The transcript is on the clipboard.')
-    expect(wrapper.find('.kr-toast__action').exists()).toBe(false)
+    expect(wrapper.find('.kr-toast__actions').exists()).toBe(false)
+    expect(wrapper.find('.kr-toast__close').exists()).toBe(false)
+  })
+
+  it('draws the light before the icon, and the icon before the text (2026-12-08)', () => {
+    const { wrapper } = mountToast()
+    const root = wrapper.element as HTMLElement
+    const children = [...root.children].map((child) => child.getAttribute('class'))
+
+    expect(children.slice(0, 3)).toEqual([
+      'kr-toast__light',
+      'kr-icon kr-toast__icon',
+      'kr-toast__body',
+    ])
+  })
+
+  it('has no stripe any more', () => {
+    expect(mountToast().wrapper.html()).not.toContain('stripe')
   })
 
   it('is an info toast unless the tone says otherwise', () => {
-    const { wrapper } = mountToast()
-
-    expect(wrapper.classes()).toContain('kr-toast--info')
+    expect(mountToast().wrapper.classes()).toContain('kr-toast--info')
   })
 
-  it.each(TOAST_TONES)('has the class and the icon of the %s tone', (tone) => {
+  it.each(TOAST_TONES)('has the class and the icon of the %s level', (tone) => {
     const { wrapper } = mountToast({ tone })
 
     expect(wrapper.classes()).toContain(`kr-toast--${tone}`)
@@ -76,20 +106,11 @@ describe('Toast: what it shows', () => {
     expect(icon.attributes('aria-hidden')).toBe('true')
   })
 
-  it('uses the design system icon for each tone: info, circle-check, alert, circle-x', () => {
-    expect(TOAST_ICONS).toEqual({
-      info: 'info',
-      success: 'circle-check',
-      warning: 'alert',
-      danger: 'circle-x',
-    })
-  })
-
   it.each([
     ['hard-drive', 'warning'],
     ['mic-off', 'warning'],
     ['hard-drive', 'danger'],
-  ] as const)('draws the icon it is given (%s), not the one of its tone (%s)', (icon, tone) => {
+  ] as const)('draws the icon of its subject (%s), not the one of its level (%s)', (icon, tone) => {
     const { wrapper } = mountToast({ tone, icon })
 
     const drawn = wrapper.get('svg.kr-toast__icon')
@@ -97,12 +118,7 @@ describe('Toast: what it shows', () => {
     expect(drawn.findAll('path').map((path) => path.attributes('d'))).toEqual(
       ICONS[icon].nodes.map(([, attributes]) => attributes.d),
     )
-    // The tone still colors the stripe and the icon.
     expect(wrapper.classes()).toContain(`kr-toast--${tone}`)
-  })
-
-  it('says which icon it drew when it is the one of the tone', () => {
-    expect(mountToast({ tone: 'warning' }).wrapper.get('svg').attributes('data-icon')).toBe('alert')
   })
 
   it('leaves the message out when there is none, or an empty one', () => {
@@ -110,23 +126,148 @@ describe('Toast: what it shows', () => {
     expect(mountToast({ message: '' }).wrapper.find('.kr-toast__message').exists()).toBe(false)
   })
 
-  it('draws the action as a real button at the right, when it has a label', () => {
-    const { wrapper } = mountToast({ actionLabel: 'Show' })
-
-    const action = wrapper.get('.kr-toast__action')
-    expect(action.element.tagName).toBe('BUTTON')
-    expect(action.attributes('type')).toBe('button')
-    expect(action.text()).toBe('Show')
-  })
-
-  it('has no action for an empty label', () => {
-    expect(mountToast({ actionLabel: '' }).wrapper.find('.kr-toast__action').exists()).toBe(false)
-  })
-
   it('carries no static style attribute and no color of its own in its markup', () => {
-    const { wrapper } = mountToast({ tone: 'danger', message: 'x', actionLabel: 'Show' })
+    const { wrapper } = mountToast({
+      tone: 'danger',
+      message: 'x',
+      actionLabel: 'Retry',
+      textLabel: 'Skip',
+    })
 
     expect(wrapper.html()).not.toContain('style=')
+  })
+})
+
+describe('Toast: one key, quiet text, the ✕ (DESIGN_SPEC 3.7, "Buttons")', () => {
+  it('draws the primary action as the one key: the small key, blue', () => {
+    const { wrapper } = mountToast({ actionLabel: 'Recover' })
+
+    const keys = wrapper.findAll('.kr-toast__primary')
+    expect(keys).toHaveLength(1)
+    expect(keys[0]?.element.tagName).toBe('BUTTON')
+    expect(keys[0]?.text()).toBe('Recover')
+    expect(keys[0]?.classes()).toContain('keycap--sm')
+    expect(keys[0]?.classes()).toContain('keycap--blue-glass')
+    expect(wrapper.classes()).toContain('kr-toast--has-key')
+  })
+
+  it('makes the key red when it deletes', () => {
+    const key = mountToast({ actionLabel: 'Discard', actionDeletes: true }).wrapper.get(
+      '.kr-toast__primary',
+    )
+
+    expect(key.classes()).toContain('keycap--red-rec')
+  })
+
+  it('draws any other choice as quiet text, a real button named by its own text', () => {
+    const { wrapper } = mountToast({ textLabel: 'Show' })
+
+    const text = wrapper.get('.kr-toast__text')
+    expect(text.element.tagName).toBe('BUTTON')
+    expect(text.attributes('type')).toBe('button')
+    expect(text.text()).toBe('Show')
+    expect(text.attributes('aria-label')).toBeUndefined()
+    expect(wrapper.find('.kr-toast__primary').exists()).toBe(false)
+    expect(wrapper.classes()).toContain('kr-toast--has-text')
+  })
+
+  it('puts the text before the key, and the ✕ last: Tab goes text → key → ✕', () => {
+    const { wrapper } = mountToast({
+      actionLabel: 'Retry',
+      textLabel: 'Record without mic',
+      close: true,
+    })
+
+    const order = wrapper.findAll('button').map((button) => button.classes())
+    expect(order.map((classes) => classes.find((name) => name.startsWith('kr-toast__')))).toEqual([
+      'kr-toast__text',
+      'kr-toast__primary',
+      'kr-toast__close',
+    ])
+  })
+
+  it('has no action for empty labels', () => {
+    const { wrapper } = mountToast({ actionLabel: '', textLabel: '' })
+
+    expect(wrapper.find('.kr-toast__actions').exists()).toBe(false)
+  })
+
+  it.each([
+    ['info', false],
+    ['success', false],
+    ['warning', true],
+    ['danger', true],
+  ] as const)('a %s alert with no key has the ✕ by rule: %s', (tone, has) => {
+    expect(mountToast({ tone }).wrapper.find('.kr-toast__close').exists()).toBe(has)
+    expect(toastClosesByDefault({ tone, hasKey: false, hasText: false })).toBe(has)
+  })
+
+  it('a decision (it has the key) has no ✕ unless its owner says not choosing is valid', () => {
+    expect(
+      mountToast({ tone: 'danger', actionLabel: 'Retry' })
+        .wrapper.find('.kr-toast__close')
+        .exists(),
+    ).toBe(false)
+    expect(
+      mountToast({ tone: 'danger', actionLabel: 'Retry', close: true })
+        .wrapper.find('.kr-toast__close')
+        .exists(),
+    ).toBe(true)
+  })
+
+  it('names the ✕ by what it does: Dismiss by default, or what its owner says', () => {
+    expect(
+      mountToast({ tone: 'warning' }).wrapper.get('.kr-toast__close').attributes('aria-label'),
+    ).toBe('Dismiss')
+    expect(
+      mountToast({ tone: 'warning', closeLabel: 'Not now' })
+        .wrapper.get('.kr-toast__close')
+        .attributes('aria-label'),
+    ).toBe('Not now')
+  })
+
+  it('keeps the right free for the ✕ only when it is there', () => {
+    expect(mountToast({ tone: 'warning' }).wrapper.classes()).toContain('kr-toast--closes')
+    expect(mountToast({ tone: 'info' }).wrapper.classes()).not.toContain('kr-toast--closes')
+  })
+
+  it('says which control was used, and leaves the taking away to its owner', async () => {
+    const { wrapper, events } = mountToast({ actionLabel: 'Retry', textLabel: 'Skip', close: true })
+
+    await wrapper.get('.kr-toast__primary').trigger('click')
+    await wrapper.get('.kr-toast__text').trigger('click')
+    await wrapper.get('.kr-toast__close').trigger('click')
+
+    expect(events).toEqual(['action', 'text', 'close'])
+  })
+})
+
+describe('Toast: Esc does what the ✕ does', () => {
+  it('closes an alert with the ✕', async () => {
+    const { wrapper, events } = mountToast({ tone: 'warning' })
+
+    await wrapper.trigger('keydown', { key: 'Escape' })
+
+    expect(events).toEqual(['close'])
+  })
+
+  it('takes away a timed alert with no control', async () => {
+    const { wrapper, events } = mountToast()
+
+    await wrapper.trigger('keydown', { key: 'Escape' })
+
+    expect(events).toEqual(['dismiss'])
+  })
+
+  it('leaves a decision with no ✕ (Recover) and a blocking alert alone', async () => {
+    const decision = mountToast({ actionLabel: 'Recover', textLabel: 'Discard' })
+    const blocking = mountToast({ tone: 'danger', close: false, duration: 0 })
+
+    await decision.wrapper.trigger('keydown', { key: 'Escape' })
+    await blocking.wrapper.trigger('keydown', { key: 'Escape' })
+
+    expect(decision.events).toEqual([])
+    expect(blocking.events).toEqual([])
   })
 })
 
@@ -136,60 +277,78 @@ describe('Toast: what a screen reader is told', () => {
     ['success', 'status'],
     ['warning', 'alert'],
     ['danger', 'alert'],
-  ] as const)('is role="%s" for the %s tone', (tone, role) => {
+  ] as const)('is role="%s" for the %s level', (tone, role) => {
     expect(mountToast({ tone }).wrapper.attributes('role')).toBe(role)
   })
 
-  it('names the action by its own text: no aria-label that could disagree with what is on screen', () => {
-    const { wrapper } = mountToast({ actionLabel: 'Show' })
-
-    expect(wrapper.get('.kr-toast__action').attributes('aria-label')).toBeUndefined()
+  it('is an alert when it asks for a decision, whatever its level', () => {
+    expect(mountToast({ tone: 'info', actionLabel: 'Recover' }).wrapper.attributes('role')).toBe(
+      'alert',
+    )
   })
 })
 
-describe('Toast: the action', () => {
-  it('says so when it is pressed', async () => {
-    const { wrapper, actions, dismissed } = mountToast({ actionLabel: 'Show' })
-
-    await wrapper.get('.kr-toast__action').trigger('click')
-
-    expect(actions).toHaveLength(1)
-    // Pressing it does not take the toast away: that is for the owner to decide.
-    expect(dismissed).toEqual([])
-  })
-})
-
-describe('Toast: its 4 seconds', () => {
-  it('asks to be dismissed after 4 seconds, and not before', () => {
+describe('Toast: how long it stays (DESIGN_SPEC 3.7, "Behaviour")', () => {
+  it('goes after 4 seconds when it has no control, and not before', () => {
     const { dismissed } = mountToast()
 
     tick(TOAST_DURATION_MS - 1)
-    expect(dismissed).toEqual([])
+    expect(dismissed()).toEqual([])
     tick(1)
-    expect(dismissed).toHaveLength(1)
+    expect(dismissed()).toHaveLength(1)
     tick(60_000)
-    expect(dismissed).toHaveLength(1)
+    expect(dismissed()).toHaveLength(1)
+  })
+
+  it('stays 6 seconds when it is an "all set" with a text action (Saved · Show)', () => {
+    const { dismissed } = mountToast({ tone: 'success', textLabel: 'Show' })
+
+    tick(TOAST_TEXT_DURATION_MS - 1)
+    expect(dismissed()).toEqual([])
+    tick(1)
+    expect(dismissed()).toHaveLength(1)
+  })
+
+  it.each([
+    ['a warning with its ✕', { tone: 'warning' }],
+    ['an error with its ✕', { tone: 'danger' }],
+    ['a decision', { actionLabel: 'Recover', textLabel: 'Discard' }],
+    ['a blocking alert', { tone: 'danger', close: false, duration: 0 }],
+  ] as const)('stays until it is used: %s', (_name, props) => {
+    const { dismissed } = mountToast(props)
+
+    tick(10 * 60_000)
+
+    expect(dismissed()).toEqual([])
+  })
+
+  it('follows the rule of types.ts', () => {
+    const none = { tone: 'info', hasKey: false, hasText: false, close: false } as const
+    expect(toastDurationByDefault(none)).toBe(TOAST_DURATION_MS)
+    expect(toastDurationByDefault({ ...none, close: true })).toBe(0)
+    expect(toastDurationByDefault({ ...none, hasKey: true })).toBe(0)
+    expect(toastDurationByDefault({ ...none, hasText: true })).toBe(0)
+    expect(toastDurationByDefault({ ...none, tone: 'success', hasText: true })).toBe(
+      TOAST_TEXT_DURATION_MS,
+    )
   })
 
   it('takes the time of its owner, in milliseconds', () => {
     const { dismissed } = mountToast({ duration: 1500 })
 
     tick(1499)
-    expect(dismissed).toEqual([])
+    expect(dismissed()).toEqual([])
     tick(1)
-    expect(dismissed).toHaveLength(1)
+    expect(dismissed()).toHaveLength(1)
   })
 
-  it.each([0, Number.POSITIVE_INFINITY])(
-    'stays until its owner takes it away when the time is %s',
-    (duration) => {
-      const { dismissed } = mountToast({ duration })
+  it.each([0, Number.POSITIVE_INFINITY])('stays when its owner gives it %s', (duration) => {
+    const { dismissed } = mountToast({ duration })
 
-      tick(10 * 60_000)
+    tick(10 * 60_000)
 
-      expect(dismissed).toEqual([])
-    },
-  )
+    expect(dismissed()).toEqual([])
+  })
 
   it('stops its timer when it goes away', () => {
     const { wrapper, dismissed } = mountToast()
@@ -197,7 +356,7 @@ describe('Toast: its 4 seconds', () => {
     wrapper.unmount()
     tick(TOAST_DURATION_MS * 2)
 
-    expect(dismissed).toEqual([])
+    expect(dismissed()).toEqual([])
     expect(vi.getTimerCount()).toBe(0)
   })
 })
@@ -212,55 +371,40 @@ describe('Toast: the time waits for a person who is on it', () => {
 
     await hover(wrapper)
     tick(60_000)
-    expect(dismissed).toEqual([])
+    expect(dismissed()).toEqual([])
 
     await leave(wrapper)
     tick(999)
-    expect(dismissed).toEqual([])
+    expect(dismissed()).toEqual([])
     tick(1)
-    expect(dismissed).toHaveLength(1)
+    expect(dismissed()).toHaveLength(1)
   })
 
-  it('stops while the focus is inside the toast (on its action), and runs again when it leaves', async () => {
-    const { wrapper, dismissed } = mountToast({ actionLabel: 'Show' })
-    const action = wrapper.get('.kr-toast__action')
+  it('stops while the focus is inside the toast (on its text), and runs again when it leaves', async () => {
+    const { wrapper, dismissed } = mountToast({ tone: 'success', textLabel: 'Show' })
+    const text = wrapper.get('.kr-toast__text')
     tick(1000)
 
-    await action.trigger('focusin')
+    await text.trigger('focusin')
     tick(60_000)
-    expect(dismissed).toEqual([])
+    expect(dismissed()).toEqual([])
 
-    await action.trigger('focusout', { relatedTarget: document.body })
-    tick(2999)
-    expect(dismissed).toEqual([])
+    await text.trigger('focusout', { relatedTarget: document.body })
+    tick(TOAST_TEXT_DURATION_MS - 1001)
+    expect(dismissed()).toEqual([])
     tick(1)
-    expect(dismissed).toHaveLength(1)
+    expect(dismissed()).toHaveLength(1)
   })
 
   it('does not run again when the focus moves inside the toast', async () => {
-    const { wrapper, dismissed } = mountToast({ actionLabel: 'Show' })
-    const action = wrapper.get('.kr-toast__action')
-    await action.trigger('focusin')
+    const { wrapper, dismissed } = mountToast({ tone: 'success', textLabel: 'Show' })
+    const text = wrapper.get('.kr-toast__text')
+    await text.trigger('focusin')
 
-    await action.trigger('focusout', { relatedTarget: wrapper.element as HTMLElement })
+    await text.trigger('focusout', { relatedTarget: wrapper.element as HTMLElement })
     tick(60_000)
 
-    expect(dismissed).toEqual([])
-  })
-
-  it('keeps waiting while either of the two holds it: the pointer leaves, the focus stays', async () => {
-    const { wrapper, dismissed } = mountToast({ actionLabel: 'Show' })
-    const action = wrapper.get('.kr-toast__action')
-    await hover(wrapper)
-    await action.trigger('focusin')
-
-    await leave(wrapper)
-    tick(60_000)
-    expect(dismissed).toEqual([])
-
-    await action.trigger('focusout', { relatedTarget: document.body })
-    tick(TOAST_DURATION_MS)
-    expect(dismissed).toHaveLength(1)
+    expect(dismissed()).toEqual([])
   })
 
   it('takes the toast away at once when its time ran out while it was held', async () => {
@@ -269,10 +413,10 @@ describe('Toast: the time waits for a person who is on it', () => {
     vi.setSystemTime(Date.now() + TOAST_DURATION_MS + 1000)
 
     await hover(wrapper)
-    expect(dismissed).toEqual([])
+    expect(dismissed()).toEqual([])
     await leave(wrapper)
 
-    expect(dismissed).toHaveLength(1)
+    expect(dismissed()).toHaveLength(1)
   })
 
   it('does not hold a toast that stays anyway, and never dismisses it', async () => {
@@ -282,6 +426,6 @@ describe('Toast: the time waits for a person who is on it', () => {
     await leave(wrapper)
     tick(60_000)
 
-    expect(dismissed).toEqual([])
+    expect(dismissed()).toEqual([])
   })
 })

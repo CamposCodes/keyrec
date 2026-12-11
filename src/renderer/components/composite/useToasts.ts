@@ -1,19 +1,26 @@
 import { shallowRef, type ShallowRef } from 'vue'
 import type { IconName } from './icons.ts'
-import { TOAST_DURATION_MS, type ToastTone } from './types.ts'
+import { toastClosesByDefault, toastDurationByDefault, type ToastTone } from './types.ts'
 
 /**
- * The toasts that are on screen (UI-12): the shared list that ToastHost.vue draws and that any view
- * adds to.
+ * The alerts that are on screen (UI-12, DESIGN_SPEC 3.7): the shared list that ToastHost.vue draws
+ * and that any view adds to.
  *
  *   const { show } = useToasts()
  *   show({ tone: 'success', title: 'Copied 1,842 words' })
- *   show({ title: 'Saved', message: 'meeting.srt', actionLabel: 'Show', onAction: reveal })
+ *   show({ tone: 'success', title: 'Saved', message: 'meeting.srt', textLabel: 'Show', onText: reveal })
+ *   show({ title: 'Recover?', actionLabel: 'Recover', onAction: open, textLabel: 'Discard', onText: drop })
+ *
+ * The buttons follow one rule: at most one key (the primary action, `actionLabel`), any other real
+ * choice is quiet text (`textLabel`), and what would only close is the ✕ in the corner (`close`).
+ * The ✕ and the time follow the spec unless the owner says otherwise (`toastClosesByDefault`,
+ * `toastDurationByDefault` of types.ts): a warning or an error with no key gets the ✕; an alert with
+ * a control stays until it is used, one with none goes after 4 s.
  *
  * The list lives in this module, like the theme state of useTheme: whoever calls `useToasts()` sees
- * the same toasts, so a view does not have to know where the host is. At most MAX_TOASTS show at
- * once (the prototype's rule): a new one pushes the oldest out. A toast leaves by `dismiss`, which
- * its own timer calls after `duration`, or by `clear`.
+ * the same alerts, so a view does not have to know where the host is. At most MAX_TOASTS show at
+ * once: a new one pushes the oldest out. An alert leaves by `dismiss`, which its own timer, its
+ * controls and Esc call, or by `clear`.
  */
 
 /** The most toasts on screen at a time. */
@@ -25,22 +32,27 @@ export interface ToastOptions {
   readonly title: string
   readonly message?: string
   /**
-   * The icon, when the tone's own one (TOAST_ICONS) says less than a picture of the thing: the disk
-   * of a low-disk warning, the struck microphone of one that went away (Jornada 12).
+   * The icon of the subject, when the level's own one (TOAST_ICONS) says less than a picture of the
+   * thing: the disk of a low-disk warning, the struck microphone of one that went away (Jornada 12).
    */
   readonly icon?: IconName
-  /** The text of the action at the right of the toast. Without it there is no action. */
+  /** The legend of the one key: the primary action, at the far right. Without it there is no key. */
   readonly actionLabel?: string
-  /** Called when the action is pressed; the toast goes away after it. */
+  /** Called when the key is pressed; the alert goes away after it. */
   readonly onAction?: () => void
-  /**
-   * A second action, for a choice of two (the recovery notice: Discard, Open). The toast then shows
-   * both as keycaps, the first action (the primary one) last, in blue.
-   */
-  readonly secondaryLabel?: string
-  /** Called when the second action is pressed; the toast goes away after it. */
-  readonly onSecondary?: () => void
-  /** How long it stays, in ms. Default 4000, and 0 keeps it until it is dismissed. */
+  /** The key deletes something: it is red instead of blue. */
+  readonly actionDeletes?: boolean
+  /** A quiet text action (Show, Discard, Record without mic), at the left of the action row. */
+  readonly textLabel?: string
+  /** Called when the text action is pressed; the alert goes away after it. */
+  readonly onText?: () => void
+  /** The ✕ in the corner. By rule when left out: warnings and errors with no key have one. */
+  readonly close?: boolean
+  /** What the ✕ does, its accessible name: "Dismiss" unless said otherwise ("Not now"). */
+  readonly closeLabel?: string
+  /** Called when the ✕ (or Esc) closes the alert. */
+  readonly onClose?: () => void
+  /** How long it stays, in ms; 0 keeps it until it is used or dismissed. By rule when left out. */
   readonly duration?: number
 }
 
@@ -52,8 +64,12 @@ export interface ToastItem {
   readonly icon: IconName | undefined
   readonly actionLabel: string | undefined
   readonly onAction: (() => void) | undefined
-  readonly secondaryLabel: string | undefined
-  readonly onSecondary: (() => void) | undefined
+  readonly actionDeletes: boolean
+  readonly textLabel: string | undefined
+  readonly onText: (() => void) | undefined
+  readonly close: boolean
+  readonly closeLabel: string | undefined
+  readonly onClose: (() => void) | undefined
   readonly duration: number
 }
 
@@ -71,19 +87,28 @@ export interface UseToasts {
   clear: () => void
 }
 
+const filled = (label: string | undefined): label is string => label !== undefined && label !== ''
+
 function show(options: ToastOptions): number {
   lastId += 1
+  const tone = options.tone ?? 'info'
+  const controls = { tone, hasKey: filled(options.actionLabel), hasText: filled(options.textLabel) }
+  const close = options.close ?? toastClosesByDefault(controls)
   const item: ToastItem = {
     id: lastId,
-    tone: options.tone ?? 'info',
+    tone,
     title: options.title,
     message: options.message,
     icon: options.icon,
     actionLabel: options.actionLabel,
     onAction: options.onAction,
-    secondaryLabel: options.secondaryLabel,
-    onSecondary: options.onSecondary,
-    duration: options.duration ?? TOAST_DURATION_MS,
+    actionDeletes: options.actionDeletes ?? false,
+    textLabel: options.textLabel,
+    onText: options.onText,
+    close,
+    closeLabel: options.closeLabel,
+    onClose: options.onClose,
+    duration: options.duration ?? toastDurationByDefault({ ...controls, close }),
   }
   toasts.value = [...toasts.value, item].slice(-MAX_TOASTS)
   return item.id

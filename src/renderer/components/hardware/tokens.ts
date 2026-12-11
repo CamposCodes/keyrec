@@ -1,6 +1,6 @@
 // The motion constants of the hardware controls (UI-03b, DESIGN_SPEC 3.5 and 3.10).
 //
-// tokens.css holds them (`--pin-frame-step`, `--pin-flick-threshold` and the `--knob-*` group), so
+// tokens.css holds them (the `--pin-*` constants of the lever and the `--knob-*` group), so
 // that the design has one source, and a script reads them with getComputedStyle, as the comment of
 // tokens.css says: the counts and angles are unitless, the lengths and times keep their unit. A
 // page that did not load tokens.css, and jsdom, answer with an empty string, so every constant also
@@ -8,10 +8,14 @@
 // default and its token drift apart.
 
 export interface PinMotion {
-  /** How long each frame of a walk stays up: `--pin-frame-step`. */
-  readonly frameStepMs: number
-  /** How far the pointer travels vertically to count as a flick: `--pin-flick-threshold`. */
-  readonly flickPx: number
+  /** Degrees each side of upright, off at minus and on at plus: `--pin-throw`. */
+  readonly throwDeg: number
+  /** Degrees the lever gives toward the other side when it is pressed: `--pin-preload`. */
+  readonly preloadDeg: number
+  /** Horizontal travel before a press becomes a drag: `--pin-drag-slop`. */
+  readonly dragSlopPx: number
+  /** Resistance past the throw while dragging: `--pin-rubber-band`. */
+  readonly rubberBand: number
 }
 
 export interface KnobMotion {
@@ -33,7 +37,12 @@ export interface KnobMotion {
   readonly rubberBand: number
 }
 
-export const PIN_MOTION_DEFAULTS: PinMotion = { frameStepMs: 30, flickPx: 10 }
+export const PIN_MOTION_DEFAULTS: PinMotion = {
+  throwDeg: 26,
+  preloadDeg: 4,
+  dragSlopPx: 3,
+  rubberBand: 0.55,
+}
 
 export const KNOB_MOTION_DEFAULTS: KnobMotion = {
   frames: 31,
@@ -72,15 +81,15 @@ const positive = (value: number, fallback: number): number => (value > 0 ? value
 
 /** The constants of the PinSwitch as `element` sees them. */
 export function readPinMotion(element: Element): PinMotion {
+  const defaults = PIN_MOTION_DEFAULTS
   return {
-    frameStepMs: positive(
-      milliseconds(read(element, '--pin-frame-step'), PIN_MOTION_DEFAULTS.frameStepMs),
-      PIN_MOTION_DEFAULTS.frameStepMs,
+    throwDeg: positive(plain(read(element, '--pin-throw'), defaults.throwDeg), defaults.throwDeg),
+    preloadDeg: Math.max(0, plain(read(element, '--pin-preload'), defaults.preloadDeg)),
+    dragSlopPx: positive(
+      pixels(read(element, '--pin-drag-slop'), defaults.dragSlopPx),
+      defaults.dragSlopPx,
     ),
-    flickPx: positive(
-      pixels(read(element, '--pin-flick-threshold'), PIN_MOTION_DEFAULTS.flickPx),
-      PIN_MOTION_DEFAULTS.flickPx,
-    ),
+    rubberBand: Math.max(0, plain(read(element, '--pin-rubber-band'), defaults.rubberBand)),
   }
 }
 

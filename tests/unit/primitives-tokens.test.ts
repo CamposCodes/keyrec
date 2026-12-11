@@ -67,7 +67,7 @@ describe('the primitives of UI-04 and tokens.css', () => {
     ['--space-6', '16px'],
     ['--radius-popup', '18px'],
     ['--size-header-height', '40px'],
-    // The header row gap and the pill (4.4): padding 0 6 0 12, gap 6, round, 248x48.
+    // The header row gap and the pill (4.4): padding 0 16 at both ends, gap 6, round, 248x48.
     ['--space-4', '8px'],
     ['--space-3', '6px'],
     ['--space-5', '12px'],

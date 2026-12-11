@@ -26,8 +26,10 @@
                 -1 dBFS, and a "No signal" hint after 5 s below -55 dBFS
   disabled      the pin cannot be switched
   unavailable   why the channel cannot be used here, already translated (the system audio on Linux in
-                v1): the pin is off and disabled, and the text takes the place of the hints. The
-                views choose the words, so that the reason of capture.caps can be told in full
+                v1): the pin is off and disabled, the meter is cut (empty bars crossed by a diagonal
+                stroke, named "Unavailable", as in Idle: DESIGN_SPEC 3.3, 4.1, 4.2) and the text
+                takes the place of the device, with no menu, in both layouts. The views choose the
+                words, so that the reason of capture.caps can be told in full
 
   Off means: the pin down, the meter muted, no clip and no hint. The meter is a role="meter" and the
   clip LED a role="img" named "Clipping" while it is lit.
@@ -86,7 +88,9 @@ const shownName = computed(
     t('composite.sources.noDevice'),
 )
 
-const canChoose = computed(() => props.layout === 'column' && props.devices.length > 1)
+const canChoose = computed(
+  () => props.layout === 'column' && props.devices.length > 1 && !isUnavailable.value,
+)
 
 const menuItems = computed<MenuEntry[]>(() =>
   props.devices.map((device) => ({
@@ -101,6 +105,16 @@ const note = computed(() => {
   if (isUnavailable.value) return props.unavailable
   return noSignal.value ? t('composite.sources.noSignal') : undefined
 })
+
+// The device slot: the reason when the channel cannot be used; in the compact row, also the hint.
+// Only the device name is cut with an ellipsis: a reason or a hint is read in full.
+const replacesDevice = computed(
+  () => isUnavailable.value || (props.layout === 'row' && note.value !== undefined),
+)
+// The line under the device of a column, for the "No signal" hint only.
+const columnHint = computed(() =>
+  props.layout === 'column' && !isUnavailable.value ? note.value : undefined,
+)
 
 function chooseDevice(id: string): void {
   deviceId.value = id
@@ -129,7 +143,12 @@ function setEnabled(value: boolean): void {
         :level="level"
         :peak="peak"
         :muted="!on"
-        :label="t('composite.sources.level', { channel: name })"
+        :cut="isUnavailable"
+        :label="
+          isUnavailable
+            ? t('composite.sources.unavailable')
+            : t('composite.sources.level', { channel: name })
+        "
       />
       <span
         class="kr-source-row__clip"
@@ -142,6 +161,7 @@ function setEnabled(value: boolean): void {
     <Menu
       v-if="canChoose"
       v-model:open="menuOpen"
+      class="kr-source-row__menu"
       :items="menuItems"
       :label="menuLabel ?? name"
       side="top"
@@ -154,25 +174,24 @@ function setEnabled(value: boolean): void {
           class="kr-source-row__device kr-source-row__device--button"
           :aria-label="t('composite.sources.deviceButton', { channel: name, device: shownName })"
         >
-          <span class="kr-source-row__device-name" data-overflow="ellipsis">{{ shownName }}</span>
+          <span class="kr-source-row__device-name" data-overflow="ellipsis" :title="shownName">{{
+            shownName
+          }}</span>
           <Icon name="chevron-down" :size="12" />
         </button>
       </template>
     </Menu>
-    <span v-else class="kr-source-row__device">
+    <span v-else class="kr-source-row__device" :class="{ 'is-reason': isUnavailable }">
       <span
         class="kr-source-row__device-name"
-        :data-overflow="layout === 'row' && note !== undefined ? undefined : 'ellipsis'"
-        >{{ layout === 'row' && note !== undefined ? note : shownName }}</span
+        :data-overflow="replacesDevice ? undefined : 'ellipsis'"
+        :title="replacesDevice ? undefined : shownName"
+        >{{ replacesDevice ? note : shownName }}</span
       >
     </span>
-    <div
-      v-if="layout === 'column' && note !== undefined"
-      class="kr-source-row__note"
-      aria-hidden="true"
-    >
-      <Icon v-if="!isUnavailable" name="alert" :size="12" />
-      <span>{{ note }}</span>
+    <div v-if="columnHint !== undefined" class="kr-source-row__note" aria-hidden="true">
+      <Icon name="alert" :size="12" />
+      <span>{{ columnHint }}</span>
     </div>
     <!-- The same words for assistive technology, in a live region that is always there, so that a
          hint that appears is announced. It is also what describes the switch when the channel
@@ -248,18 +267,36 @@ function setEnabled(value: boolean): void {
   letter-spacing: var(--type-caption-tracking);
 }
 
-/* A device name can be of any length: it is cut with an ellipsis, which data-overflow="ellipsis"
-   declares (05-test-strategy 4.3). The full name is in the button's label. */
+/* A device name can be of any length: it is cut at its end with an ellipsis, so that its start is
+   always read, which data-overflow="ellipsis" declares (05-test-strategy 4.3). The full name is in
+   the button's label and in the tooltip of the name. */
 .kr-source-row__device-name {
   min-inline-size: 0;
   overflow: hidden;
+  text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* The reason a column cannot be used is read in full: it wraps, centered, instead of an ellipsis. */
+.kr-source-row--column .kr-source-row__device.is-reason .kr-source-row__device-name {
+  text-align: center;
+  white-space: normal;
+}
+
+/* The anchor of the menu holds the device button. Capped at the width of the channel, so that a long
+   name is cut at its end inside the column instead of widening the anchor past it: a nowrap name
+   counts in full in the minimum width of whatever box sizes itself to its content. */
+.kr-source-row__menu {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
 /* The button that opens the menu of devices. Its hit area is 28px tall (DESIGN_SPEC 6) while its
-   layout box stays 14px, through the padding and the margin that undoes it. */
+   layout box stays 14px, through the padding and the margin that undoes it. The cap of the device
+   is widened by the same padding, so that a long name fills the column, centered on it. */
 .kr-source-row__device--button {
+  max-inline-size: calc(100% + 2 * var(--space-3));
   padding: 7px var(--space-3);
   margin: -7px calc(var(--space-3) * -1);
   border-radius: var(--radius-xs);

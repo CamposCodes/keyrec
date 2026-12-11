@@ -40,14 +40,14 @@ const TABLE: readonly (readonly [
   boolean,
 ])[] = [
   ['idle', 'panel', 360, 236, 'floating', true],
-  ['sourceSelect', 'panel', 360, 400, 'floating', true],
+  ['sourceSelect', 'panel', 360, 428, 'floating', true],
   ['countdown', 'panel', 360, 220, 'floating', true],
   ['recording', 'pill', 248, 48, 'screen-saver', false],
   ['paused', 'pill', 248, 48, 'screen-saver', false],
   ['transcribing', 'panel', 360, 200, 'floating', false],
   ['done', 'panel', 360, 480, 'floating', false],
   ['settings', 'panel', 360, 520, 'floating', false],
-  ['permissions', 'panel', 360, 440, 'floating', false],
+  ['permissions', 'panel', 360, 368, 'floating', false],
 ]
 
 describe('the window sizes of the plan', () => {
@@ -183,8 +183,9 @@ describe('the room under the pill: the ⋯ menu and the toasts (Jornadas 10 and 
   const pill = layoutFor('recording')
   const space = (menu: number, toasts: number) => ({ menu, toasts })
 
-  it('has the numbers of the journeys: a 280px toast 12px under the 248x48 pill, a 200px menu 8px under it and 44px in', () => {
-    expect(TOAST_WIDTH).toBe(280)
+  it('has the numbers of the journeys: an alert as wide as the 248x48 pill 12px under it, a 200px menu 8px under it and 44px in', () => {
+    // DESIGN_SPEC 3.7: the alert takes the width of its host.
+    expect(TOAST_WIDTH).toBe(PILL_WIDTH)
     expect(PILL_TOAST_GAP).toBe(12)
     expect(PILL_MENU_WIDTH).toBe(200)
     expect(PILL_MENU_GAP).toBe(8)
@@ -202,18 +203,18 @@ describe('the room under the pill: the ⋯ menu and the toasts (Jornadas 10 and 
     expect(pillShape(pill, NO_PILL_SPACE)).toEqual([])
   })
 
-  it('grows the pill to the toast width, and down by the gap and the toasts, in multiples of 4', () => {
+  it('grows the pill down by the gap and the toasts, in multiples of 4, and no wider', () => {
     const grown = withPillSpace(pill, space(0, 61.5))
 
-    expect(grown).toMatchObject({ form: 'pill', width: 280, height: 48 + 12 + 64 })
+    expect(grown).toMatchObject({ form: 'pill', width: 248, height: 48 + 12 + 64 })
     expect(grown.width % 4).toBe(0)
     expect(grown.height % 4).toBe(0)
     // Everything else of the pill stays: its level, its capture exclusion, its blur rule.
     expect({ ...grown, width: 248, height: 48 }).toEqual(pill)
     expect(Object.isFrozen(grown)).toBe(true)
     expect(pillShape(pill, space(0, 61.5))).toEqual([
-      { x: 16, y: 0, width: 248, height: 48 },
-      { x: 0, y: 60, width: 280, height: 64 },
+      { x: 0, y: 0, width: 248, height: 48 },
+      { x: 0, y: 60, width: 248, height: 64 },
     ])
   })
 
@@ -229,12 +230,12 @@ describe('the room under the pill: the ⋯ menu and the toasts (Jornadas 10 and 
   })
 
   it('holds the taller of the two when the menu and the toasts show at once', () => {
-    expect(withPillSpace(pill, space(96, 40))).toMatchObject({ width: 280, height: 48 + 8 + 96 })
-    expect(withPillSpace(pill, space(20, 72))).toMatchObject({ width: 280, height: 48 + 12 + 72 })
+    expect(withPillSpace(pill, space(96, 40))).toMatchObject({ width: 248, height: 48 + 8 + 96 })
+    expect(withPillSpace(pill, space(20, 72))).toMatchObject({ width: 248, height: 48 + 12 + 72 })
     expect(pillShape(pill, space(96, 40))).toEqual([
-      { x: 16, y: 0, width: 248, height: 48 },
-      { x: 60, y: 56, width: 200, height: 96 },
-      { x: 0, y: 60, width: 280, height: 40 },
+      { x: 0, y: 0, width: 248, height: 48 },
+      { x: 44, y: 56, width: 200, height: 96 },
+      { x: 0, y: 60, width: 248, height: 40 },
     ])
   })
 
