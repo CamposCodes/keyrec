@@ -326,9 +326,15 @@ describe('Select (DESIGN_SPEC 3.9)', () => {
     expectValue(css, '.kr-select:disabled', 'cursor', 'default')
   })
 
-  it('opens a list of the menu surface that scrolls past 260px, and lights the option under the keys with `focus`', () => {
+  it('opens a list of the menu surface that scrolls past 260px, and lights the option under the keys as a menu entry', () => {
     expectValue(css, '.kr-select__list', 'max-block-size', '260px')
-    expectValue(css, '.kr-select__option.is-active', 'background', 'var(--focus)')
+    // The fill of a highlighted menu entry (DESIGN_SPEC 3.6, v1.6.3): white on it clears 4.5:1.
+    expectValue(
+      css,
+      '.kr-select__option.is-active',
+      'background',
+      'color-mix(in srgb,var(--focus),var(--text-on-light)28%)',
+    )
     expectValue(css, '.kr-select__option.is-active', 'color', 'var(--text-on-color)')
     expect(selectSfc).toContain("import './Menu.vue'")
   })

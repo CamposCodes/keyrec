@@ -389,9 +389,10 @@ watch(
 }
 
 /* The focus stays on the field, so the option that is on is a class and not :focus. The same fill
-   as the highlighted entry of a menu: `focus` with white text. */
+   as the highlighted entry of a menu (DESIGN_SPEC 3.6, v1.6.3): `focus` with 28% of the dark ink,
+   under white text, which clears 4.5:1 in both themes where plain `focus` does not. */
 .kr-select__option.is-active {
-  background: var(--focus);
+  background: color-mix(in srgb, var(--focus), var(--text-on-light) 28%);
   color: var(--text-on-color);
 }
 
