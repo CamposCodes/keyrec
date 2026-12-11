@@ -220,9 +220,9 @@
     "settings/full.json": {
       "committed": true,
       "text": true,
-      "description": "A complete settings file of version 1 with every setting at a value other than its default, two display positions and the bottom pill edge included (STO-01). Loaded as it is, with nothing written and no copy made. The file for the relaunch checks (ST-01): every field has to survive a restart.",
-      "bytes": 1107,
-      "sha256": "d61b353b6961cefd2a434eed7656dd0abb91e487014051388b5fbc3aea8bb5e1",
+      "description": "A complete settings file of version 1 with every setting at a value other than its default, two display positions and the bottom pill edge and the controls kept open (pill.controls, Mute mic) included (STO-01). Loaded as it is, with nothing written and no copy made. The file for the relaunch checks (ST-01): every field has to survive a restart.",
+      "bytes": 1192,
+      "sha256": "691e1d3fefd4c1bae20b424928c7a0cdb89584f9b7d1f2b924bf195284650c94",
       "source": "Hand-written for KEYREC (STO-01)",
       "license": "MIT (this repository)"
     },

@@ -16,6 +16,7 @@
     "startStop": "Start / Stop",
     "pause": "Pause / Resume",
     "marker": "Marker",
+    "micMute": "Mute mic",
     "showHide": "Show / Hide",
     "press": "Press keys…",
     "change": "{action}: {combo}. Click to change.",

@@ -6,6 +6,7 @@ import { LANGUAGE_AUTO, modelNameSchema, transcriptionLanguageSchema } from './t
 import {
   COUNTDOWN_SECONDS,
   HOTKEY_ACTIONS,
+  PILL_CONTROLS,
   THEME_SETTINGS,
   UPDATE_CHANNELS,
   type HotkeyAction,
@@ -23,14 +24,15 @@ export * from './settingsVocabulary'
 //
 // ## Shape
 //
-// Seven groups, each an object of its own (docs/plan/04 section 4.1, adjusted by the later plans):
+// Eight groups, each an object of its own (docs/plan/04 section 4.1, adjusted by the later plans):
 //
 //   general        language, theme, launchAtLogin, countdownSec
 //   capture        showPopupInRecording, micEnabled, systemAudioEnabled, micDeviceId
 //   transcription  enabled, model, language, translate, preferCpu, modelsDir
-//   hotkeys        startStop, pause, marker, showHide
+//   hotkeys        startStop, pause, marker, micMute, showHide
 //   storage        outputDir, retentionDays, maxLibraryGB
 //   window         positions (per display), pillEdge
+//   pill           controls (compact or expanded: "Keep controls open" of the pill, DESIGN_SPEC 4.4)
 //   updates        channel, autoDownload
 //
 // Every field has a default, written next to it. A file that lacks a field, or a whole group, loads
@@ -72,6 +74,8 @@ export const DEFAULT_HOTKEYS: Readonly<Record<HotkeyAction, string>> = {
   startStop: 'CommandOrControl+Shift+R',
   pause: 'CommandOrControl+Shift+P',
   marker: 'CommandOrControl+Shift+M',
+  // DESIGN_SPEC 4.4 (2026-12-06): U for "mute". On Linux (phase 2) IBus owns Ctrl+Shift+U.
+  micMute: 'CommandOrControl+Shift+U',
   showHide: 'CommandOrControl+Shift+K',
 }
 
@@ -178,6 +182,7 @@ const hotkeysShape = {
   startStop: acceleratorSchema.default(DEFAULT_HOTKEYS.startStop),
   pause: acceleratorSchema.default(DEFAULT_HOTKEYS.pause),
   marker: acceleratorSchema.default(DEFAULT_HOTKEYS.marker),
+  micMute: acceleratorSchema.default(DEFAULT_HOTKEYS.micMute),
   showHide: acceleratorSchema.default(DEFAULT_HOTKEYS.showHide),
 }
 
@@ -211,6 +216,15 @@ const windowShape = {
   pillEdge: z.enum(PILL_EDGES).default('top'),
 }
 
+const pillShape = {
+  /**
+   * "Keep controls open" of the pill's ⋯ (DESIGN_SPEC 4.4): `expanded` puts Mute system, Add marker
+   * and Discard… in the pill's row and widens it to 392. The next recording starts the way the last
+   * one ended; "Reset window position" does not change it. Settings has no control for it.
+   */
+  controls: z.enum(PILL_CONTROLS).default('compact'),
+}
+
 const updatesShape = {
   channel: z.enum(UPDATE_CHANNELS).default('stable'),
   /** Download an update in the background as soon as it is found. */
@@ -225,6 +239,7 @@ export const SETTINGS_GROUPS = [
   'hotkeys',
   'storage',
   'window',
+  'pill',
   'updates',
 ] as const
 export type SettingsGroup = (typeof SETTINGS_GROUPS)[number]
@@ -259,6 +274,7 @@ export const settingsSchema = z.strictObject({
   hotkeys: z.strictObject(hotkeysShape).superRefine(rejectDuplicateHotkeys).prefault({}),
   storage: z.strictObject(storageShape).prefault({}),
   window: z.strictObject(windowShape).prefault({}),
+  pill: z.strictObject(pillShape).prefault({}),
   updates: z.strictObject(updatesShape).prefault({}),
 })
 
@@ -293,6 +309,7 @@ const transcriptionPatch = z.strictObject(patchShape(transcriptionShape))
 const hotkeysPatch = z.strictObject(patchShape(hotkeysShape))
 const storagePatch = z.strictObject(patchShape(storageShape))
 const windowPatch = z.strictObject(patchShape(windowShape))
+const pillPatch = z.strictObject(patchShape(pillShape))
 const updatesPatch = z.strictObject(patchShape(updatesShape))
 
 /**
@@ -307,6 +324,7 @@ export const settingsPatchSchema = z.strictObject({
   hotkeys: hotkeysPatch.optional(),
   storage: storagePatch.optional(),
   window: windowPatch.optional(),
+  pill: pillPatch.optional(),
   updates: updatesPatch.optional(),
 })
 
@@ -330,6 +348,7 @@ export const rendererSettingsPatchSchema = z.strictObject({
   transcription: transcriptionPatch.omit({ modelsDir: true }).optional(),
   hotkeys: hotkeysPatch.optional(),
   storage: storagePatch.omit({ outputDir: true }).optional(),
+  pill: pillPatch.optional(),
   updates: updatesPatch.optional(),
 })
 

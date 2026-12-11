@@ -30,6 +30,9 @@ export const BOOT_SNAPSHOT: RecordingSnapshot = Object.freeze({
   source: Object.freeze({ kind: 'screen', id: null }),
   region: null,
   micMuted: false,
+  systemMuted: false,
+  micAvailable: true,
+  systemAvailable: true,
 })
 
 export default async function installRecording(app: App): Promise<void> {

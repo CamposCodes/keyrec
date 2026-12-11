@@ -24,6 +24,7 @@ import {
 const START_STOP = DEFAULT_HOTKEYS.startStop
 const PAUSE = DEFAULT_HOTKEYS.pause
 const MARKER = DEFAULT_HOTKEYS.marker
+const MIC_MUTE = DEFAULT_HOTKEYS.micMute
 const SHOW_HIDE = DEFAULT_HOTKEYS.showHide
 
 /** A guard that drops nothing, for the tests that press a hotkey twice on purpose. */
@@ -40,13 +41,13 @@ function logged(harness: HotkeyHarness, message: string): readonly { data?: unkn
 }
 
 describe('starting (HK-01)', () => {
-  it('registers the four default hotkeys of the settings, each with a callback of its own', () => {
+  it('registers the five default hotkeys (Mute mic joined in DESIGN_SPEC 4.4) of the settings, each with a callback of its own', () => {
     const { manager, shortcuts } = createHotkeyHarness()
     expect(shortcuts.registered()).toEqual([])
 
     manager.start()
 
-    expect(shortcuts.registered()).toEqual([START_STOP, PAUSE, MARKER, SHOW_HIDE])
+    expect(shortcuts.registered()).toEqual([START_STOP, PAUSE, MARKER, MIC_MUTE, SHOW_HIDE])
     expect(START_STOP).toBe('CommandOrControl+Shift+R')
     expect(manager.snapshot()).toEqual({
       platform: 'win32',
@@ -54,6 +55,7 @@ describe('starting (HK-01)', () => {
         startStop: { accelerator: START_STOP, state: 'registered' },
         pause: { accelerator: PAUSE, state: 'registered' },
         marker: { accelerator: MARKER, state: 'registered' },
+        micMute: { accelerator: MIC_MUTE, state: 'registered' },
         showHide: { accelerator: SHOW_HIDE, state: 'registered' },
       },
       suspended: false,
@@ -68,7 +70,13 @@ describe('starting (HK-01)', () => {
 
     manager.start()
 
-    expect(shortcuts.registered()).toEqual(['Alt+F9', PAUSE, MARKER, 'CommandOrControl+Alt+K'])
+    expect(shortcuts.registered()).toEqual([
+      'Alt+F9',
+      PAUSE,
+      MARKER,
+      MIC_MUTE,
+      'CommandOrControl+Alt+K',
+    ])
   })
 
   it('registers nothing before it starts, and says that every hotkey is inactive', () => {
@@ -76,6 +84,7 @@ describe('starting (HK-01)', () => {
 
     expect(shortcuts.calls).toEqual([])
     expect(Object.values(manager.snapshot().hotkeys).map((entry) => entry.state)).toEqual([
+      'inactive',
       'inactive',
       'inactive',
       'inactive',
@@ -93,6 +102,7 @@ describe('starting (HK-01)', () => {
       `register:${START_STOP}`,
       `register:${PAUSE}`,
       `register:${MARKER}`,
+      `register:${MIC_MUTE}`,
       `register:${SHOW_HIDE}`,
     ])
   })
@@ -102,7 +112,7 @@ describe('starting (HK-01)', () => {
     expect(logged(clean, 'Global hotkeys registered')).toEqual([
       expect.objectContaining({
         data: {
-          registered: ['startStop', 'pause', 'marker', 'showHide'],
+          registered: ['startStop', 'pause', 'marker', 'micMute', 'showHide'],
           failed: {},
         },
       }),
@@ -113,7 +123,10 @@ describe('starting (HK-01)', () => {
     crowded.manager.start()
     expect(logged(crowded, 'Global hotkeys registered')).toEqual([
       expect.objectContaining({
-        data: { registered: ['startStop', 'pause', 'showHide'], failed: { marker: 'conflict' } },
+        data: {
+          registered: ['startStop', 'pause', 'micMute', 'showHide'],
+          failed: { marker: 'conflict' },
+        },
       }),
     ])
   })
@@ -208,7 +221,8 @@ describe('a key press (HK-02)', () => {
     harness.manager.start()
     harness.manager.dispose()
 
-    expect(callbacks).toHaveLength(4)
+    // One per action: five since Mute mic (DESIGN_SPEC 4.4).
+    expect(callbacks).toHaveLength(5)
     for (const callback of callbacks) callback()
 
     expect(harness.events).toEqual([])
@@ -294,11 +308,12 @@ describe('a combination that cannot be had (HK-03)', () => {
 
     harness.manager.start()
 
-    expect(harness.shortcuts.registered()).toEqual([START_STOP, PAUSE, SHOW_HIDE])
+    expect(harness.shortcuts.registered()).toEqual([START_STOP, PAUSE, MIC_MUTE, SHOW_HIDE])
     expect(harness.manager.snapshot().hotkeys).toEqual({
       startStop: { accelerator: START_STOP, state: 'registered' },
       pause: { accelerator: PAUSE, state: 'registered' },
       marker: { accelerator: MARKER, state: 'conflict' },
+      micMute: { accelerator: MIC_MUTE, state: 'registered' },
       showHide: { accelerator: SHOW_HIDE, state: 'registered' },
     })
     expect(harness.settings.service.get().hotkeys.marker).toBe(MARKER)
@@ -326,7 +341,12 @@ describe('a combination that cannot be had (HK-03)', () => {
       state: 'duplicate',
     })
     // The one that has it works, and the other is not pressed by mistake.
-    expect(harness.shortcuts.registered()).toEqual(['CommandOrControl+Alt+!', MARKER, SHOW_HIDE])
+    expect(harness.shortcuts.registered()).toEqual([
+      'CommandOrControl+Alt+!',
+      MARKER,
+      MIC_MUTE,
+      SHOW_HIDE,
+    ])
   })
 
   it('is invalid when Electron cannot read what the grammar of KEYREC accepts', () => {
@@ -336,7 +356,7 @@ describe('a combination that cannot be had (HK-03)', () => {
     harness.manager.start()
 
     expect(harness.manager.snapshot().hotkeys.pause.state).toBe('invalid')
-    expect(harness.shortcuts.registered()).toEqual([START_STOP, MARKER, SHOW_HIDE])
+    expect(harness.shortcuts.registered()).toEqual([START_STOP, MARKER, MIC_MUTE, SHOW_HIDE])
     expect(logged(harness, 'Electron could not read a global hotkey')).toHaveLength(1)
   })
 
@@ -344,7 +364,13 @@ describe('a combination that cannot be had (HK-03)', () => {
     // The schema does not let one through, but the settings file may be edited by hand.
     const harness = createHotkeyHarness()
     const odd = {
-      hotkeys: { startStop: 'R', pause: PAUSE, marker: MARKER, showHide: SHOW_HIDE },
+      hotkeys: {
+        startStop: 'R',
+        pause: PAUSE,
+        marker: MARKER,
+        micMute: MIC_MUTE,
+        showHide: SHOW_HIDE,
+      },
     } as unknown as ReadonlySettings
     const manager = createHotkeyManager({
       ...harness.deps,
@@ -355,7 +381,7 @@ describe('a combination that cannot be had (HK-03)', () => {
 
     expect(manager.snapshot().hotkeys.startStop).toEqual({ accelerator: 'R', state: 'invalid' })
     expect(harness.shortcuts.calls).not.toContain('register:R')
-    expect(harness.shortcuts.registered()).toEqual([PAUSE, MARKER, SHOW_HIDE])
+    expect(harness.shortcuts.registered()).toEqual([PAUSE, MARKER, MIC_MUTE, SHOW_HIDE])
   })
 
   it('is a conflict when Electron cannot even say whether KEYREC holds it', () => {
@@ -438,6 +464,7 @@ describe('following the settings (HK-04)', () => {
     expect(harness.shortcuts.registered()).toEqual([
       START_STOP,
       MARKER,
+      MIC_MUTE,
       SHOW_HIDE,
       'CommandOrControl+Alt+P',
     ])
@@ -719,7 +746,7 @@ describe('suspending, to capture a combination', () => {
 describe('quitting (HK-05)', () => {
   it('unregisters every hotkey it holds', () => {
     const harness = started()
-    expect(harness.shortcuts.registered()).toHaveLength(4)
+    expect(harness.shortcuts.registered()).toHaveLength(5)
 
     harness.manager.dispose()
 
@@ -728,9 +755,11 @@ describe('quitting (HK-05)', () => {
       `unregister:${START_STOP}`,
       `unregister:${PAUSE}`,
       `unregister:${MARKER}`,
+      `unregister:${MIC_MUTE}`,
       `unregister:${SHOW_HIDE}`,
     ])
     expect(Object.values(harness.manager.snapshot().hotkeys).map((entry) => entry.state)).toEqual([
+      'inactive',
       'inactive',
       'inactive',
       'inactive',
@@ -808,7 +837,7 @@ describe('quitting (HK-05)', () => {
       harness.manager.dispose()
     }).not.toThrow()
 
-    expect(unregister).toHaveBeenCalledTimes(4)
+    expect(unregister).toHaveBeenCalledTimes(5)
     expect(logged(harness, 'A global hotkey could not be unregistered')).toHaveLength(1)
   })
 
@@ -818,7 +847,7 @@ describe('quitting (HK-05)', () => {
 
     harness.manager.start()
 
-    expect(harness.shortcuts.registered()).toEqual([START_STOP, PAUSE, MARKER, SHOW_HIDE])
+    expect(harness.shortcuts.registered()).toEqual([START_STOP, PAUSE, MARKER, MIC_MUTE, SHOW_HIDE])
   })
 })
 
@@ -881,7 +910,14 @@ describe('globalShortcut is met when it is used (the seam of TEST-02)', () => {
     manager.start()
     harness.settings.service.set({ hotkeys: { pause: 'CommandOrControl+Alt+P' } })
 
-    expect(calls).toEqual([START_STOP, PAUSE, MARKER, SHOW_HIDE, 'CommandOrControl+Alt+P'])
+    expect(calls).toEqual([
+      START_STOP,
+      PAUSE,
+      MARKER,
+      MIC_MUTE,
+      SHOW_HIDE,
+      'CommandOrControl+Alt+P',
+    ])
     manager.dispose()
   })
 

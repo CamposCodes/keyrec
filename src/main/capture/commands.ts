@@ -18,7 +18,12 @@ import { CaptureService } from './service'
 import { getSourceLister } from './sources'
 import type { RecordingSource } from '../../shared/ipc/recording'
 import { captureFaults, faultyChunkFs } from './test-faults'
-import { getRecordingSnapshot, setCountdown, setRecordingSource } from './recording-snapshot'
+import {
+  getRecordingSnapshot,
+  setCountdown,
+  setRecordingInputs,
+  setRecordingSource,
+} from './recording-snapshot'
 import { emitRecordingWarning } from './recording-warnings'
 
 export class RecordingCommands {
@@ -110,6 +115,22 @@ export class RecordingCommands {
     const session = this.session
     return this.enqueue(async () => {
       if (!this.disposed && session && session === this.session) await session.setMicMuted(muted)
+    })
+  }
+
+  /**
+   * The Mute mic hotkey (`hotkeys.micMute`, DESIGN_SPEC 4.4): mutes the mic of the recording that
+   * runs, or brings it back. Nothing when nothing records or the recording has no microphone.
+   */
+  toggleMicMuted(): Promise<void> {
+    return this.setMicMuted(!this.actor.getSnapshot().context.micMuted)
+  }
+
+  /** Mute system of the pill (`recording.setSystemMuted`). Nothing when nothing records. */
+  setSystemMuted(muted: boolean): Promise<void> {
+    const session = this.session
+    return this.enqueue(async () => {
+      if (!this.disposed && session && session === this.session) await session.setSystemMuted(muted)
     })
   }
 
@@ -271,12 +292,15 @@ export class RecordingCommands {
       signal.throwIfAborted()
       const session = new CaptureService(this.actor, capture, writer, undefined, {
         hasMic: prepared.mic,
+        hasSystemAudio: prepared.systemAudio === 'active',
         output: { format: settings.capture.format, quality: settings.capture.quality },
       })
       const stopAfterFailure = (): void => {
         void this.enqueue(() => this.finish()).catch(() => undefined)
       }
       const systemAudioActive = prepared.systemAudio === 'active'
+      // What the pill's mute buttons act on (DESIGN_SPEC 4.4): a mic that is off is "unavailable".
+      setRecordingInputs({ micAvailable: prepared.mic, systemAvailable: systemAudioActive })
       let micGone = false
       this.removeListeners.push(
         capture.onTrackEnded((track) => {
@@ -285,6 +309,7 @@ export class RecordingCommands {
           if (track === 'video') stopAfterFailure()
           else if (track === 'mic' && prepared.mic && !micGone) {
             micGone = true
+            setRecordingInputs({ micAvailable: false, systemAvailable: systemAudioActive })
             emitRecordingWarning({ kind: 'micDisconnected', systemAudio: systemAudioActive })
           }
         }),

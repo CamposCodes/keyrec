@@ -62,6 +62,10 @@ export default defineHandlers(contract, {
     assertPopup(context)
     return getRecordingCommands().setMicMuted(muted)
   },
+  'recording.setSystemMuted': ({ muted }, context) => {
+    assertPopup(context)
+    return getRecordingCommands().setSystemMuted(muted)
+  },
   'recording.addMarker': (_request, context) => {
     assertPopup(context)
     return getRecordingCommands().addMarker()

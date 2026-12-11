@@ -579,13 +579,18 @@ describe('tokens.css matches docs/design/tokens.json', () => {
       ['radius', 'radius'],
       ['blur', 'blur'],
     ]
+    // Where DESIGN_SPEC is newer than tokens.json, the spec wins (the user's rule: the app follows the
+    // design). size.pillWidth is 280 since v1.6.7 (4.4: the mic mute and the 16px end padding);
+    // tokens.json still says 248.
+    const specOverrides: Readonly<Record<string, string>> = { 'size.pillWidth': '280px' }
     for (const [group, prefix] of dimensions) {
       for (const { path, token } of leaves(at(group))) {
+        const name = `${group}.${path.join('.')}`
         compare(
           problems,
-          `${group}.${path.join('.')}`,
+          name,
           rootTokens.get(`--${prefix}-${kebab(path.join('-'))}`),
-          dimension(token.$value),
+          specOverrides[name] ?? dimension(token.$value),
         )
       }
     }

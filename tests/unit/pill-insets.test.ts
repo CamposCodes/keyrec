@@ -91,8 +91,10 @@ describe('the end padding of the recording pill (DESIGN_SPEC 4.4)', () => {
     expect(bundleCss).toContain('.pill>:last-child{margin-left:auto}')
   })
 
-  it('lets the discard question shrink, so the red DISCARD cap never leaves the pill', () => {
-    expect(rule(recordingSfc, '.kr-pill > .kr-pill__question')).toMatch(/flex:\s*0 1 auto;/)
+  it('asks the discard question under the pill (3.7, Jornada 11), never inside its 48px row', () => {
+    // It used to take the place of the controls and was cut short; now it is the alert under the pill.
+    expect(recordingSfc).not.toContain('kr-pill__question')
+    expect(recordingSfc).toMatch(/dialog: true/)
   })
 
   it('keeps the 48px height; the design pill is 280 wide, 392 with the controls kept open', () => {
@@ -120,7 +122,8 @@ describe('the end padding of the recording pill (DESIGN_SPEC 4.4)', () => {
       /\.kc:focus-visible\{outline:([\d.]+)px solid var\(--focus\);outline-offset:([\d.]+)px/.exec(
         bundleCss,
       )
-    // The app's ⋯ IconButton (24 × 28, radius-sm) at the right end, with the global ring.
+    // The app's ⋯ IconButton (28 × 28, radius-sm, 4.4) after the [II] at the left end, with the
+    // global ring.
     const globalFocus = rule(globalCss, ':focus-visible')
     const buttonRing =
       Number(/outline:\s*([\d.]+)px/.exec(globalFocus)?.[1]) +
@@ -134,8 +137,7 @@ describe('the end padding of the recording pill (DESIGN_SPEC 4.4)', () => {
     })
 
     it.each([
-      ['the compact pill (248, app)', 248],
-      ['the pill with the mic mute (280, design)', 280],
+      ['the compact pill with the mic mute (280, app and design, v1.6.7)', 280],
       ['the pill with the controls kept open (392, design)', 392],
     ])('%s', (_name, width) => {
       const top = (height - cap) / 2
@@ -155,11 +157,11 @@ describe('the end padding of the recording pill (DESIGN_SPEC 4.4)', () => {
         // The focus ring on the stable button: at least 3.9px inside (4 at the straight edges).
         expect(insideStadium(grow(box, capRing), width, height)).toBeGreaterThanOrEqual(3.9)
       }
-      // The ⋯ button at the right end of the app pill and its ring.
+      // The ⋯ button after the [II] at the left end (16 + 30 + 6) and its ring.
       const more: Box = {
-        left: width - inset - 24,
+        left: inset + cap + 6,
         top: (height - 28) / 2,
-        width: 24,
+        width: 28,
         height: 28,
         radius: token('--radius-sm'),
       }

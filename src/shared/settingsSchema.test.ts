@@ -7,6 +7,7 @@ import {
   DEFAULT_HOTKEYS,
   DEFAULT_SETTINGS,
   deepFreeze,
+  GLOBAL_HOTKEY_ACTIONS,
   HOTKEY_ACTIONS,
   MAIN_ONLY_SETTINGS,
   MAX_DISPLAY_POSITIONS,
@@ -52,10 +53,14 @@ const EXPECTED_DEFAULTS = {
     startStop: 'CommandOrControl+Shift+R',
     pause: 'CommandOrControl+Shift+P',
     marker: 'CommandOrControl+Shift+M',
+    // Mute mic (DESIGN_SPEC 4.4, 2026-12-06): U for "mute".
+    micMute: 'CommandOrControl+Shift+U',
     showHide: 'CommandOrControl+Shift+K',
   },
   storage: { outputDir: null, retentionDays: null, maxLibraryGB: null },
   window: { positions: {}, pillEdge: 'top' },
+  // The pill's controls (DESIGN_SPEC 4.4): compact until "Keep controls open" is checked.
+  pill: { controls: 'compact' },
   updates: { channel: 'stable', autoDownload: true },
 }
 
@@ -477,6 +482,39 @@ describe('window pillEdge', () => {
     expect(rendererSettingsPatchSchema.safeParse({ window: { pillEdge: 'bottom' } }).success).toBe(
       false,
     )
+  })
+})
+
+describe('pill controls (DESIGN_SPEC 4.4, "Keep controls open")', () => {
+  it('is compact by default, or expanded, and nothing else', () => {
+    expect(DEFAULT_SETTINGS.pill.controls).toBe('compact')
+    expect(accepts('pill.controls', 'expanded')).toBe(true)
+    expect(accepts('pill.controls', 'compact')).toBe(true)
+    expect(accepts('pill.controls', 'open')).toBe(false)
+    expect(accepts('pill.controls', true)).toBe(false)
+  })
+
+  it('is a choice the pop-up saves itself, unlike the window group', () => {
+    expect(rendererSettingsPatchSchema.safeParse({ pill: { controls: 'expanded' } }).success).toBe(
+      true,
+    )
+    expect(rendererSettingsPatchSchema.safeParse({ pill: { controls: 'wide' } }).success).toBe(
+      false,
+    )
+  })
+})
+
+describe('the Mute mic hotkey (DESIGN_SPEC 4.4 and 4.8)', () => {
+  it('is CommandOrControl+Shift+U by default, a global hotkey listed after Marker', () => {
+    expect(DEFAULT_SETTINGS.hotkeys.micMute).toBe('CommandOrControl+Shift+U')
+    expect(HOTKEY_ACTIONS).toEqual(['startStop', 'pause', 'marker', 'micMute', 'showHide'])
+    expect(GLOBAL_HOTKEY_ACTIONS).toEqual(HOTKEY_ACTIONS)
+  })
+
+  it('may not take the combination of another hotkey', () => {
+    expect(
+      settingsSchema.safeParse({ hotkeys: { micMute: 'CommandOrControl+Shift+M' } }).success,
+    ).toBe(false)
   })
 })
 

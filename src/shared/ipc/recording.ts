@@ -84,6 +84,16 @@ const snapshotSchema = z.strictObject({
   region: regionSchema.nullable(),
   /** Whether the microphone of the recording that runs is muted (`recording.setMicMuted`). */
   micMuted: z.boolean(),
+  /** Whether the system audio of the recording that runs is muted (`recording.setSystemMuted`). */
+  systemMuted: z.boolean(),
+  /**
+   * Whether the recording that runs has a microphone that still works: false when the mic was off in
+   * Idle or went away (Jornada 12). The pill's mic button is then "unavailable" (DESIGN_SPEC 4.4).
+   * True while nothing records.
+   */
+  micAvailable: z.boolean(),
+  /** Whether the recording that runs has system audio (Mute system acts on it). True while nothing records. */
+  systemAvailable: z.boolean(),
 })
 export type RecordingSnapshot = z.infer<typeof snapshotSchema>
 
@@ -147,6 +157,16 @@ export const contract = defineContract({
       response: z.void(),
     },
     /**
+     * Mute system of the pill (its ⋯ menu, or the controls kept open, DESIGN_SPEC 4.4): silences the
+     * system audio of the recording that runs, or brings it back, like `recording.setMicMuted` for the
+     * microphone. The snapshot says it in `systemMuted`. Does nothing when nothing records or the
+     * recording has no system audio.
+     */
+    'recording.setSystemMuted': {
+      request: z.strictObject({ muted: z.boolean() }),
+      response: z.void(),
+    },
+    /**
      * Add marker of the ⋯ menu: writes a marker into the manifest of the recording that runs, at the
      * time of the media (pauses left out). Answers that time in milliseconds, or `null` when nothing
      * records.
@@ -203,6 +223,9 @@ const idle: RecordingSnapshot = {
   source: { kind: 'screen', id: null },
   region: null,
   micMuted: false,
+  systemMuted: false,
+  micAvailable: true,
+  systemAvailable: true,
 }
 export const samples = defineSamples(contract, {
   'recording.getSnapshot': { valid: [undefined], invalid: [null, {}, 'idle'] },
@@ -232,6 +255,10 @@ export const samples = defineSamples(contract, {
   'recording.setMicMuted': {
     valid: [{ muted: true }, { muted: false }],
     invalid: [null, {}, true, { muted: 'yes' }, { muted: true, track: 'mic' }],
+  },
+  'recording.setSystemMuted': {
+    valid: [{ muted: true }, { muted: false }],
+    invalid: [null, {}, false, { muted: 1 }, { muted: true, track: 'system' }],
   },
   'recording.addMarker': { valid: [undefined], invalid: [null, {}, 1000] },
   'recording.discard': { valid: [undefined], invalid: [null, {}, 'all'] },

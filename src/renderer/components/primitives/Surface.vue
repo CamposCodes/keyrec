@@ -78,8 +78,6 @@ withDefaults(
   gap: var(--space-3);
   padding: 0 var(--space-6);
   border-radius: var(--radius-pill);
-  /* The ⋯ button of the pill is 24px wide (IconButton reads this). */
-  --kr-icon-button-inline-size: 24px;
 }
 
 .kr-surface--pill > * {

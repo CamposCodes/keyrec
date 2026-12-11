@@ -10,6 +10,7 @@ import type { Transcript } from '../../shared/transcription/types'
 import { DEFAULT_SETTINGS } from '../../shared/settingsSchema'
 import { RECORDING_STATES } from '../../shared/machine/states'
 import { BOOT_SNAPSHOT, recordingSnapshotKey } from '../plugins/recording'
+import { useToasts } from '../components/composite/useToasts'
 import CountdownView from './CountdownView.vue'
 import countdownSfc from './CountdownView.vue?raw'
 import DoneView from './DoneView.vue'
@@ -356,15 +357,17 @@ describe('Countdown', () => {
 })
 
 describe('the pill', () => {
-  it('has the lit stop at the left, the readouts in the middle, then pause and more', async () => {
+  // DESIGN_SPEC 4.4 v1.6.1+: [II] and ⋯ at the left, the readouts and the mic mute in the middle,
+  // the lit [■] at the far right (it was the other way round before the design moved the stop).
+  it('has pause and more at the left, the readouts and the mic in the middle, the lit stop at the right', async () => {
     const { wrapper, api } = mountView(RecordingView, {
       state: 'recording',
       startedAt: Date.now() - 5000,
     })
     const buttons = wrapper.findAll('button').map((b) => b.attributes('aria-label'))
-    expect(buttons[0]).toBe('Stop')
-    expect(buttons.at(-2)).toBe('Pause')
-    expect(wrapper.findAll('.keycap')[0]?.classes()).toContain('keycap--lit')
+    expect(buttons).toEqual(['Pause', 'More', 'Mute microphone', 'Stop'])
+    expect(wrapper.findAll('.keycap').at(-1)?.classes()).toContain('keycap--lit')
+    expect(wrapper.get('.kr-pill__end').attributes('aria-label')).toBe('Stop')
     await wrapper.get('[aria-label="Pause"]').trigger('click')
     await wrapper.get('[aria-label="Stop"]').trigger('click')
     expect(api.recording.command.mock.calls.map(([c]) => c)).toEqual([
@@ -380,24 +383,120 @@ describe('the pill', () => {
       pausedAt: 5000,
     })
     expect(wrapper.find('[aria-label="Resume"]').exists()).toBe(true)
-    expect(wrapper.findAll('.keycap')[0]?.classes()).not.toContain('keycap--lit')
+    expect(wrapper.findAll('.keycap').at(-1)?.classes()).not.toContain('keycap--lit')
     expect(wrapper.get('[aria-live="polite"]').text()).toBe('Paused')
   })
 })
 
-describe('the pill menu', () => {
-  const pick = async (wrapper: ReturnType<typeof mountView>['wrapper'], label: string) => {
+describe('the mic mute of the pill (DESIGN_SPEC 4.4)', () => {
+  const mic = (wrapper: ReturnType<typeof mountView>['wrapper']) =>
+    wrapper.get('[aria-label="Mute microphone"]')
+
+  it('is a toggle with a fixed label: live, then muted (sunk, mic-off)', async () => {
+    const live = mountView(RecordingView, { state: 'recording' })
+    await flushPromises()
+    expect(mic(live.wrapper).attributes('aria-pressed')).toBe('false')
+    expect(mic(live.wrapper).attributes('aria-keyshortcuts')).toBe('Control+Shift+U')
+    expect(mic(live.wrapper).attributes('title')).toMatch(/^Mute mic · /)
+    await mic(live.wrapper).trigger('click')
+    expect(live.api.recording.setMicMuted).toHaveBeenCalledWith({ muted: true })
+
+    const muted = mountView(RecordingView, { state: 'recording', micMuted: true })
+    expect(mic(muted.wrapper).attributes('aria-pressed')).toBe('true')
+    expect(mic(muted.wrapper).attributes('title')).toMatch(/^Unmute mic · /)
+    expect(mic(muted.wrapper).classes()).toContain('kr-icon-button--toggle')
+  })
+
+  it('is unavailable when the recording has no working mic: disabled, with its own title', () => {
+    const { wrapper } = mountView(RecordingView, { state: 'recording', micAvailable: false })
+    expect(mic(wrapper).attributes('disabled')).toBeDefined()
+    expect(mic(wrapper).attributes('title')).toBe('Microphone unavailable')
+  })
+
+  it('puts the meter in the muted state when nothing goes into the file, but not while paused', () => {
+    const silent = mountView(RecordingView, {
+      state: 'recording',
+      micMuted: true,
+      systemMuted: true,
+    })
+    expect(silent.wrapper.get('.kr-level-meter').classes()).toContain('kr-level-meter--muted')
+    const live = mountView(RecordingView, { state: 'recording', micMuted: true })
+    expect(live.wrapper.get('.kr-level-meter').classes()).not.toContain('kr-level-meter--muted')
+    const paused = mountView(
+      PausedView,
+      { state: 'paused', micMuted: true, systemMuted: true },
+      undefined,
+    )
+    expect(paused.wrapper.get('.kr-level-meter').classes()).not.toContain('kr-level-meter--muted')
+  })
+
+  it('announces a mute, whoever made it', async () => {
+    const recording = ref({ ...BOOT_SNAPSHOT, state: 'recording' as const })
+    const fake = createContractKeyrec()
+    const { wrapper } = mountWithApp(RecordingView, {
+      keyrec: fake,
+      global: { provide: { [recordingSnapshotKey as symbol]: recording } },
+    })
+    recording.value = { ...recording.value, micMuted: true }
+    await flushPromises()
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Microphone muted')
+    recording.value = { ...recording.value, systemMuted: true }
+    await flushPromises()
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('System audio muted')
+  })
+})
+
+describe('the pill menu (DESIGN_SPEC 4.4, Jornada 10)', () => {
+  const open = async (wrapper: ReturnType<typeof mountView>['wrapper']) => {
     await wrapper.get('[aria-label="More"]').trigger('click')
-    const item = wrapper.findAll('[role="menuitem"]').find((el) => el.text().startsWith(label))
+    return wrapper.findAll('.kr-menu [role^="menuitem"]')
+  }
+  const pick = async (wrapper: ReturnType<typeof mountView>['wrapper'], label: string) => {
+    const item = (await open(wrapper)).find((el) => el.text().startsWith(label))
     if (!item) throw new Error(`no menu item ${label}`)
     await item.trigger('click')
     await flushPromises()
   }
 
-  it('mutes or unmutes the mic as the snapshot says', async () => {
-    const { wrapper, api } = mountView(RecordingView, { state: 'recording', micMuted: true })
+  it('lists Mute mic, Mute system, Add marker, Keep controls open (a checkbox) and Discard…, in order', async () => {
+    const { wrapper } = mountView(RecordingView, { state: 'recording' })
+    await flushPromises()
+    const items = await open(wrapper)
+    expect(items.map((item) => item.get('.kr-menu__label').text())).toEqual([
+      'Mute mic',
+      'Mute system',
+      'Add marker',
+      'Keep controls open',
+      'Discard…',
+    ])
+    expect(items[0]?.attributes('aria-keyshortcuts')).toBe('Control+Shift+U')
+    expect(items[3]?.attributes('role')).toBe('menuitemcheckbox')
+    expect(items[3]?.attributes('aria-checked')).toBe('false')
+    // The ✓ goes at the right, where a hint would sit (3.6), so no entry gets a check column.
+    expect(items[3]?.find('.kr-menu__check-end').exists()).toBe(true)
+    expect(wrapper.find('.kr-menu__check').exists()).toBe(false)
+    expect(wrapper.findAll('.kr-menu [role="separator"]')).toHaveLength(2)
+  })
+
+  it('mutes or unmutes the mic and the system audio as the snapshot says', async () => {
+    const { wrapper, api } = mountView(RecordingView, {
+      state: 'recording',
+      micMuted: true,
+      systemMuted: true,
+    })
     await pick(wrapper, 'Unmute mic')
     expect(api.recording.setMicMuted).toHaveBeenCalledWith({ muted: false })
+    await pick(wrapper, 'Unmute system')
+    expect(api.recording.setSystemMuted).toHaveBeenCalledWith({ muted: false })
+  })
+
+  it('disables Mute mic when the mic is unavailable, and Add marker while paused', async () => {
+    const recording = mountView(RecordingView, { state: 'recording', micAvailable: false })
+    const items = await open(recording.wrapper)
+    expect(items[0]?.attributes('aria-disabled')).toBe('true')
+    const paused = mountView(PausedView, { state: 'paused', startedAt: 1, pausedAt: 2 })
+    const pausedItems = await open(paused.wrapper)
+    expect(pausedItems[2]?.attributes('aria-disabled')).toBe('true')
   })
 
   it('adds a marker and shows its time for a moment', async () => {
@@ -409,15 +508,118 @@ describe('the pill menu', () => {
     expect(wrapper.get('.kr-pill__marker').text()).toBe('Marker 0:12')
   })
 
-  it('asks before discarding: KEEP keeps recording, DISCARD discards', async () => {
-    const { wrapper, api } = mountView(PausedView, { state: 'paused', startedAt: 1, pausedAt: 2 })
+  it('keeps the controls open: saved as pill.controls, which the next recording starts with', async () => {
+    const { wrapper, api } = mountView(RecordingView, { state: 'recording' }, (fake) => {
+      fake.keyrec.settings.set.mockResolvedValue({
+        ...DEFAULT_SETTINGS,
+        pill: { controls: 'expanded' },
+      })
+    })
+    await pick(wrapper, 'Keep controls open')
+    expect(api.settings.set).toHaveBeenCalledWith({ pill: { controls: 'expanded' } })
+    expect(wrapper.find('[role="group"][aria-label="More controls"]').exists()).toBe(true)
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Controls open')
+  })
+
+  it('asks before discarding, under the pill: hold DISCARD, ✕ and Esc keep recording (Jornada 11)', async () => {
+    const { toasts, clear } = useToasts()
+    clear()
+    const { wrapper, api } = mountView(PausedView, {
+      state: 'paused',
+      startedAt: 1000,
+      pausedAt: 768_000,
+    })
     await pick(wrapper, 'Discard')
-    await wrapper.get('[role="alertdialog"]').trigger('keydown', { key: 'Escape' })
+    // Nothing is squeezed into the 48px pill any more.
     expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+    expect(toasts.value).toHaveLength(1)
+    const ask = toasts.value[0]
+    expect(ask).toMatchObject({
+      tone: 'warning',
+      title: 'Discard this recording?',
+      message: '12:47 of video and audio will be deleted. Hold to discard.',
+      actionLabel: 'DISCARD',
+      actionDeletes: true,
+      close: true,
+      closeLabel: 'Keep recording',
+      hold: true,
+      hint: 'keeps',
+      dialog: true,
+      duration: 0,
+    })
+    // Asking again does not stack a second question.
     await pick(wrapper, 'Discard')
-    await wrapper.findAll('[role="alertdialog"] button').at(-1)?.trigger('click')
+    expect(toasts.value).toHaveLength(1)
+    ask?.onAction?.()
     await flushPromises()
     expect(api.recording.discard).toHaveBeenCalledTimes(1)
+    clear()
+  })
+})
+
+describe('the controls kept open (DESIGN_SPEC 4.4, direction C)', () => {
+  const expanded = (fake: ReturnType<typeof createContractKeyrec>) => {
+    fake.keyrec.settings.get.mockResolvedValue({
+      ...DEFAULT_SETTINGS,
+      pill: { controls: 'expanded' },
+    })
+  }
+
+  it('puts Mute system, Add marker, a hairline and Discard… in the row, and ⋯ becomes Collapse controls', async () => {
+    const { wrapper } = mountView(RecordingView, { state: 'recording' }, expanded)
+    await flushPromises()
+    const group = wrapper.get('[role="group"][aria-label="More controls"]')
+    expect(group.findAll('button').map((b) => b.attributes('aria-label'))).toEqual([
+      'Mute system audio',
+      'Add marker',
+      'Discard recording…',
+    ])
+    expect(group.find('.kr-pill__sep').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="More"]').exists()).toBe(false)
+    const collapse = wrapper.get('[aria-label="Collapse controls"]')
+    expect(collapse.attributes('aria-expanded')).toBe('true')
+    expect(collapse.attributes('aria-controls')).toBe(group.attributes('id'))
+    const order = wrapper.findAll('button').map((b) => b.attributes('aria-label'))
+    expect(order).toEqual([
+      'Pause',
+      'Collapse controls',
+      'Mute microphone',
+      'Mute system audio',
+      'Add marker',
+      'Discard recording…',
+      'Stop',
+    ])
+  })
+
+  it('mutes the system audio as a toggle, and disables Add marker while paused', async () => {
+    const recording = mountView(RecordingView, { state: 'recording' }, expanded)
+    await flushPromises()
+    const system = recording.wrapper.get('[aria-label="Mute system audio"]')
+    expect(system.attributes('aria-pressed')).toBe('false')
+    await system.trigger('click')
+    expect(recording.api.recording.setSystemMuted).toHaveBeenCalledWith({ muted: true })
+
+    const paused = mountView(PausedView, { state: 'paused', systemMuted: true }, expanded)
+    await flushPromises()
+    expect(paused.wrapper.get('[aria-label="Mute system audio"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
+    expect(paused.wrapper.get('[aria-label="Add marker"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('collapses back to the ⋯ with Collapse controls, not with Esc', async () => {
+    const { wrapper, api } = mountView(RecordingView, { state: 'recording' }, (fake) => {
+      expanded(fake)
+      fake.keyrec.settings.set.mockResolvedValue({ ...DEFAULT_SETTINGS })
+    })
+    await flushPromises()
+    await wrapper.get('.kr-pill').trigger('keydown', { key: 'Escape' })
+    expect(api.settings.set).not.toHaveBeenCalled()
+    await wrapper.get('[aria-label="Collapse controls"]').trigger('click')
+    await flushPromises()
+    expect(api.settings.set).toHaveBeenCalledWith({ pill: { controls: 'compact' } })
+    expect(wrapper.find('[aria-label="More"]').exists()).toBe(true)
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Controls collapsed')
   })
 })
 

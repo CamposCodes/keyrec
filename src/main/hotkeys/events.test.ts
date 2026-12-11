@@ -23,6 +23,7 @@ describe('the events of the recording hotkeys', () => {
       startStop: 'HOTKEY_START_STOP',
       pause: 'HOTKEY_PAUSE',
       marker: 'HOTKEY_MARKER',
+      micMute: 'HOTKEY_MIC_MUTE',
     })
   })
 

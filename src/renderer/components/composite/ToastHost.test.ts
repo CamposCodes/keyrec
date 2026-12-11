@@ -39,6 +39,9 @@ describe('useToasts', () => {
         closeLabel: undefined,
         onClose: undefined,
         duration: TOAST_DURATION_MS,
+        hold: false,
+        hint: undefined,
+        dialog: false,
       },
     ])
   })

@@ -26,6 +26,7 @@
     "startStop": "CommandOrControl+Alt+R",
     "pause": "CommandOrControl+Alt+P",
     "marker": "CommandOrControl+Alt+M",
+    "micMute": "CommandOrControl+Alt+U",
     "showHide": "CommandOrControl+Alt+K"
   },
   "storage": {
@@ -39,6 +40,9 @@
       "3187654321": { "x": -1700, "y": 80 }
     },
     "pillEdge": "bottom"
+  },
+  "pill": {
+    "controls": "expanded"
   },
   "updates": {
     "channel": "beta",

@@ -7,12 +7,12 @@
   content edges). The pill is too small for one, so in the pill form they show right under it
   (Jornada 12): a ToastHost 12px below the pill, as wide as the pill.
 
-  The ⋯ menu of the pill (DESIGN_SPEC 4.4, Jornada 10) opens under the ⋯: 200 wide, 8px under the
+  The ⋯ menu of the pill (DESIGN_SPEC 4.4, Jornada 10) opens under the ⋯: 224 wide, 8px under the
   pill and 44px from its left edge (`pill_menu` of jornada.py, PILL_MENU_* of
   src/main/windows/sizes.ts). The rules at the end put it there.
 
   Main grows the window to hold the menu and the toasts while they show, and shrinks it back
-  (usePillSpace). The pill stays 248×48 at the top centre of the window either way, unless main says
+  (usePillSpace). The pill stays 280×48 (392×48 with the controls kept open) at the top centre of the window either way, unless main says
   the window grows up (a pill in the lower half of its work area, DESIGN_SPEC 5): then the pill sits
   at the bottom centre of the window and the menu and the toasts open above it, the same gaps away
   (the `--up` rules at the end).
@@ -27,6 +27,7 @@ import { useRecording } from './composables/useRecording'
 import { useRecoveryNotice } from './composables/useRecoveryNotice'
 import { useRecordingWarnings } from './composables/useRecordingWarnings'
 import { usePillSpace } from './composables/usePillSpace'
+import { usePopupContext } from './composables/usePopupContext'
 import { VIEW_FILES, formOf, viewFor } from './views'
 
 const material = readWindowMaterial(window.location.search)
@@ -47,10 +48,19 @@ const { growth } = usePillSpace({
   menuScope: computed(() => (form.value === 'pill' ? surface.value?.$el : undefined)),
 })
 const up = computed(() => form.value === 'pill' && growth.value === 'up')
+// The controls kept open (DESIGN_SPEC 4.4, `pill.controls`): the pill, and the alerts under it, are
+// 392 wide. Main widens the window from the same setting.
+const { settings } = usePopupContext()
+const open = computed(() => form.value === 'pill' && settings.value?.pill.controls === 'expanded')
 </script>
 
 <template>
-  <Surface ref="surface" :material="material" :form="form" :class="{ 'kr-surface--up': up }">
+  <Surface
+    ref="surface"
+    :material="material"
+    :form="form"
+    :class="{ 'kr-surface--up': up, 'kr-surface--open': open }"
+  >
     <main data-testid="app-root" class="kr-stage" :class="`kr-stage--${form}`">
       <ViewTransition>
         <component
@@ -67,7 +77,7 @@ const up = computed(() => form.value === 'pill' && growth.value === 'up')
     v-if="form === 'pill'"
     ref="pillToasts"
     class="kr-toast-host--pill"
-    :class="{ 'kr-toast-host--up': up }"
+    :class="{ 'kr-toast-host--up': up, 'kr-toast-host--open': open }"
   />
 </template>
 
@@ -85,12 +95,30 @@ const up = computed(() => form.value === 'pill' && growth.value === 'up')
   block-size: 100%;
 }
 
-/* DESIGN_SPEC 4.4: the pill keeps its 248×48 at the top centre when the window grows to hold the
-   toasts under it. Its padding (0 16 at both ends) is Surface's. */
+/* DESIGN_SPEC 4.4: the pill keeps its 280×48 at the top centre when the window grows to hold the
+   toasts under it. Its padding (0 16 at both ends) is Surface's. With the controls kept open it is
+   392×48, the same height: it widens from its centre over duration.base easing.out and narrows in
+   160ms (2.8); with reduced motion at once. */
 .kr-surface.kr-surface--pill {
   inline-size: var(--size-pill-width);
   block-size: var(--size-pill-height);
   margin-inline: auto;
+  transition: inline-size 160ms var(--ease-out);
+}
+
+.kr-surface.kr-surface--pill.kr-surface--open,
+.kr-toast-host.kr-toast-host--pill.kr-toast-host--open {
+  --size-pill-width: var(--size-pill-open-width);
+}
+
+.kr-surface.kr-surface--pill.kr-surface--open {
+  transition-duration: var(--duration-base);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kr-surface.kr-surface--pill {
+    transition: none;
+  }
 }
 
 /* Jornada 12 and DESIGN_SPEC 3.7: the alerts 12px under the pill, as wide as the pill and aligned
@@ -102,7 +130,8 @@ const up = computed(() => form.value === 'pill' && growth.value === 'up')
 
 /*
  * Jornada 10: the ⋯ menu 8px under the pill, 44px from the pill's left edge (the pill is centred at
- * the top of the window), 200 wide, at its natural height. usePopup.ts places a menu against its
+ * the top of the window), 224 wide (DESIGN_SPEC 3.6: the Windows hint does not fit in 200), at its
+ * natural height. usePopup.ts places a menu against its
  * button and inside the window, which is only 48px tall when the menu opens: these rules win over
  * that placement (the !important beats its inline style) until main has grown the window, and keep
  * the menu where the design draws it after.
@@ -110,7 +139,7 @@ const up = computed(() => form.value === 'pill' && growth.value === 'up')
 .kr-surface.kr-surface--pill .kr-menu {
   left: calc(50% - var(--size-pill-width) / 2 + 44px) !important;
   top: calc(var(--size-pill-height) + var(--space-4)) !important;
-  inline-size: 200px;
+  inline-size: 224px;
   min-inline-size: 0;
   max-height: none !important;
   animation-name: kr-popup-in;

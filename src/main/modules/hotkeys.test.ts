@@ -42,6 +42,7 @@ import hotkeysModule from './hotkeys'
 const START_STOP = DEFAULT_HOTKEYS.startStop
 const PAUSE = DEFAULT_HOTKEYS.pause
 const MARKER = DEFAULT_HOTKEYS.marker
+const MIC_MUTE = DEFAULT_HOTKEYS.micMute
 const SHOW_HIDE = DEFAULT_HOTKEYS.showHide
 
 type AppListener = (...args: unknown[]) => void
@@ -208,7 +209,7 @@ describe('the single instance', () => {
     expect(electron.app.requestSingleInstanceLock).not.toHaveBeenCalled()
     expect(electron.app.exit).not.toHaveBeenCalled()
     // The hotkeys still work.
-    expect(fake.registered()).toHaveLength(4)
+    expect(fake.registered()).toHaveLength(5)
   })
 
   it('stops listening for a second copy when it is disposed', async () => {
@@ -233,11 +234,11 @@ describe('the phases (HK-01)', () => {
     expect(router.emit).not.toHaveBeenCalled()
   })
 
-  it('registers the four default hotkeys in `start`, through globalShortcut', async () => {
+  it('registers the five default hotkeys (with Mute mic, DESIGN_SPEC 4.4) in `start`, through globalShortcut', async () => {
     await runAllPhases()
 
-    expect(electron.globalShortcut.register).toHaveBeenCalledTimes(4)
-    expect(fake.registered()).toEqual([START_STOP, PAUSE, MARKER, SHOW_HIDE])
+    expect(electron.globalShortcut.register).toHaveBeenCalledTimes(5)
+    expect(fake.registered()).toEqual([START_STOP, PAUSE, MARKER, MIC_MUTE, SHOW_HIDE])
     expect(getHotkeyManager().snapshot().hotkeys.showHide.state).toBe('registered')
   })
 
@@ -261,7 +262,7 @@ describe('the phases (HK-01)', () => {
     expect(lastTold()).toMatchObject({
       hotkeys: { marker: { accelerator: MARKER, state: 'conflict' } },
     })
-    expect(fake.registered()).toEqual([START_STOP, PAUSE, SHOW_HIDE])
+    expect(fake.registered()).toEqual([START_STOP, PAUSE, MIC_MUTE, SHOW_HIDE])
   })
 
   it('follows the settings service: a rebinding is registered and told (HK-04)', async () => {
@@ -270,7 +271,13 @@ describe('the phases (HK-01)', () => {
 
     settings.service.set({ hotkeys: { pause: 'CommandOrControl+Alt+P' } })
 
-    expect(fake.registered()).toEqual([START_STOP, MARKER, SHOW_HIDE, 'CommandOrControl+Alt+P'])
+    expect(fake.registered()).toEqual([
+      START_STOP,
+      MARKER,
+      MIC_MUTE,
+      SHOW_HIDE,
+      'CommandOrControl+Alt+P',
+    ])
     expect(router.emit).toHaveBeenCalledTimes(1)
     expect(lastTold()).toMatchObject({
       hotkeys: { pause: { accelerator: 'CommandOrControl+Alt+P', state: 'registered' } },
@@ -331,11 +338,14 @@ describe('a key press (HK-02)', () => {
     fake.pressKeys(START_STOP)
     fake.pressKeys(PAUSE)
     fake.pressKeys(MARKER)
+    // Mute mic (DESIGN_SPEC 4.4): Ctrl+Shift+U from anywhere, the pill's mic button.
+    fake.pressKeys(MIC_MUTE)
 
     expect(events).toEqual([
       { type: 'HOTKEY_START_STOP' },
       { type: 'HOTKEY_PAUSE' },
       { type: 'HOTKEY_MARKER' },
+      { type: 'HOTKEY_MIC_MUTE' },
     ])
     expect(popup.toggle).not.toHaveBeenCalled()
   })
@@ -402,7 +412,7 @@ describe('globalShortcut is met when it is used (the seam of TEST-02)', () => {
 
     await runAllPhases()
 
-    expect(calls).toEqual([START_STOP, PAUSE, MARKER, SHOW_HIDE])
+    expect(calls).toEqual([START_STOP, PAUSE, MARKER, MIC_MUTE, SHOW_HIDE])
   })
 
   it('uses a replacement that arrives later, for a rebinding', async () => {
@@ -423,7 +433,7 @@ describe('quitting (HK-05)', () => {
   it('lets go of every hotkey at `will-quit`, before the other modules are disposed one by one', async () => {
     const events = recordEvents()
     await runAllPhases()
-    expect(fake.registered()).toHaveLength(4)
+    expect(fake.registered()).toHaveLength(5)
 
     listenerOf('will-quit')()
 

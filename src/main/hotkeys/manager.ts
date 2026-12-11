@@ -230,6 +230,7 @@ export class HotkeyManager {
         startStop: entry('startStop'),
         pause: entry('pause'),
         marker: entry('marker'),
+        micMute: entry('micMute'),
         showHide: entry('showHide'),
       },
       suspended: this.suspended,

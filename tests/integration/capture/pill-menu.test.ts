@@ -82,6 +82,35 @@ describe('setMicMuted', () => {
   })
 })
 
+describe('setSystemMuted (Mute system, DESIGN_SPEC 4.4)', () => {
+  it('takes the system audio gain to 0 and back, apart from the mic, and the machine follows', async () => {
+    const r = await recording()
+    await r.service.setSystemMuted(true)
+    expect(r.capture.setGain).toHaveBeenLastCalledWith('system', 0)
+    expect(r.actor.getSnapshot().context.systemMuted).toBe(true)
+    expect(r.actor.getSnapshot().context.micMuted).toBe(false)
+    await r.service.setSystemMuted(true)
+    expect(r.capture.setGain).toHaveBeenCalledOnce()
+    await r.service.setSystemMuted(false)
+    expect(r.capture.setGain).toHaveBeenLastCalledWith('system', 1)
+    expect(r.actor.getSnapshot().context.systemMuted).toBe(false)
+    await r.writer.close({ state: 'finalized' })
+  })
+
+  it('does nothing without system audio, or once nothing records', async () => {
+    const noSystem = await recording({ hasSystemAudio: false })
+    await noSystem.service.setSystemMuted(true)
+    expect(noSystem.capture.setGain).not.toHaveBeenCalled()
+    expect(noSystem.actor.getSnapshot().context.systemMuted).toBe(false)
+    await noSystem.writer.close({ state: 'finalized' })
+
+    const r = await recording()
+    await r.service.discard()
+    await r.service.setSystemMuted(true)
+    expect(r.capture.setGain).not.toHaveBeenCalled()
+  })
+})
+
 describe('addMarker', () => {
   it('writes the time of the media into the manifest, pauses left out', async () => {
     const r = await recording({}, 10_000)

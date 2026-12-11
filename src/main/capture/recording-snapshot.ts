@@ -28,6 +28,9 @@ const INITIAL: RecordingSnapshot = {
   source: { kind: 'screen', id: null },
   region: null,
   micMuted: false,
+  systemMuted: false,
+  micAvailable: true,
+  systemAvailable: true,
 }
 
 let current: RecordingSnapshot = { ...INITIAL, source: { ...INITIAL.source } }
@@ -86,6 +89,17 @@ export function setCountdown(endsAt: number | null, seconds?: number): Recording
       ? { countdownEndsAt: endsAt }
       : { countdownEndsAt: endsAt, countdownSec: seconds },
   )
+}
+
+/**
+ * What the recording that runs has to mute (DESIGN_SPEC 4.4): its microphone, while it works, and
+ * its system audio. The pill shows the mic button "unavailable" when `micAvailable` is false.
+ */
+export function setRecordingInputs(inputs: {
+  readonly micAvailable: boolean
+  readonly systemAvailable: boolean
+}): RecordingSnapshot {
+  return publishRecordingSnapshot({ ...inputs })
 }
 
 /** For tests: back to the boot snapshot, with no listener. */

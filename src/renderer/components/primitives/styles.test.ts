@@ -175,8 +175,8 @@ describe('Surface', () => {
     expectValue(css, '.kr-surface--pill > *', 'flex', 'none')
   })
 
-  it('makes the ⋯ button of the pill 24px wide through a custom property', () => {
-    expectValue(css, '.kr-surface--pill', '--kr-icon-button-inline-size', '24px')
+  it("leaves the pill's ⋯ button at the 28px of every IconButton (DESIGN_SPEC 4.4, the hit target minimum; it was 24)", () => {
+    expectNoValue(css, '.kr-surface--pill', '--kr-icon-button-inline-size')
   })
 
   it('paints the tint only over a native material, with no CSS blur', () => {
