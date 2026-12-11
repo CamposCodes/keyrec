@@ -20,25 +20,38 @@ import { RECORDING_STATES } from '../../shared/machine/states'
 /** Width of every panel. The window morphs in height only, between panels. */
 export const PANEL_WIDTH = 360
 
-/** The recording pill (DESIGN_SPEC 4.4 and 4.5). */
-export const PILL_WIDTH = 248
+/**
+ * The recording pill (DESIGN_SPEC 4.4 and 4.5, v1.6.7): 280×48. It was 248, grew to 272 for the mic
+ * mute (2026-12-06) and to 280 for the padding 0 16 at both ends (2026-12-08).
+ */
+export const PILL_WIDTH = 280
 export const PILL_HEIGHT = 48
 
 /**
+ * The pill with its controls kept open (DESIGN_SPEC 4.4, direction C, `pill.controls` = `expanded`):
+ * Mute system, Add marker and Discard… join the row and the pill widens to 392, at the same height.
+ * The window keeps the pill's centre (its anchor is the middle of the top edge) and stays in the work
+ * area.
+ */
+export const PILL_OPEN_WIDTH = 392
+
+/**
  * An alert under the pill (Jornada 12, DESIGN_SPEC 3.7): as wide as the pill and aligned with it
- * ("the alert takes the width of its host"; App.vue sets --kr-toast-width to the pill's width), and
- * 12px below it (the gap of the journey's column). While one shows, the pill's window grows down to
- * hold it (`withPillSpace`), and no wider.
+ * ("the alert takes the width of its host": 280, or 392 with the controls kept open; App.vue sets
+ * --kr-toast-width to the pill's width), and 12px below it (the gap of the journey's column). While
+ * one shows, the pill's window grows down to hold it (`withPillSpace`), and no wider: the toast takes
+ * the width of the layout it is under.
  */
 export const TOAST_WIDTH = PILL_WIDTH
 export const PILL_TOAST_GAP = 12
 
 /**
- * The ⋯ menu of the pill (DESIGN_SPEC 4.4, Jornada 10 "Menu ⋯", `pill_menu` of jornada.py): 200 wide,
- * 8px under the pill and 44px from its left edge, under the ⋯. It fits inside the pill's 248px, so
- * the window only grows down while it is open (`withPillSpace`). App.vue puts the menu there.
+ * The ⋯ menu of the pill (DESIGN_SPEC 4.4 and 3.6, Jornada 10 "Menu ⋯", `pill_menu` of jornada.py):
+ * 224 wide (the Windows hint "Ctrl+Shift+M" does not fit in 200), 8px under the pill and 44px from its
+ * left edge, under the ⋯. It fits inside the pill's 280px, so the window only grows down while it is
+ * open (`withPillSpace`). App.vue puts the menu there.
  */
-export const PILL_MENU_WIDTH = 200
+export const PILL_MENU_WIDTH = 224
 export const PILL_MENU_LEFT = 44
 export const PILL_MENU_GAP = 8
 
@@ -179,6 +192,18 @@ export function layoutFor(state: PopupState): PopupLayout {
   return POPUP_LAYOUTS[state]
 }
 
+/** `compact` (the ⋯ menu) or `expanded` (Keep controls open), as `pill.controls` of the settings. */
+export type PillControlsMode = 'compact' | 'expanded'
+
+/**
+ * The layout of a state with the pill's controls as `controls` says (DESIGN_SPEC 4.4): a pill with
+ * its controls kept open is 392 wide, at the same height. A panel, and a compact pill, are unchanged.
+ */
+export function withPillControls(layout: PopupLayout, controls: PillControlsMode): PopupLayout {
+  if (layout.form !== 'pill' || controls !== 'expanded') return layout
+  return Object.freeze({ ...layout, width: PILL_OPEN_WIDTH })
+}
+
 /**
  * What shows under the pill, as the page measures it, in CSS pixels: the height of the open ⋯ menu
  * and the height of the toasts. 0 for what is not there.
@@ -206,9 +231,9 @@ export type PillGrowth = 'down' | 'up'
 /**
  * The layout of a state with what shows under (or above) the pill: the ⋯ menu, 8px from it, and the
  * toasts, 12px from it, each as high as `space` says (rounded up to a multiple of 4, like every size
- * here). The window grows by the gap and that height, and to both sides for the toasts, which are
- * wider than the pill. When both show the window holds the taller. Which way it grows is not a
- * question of size: the window manager keeps the pill where it is, and moves the window's top up by
+ * here). The window grows by the gap and that height, never wider: the toasts take the pill's
+ * width (280, or 392 with the controls kept open). When both show the window holds the taller.
+ * Which way it grows is not a question of size: the window manager keeps the pill where it is, and moves the window's top up by
  * `pillOffset` when it grows up. A panel draws its menus and toasts inside itself and is never changed.
  */
 export function withPillSpace(layout: PopupLayout, space: PillSpace): PopupLayout {
@@ -222,7 +247,8 @@ export function withPillSpace(layout: PopupLayout, space: PillSpace): PopupLayou
   if (below === 0) return layout
   return Object.freeze({
     ...layout,
-    width: toasts > 0 ? Math.max(layout.width, TOAST_WIDTH) : layout.width,
+    // The toasts take the pill's width (DESIGN_SPEC 3.7): never wider than the pill they hang from.
+    width: layout.width,
     height: layout.height + below,
   })
 }
