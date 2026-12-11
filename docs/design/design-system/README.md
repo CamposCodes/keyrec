@@ -1,6 +1,6 @@
 # Design system KEYREC (fonte local)
 
-Esta pasta é a fonte de verdade do design system, e a versão vigente é a indicada em `../versoes/ATUAL.md`. As regras de marca ficam em `../MARCA.md` e a spec em `../DESIGN_SPEC.md` (v1.6.3).
+Esta pasta é a fonte de verdade do design system, e a versão vigente é a indicada em `../versoes/ATUAL.md`. As regras de marca ficam em `../MARCA.md` e a spec em `../DESIGN_SPEC.md` (v1.6.7).
 
 Cópia publicada (tipo "Design System", privada): https://claude.ai/artifact/RyqHsvZcas95KTSAwAyWyy. Ela pode estar atrás da fonte local; hoje está na v18, antes dos ajustes da revisão das telas. O artefato antigo `SDPRBkfdYomHnxsKMaM8iD` não é mais usado.
 

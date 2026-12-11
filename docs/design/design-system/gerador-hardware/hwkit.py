@@ -54,6 +54,13 @@ def css(dark='[data-theme="dark"]', reduced='@media (prefers-reduced-motion:redu
         '.pin.md{width:64px;height:64px;margin:-6px -12px}\n'
         '.pin>i{position:absolute;inset:0;background:var(--pin4) center/100% no-repeat;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3));pointer-events:none}\n'
         f'{pins}\n'
+        # v1.6.4: luz de estado, parte do componente (apagada desligado, acesa ligado)
+        '.pin>i::after{content:"";position:absolute;top:18%;left:64%;box-sizing:border-box;width:7px;height:7px;border-radius:50%;border:1px solid color-mix(in srgb,var(--text-secondary) 80%,transparent);background:color-mix(in srgb,var(--text-secondary) 18%,transparent);transition:background-color var(--duration-instant) var(--ease-out-strong),border-color var(--duration-instant) var(--ease-out-strong),box-shadow var(--duration-instant) var(--ease-out-strong)}\n'
+        '.pin.md>i::after{top:18%;left:66%;width:9px;height:9px}\n'
+        '.pin.no-led>i::after{content:none}\n'
+        '@media (prefers-reduced-motion:reduce){.pin>i::after{transition:none}}\n'
+        '.pin[data-f="4"]>i::after{transition-duration:var(--duration-fast);border-color:color-mix(in srgb,var(--meter-low) 45%,var(--text-on-light,#2A2A2A));background:var(--meter-low);box-shadow:0 0 6px 1px var(--meter-low)}\n'
+        '.pin:disabled>i::after{border-color:color-mix(in srgb,var(--text-secondary) 80%,transparent);background:color-mix(in srgb,var(--text-secondary) 18%,transparent);box-shadow:none}\n'
         '.pin:focus-visible{outline:2px solid var(--focus);outline-offset:-6px}\n'
         '.pin:disabled{opacity:.4;cursor:default}\n'
         # knob
@@ -123,8 +130,10 @@ def knob(label, values, index=0, size=52, static=False, kid='', h=None):
             f'{around}<div class="dial" {dial_attr} style="--d:{size}px">{fa}{fb}</div></div>')
 
 
-def pin(on, label, md=False, static=False, disabled=False, pid=''):
+def pin(on, label, md=False, static=False, disabled=False, pid='', led=True):
+    """led=False: sem a luz de estado (padrão: com luz, DESIGN_SPEC 3.5)."""
     c = 'pin md' if md else 'pin'
+    c += '' if led else ' no-led'
     extra = ' tabindex="-1" data-static' if static else ''
     extra += ' disabled' if disabled else ''
     extra += f' data-pin="{pid}"' if pid else ''

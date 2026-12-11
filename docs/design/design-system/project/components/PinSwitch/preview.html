@@ -1,47 +1,28 @@
-<!-- @dsCard group="Controls" height=230 -->
-<div class="kr-stage"><div class="kr-label">sm 44 · off · on · disabled</div><div class="kr-row" style="align-items:center;gap:24px"><button type="button" class="pin" role="switch" aria-checked="false" aria-label="Example off" data-f="0"><i></i></button><button type="button" class="pin" role="switch" aria-checked="true" aria-label="Example on" data-f="4"><i></i></button><button type="button" class="pin" role="switch" aria-checked="false" aria-label="Unavailable" data-f="0" disabled><i></i></button></div><div class="kr-label">md 64 · click, flick or Space</div><div class="kr-row" style="align-items:center;gap:28px"><button type="button" class="pin md" role="switch" aria-checked="false" aria-label="Microphone" data-f="0"><i></i></button><button type="button" class="pin md" role="switch" aria-checked="true" aria-label="System audio" data-f="4"><i></i></button></div></div>
-<script>document.querySelectorAll('.kc').forEach(b=>b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')b.classList.add('is-pressed')}));document.querySelectorAll('.kc').forEach(b=>b.addEventListener('keyup',()=>b.classList.remove('is-pressed')))</script><script>(function(){
-var R=document.documentElement;
-function reduced(){return R.getAttribute('data-motion')==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches}
-var A0=-150,STEP=10,N=31;
-function sweep(n){return n===4?200:140}
-function ang(n,p){return -sweep(n)/2+sweep(n)*p/(n-1)}
-function paint(k){var n=k._v.length,s=k._s,f=Math.max(0,Math.min(N-1,(ang(n,s.pos)-A0)/STEP)),i=Math.min(N-2,Math.floor(f)),t=f-i,L=k.querySelectorAll('.f');
- L[0].style.backgroundPosition=(i/(N-1)*100)+'% 0';L[1].style.backgroundPosition=((i+1)/(N-1)*100)+'% 0';L[1].style.opacity=t.toFixed(3);
- var idx=Math.max(0,Math.min(n-1,Math.round(s.pos))),d=k.querySelector('.dial');d.setAttribute('aria-valuenow',idx);d.setAttribute('aria-valuetext',k._v[idx]);
- k.querySelectorAll('.lab').forEach(function(b){b.classList.toggle('on',+b.getAttribute('data-i')===idx)})}
-function emit(k){var s=k._s;if(s.sent===s.index)return;s.sent=s.index;k.setAttribute('data-index',s.index);
- k.dispatchEvent(new CustomEvent('knobchange',{bubbles:true,detail:{index:s.index,value:k._v[s.index]}}))}
-function spring(k,target,v0){var s=k._s;cancelAnimationFrame(s.raf);s.index=target;emit(k);
- if(reduced()){s.pos=target;return paint(k)}
- var w=2*Math.PI/.3,v=v0||0,last=performance.now();
- function step(now){var dt=Math.min(.032,(now-last)/1000);last=now;v+=(-w*w*(s.pos-target)-2*w*v)*dt;s.pos+=v*dt;paint(k);
-  if(Math.abs(s.pos-target)>.002||Math.abs(v)>.02)s.raf=requestAnimationFrame(step);else{s.pos=target;paint(k)}}
- s.raf=requestAnimationFrame(step)}
-function setKnob(k,i,animate){if(!k._s)return;i=Math.max(0,Math.min(k._v.length-1,i));if(animate)return spring(k,i);cancelAnimationFrame(k._s.raf);k._s.index=k._s.pos=i;paint(k);emit(k)}
-function rubber(o){return (o*.55)/(1+.55*Math.abs(o))}
-function wireKnob(k){if(k._s||k.hasAttribute('data-static'))return;k._v=k.getAttribute('data-values').split('|');var n=k._v.length,d=k.querySelector('.dial'),g=null,i0=+k.getAttribute('data-index')||0;
- k._s={pos:i0,index:i0,sent:i0};paint(k);
- d.addEventListener('pointerdown',function(e){if(g)return;cancelAnimationFrame(k._s.raf);d.setPointerCapture(e.pointerId);g={id:e.pointerId,x:e.clientX,y:e.clientY,p:k._s.pos,moved:false,hist:[[performance.now(),k._s.pos]]}});
- d.addEventListener('pointermove',function(e){if(!g||e.pointerId!==g.id)return;var dd=((e.clientX-g.x)-(e.clientY-g.y))/36;if(Math.abs(dd)*36>4)g.moved=true;if(!g.moved)return;
-  var p=g.p+dd;if(p<0)p=rubber(p);if(p>n-1)p=n-1+rubber(p-(n-1));k._s.pos=p;g.hist.push([performance.now(),p]);if(g.hist.length>5)g.hist.shift();paint(k)});
- function end(){if(!g)return;var q=g;g=null;if(!q.moved)return spring(k,(Math.round(k._s.pos)+1)%n);
-  var a=q.hist[0],b=q.hist[q.hist.length-1],v=b[0]>a[0]&&performance.now()-b[0]<80?(b[1]-a[1])/((b[0]-a[0])/1000):0;
-  spring(k,Math.max(0,Math.min(n-1,Math.round(k._s.pos+(v/1000)*99))),v)}
- d.addEventListener('pointerup',end);d.addEventListener('pointercancel',end);
- d.addEventListener('keydown',function(e){var st={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(e.key==='Home')st=-99;if(e.key==='End')st=99;if(!st)return;e.preventDefault();setKnob(k,k._s.index+st,false)});
- k.querySelectorAll('.lab').forEach(function(b){b.addEventListener('click',function(){spring(k,+b.getAttribute('data-i'))})})}
-function setPin(b,v,animate,quiet){var to=v?4:0,from=+b.getAttribute('data-f');b.setAttribute('aria-checked',String(!!v));clearTimeout(b._t);
- if(!animate||reduced()||from===to)b.setAttribute('data-f',to);
- else{var dir=to>from?1:-1,f=from;(function tick(){f+=dir;b.setAttribute('data-f',f);if(f!==to)b._t=setTimeout(tick,30)})()}
- if(!quiet)b.dispatchEvent(new CustomEvent('pinchange',{bubbles:true,detail:{on:!!v}}))}
-function wirePin(b){if(b._w||b.hasAttribute('data-static'))return;b._w=1;var y=null,fl=false,on=function(){return b.getAttribute('aria-checked')==='true'};
- b.addEventListener('click',function(e){if(e.detail===0)setPin(b,!on(),false)});
- b.addEventListener('pointerdown',function(e){if(b.disabled||y!==null)return;b.setPointerCapture(e.pointerId);y=e.clientY;fl=false});
- b.addEventListener('pointermove',function(e){if(y===null)return;var d=y-e.clientY;if(Math.abs(d)<10)return;fl=true;var v=d>0;if(v!==on())setPin(b,v,true)});
- b.addEventListener('pointerup',function(){if(y===null)return;y=null;if(!fl)setPin(b,!on(),true)});
- b.addEventListener('pointercancel',function(){y=null})}
-function wire(root){root=root||document;root.querySelectorAll('.knob[data-values]').forEach(wireKnob);root.querySelectorAll('.pin').forEach(wirePin)}
-window.KRhw={wire:wire,setPin:setPin,setKnob:setKnob};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){wire()});else wire();
+<!-- @dsCard group="Controls" height=200 -->
+<div class="kr-stage"><div class="kr-label">sm 36×30 · off · on · disabled · disabled on · no led</div><div class="kr-row" style="align-items:center;gap:24px"><button type="button" class="pin" role="switch" aria-checked="false" aria-label="Example off"><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button><button type="button" class="pin" role="switch" aria-checked="true" aria-label="Example on"><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button><button type="button" class="pin" role="switch" aria-checked="false" aria-label="Unavailable off" disabled><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button><button type="button" class="pin" role="switch" aria-checked="true" aria-label="Unavailable on" disabled><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button><button type="button" class="pin no-led" role="switch" aria-checked="true" aria-label="Without light"><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button></div><div class="kr-label">md 58×48 · click, drag sideways, or Space</div><div class="kr-row" style="align-items:center;gap:28px"><button type="button" class="pin md" role="switch" aria-checked="false" aria-label="Microphone"><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button><button type="button" class="pin md" role="switch" aria-checked="true" aria-label="System audio"><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button></div></div>
+<script>(function(){
+// The side lever (V3): the same behaviour as PinSwitch.vue. A press gives 4 deg; past 3 px sideways the lever follows the
+// pointer 1:1 with a rubber band; the release velocity picks the side; Space and Enter jump; reduced motion jumps.
+var rm=matchMedia('(prefers-reduced-motion: reduce)'),A=26,ROD=.4029;
+function still(b){b.classList.add('still');requestAnimationFrame(function(){requestAnimationFrame(function(){b.classList.remove('still')})})}
+function set(b,on,jump){if(jump||rm.matches)still(b);b.setAttribute('aria-checked',on?'true':'false')}
+function angle(a){var m=getComputedStyle(a).transform,v=/^matrix\(([^)]*)\)$/.exec(m);if(!v)return 0;v=v[1].split(',').map(Number);return Math.atan2(v[1],v[0])*180/Math.PI}
+function band(x){var o=Math.abs(x)-A;return o<=0?x:Math.sign(x)*(A+o*.55/(1+.55*o/A))}
+document.querySelectorAll('.pin:not([data-static])').forEach(function(b){
+ var arm=b.querySelector('.arm'),st=null,done=false;
+ function hold(x,press){arm.style.transition=press?'transform 90ms cubic-bezier(.23,1,.32,1)':'none';arm.style.transform='rotate('+x.toFixed(2)+'deg)'}
+ function on(){return b.getAttribute('aria-checked')==='true'}
+ b.addEventListener('click',function(e){if(b.disabled)return;if(e.detail===0){done=false;return set(b,!on(),true)}if(done){done=false;return}set(b,!on())});
+ b.addEventListener('pointerdown',function(e){if(b.disabled||e.button!==0||st)return;b.setPointerCapture(e.pointerId);done=false;
+  var a0=angle(arm);st={id:e.pointerId,x:e.clientX,a0:a0,drag:false,k:57.2958/(ROD*(arm.offsetHeight||40)),h:[]};
+  if(!rm.matches)hold(a0+(on()?-4:4),true)});
+ b.addEventListener('pointermove',function(e){if(!st||e.pointerId!==st.id)return;var dx=e.clientX-st.x;
+  if(!st.drag){if(Math.abs(dx)<3)return;st.drag=true;b.classList.add('grab');st.x=e.clientX;st.a0=angle(arm);dx=0}
+  var x=band(st.a0+dx*st.k);hold(x,false);st.h.push([e.timeStamp,x]);if(st.h.length>5)st.h.shift()});
+ function end(e,ok){if(!st||e.pointerId!==st.id)return;var s=st;st=null;b.classList.remove('grab');arm.removeAttribute('style');if(!ok)return;done=true;
+  var next=on();if(s.drag){var f=s.h[0],l=s.h[s.h.length-1],dt=(l[0]-f[0])/1000,v=dt>0?(l[1]-f[1])/dt:0;next=l[1]+v*.099>0}
+  else{var r=b.getBoundingClientRect();if(e.clientX>r.left-10&&e.clientX<r.right+10&&e.clientY>r.top-10&&e.clientY<r.bottom+10)next=!next}
+  if(next!==on())set(b,next)}
+ b.addEventListener('pointerup',function(e){end(e,true)});b.addEventListener('pointercancel',function(e){end(e,false)});
+});
 })();</script>

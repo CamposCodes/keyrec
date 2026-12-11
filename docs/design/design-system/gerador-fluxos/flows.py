@@ -73,7 +73,7 @@ def flow_primeira_vez():
               ['A primeira tela é <b>09 Permissões</b>. CONTINUE fica desativado até as duas permissões.',
                'Clique em <b>ALLOW</b> na linha Screen Recording.'],
               permissions({'allow_screen': '1'}) + toast('info', 'Opening System Settings', 'Privacy &amp; Security › Screen Recording'),
-              '09 · Permissões · 360×440')
+              '09 · Permissões · 360×368')
     b += go('o macOS abre os Ajustes (fora do app); o KEYREC confere o status a cada 1 s')
     b += step('2', 'ALLOW em Microphone',
               ['Screen Recording já mostra <b>✓ Granted</b>. O macOS exige reabrir o app depois dessa permissão, por isso '
@@ -116,11 +116,11 @@ def flow_configurar():
     b += step('1', f'Clique em {GEAR}', ['No cabeçalho do <b>01 Idle</b>, o botão de ajustes.'], idle({'settings': '1'}), '01 · Idle',
               alt=f'Também abrem Settings: o {GEAR} de 07 Concluído (o Back volta para ele) e o menu do ícone › Settings (menu não desenhado).')
     b += go('abre 08 Settings')
-    b += step('2', 'Escolha o modelo', ['Os modelos com <b>✓</b> já estão no computador. Para baixar outro, clique em <b>GET</b>.'],
+    b += step('2', 'Escolha o modelo', ['Os modelos com a tecla verde <b>OK</b> já estão no computador. Para baixar outro, clique em <b>GET</b>.'],
               settings({'row_base': 'A', 'get_small': '2'}, medium='get'), '08 · Settings · 360×520, topo',
-              items=[('A', 'linha com ✓: um clique seleciona o modelo'), ('2', 'GET: baixa o modelo')])
+              items=[('A', 'linha com OK: um clique seleciona o modelo'), ('2', 'GET: baixa o modelo')])
     b += go('clique em GET')
-    b += step('3', 'Acompanhe o download', ['A linha mostra a barra e o percentual. Ao terminar, entra o <b>✓</b> e aparece o aviso abaixo.'],
+    b += step('3', 'Acompanhe o download', ['A linha mostra a barra e o percentual. Ao terminar, GET vira a tecla <b>OK</b> e aparece o aviso abaixo.'],
               settings({'cancel_small': 'A'}, small='dl', medium='get') + toast('info', 'Model ready', 'small · runs on this device'),
               '08 · Settings · baixando', items=[('A', '✕ cancela e a linha volta a mostrar GET')],
               alt='Falta de espaço ou arquivo inválido: tela de erro não desenhada.')
@@ -184,10 +184,10 @@ def flow_fontes():
               items=[('A', 'MIC e SYS também ligam e desligam direto daqui')])
     b += go('abre 02 Sources')
     b += step('2', 'Escolha o tipo e o alvo', ['<b>SCREEN</b> já vem marcado e mostra os monitores. Clique na miniatura que quer gravar.'],
-              sources({'screen': 'A', 'window': 'B', 'region': 'C', 'thumb1': '2'}), '02 · Sources · 360×400',
+              sources({'screen': 'A', 'window': 'B', 'region': 'C', 'thumb1': '2'}), '02 · Sources · 360×428',
               items=[('A', 'SCREEN: um monitor inteiro'), ('B', 'WINDOW: uma janela'), ('C', 'REGION: um retângulo da tela')])
 
-    win = step('B', 'Escolha a janela', ['As miniaturas viram as janelas abertas (no protótipo, Safari e Terminal). Clique em uma.'],
+    win = step('B', 'Escolha a janela', ['As miniaturas viram as janelas abertas, com o título embaixo (no protótipo, seis; a grade rola sozinha). Clique em uma.'],
                sources({'thumb1': 'B'}, mode='window'), '02 · Sources · janelas')
     reg = ('<div class="fx-wide"><div class="fx-text" style="max-width:600px"><h3><span class="fx-num">C</span><span>Desenhe a região</span></h3>'
            '<p>O pop-up some e uma camada cobre a tela inteira. O tamanho aparece no canto da seleção.</p>'
@@ -195,7 +195,8 @@ def flow_fontes():
            f'<li><span class="fx-tag">C2</span><span>{K("Enter")} confirma (no protótipo, duplo clique também)</span></li>'
            f'<li><span class="fx-tag">C3</span><span>{K("Esc")} cancela</span></li></ol></div>'
            + shot(region({'drag': 'C1', 'enter': 'C2', 'esc': 'C3'}), '02b · Região · camada em tela cheia, 1440×900') + '</div>')
-    reg += go('C2: Enter confirma e volta para 02 Sources com a região guardada; DONE leva ao Idle')
+    # A tela de Sources com a área na miniatura está na Jornada 07 (este cartão já passa de 4000 px com ela).
+    reg += go('C2: Enter volta para 02 Sources com a área na miniatura do monitor (Jornada 07); DONE leva ao Idle, cujo REC grava a área')
     reg += step('C4', 'Resumo com a região', ['Depois do DONE em Sources, o Idle mostra o tamanho marcado.'],
                 idle(source=('Region', '640 × 400')), '01 · Idle')
     reg += back('C3: Esc volta para 02 Sources, sem mudar nada')
@@ -246,7 +247,7 @@ def flow_gravar():
               ['O pop-up vira a pílula <b>04 Gravando</b>, no topo e ao centro, 12 px abaixo da barra de menus. '
                'O ícone ganha o ponto vermelho e o tempo (no macOS).'],
               dock(menubar(state='recording', time='12:47'), pill({'pause': 'A', 'stop': 'B', 'more': 'C'}), pill_under=True),
-              'Barra de menus + 04 · Pílula · 248×48',
+              'Barra de menus + 04 · Pílula · 280×48',
               items=[('A', f'II pausa ({K("⌘⇧P")})'), ('B', f'■ para ({K("⌘⇧R")})'), ('C', '⋯ mudo, marcador e descartar')],
               alt='A pílula não aparece no vídeo (padrão), não some com clique fora e pode ser arrastada pelo fundo. '
                   'Settings fica bloqueado enquanto grava ou pausa.')
@@ -254,7 +255,7 @@ def flow_gravar():
     pause = step('A', 'Clique em II: pausado',
                  [f'<b>05 Pausado</b>: a luz do ■ apaga, o tempo pisca e o medidor fica vazio. Clique no <b>▶</b> (ou {K("⌘⇧P")}) para retomar.',
                   'O ■ também para direto daqui.'],
-                 pill({'resume': 'A'}, paused=True), '05 · Pausado · 248×48')
+                 pill({'resume': 'A'}, paused=True), '05 · Pausado · 280×48')
     pause += back('▶ volta ao passo 4')
 
     more = step('C', 'Clique em ⋯', ['O menu abre logo abaixo da pílula.'],
@@ -274,7 +275,7 @@ def flow_gravar():
     more += '<div style="height:20px"></div>'
     more += step('C3', 'Descartar', ['Uma pergunta logo abaixo da pílula confirma. DISCARD volta ao <b>01 Idle</b> sem salvar nada.'],
                  discard_confirm() + idle() + toast('warning', 'Recording discarded', 'Nothing was saved'), 'Confirmação + 01 · Idle + aviso',
-                 alt='KEEP ou Esc mantém a gravação (Jornada11Descartar).')
+                 alt='O ✕ (Keep recording) ou Esc mantém a gravação (Jornada11Descartar).')
     more += back('C3 volta ao passo 2')
     b += fork('Durante a gravação', [('Pausar e retomar', pause), ('Menu ⋯', more)])
 

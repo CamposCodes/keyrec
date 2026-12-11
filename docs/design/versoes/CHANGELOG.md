@@ -2,6 +2,60 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v29 · 2026-12-10
+
+Contagem: número em Sora 300, seguindo o design
+
+Pasta: `versoes/v29/` · site offline: `versoes/v29/site/index.html`
+
+## v28 · 2026-12-10
+
+Contagem: partículas coloridas no lugar do anel
+
+Pasta: `versoes/v28/` · site offline: `versoes/v28/site/index.html`
+
+## v27 · 2026-12-10
+
+Abertura mais lenta, sem tremida; contagem: keycap vibra a cada número
+
+Pasta: `versoes/v27/` · site offline: `versoes/v27/site/index.html`
+
+## v26 · 2026-12-09
+
+Abertura vigente: batida na fileira do Idle, c vermelho piscando; filme Teclado aceso vira histórico
+
+Pasta: `versoes/v26/` · site offline: `versoes/v26/site/index.html`
+
+## v25 · 2026-12-09
+
+Fontes, rodapé (2026-12-09, decisão do Gabriel): janela 360×428 com 16 px entre os canais e o rodapé, 16 px embaixo e à direita; uma tecla só, DONE, nos dois estados; com a região guardada não há mais REC em Fontes: DONE volta ao Idle com a área e o REC do Idle grava; legenda 'Area kept for your next recording.' / 'Área guardada para a próxima gravação.'; Idle mostra o tamanho da área na linha da fonte. Herda a v24.
+
+Pasta: `versoes/v25/` · site offline: `versoes/v25/site/index.html`
+
+## v24 · 2026-12-09
+
+Igual à v23, com a linha SegmentedSource da §7.3 dizendo que em Fontes as teclas de modo ficam espalhadas com space-between (16 a 344 px, §4.2). Decisões de Fontes do Gabriel registradas: ordem A, miniaturas 148×84 em 360×420, grade space-between com rolagem própria, preview da região P1.
+
+Pasta: `versoes/v24/` · site offline: `versoes/v24/site/index.html`
+
+## v23 · 2026-12-08
+
+v1.6.4 + decisões de 2026-12-08 (em refino, sem commit até a auditoria): pílula com 16 px nas pontas para pausa e REC, que nunca saem da pílula (280×48, aberta 392×48; a pergunta de descarte encolhe); Fontes em 360×420 com o modo antes das miniaturas (rótulo Mode), miniaturas 148×84 em grade space-between alinhada às teclas, rolagem própria com barra de 6 px e fade, miniaturas com imagem inteira e nome embaixo; preview da região P1 na miniatura do monitor (borda branca, véu, tamanho em DM Mono, legenda 'REC records this area.') e protótipo voltando a Fontes com a região guardada; keycap OK verde translúcida (green-glass, mesmo tamanho do GET, estado sem ação) no lugar do check do modelo baixado em Ajustes, com o rádio azul marcando o selecionado; alertas direção A também no app e no protótipo, com a luz de estado ao lado do ícone (à esquerda), texto a partir de 52 px. Herda a v22.
+
+Pasta: `versoes/v23/` · site offline: `versoes/v23/site/index.html`
+
+## v22 · 2026-12-08
+
+v1.6.4 com a alavanca V3 do PinSwitch (em refino, sem commit até a auditoria): todo liga/desliga é a alavanca de lado (pino serrilhado girando ±26° sobre base de PBT, fenda de luz verde com aro fino, prop led padrão ligada, apagada quando desativado; sm 36×30, md 58×48), no spec §3.5/§7.3, MARCA §8, app (PinSwitch.vue) e protótipo; alertas com a tecla pequena kc sm de 32 px também no §4.1; Fontes: teclas de modo espalhadas (space-between), nome longo do dispositivo cortado no fim com reticências e título, risco diagonal no medidor indisponível; Permissões e primeiro modelo 360×368 no app; protótipo com CONTINUE azul e pinos ao lado dos medidores no Idle. Herda tudo da v21.
+
+Pasta: `versoes/v22/` · site offline: `versoes/v22/site/index.html`
+
+## v21 · 2026-12-06
+
+v1.6.4 (em refino, sem commit até a auditoria): Idle com REC à direita (rótulo e atalho à esquerda), marca compacta sem tagline no §4.1, ícone da fonte por tipo (monitor, app-window, scan), ⚙ e ✕ a 8 px, alvo do pino de 32 px e linhas com pino de 36 px em Settings, 6 px entre as linhas de modelo, dicas de atalho do menu em text-secondary; luz de estado no PinSwitch (acesa ligado, apagada desligado e sempre apagada quando desativado, prop led padrão true); seção Decisões definidas no MARCA.md; auditoria: links e rótulos em text-secondary, REC sem LED em repouso, Sources com REC antes de DONE na região guardada, §4.8 com LIBRARY e ABOUT, Sobre sem auto-update, ícones de busca em secondary; todo CONTINUE é a tecla azul, também desativado (azul a 45 %); telas do app só com o wordmark compacto, sem tagline (Permissões e primeiro modelo); Permissões e primeiro modelo em 360×368 (sem o vão acima do rodapé, 24 px antes do CONTINUE); pílula com mudo do microfone (272×48) e Keep controls open na forma larga 384×48 (direção C); alertas como lâmpada de painel (direção A): luz de estado no canto, uma tecla de 28 px, alternativa em texto, ✕ para fechar, descartar segurando
+
+Pasta: `versoes/v21/` · site offline: `versoes/v21/site/index.html`
+
 ## v20 · 2026-12-05
 
 v1.6.3: contraste medido, links text-secondary, menu color-mix, teclas azuis opacas, wordmark sem R azul e sem LED no protótipo, ícone settings-2, avisos de microfone e disco na Jornada 12, hard-drive no índice

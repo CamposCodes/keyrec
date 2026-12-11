@@ -146,6 +146,7 @@
       "tile": "xs",
       "order": [
         "alert.svg",
+        "app-window.svg",
         "check.svg",
         "chevron-down.svg",
         "chevron-left.svg",
@@ -162,6 +163,7 @@
         "more.svg",
         "pause.svg",
         "play.svg",
+        "scan.svg",
         "search.svg",
         "settings.svg",
         "square.svg",
@@ -173,6 +175,12 @@
           "name": "alert.svg",
           "blob": "31580e1538f8db888d3944f48dde4766",
           "size": 328,
+          "type": "image/svg+xml"
+        },
+        "app-window.svg": {
+          "name": "app-window.svg",
+          "blob": null,
+          "size": 314,
           "type": "image/svg+xml"
         },
         "check.svg": {
@@ -269,6 +277,12 @@
           "name": "play.svg",
           "blob": "97d41dbf8d2d265201cda0bb93c1729f",
           "size": 220,
+          "type": "image/svg+xml"
+        },
+        "scan.svg": {
+          "name": "scan.svg",
+          "blob": null,
+          "size": 351,
           "type": "image/svg+xml"
         },
         "search.svg": {
