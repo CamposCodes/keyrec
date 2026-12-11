@@ -1203,22 +1203,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             </div>
           </div></div>
         </figure>
-        <!-- 04 Recording, controls kept open -->
-        <figure class="frame" id="f-recording-open">
-          <figcaption class="flabel"><b>04 Recording · controls open</b><span class="dim">392 × 48</span></figcaption>
-          <div class="fbox fbox--pill"><div class="popup popup--pill is-open">
-            <div class="pbody s-rec">
-              <button class="cap cap--sm cap--neutral" type="button" aria-label="Pause" data-go="paused"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" fill="currentColor"><rect x="1.5" y="1" width="2.5" height="8" rx=".6"/><rect x="6" y="1" width="2.5" height="8" rx=".6"/></svg></span></span></span></button>
-              <button type="button" class="ibtn pill-more" aria-label="More" aria-haspopup="menu" aria-expanded="false" data-act="menu" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></button>
-              <button type="button" class="ibtn pill-collapse" aria-label="Collapse controls" title="Collapse controls" aria-expanded="true" aria-controls="pill-ctl-o" data-act="collapse"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chevrons-right-left"/></svg></button>
-              <span class="timer" role="timer" aria-live="off" aria-label="Elapsed time" data-timer>00<span class="c">:</span>12<span class="c">:</span>47</span>
-              <span class="meter m8 pill" role="meter" aria-label="Audio level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="63"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>
-              <button type="button" class="ibtn pill-tgl pill-mic" aria-label="Mute microphone" title="Mute mic · ⌘⇧U" aria-pressed="false" aria-keyshortcuts="Meta+Shift+U" data-act="mic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg></button>
-              <span class="pill-ctl" id="pill-ctl-o" role="group" aria-label="More controls"><button type="button" class="ibtn pill-tgl pill-sys" aria-label="Mute system audio" title="Mute system audio" aria-pressed="false" data-act="sys"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-volume"/></svg></button><button type="button" class="ibtn pill-marker" aria-label="Add marker" title="Add marker · ⌘⇧M" aria-keyshortcuts="Meta+Shift+M" data-act="marker"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-flag"/></svg></button><i class="pill-sep" aria-hidden="true"></i><button type="button" class="ibtn" aria-label="Discard recording…" title="Discard…" data-act="discard"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg></button></span>
-              <button class="cap cap--sm cap--red is-lit" type="button" aria-label="Stop recording" data-go="processing"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg class="ic ic--fill" aria-hidden="true" focusable="false"><use href="#i-stop"/></svg></span></span></span></button>
-            </div>
-          </div></div>
-        </figure>
         <!-- 05 Paused -->
         <figure class="frame" id="f-paused">
           <figcaption class="flabel"><b>05 Paused</b><span class="dim">pill 280 × 48</span><span class="fn" data-n="05 Paused"></span></figcaption>
@@ -1331,6 +1315,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             </div>
             <p class="note t-caption" style="margin-bottom:0">System audio uses ScreenCaptureKit (macOS 13+)</p>
             <div class="foot" data-foot><button class="cap cap--wide cap--blue is-disabled" type="button" aria-label="Continue" data-act="continue" disabled><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend">Continue</span></span></span></button></div>
+          </div>
+        </div></div>
+      </figure>
+
+      <!-- 04 Recording, controls kept open (Keep controls open, 4.4) -->
+      <figure class="frame" id="f-recording-open">
+        <figcaption class="flabel"><b>04 Recording · controls open</b><span class="dim">392 × 48</span></figcaption>
+        <div class="fbox fbox--pill"><div class="popup popup--pill is-open">
+          <div class="pbody s-rec">
+            <button class="cap cap--sm cap--neutral" type="button" aria-label="Pause" data-go="paused"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" fill="currentColor"><rect x="1.5" y="1" width="2.5" height="8" rx=".6"/><rect x="6" y="1" width="2.5" height="8" rx=".6"/></svg></span></span></span></button>
+            <button type="button" class="ibtn pill-more" aria-label="More" aria-haspopup="menu" aria-expanded="false" data-act="menu" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></button>
+            <button type="button" class="ibtn pill-collapse" aria-label="Collapse controls" title="Collapse controls" aria-expanded="true" aria-controls="pill-ctl-o" data-act="collapse"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chevrons-right-left"/></svg></button>
+            <span class="timer" role="timer" aria-live="off" aria-label="Elapsed time" data-timer>00<span class="c">:</span>12<span class="c">:</span>47</span>
+            <span class="meter m8 pill" role="meter" aria-label="Audio level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="63"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>
+            <button type="button" class="ibtn pill-tgl pill-mic" aria-label="Mute microphone" title="Mute mic · ⌘⇧U" aria-pressed="false" aria-keyshortcuts="Meta+Shift+U" data-act="mic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg></button>
+            <span class="pill-ctl" id="pill-ctl-o" role="group" aria-label="More controls"><button type="button" class="ibtn pill-tgl pill-sys" aria-label="Mute system audio" title="Mute system audio" aria-pressed="false" data-act="sys"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-volume"/></svg></button><button type="button" class="ibtn pill-marker" aria-label="Add marker" title="Add marker · ⌘⇧M" aria-keyshortcuts="Meta+Shift+M" data-act="marker"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-flag"/></svg></button><i class="pill-sep" aria-hidden="true"></i><button type="button" class="ibtn" aria-label="Discard recording…" title="Discard…" data-act="discard"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg></button></span>
+            <button class="cap cap--sm cap--red is-lit" type="button" aria-label="Stop recording" data-go="processing"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg class="ic ic--fill" aria-hidden="true" focusable="false"><use href="#i-stop"/></svg></span></span></span></button>
           </div>
         </div></div>
       </figure>
