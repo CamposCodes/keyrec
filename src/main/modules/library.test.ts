@@ -50,7 +50,11 @@ afterEach(async () => {
 
 const databasePath = (): string => join(electron.state.userData, LIBRARY_FILE)
 
-describe('the library module', () => {
+// The first test of each block pays for cold work that the default 5 s does not cover once the
+// whole suite runs (dozens of forks on Windows, with the virus scanner reading every file a fork
+// opens): the native better-sqlite3 binding, the migrations and a new WAL database on disk. It is
+// quick once warm, so the blocks get the integration project's 30 s instead of the default.
+describe('the library module', { timeout: 30_000 }, () => {
   it('is a main module that runs before the ones with the default order', () => {
     expect(libraryModule.name).toBe('library')
     expect(libraryModule.order).toBeLessThan(DEFAULT_ORDER)
