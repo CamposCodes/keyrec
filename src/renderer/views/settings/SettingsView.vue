@@ -155,6 +155,7 @@ const HOTKEY_LABELS = {
   startStop: 'settings.hotkeys.startStop',
   pause: 'settings.hotkeys.pause',
   marker: 'settings.hotkeys.marker',
+  micMute: 'settings.hotkeys.micMute',
   showHide: 'settings.hotkeys.showHide',
 } as const
 

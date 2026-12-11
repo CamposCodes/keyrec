@@ -54,6 +54,14 @@ export interface ToastOptions {
   readonly onClose?: () => void
   /** How long it stays, in ms; 0 keeps it until it is used or dismissed. By rule when left out. */
   readonly duration?: number
+  /** The key has to be held 600 ms (Hold to discard, Jornada 11). */
+  readonly hold?: boolean
+  /** The words after the mini [esc] cap at the left of the row ("keeps"). */
+  readonly hint?: string
+  /** A destructive confirmation: role="alertdialog", the focus on the ✕ when it opens. */
+  readonly dialog?: boolean
+  /** The welcome of the first run (DESIGN_SPEC 3.7, 4.1): the Wordmark over the title, no icon. */
+  readonly welcome?: boolean
 }
 
 export interface ToastItem {
@@ -71,6 +79,10 @@ export interface ToastItem {
   readonly closeLabel: string | undefined
   readonly onClose: (() => void) | undefined
   readonly duration: number
+  readonly hold: boolean
+  readonly hint: string | undefined
+  readonly dialog: boolean
+  readonly welcome: boolean
 }
 
 const toasts = shallowRef<readonly ToastItem[]>([])
@@ -109,6 +121,10 @@ function show(options: ToastOptions): number {
     closeLabel: options.closeLabel,
     onClose: options.onClose,
     duration: options.duration ?? toastDurationByDefault({ ...controls, close }),
+    hold: options.hold ?? false,
+    hint: options.hint,
+    dialog: options.dialog ?? false,
+    welcome: options.welcome ?? false,
   }
   toasts.value = [...toasts.value, item].slice(-MAX_TOASTS)
   return item.id

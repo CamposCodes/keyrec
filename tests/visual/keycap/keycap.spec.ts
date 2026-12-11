@@ -651,17 +651,11 @@ test.describe('the recording light', () => {
     expect(await css(on, 'filter')).toContain('saturate(1.4)')
   })
 
-  test('lights only the red-rec cap, with a 5px LED on the C of the wordmark', async ({
-    gallery,
-  }) => {
+  test('draws no LED on the wordmark: the LED exists only while recording', async ({ gallery }) => {
     const { page } = gallery
-    const led = page.getByTestId('wordmark-light').locator('.keycap__led')
-
-    await expect(led).toHaveCount(1)
-    const box = await led.boundingBox()
-    expect(box?.width).toBe(4)
-    // sm red-rec caps carry the 4px light, lg ones 5px (DESIGN_SPEC 2.7).
-    expect(await css(led, 'background-image')).toContain('radial-gradient')
+    // DESIGN_SPEC v1.6 (see the v1.5 note): the c of the wordmark is red, with no LED on it.
+    await expect(page.getByTestId('wordmark-light').locator('.keycap__led')).toHaveCount(0)
+    await expect(page.getByTestId('wordmark-light').locator('.keycap')).toHaveCount(6)
   })
 })
 
@@ -682,8 +676,9 @@ test.describe('accessibility modes', () => {
     const cap = capOf(button)
     await page.emulateMedia({ reducedMotion: 'reduce' })
 
-    await expect.poll(() => css(cap, 'transition-duration')).toBe('0.12s, 0.14s, 0.14s')
-    expect(await css(cap, 'transition-timing-function')).toMatch(/^linear, /)
+    // The travel and the two fades all become the 120ms linear of DESIGN_SPEC 6.
+    await expect.poll(() => css(cap, 'transition-duration')).toBe('0.12s, 0.12s, 0.12s')
+    expect(await css(cap, 'transition-timing-function')).toMatch(/^linear(, linear)*$/)
     await button.hover()
     await page.mouse.down()
     // The press is the shadow and the dimming, not the travel.

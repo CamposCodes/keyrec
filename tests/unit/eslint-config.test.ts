@@ -58,7 +58,13 @@ async function topicsFor(file: string): Promise<string[]> {
   return topics
 }
 
-describe('which files may build windows, fork utility processes and make ports', () => {
+// The first test of each block pays for cold work that the default 5 s does not cover once the
+// whole suite runs (dozens of forks on Windows, with the virus scanner reading every file a fork
+// opens): ESLint loads eslint.config.js and its plugins, and works out each file's configuration.
+// It is quick once warm, so the blocks get the integration project's 30 s instead of the default.
+const COLD_START = { timeout: 30_000 }
+
+describe('which files may build windows, fork utility processes and make ports', COLD_START, () => {
   it.each([
     'src/main/index.ts',
     'src/main/modules/popup.ts',
@@ -69,13 +75,9 @@ describe('which files may build windows, fork utility processes and make ports',
     'src/renderer/App.vue',
     'src/utility/runtime.ts',
     'scripts/verify-package.ts',
-  ])(
-    'keeps all three away from %s',
-    async (file) => {
-      expect(await topicsFor(file)).toEqual(['windows', 'fork', 'channel'])
-    },
-    30_000,
-  )
+  ])('keeps all three away from %s', async (file) => {
+    expect(await topicsFor(file)).toEqual(['windows', 'fork', 'channel'])
+  })
 
   it('lets the window factory build windows, and nothing else there', async () => {
     expect(await topicsFor('src/main/windows/factory.ts')).toEqual(['fork', 'channel'])
@@ -110,7 +112,7 @@ describe('which files may build windows, fork utility processes and make ports',
   })
 })
 
-describe('what the restrictions catch', () => {
+describe('what the restrictions catch', COLD_START, () => {
   const linter = new Linter()
 
   async function reports(code: string): Promise<string[]> {

@@ -232,6 +232,23 @@ describe('the region, the mute and the discard', () => {
     actor.stop()
   })
 
+  it('follows the system mute like the mic one, and a new session starts with both live', () => {
+    const actor = createActor(recordingMachine).start()
+    actor.send({ type: 'ready' })
+    actor.send({ type: 'prepared' })
+    actor.send({ type: 'started', at: 1 })
+    actor.send({ type: 'systemMuted', muted: true })
+    expect(actor.getSnapshot().context.systemMuted).toBe(true)
+    expect(actor.getSnapshot().context.micMuted).toBe(false)
+    actor.send({ type: 'paused', at: 2 })
+    actor.send({ type: 'systemMuted', muted: false })
+    expect(actor.getSnapshot().context.systemMuted).toBe(false)
+    actor.send({ type: 'systemMuted', muted: true })
+    actor.send({ type: 'discarded' })
+    expect(actor.getSnapshot().context.systemMuted).toBe(false)
+    actor.stop()
+  })
+
   it('ignores the mute where nothing records', () => {
     const actor = createActor(recordingMachine).start()
     actor.send({ type: 'ready' })
@@ -250,6 +267,7 @@ const TRANSITIONS: readonly Row[] = [
   ['boot', { type: 'ready' }, 'idle'],
   ['permissions', { type: 'ready' }, 'idle'],
   ['idle', { type: 'forgetRegion' }, 'idle'],
+  ['idle', { type: 'diskFreed' }, 'idle'],
   ['idle', { type: 'selectSource' }, 'sourceSelect'],
   ['idle', { type: 'prepared' }, 'countdown'],
   ['idle', { type: 'openSettings' }, 'settings'],
@@ -269,11 +287,13 @@ const TRANSITIONS: readonly Row[] = [
   ['recording', { type: 'stop', at: 2 }, 'stopping'],
   ['recording', { type: 'trackEnded', at: 2 }, 'stopping'],
   ['recording', { type: 'micMuted', muted: true }, 'recording'],
+  ['recording', { type: 'systemMuted', muted: true }, 'recording'],
   ['recording', { type: 'discarded' }, 'idle'],
   ['paused', { type: 'resumed', at: 3 }, 'recording'],
   ['paused', { type: 'stop', at: 3 }, 'stopping'],
   ['paused', { type: 'trackEnded', at: 3 }, 'stopping'],
   ['paused', { type: 'micMuted', muted: true }, 'paused'],
+  ['paused', { type: 'systemMuted', muted: true }, 'paused'],
   ['paused', { type: 'discarded' }, 'idle'],
   ['stopping', { type: 'flushed', complete: true }, 'finalizing'],
   ['finalizing', { type: 'finalized', ...fin, transcribe: true }, 'transcribing'],
@@ -307,6 +327,49 @@ describe('every declared transition', () => {
 
   it.each(RECORDING_STATES_LIST())('%s fails to error on any failure', (state) => {
     expect(landing(state, { type: 'failed', code: 'CAP_E_STREAM' })).toBe('error')
+  })
+
+  it('goes back to a blocked Idle when a start is refused for want of disk (DESIGN_SPEC 3.7)', () => {
+    const actor = createActor(recordingMachine).start()
+    actor.send({ type: 'ready' })
+    actor.send({ type: 'failed', code: 'CAP_E_DISK_LOW' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+    actor.send({ type: 'selectSource' })
+    actor.send({ type: 'failed', code: 'CAP_E_DISK_LOW' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+    actor.send({ type: 'diskFreed' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBeNull()
+    actor.stop()
+  })
+
+  it('keeps Idle blocked for want of disk after leaving it and coming back, until diskFreed', () => {
+    const actor = createActor(recordingMachine).start()
+    actor.send({ type: 'ready' })
+    actor.send({ type: 'failed', code: 'CAP_E_DISK_LOW' })
+    expect(actor.getSnapshot().context.diskBlocked).toBe(true)
+
+    // Sources and back, Settings and back: Idle is still blocked.
+    actor.send({ type: 'selectSource' })
+    actor.send({ type: 'back' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+    actor.send({ type: 'openSettings' })
+    actor.send({ type: 'back' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+
+    // The disk has room while the person is in Sources: Idle comes back unlocked.
+    actor.send({ type: 'selectSource' })
+    actor.send({ type: 'diskFreed' })
+    expect(actor.getSnapshot().value).toBe('sourceSelect')
+    expect(actor.getSnapshot().context.diskBlocked).toBe(false)
+    actor.send({ type: 'back' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBeNull()
+    actor.stop()
   })
 
   it('has a row for each (state, event) of the definition', () => {

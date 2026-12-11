@@ -139,11 +139,20 @@ test('low disk blocks a new session and a critical drop finalizes an active one'
   }, workDir)
   await faults.add(fault.lowDisk('499MB'))
   await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
-  await machine.waitFor('error')
+  // Idle is blocked (DESIGN_SPEC 3.7, 4.1): REC says why and the alert stays while the disk is short.
+  await expect(popup.getByText("Can't start recording", { exact: true })).toBeVisible()
+  await expect(popup.locator('.kr-idle__start')).toHaveText('Not enough space')
+  await expect(
+    popup.getByRole('button', { name: 'rec, Start recording', exact: true }),
+  ).toBeDisabled()
   for await (const file of glob('**/manifest.json', { cwd: join(workDir, 'KEYREC') }))
     throw new Error('Unexpected recording on a full volume: ' + file)
+  // Room again: Idle unlocks by itself and the alert goes.
   await faults.add(fault.lowDisk('500MB'))
-  await popup.getByRole('button', { name: 'Retry', exact: true }).click()
+  await expect(popup.getByText("Can't start recording", { exact: true })).toHaveCount(0, {
+    timeout: 10_000,
+  })
+  await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
   await machine.waitFor('recording')
   await faults.add(fault.lowDisk('199MB'))
   await expect

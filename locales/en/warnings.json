@@ -7,5 +7,13 @@
     "micDisconnected": "Microphone disconnected",
     "micDisconnectedBody": "Recording continues with system audio.",
     "micDisconnectedSilent": "Recording continues without sound."
+  },
+  "start": {
+    "blocked": "Can't start recording",
+    "blockedBody": "Less than 500 MB free on this disk. Free up space and KEYREC unlocks by itself."
+  },
+  "welcome": {
+    "title": "You're all set",
+    "body": "Nothing leaves your computer."
   }
 }

@@ -23,6 +23,26 @@ function nodesOf(svg: string): IconNode[] {
   return nodes
 }
 
+/**
+ * The icons of the pill's mutes and controls kept open (DESIGN_SPEC 3.9, 2026-12-06: "Icons added to
+ * the asset index for the pill"). The design system draws them from the ICONS table of
+ * gerador-fluxos/screens.py and has no SVG file for them yet, so they are held to that table.
+ */
+const PILL_ICONS = ['chevrons-right-left', 'flag', 'trash-2', 'volume-x'] as const
+const screensPy = readFileSync(
+  join(root, 'docs/design/design-system/gerador-fluxos/screens.py'),
+  'utf8',
+)
+
+/** The markup of `name` in the ICONS table of screens.py (its string pieces joined). */
+function screensIcon(name: string): string {
+  const start = screensPy.indexOf(`    '${name}': '`)
+  if (start < 0) return ''
+  const end = screensPy.indexOf(',\n    ', start + name.length + 6)
+  const chunk = screensPy.slice(start + name.length + 8, end === -1 ? undefined : end)
+  return [...chunk.matchAll(/'([^']*)'/g)].map((match) => match[1] ?? '').join('')
+}
+
 const files = readdirSync(iconsDir)
   .filter((name) => name.endsWith('.svg'))
   .map((name) => name.replace(/\.svg$/, ''))
@@ -34,7 +54,13 @@ describe('the icon registry against the design system', () => {
   })
 
   it('holds exactly the icons that the design system lists, under the same names', () => {
-    expect([...ICON_NAMES]).toEqual(files)
+    expect([...ICON_NAMES]).toEqual([...files, ...PILL_ICONS].sort())
+  })
+
+  it.each(PILL_ICONS)('draws the pill icon %s as screens.py does (DESIGN_SPEC 3.9)', (name) => {
+    const markup = screensIcon(name)
+    expect(markup, name).not.toBe('')
+    expect(ICONS[name].nodes).toEqual(nodesOf(markup))
   })
 
   it.each(files)('draws %s with the elements and attributes of the design system file', (name) => {

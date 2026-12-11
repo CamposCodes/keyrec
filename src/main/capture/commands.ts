@@ -18,8 +18,16 @@ import { CaptureService } from './service'
 import { getSourceLister } from './sources'
 import type { RecordingSource } from '../../shared/ipc/recording'
 import { captureFaults, faultyChunkFs } from './test-faults'
-import { getRecordingSnapshot, setCountdown, setRecordingSource } from './recording-snapshot'
+import {
+  getRecordingSnapshot,
+  setCountdown,
+  setRecordingInputs,
+  setRecordingSource,
+} from './recording-snapshot'
 import { emitRecordingWarning } from './recording-warnings'
+
+/** How often a start blocked for want of disk asks the volume again. */
+const DISK_RECHECK_MS = 2000
 
 export class RecordingCommands {
   private pending: Promise<void> = Promise.resolve()
@@ -27,6 +35,7 @@ export class RecordingCommands {
   private session?: CaptureService
   private removeListeners: (() => void)[] = []
   private disposed = false
+  private diskTimer?: ReturnType<typeof setInterval>
 
   constructor(private readonly actor: ActorRefFrom<typeof recordingMachine>) {}
 
@@ -113,11 +122,36 @@ export class RecordingCommands {
     })
   }
 
+  /**
+   * The Mute mic hotkey (`hotkeys.micMute`, DESIGN_SPEC 4.4): mutes the mic of the recording that
+   * runs, or brings it back. Nothing when nothing records or the recording has no microphone.
+   */
+  toggleMicMuted(): Promise<void> {
+    return this.setMicMuted(!this.actor.getSnapshot().context.micMuted)
+  }
+
+  /** Mute system of the pill (`recording.setSystemMuted`). Nothing when nothing records. */
+  setSystemMuted(muted: boolean): Promise<void> {
+    const session = this.session
+    return this.enqueue(async () => {
+      if (!this.disposed && session && session === this.session) await session.setSystemMuted(muted)
+    })
+  }
+
   /** Add marker of the ⋯ menu (`recording.addMarker`): its time in the media, or null. */
   async addMarker(): Promise<{ atMs: number } | null> {
     const session = this.session
     if (this.disposed || !session) return null
     return session.addMarker()
+  }
+
+  /**
+   * Add marker from the global hotkey (DESIGN_SPEC 5): as the ⋯ menu's, and like it nothing while
+   * paused (4.5: a marker would fall on the cut).
+   */
+  async addMarkerFromHotkey(): Promise<{ atMs: number } | null> {
+    if (!this.actor.getSnapshot().matches('recording')) return null
+    return this.addMarker()
   }
 
   /** Discard of the ⋯ menu (`recording.discard`): stops, trashes, and goes back to Idle. */
@@ -271,12 +305,15 @@ export class RecordingCommands {
       signal.throwIfAborted()
       const session = new CaptureService(this.actor, capture, writer, undefined, {
         hasMic: prepared.mic,
+        hasSystemAudio: prepared.systemAudio === 'active',
         output: { format: settings.capture.format, quality: settings.capture.quality },
       })
       const stopAfterFailure = (): void => {
         void this.enqueue(() => this.finish()).catch(() => undefined)
       }
       const systemAudioActive = prepared.systemAudio === 'active'
+      // What the pill's mute buttons act on (DESIGN_SPEC 4.4): a mic that is off is "unavailable".
+      setRecordingInputs({ micAvailable: prepared.mic, systemAvailable: systemAudioActive })
       let micGone = false
       this.removeListeners.push(
         capture.onTrackEnded((track) => {
@@ -285,6 +322,7 @@ export class RecordingCommands {
           if (track === 'video') stopAfterFailure()
           else if (track === 'mic' && prepared.mic && !micGone) {
             micGone = true
+            setRecordingInputs({ micAvailable: false, systemAvailable: systemAudioActive })
             emitRecordingWarning({ kind: 'micDisconnected', systemAudio: systemAudioActive })
           }
         }),
@@ -323,11 +361,51 @@ export class RecordingCommands {
       } else {
         const code = errorCodeOf(cause) ?? 'CAP_E_STREAM'
         this.actor.send({ type: 'failed', code })
-        // Too little disk to start is an expected refusal: the Error view says so, and the command
-        // itself does not fail on top of it.
+        // Too little disk to start is an expected refusal: Idle is blocked with "Can't start
+        // recording" (DESIGN_SPEC 3.7) until the disk has room again, and the command itself does
+        // not fail on top of it.
         if (code !== 'CAP_E_DISK_LOW') throw cause
+        this.watchDiskFreed()
       }
     }
+  }
+
+  /**
+   * While Idle is blocked for want of disk, asks the volume every DISK_RECHECK_MS and unlocks Idle
+   * (`diskFreed`) once a recording could start ("goes by itself when space returns", 3.7). Stops when
+   * the block is gone, whatever ended it.
+   */
+  private watchDiskFreed(): void {
+    if (this.diskTimer !== undefined) return
+    const blocked = (): boolean => {
+      // The block outlives Idle (the person may be in Sources or Settings): watch until the disk has room.
+      return this.actor.getSnapshot().context.diskBlocked
+    }
+    let checking = false
+    const tick = async (): Promise<void> => {
+      if (checking) return
+      if (this.disposed || !blocked()) {
+        this.stopDiskWatch()
+        return
+      }
+      checking = true
+      try {
+        await checkRecordingSpace(await getPathsService().ensureOutputDir())
+        this.stopDiskWatch()
+        if (blocked()) this.actor.send({ type: 'diskFreed' })
+      } catch {
+        // Still too little: ask again on the next tick.
+      } finally {
+        checking = false
+      }
+    }
+    this.diskTimer = setInterval(() => void tick(), DISK_RECHECK_MS)
+    this.diskTimer.unref()
+  }
+
+  private stopDiskWatch(): void {
+    if (this.diskTimer !== undefined) clearInterval(this.diskTimer)
+    this.diskTimer = undefined
   }
 
   private clearListeners(): void {
@@ -347,6 +425,7 @@ export class RecordingCommands {
 
   async dispose(): Promise<void> {
     this.disposed = true
+    this.stopDiskWatch()
     if (this.preparation) {
       this.preparation.abort()
       await getCaptureWindow().cancel()

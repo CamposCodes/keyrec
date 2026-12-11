@@ -21,6 +21,18 @@
                 By rule when left out: a warning or an error with no key has one
   close-label   what the ✕ does, its accessible name: "Dismiss" by default ("Not now", "Keep
                 recording")
+  hold          the key has to be held (DESIGN_SPEC 3.7, Jornada 11, "Hold to discard"): its face
+                fills from the bottom over 600ms linear and the action fires when it is full; letting
+                go early snaps back in 200ms. Space and Enter must be held too; a click with no pointer
+                (assistive technology, `detail` 0) confirms at once
+  hint          the words after a mini [esc] cap at the left of the action row ("keeps"): what Esc
+                does. Not focusable
+  dialog        a destructive confirmation (Discard this recording?): role="alertdialog" named by
+                the title, and the focus goes to the ✕ when it opens
+  welcome       the welcome of the first run (DESIGN_SPEC 3.7 and 4.1, "You're all set"): the compact
+                Wordmark on top, whose keys press 2px in sequence (60ms stagger, 180ms each, 0.72s,
+                no LED; still with reduced motion), then the light before the title (the wordmark
+                has no icon) and the body under the title. Its tone is success
   duration      how long it stays, in ms. By rule when left out: 4000 with no control, 6000 for an
                 "all set" whose only control is text, 0 (until used) with any other control
   action        the key was pressed
@@ -51,10 +63,12 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useT } from '../../i18n'
 import Keycap from '../keycap/Keycap.vue'
+import Wordmark from '../keycap/Wordmark.vue'
 import IconButton from '../primitives/IconButton.vue'
 import Icon from './Icon.vue'
 import type { IconName } from './icons.ts'
 import {
+  TOAST_HOLD_MS,
   TOAST_ICONS,
   toastClosesByDefault,
   toastDurationByDefault,
@@ -73,6 +87,10 @@ const props = withDefaults(
     close?: boolean
     closeLabel?: string
     duration?: number
+    hold?: boolean
+    hint?: string
+    dialog?: boolean
+    welcome?: boolean
   }>(),
   {
     tone: 'info',
@@ -85,6 +103,10 @@ const props = withDefaults(
     close: undefined,
     closeLabel: undefined,
     duration: undefined,
+    hold: false,
+    hint: undefined,
+    dialog: false,
+    welcome: false,
   },
 )
 const emit = defineEmits<{ dismiss: []; action: []; text: []; close: [] }>()
@@ -106,10 +128,76 @@ const duration = computed(
 const iconName = computed<IconName>(() => props.icon ?? TOAST_ICONS[props.tone])
 
 const role = computed(() =>
-  props.tone === 'warning' || props.tone === 'danger' || hasKey.value ? 'alert' : 'status',
+  props.dialog
+    ? 'alertdialog'
+    : props.tone === 'warning' || props.tone === 'danger' || hasKey.value
+      ? 'alert'
+      : 'status',
 )
 
 const root = ref<HTMLElement | null>(null)
+const closeButton = ref<{ $el: HTMLElement } | null>(null)
+
+// A destructive confirmation opens with the focus on the ✕ ("Keep recording", DESIGN_SPEC 3.7).
+onMounted(() => {
+  if (props.dialog) closeButton.value?.$el.focus()
+})
+
+// ---------------------------------------------------------------------------------------------
+// hold to confirm (Jornada 11): the key fires only once it has been held for TOAST_HOLD_MS
+// ---------------------------------------------------------------------------------------------
+
+const holding = ref(false)
+let holdTimer: ReturnType<typeof setTimeout> | undefined
+let keyHolding = false
+
+function startHold(): void {
+  if (holdTimer !== undefined) return
+  holding.value = true
+  holdTimer = setTimeout(() => {
+    holdTimer = undefined
+    holding.value = false
+    keyHolding = false
+    emit('action')
+  }, TOAST_HOLD_MS)
+}
+
+function cancelHold(): void {
+  if (holdTimer !== undefined) clearTimeout(holdTimer)
+  holdTimer = undefined
+  holding.value = false
+}
+
+onBeforeUnmount(cancelHold)
+
+function onKeyPointerDown(event: PointerEvent): void {
+  if (props.hold && event.button === 0) startHold()
+}
+
+function onKeyKeydown(event: KeyboardEvent): void {
+  if (!props.hold || (event.key !== ' ' && event.key !== 'Enter')) return
+  // No click from the key: only a hold confirms.
+  event.preventDefault()
+  if (event.repeat) return
+  keyHolding = true
+  startHold()
+}
+
+function onKeyKeyup(event: KeyboardEvent): void {
+  if (!props.hold || (event.key !== ' ' && event.key !== 'Enter')) return
+  event.preventDefault()
+  keyHolding = false
+  cancelHold()
+}
+
+function onKeyClick(event: MouseEvent): void {
+  if (!props.hold) {
+    emit('action')
+    return
+  }
+  // A click that no pointer and no held key made is assistive technology: it confirms at once.
+  if (event.detail === 0 && !keyHolding && holdTimer === undefined) emit('action')
+}
 
 // ---------------------------------------------------------------------------------------------
 // the time: it runs while nobody is on the toast, and what is left of it waits otherwise
@@ -147,7 +235,7 @@ onBeforeUnmount(() => {
   if (timer !== undefined) clearTimeout(timer)
 })
 
-function hold(next: { hovered?: boolean; focused?: boolean }): void {
+function pauseTime(next: { hovered?: boolean; focused?: boolean }): void {
   hovered = next.hovered ?? hovered
   focused = next.focused ?? focused
   if (hovered || focused) stop()
@@ -157,7 +245,7 @@ function hold(next: { hovered?: boolean; focused?: boolean }): void {
 function onFocusOut(event: FocusEvent): void {
   const next = event.relatedTarget
   if (next instanceof Node && root.value?.contains(next) === true) return
-  hold({ focused: false })
+  pauseTime({ focused: false })
 }
 
 // Esc does what the ✕ does; an alert with no control at all and a time of its own goes too. A
@@ -186,23 +274,32 @@ function onKeydown(event: KeyboardEvent): void {
         'kr-toast--closes': closes,
         'kr-toast--has-key': hasKey,
         'kr-toast--has-text': hasText && !hasKey,
+        'kr-toast--welcome': welcome,
       },
     ]"
     :role="role"
-    @pointerenter="hold({ hovered: true })"
-    @pointerleave="hold({ hovered: false })"
-    @focusin="hold({ focused: true })"
+    :aria-label="dialog ? title : undefined"
+    @pointerenter="pauseTime({ hovered: true })"
+    @pointerleave="pauseTime({ hovered: false })"
+    @focusin="pauseTime({ focused: true })"
     @focusout="onFocusOut"
     @keydown="onKeydown"
   >
-    <span class="kr-toast__light" aria-hidden="true" />
-    <Icon class="kr-toast__icon" :name="iconName" :data-icon="iconName" />
+    <Wordmark v-if="welcome" compact class="kr-toast__wordmark" />
+    <span v-if="!welcome" class="kr-toast__light" aria-hidden="true" />
+    <Icon v-if="!welcome" class="kr-toast__icon" :name="iconName" :data-icon="iconName" />
     <div class="kr-toast__body">
-      <div class="kr-toast__title">{{ title }}</div>
+      <div class="kr-toast__title">
+        <span v-if="welcome" class="kr-toast__light" aria-hidden="true" />{{ title }}
+      </div>
       <div v-if="message !== undefined && message !== ''" class="kr-toast__message">
         {{ message }}
       </div>
       <div v-if="hasKey || hasText" class="kr-toast__actions">
+        <span v-if="hint" class="kr-toast__hint"
+          ><span class="kr-toast__esc"><Keycap size="sm" decorative>esc</Keycap></span
+          >{{ hint }}</span
+        >
         <button v-if="hasText" type="button" class="kr-toast__text" @click="emit('text')">
           {{ textLabel }}
         </button>
@@ -212,13 +309,22 @@ function onKeydown(event: KeyboardEvent): void {
           wide
           :variant="actionDeletes ? 'red-rec' : 'blue-glass'"
           class="kr-toast__primary"
-          @click="emit('action')"
+          :class="{ 'kr-toast__primary--hold': hold, 'is-holding': holding }"
+          @click="onKeyClick"
+          @pointerdown="onKeyPointerDown"
+          @pointerup="cancelHold"
+          @pointerleave="cancelHold"
+          @pointercancel="cancelHold"
+          @keydown="onKeyKeydown"
+          @keyup="onKeyKeyup"
+          @blur="cancelHold"
           >{{ actionLabel }}</Keycap
         >
       </div>
     </div>
     <IconButton
       v-if="closes"
+      ref="closeButton"
       class="kr-toast__close"
       :label="closeLabel ?? t('common.actions.dismiss')"
       @click="emit('close')"
@@ -364,6 +470,75 @@ function onKeydown(event: KeyboardEvent): void {
   overflow-wrap: anywhere;
 }
 
+/* The welcome (DESIGN_SPEC 3.7, 4.1; bundle.css .toast.welcome): a column, the Wordmark on top, 8px
+   to the title; the light sits in the title row before it (8px, 8px gap) and the body lines up with
+   the title. The plate's padding is 12 all round: no icon column. */
+.kr-toast.kr-toast--welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
+  padding-inline-start: var(--space-5);
+}
+
+.kr-toast--welcome .kr-toast__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.kr-toast--welcome .kr-toast__title > .kr-toast__light {
+  position: static;
+  flex: none;
+}
+
+.kr-toast--welcome .kr-toast__message {
+  padding-inline-start: calc(8px + var(--space-4));
+}
+
+/* The keys press 2px in sequence: 60ms stagger, 180ms each, after the plate's first 120ms. */
+.kr-toast__wordmark > :first-child > * {
+  animation: kr-welcome-press 180ms ease-out both;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(1) {
+  animation-delay: 120ms;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(2) {
+  animation-delay: 180ms;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(4) {
+  animation-delay: 300ms;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(5) {
+  animation-delay: 360ms;
+}
+
+.kr-toast__wordmark > :first-child > :nth-child(6) {
+  animation-delay: 420ms;
+}
+
+@keyframes kr-welcome-press {
+  0% {
+    transform: translateY(0);
+  }
+
+  45% {
+    transform: translateY(2px);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
 /* Only the ✕ pads the right: a second line never runs under it. */
 .kr-toast--closes .kr-toast__title,
 .kr-toast--closes .kr-toast__message {
@@ -412,6 +587,42 @@ function onKeydown(event: KeyboardEvent): void {
 
 .kr-toast__text:active {
   transform: scale(0.97);
+}
+
+/* The [esc] hint of a destructive confirmation (DESIGN_SPEC 3.7): a 20px mini cap, not focusable, at
+   the left of the row, then what Esc does, in text.secondary. */
+.kr-toast__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-inline-end: auto;
+  color: var(--text-secondary);
+  font: 400 11px/14px var(--font-ui);
+}
+
+/* The mini cap is the system's sm cap (32px) drawn at 20px: zoom scales its box and its legend. */
+.kr-toast__esc {
+  display: inline-flex;
+  zoom: 0.625;
+  pointer-events: none;
+}
+
+/* Hold to discard (Jornada 11): the face fills from the bottom over 600ms linear; letting go early
+   snaps back in 200ms. */
+.kr-toast__primary--hold::after {
+  content: '';
+  position: absolute;
+  inset: 5% 8% 22%;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-on-color) 34%, transparent);
+  clip-path: inset(100% 0 0 0);
+  pointer-events: none;
+  transition: clip-path 200ms var(--ease-out-strong);
+}
+
+.kr-toast__primary--hold.is-holding::after {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 600ms linear;
 }
 
 /* The ✕, alone in the top-right corner: 28×28 at top 7, right 8, its glyph 14px. */
@@ -469,7 +680,8 @@ function onKeydown(event: KeyboardEvent): void {
   }
 
   .kr-toast__light,
-  .kr-toast--danger .kr-toast__light {
+  .kr-toast--danger .kr-toast__light,
+  .kr-toast__wordmark > :first-child > * {
     animation: none;
   }
 

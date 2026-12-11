@@ -19,7 +19,7 @@ const registry = buildRegistry({ './hotkeys.ts': hotkeysDomain.contract })
 const entry = { accelerator: 'CommandOrControl+Shift+R', state: 'registered' } as const
 const snapshot = {
   platform: 'win32',
-  hotkeys: { startStop: entry, pause: entry, marker: entry, showHide: entry },
+  hotkeys: { startStop: entry, pause: entry, marker: entry, micMute: entry, showHide: entry },
   suspended: false,
   notes: [],
 }

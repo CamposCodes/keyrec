@@ -62,6 +62,13 @@ export const ICONS = {
     lucide: 'chevron-left',
     nodes: [['path', { d: 'm15 18-6-6 6-6' }]],
   },
+  'chevrons-right-left': {
+    lucide: 'chevrons-right-left',
+    nodes: [
+      ['path', { d: 'm20 17-5-5 5-5' }],
+      ['path', { d: 'm4 17 5-5-5-5' }],
+    ],
+  },
   'circle-check': {
     lucide: 'circle-check',
     nodes: [
@@ -90,6 +97,13 @@ export const ICONS = {
       ['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }],
       ['path', { d: 'm7 10 5 5 5-5' }],
       ['path', { d: 'M12 15V3' }],
+    ],
+  },
+  flag: {
+    lucide: 'flag',
+    nodes: [
+      ['path', { d: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z' }],
+      ['path', { d: 'M4 22v-7' }],
     ],
   },
   folder: {
@@ -200,12 +214,30 @@ export const ICONS = {
     lucide: 'square',
     nodes: [['rect', { width: '14', height: '14', x: '5', y: '5', rx: '2' }]],
   },
+  'trash-2': {
+    lucide: 'trash-2',
+    nodes: [
+      ['path', { d: 'M3 6h18' }],
+      ['path', { d: 'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6' }],
+      ['path', { d: 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2' }],
+      ['path', { d: 'M10 11v6' }],
+      ['path', { d: 'M14 11v6' }],
+    ],
+  },
   volume: {
     lucide: 'volume-2',
     nodes: [
       ['path', { d: 'M11 5 6 9H2v6h4l5 4V5Z' }],
       ['path', { d: 'M15.54 8.46a5 5 0 0 1 0 7.07' }],
       ['path', { d: 'M19.07 4.93a10 10 0 0 1 0 14.14' }],
+    ],
+  },
+  'volume-x': {
+    lucide: 'volume-x',
+    nodes: [
+      ['path', { d: 'M11 5 6 9H2v6h4l5 4V5Z' }],
+      ['path', { d: 'm22 9-6 6' }],
+      ['path', { d: 'm16 9 6 6' }],
     ],
   },
   x: {

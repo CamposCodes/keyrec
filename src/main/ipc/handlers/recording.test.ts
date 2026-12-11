@@ -9,6 +9,7 @@ const host = vi.hoisted(() => ({
   startRegion: vi.fn(() => Promise.resolve()),
   chooseSource: vi.fn(() => Promise.resolve()),
   setMicMuted: vi.fn(() => Promise.resolve()),
+  setSystemMuted: vi.fn(() => Promise.resolve()),
   addMarker: vi.fn(() => Promise.resolve({ atMs: 1234 })),
   discard: vi.fn(() => Promise.resolve()),
   setPillSpace: vi.fn(),
@@ -76,11 +77,15 @@ it('routes the ⋯ menu of the pill: mute, marker and discard, from the pop-up o
     handlers.handlers[name as keyof typeof handlers.handlers] as unknown as Handler
   await call('recording.setMicMuted')({ muted: true }, { senderId: 7 })
   expect(host.setMicMuted).toHaveBeenCalledWith(true)
+  // Mute system of the pill (DESIGN_SPEC 4.4), the same way.
+  await call('recording.setSystemMuted')({ muted: true }, { senderId: 7 })
+  expect(host.setSystemMuted).toHaveBeenCalledWith(true)
   expect(await call('recording.addMarker')(undefined, { senderId: 7 })).toEqual({ atMs: 1234 })
   await call('recording.discard')(undefined, { senderId: 7 })
   expect(host.discard).toHaveBeenCalledOnce()
   for (const [name, payload] of [
     ['recording.setMicMuted', { muted: false }],
+    ['recording.setSystemMuted', { muted: false }],
     ['recording.addMarker', undefined],
     ['recording.discard', undefined],
   ] as const) {
@@ -89,6 +94,7 @@ it('routes the ⋯ menu of the pill: mute, marker and discard, from the pop-up o
     )
   }
   expect(host.setMicMuted).toHaveBeenCalledOnce()
+  expect(host.setSystemMuted).toHaveBeenCalledOnce()
   expect(host.discard).toHaveBeenCalledOnce()
 })
 

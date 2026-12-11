@@ -28,6 +28,9 @@ const INITIAL: RecordingSnapshot = {
   source: { kind: 'screen', id: null },
   region: null,
   micMuted: false,
+  systemMuted: false,
+  micAvailable: true,
+  systemAvailable: true,
 }
 
 let current: RecordingSnapshot = { ...INITIAL, source: { ...INITIAL.source } }
@@ -43,10 +46,21 @@ export function getRecordingSnapshot(): RecordingSnapshot {
 
 /**
  * The region of the snapshot: the rectangle of the area the machine keeps (`context.region`), in
- * physical pixels of its display, or null. The display's id and size stay in main.
+ * physical pixels of its display, with that display's id and size (same unit), or null. The
+ * renderer draws the preview on the right display, in its shape. The scale factor stays in main.
  */
 export function regionOfContext(region: CaptureRegion | null): RecordingRegion | null {
-  return region && { x: region.x, y: region.y, width: region.width, height: region.height }
+  return (
+    region && {
+      x: region.x,
+      y: region.y,
+      width: region.width,
+      height: region.height,
+      displayId: region.displayId,
+      displayWidth: region.displayWidth,
+      displayHeight: region.displayHeight,
+    }
+  )
 }
 
 /** Replaces the published fields (all but the revision) and tells the listeners. */
@@ -75,6 +89,17 @@ export function setCountdown(endsAt: number | null, seconds?: number): Recording
       ? { countdownEndsAt: endsAt }
       : { countdownEndsAt: endsAt, countdownSec: seconds },
   )
+}
+
+/**
+ * What the recording that runs has to mute (DESIGN_SPEC 4.4): its microphone, while it works, and
+ * its system audio. The pill shows the mic button "unavailable" when `micAvailable` is false.
+ */
+export function setRecordingInputs(inputs: {
+  readonly micAvailable: boolean
+  readonly systemAvailable: boolean
+}): RecordingSnapshot {
+  return publishRecordingSnapshot({ ...inputs })
 }
 
 /** For tests: back to the boot snapshot, with no listener. */

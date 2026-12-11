@@ -61,7 +61,11 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-describe('the ipc module', () => {
+// The first test of each block pays for cold work that the default 5 s does not cover once the
+// whole suite runs (dozens of forks on Windows, with the virus scanner reading every file a fork
+// opens): `ready` imports every handler file through the lazy glob. It is quick once warm, so the
+// blocks get the integration project's 30 s instead of the default.
+describe('the ipc module', { timeout: 30_000 }, () => {
   it('is a valid main module that registers in `ready` and cleans up in `dispose`', () => {
     const [module] = collectModules({ './modules/ipc.ts': { default: ipcModule } })
     expect(module?.name).toBe('ipc')

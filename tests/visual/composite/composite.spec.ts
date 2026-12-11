@@ -186,11 +186,27 @@ interface Rect {
   readonly bottom: number
 }
 
-/** The box of an element in the window, with its far edges. */
+/**
+ * The box of an element in the window, with its far edges, once the entrance of the element is over:
+ * a menu, a list and a toast slide in (DESIGN_SPEC 2.8), and their box moves until they have.
+ */
 async function rect(locator: Locator): Promise<Rect> {
+  await settle(locator)
   const box = await locator.boundingBox()
   if (box === null) throw new Error('The element is not on screen.')
   return { ...box, right: box.x + box.width, bottom: box.y + box.height }
+}
+
+/** Waits for the finite animations of the page to end: an element, or a pop-up around it, may be sliding in. */
+async function settle(locator: Locator): Promise<void> {
+  await locator.evaluate((element) =>
+    Promise.all(
+      element.ownerDocument
+        .getAnimations()
+        .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  )
 }
 
 /** The box that a pin leaves to its neighbours: its size plus its (negative) margins. */
@@ -287,6 +303,8 @@ const COLORS: Record<Theme, Record<string, string>> = {
     secondary: 'rgb(94, 94, 99)',
     tertiary: 'rgb(138, 138, 143)',
     focus: 'rgb(47, 107, 255)',
+    // The highlighted entry of a menu or a list: focus with 28% of the dark ink (DESIGN_SPEC 3.6).
+    highlight: 'color(srgb 0.178824 0.348235 0.766118)',
     success: 'rgb(52, 199, 89)',
     hairline: 'rgba(0, 0, 0, 0.08)',
   },
@@ -296,17 +314,18 @@ const COLORS: Record<Theme, Record<string, string>> = {
     secondary: 'rgb(161, 161, 168)',
     tertiary: 'rgb(108, 108, 115)',
     focus: 'rgb(92, 139, 255)',
+    highlight: 'color(srgb 0.305882 0.438588 0.766118)',
     success: 'rgb(48, 209, 88)',
     hairline: 'rgba(255, 255, 255, 0.08)',
   },
 }
 const WHITE = 'rgb(255, 255, 255)'
-const TONE_COLOR: Record<ToastTone, (theme: Theme) => string> = {
-  info: () => 'rgb(47, 107, 255)',
-  success: (theme) => COLORS[theme].success ?? '',
-  warning: () => 'rgb(255, 159, 10)',
-  danger: () => 'rgb(255, 59, 48)',
-}
+
+// Every test starts on a fresh page: one that fails must not leave a list open, a choice made or a
+// toast up for the next one (the page belongs to the worker).
+test.beforeEach(async ({ gallery }) => {
+  await gallery.open()
+})
 
 test.afterEach(async ({ gallery }) => {
   await gallery.page.mouse.up().catch(() => undefined)
@@ -331,7 +350,7 @@ test.describe('the policy of the app', () => {
 
     expect(header).toContain("style-src 'self'")
     // The components are drawn from their stylesheets: the toast has its width, the menu button its box.
-    expect(await px(page.getByTestId('toast-light-info').locator('.kr-toast'), 'width')).toBe(280)
+    expect(await px(page.getByTestId('toast-light-info').locator('.kr-toast'), 'width')).toBe(328)
     expect(await violations(page)).toEqual([])
   })
 
@@ -344,9 +363,11 @@ test.describe('the policy of the app', () => {
       ),
     )
 
-    // Nothing of the composites has one: they place a pop-up by script (the CSSOM), and only once
-    // it is open.
-    for (const owner of owners) {
+    // Nothing of the composites has one, but for what is measured at run time and written by
+    // script (the CSSOM, which the policy allows): a pop-up once it is open, and the crop of a kept
+    // region on its display tile (SourcePicker: the frame of the picture and the area, in px).
+    const BY_SCRIPT = /^kr-thumb__(frame|area)$/
+    for (const owner of owners.filter((name) => !BY_SCRIPT.test(name))) {
       expect(owner).not.toMatch(/kr-(menu|select|toast|transcript|source|thumb|icon)/)
     }
   })
@@ -505,7 +526,7 @@ test.describe('Menu', () => {
 
     await expect(items).toHaveCount(4)
     const boxes = await Promise.all([0, 1, 2, 3].map((index) => rect(items.nth(index))))
-    for (const box of boxes) expect(box.height).toBe(26)
+    for (const box of boxes) expect(box.height).toBeCloseTo(26, 1)
     const frame = await rect(menu)
     // The rows are as wide as the menu less its padding, and touch each other.
     expect(boxes[0]?.width).toBeCloseTo(frame.width - 8, 0)
@@ -529,7 +550,7 @@ test.describe('Menu', () => {
     expect((await rect(separator)).height).toBe(1)
   })
 
-  test('writes the shortcut in DM Mono, tertiary, at the right of its row, and a disabled entry in tertiary', async ({
+  test('writes the shortcut in DM Mono, secondary, at the right of its row, and a disabled entry in tertiary', async ({
     gallery,
   }) => {
     const { menu } = await openMenu(gallery.page, 'light')
@@ -538,7 +559,8 @@ test.describe('Menu', () => {
     const hint = marker.locator('.kr-menu__shortcut')
     expect(await css(hint, 'font-family')).toContain('DM Mono')
     expect(await css(hint, 'font-size')).toBe('12px')
-    expect(await css(hint, 'color')).toBe(COLORS.light.tertiary)
+    // Shortcut hints are text.secondary, never tertiary (DESIGN_SPEC 3.6, v1.6.2).
+    expect(await css(hint, 'color')).toBe(COLORS.light.secondary)
     expect((await rect(hint)).right).toBeCloseTo((await rect(marker)).right - 8, 0)
     const discard = menu.getByRole('menuitem', { name: 'Discard' })
     expect(await discard.getAttribute('aria-disabled')).toBe('true')
@@ -546,7 +568,7 @@ test.describe('Menu', () => {
   })
 
   for (const theme of THEMES) {
-    test(`${theme}: lights the entry that the keys are on with the focus color, in white, one at a time`, async ({
+    test(`${theme}: lights the entry that the keys are on with the highlight color, in white, one at a time`, async ({
       gallery,
     }) => {
       const { page } = gallery
@@ -560,7 +582,7 @@ test.describe('Menu', () => {
       await page.keyboard.press('ArrowDown')
 
       await expect(items.nth(1)).toBeFocused()
-      expect(await css(items.nth(1), 'background-color')).toBe(COLORS[theme].focus)
+      expect(await css(items.nth(1), 'background-color')).toBe(COLORS[theme].highlight)
       expect(await css(items.nth(1), 'color')).toBe(WHITE)
       for (const other of [0, 2, 3]) {
         expect(await css(items.nth(other), 'background-color'), `entry ${other}`).toBe(
@@ -585,7 +607,7 @@ test.describe('Menu', () => {
     await items.nth(2).hover()
     await expect(items.nth(2)).toBeFocused()
     expect(await css(items.nth(1), 'background-color')).toBe('rgba(0, 0, 0, 0)')
-    expect(await css(items.nth(2), 'background-color')).toBe(COLORS.light.focus)
+    expect(await css(items.nth(2), 'background-color')).toBe(COLORS.light.highlight)
     // A disabled entry is not lit.
     await items.nth(3).hover()
     expect(await css(items.nth(3), 'background-color')).toBe('rgba(0, 0, 0, 0)')
@@ -629,7 +651,7 @@ test.describe('Menu', () => {
 
     const first = page.getByRole('menuitem', { name: 'Mute mic' })
     await expect(first).toBeFocused()
-    expect(await css(first, 'background-color')).toBe(COLORS.light.focus)
+    expect(await css(first, 'background-color')).toBe(COLORS.light.highlight)
     await page.keyboard.press('Escape')
     await expect(trigger).toBeFocused()
     expect(await trigger.evaluate((element) => element.matches(':focus-visible'))).toBe(true)
@@ -638,9 +660,14 @@ test.describe('Menu', () => {
   test('opens above its button when the window has no room below it', async ({ gallery }) => {
     const { page } = gallery
     const trigger = page.getByTestId('menu-radio-trigger-light')
-    // The button against the bottom edge of the window.
+    // The button against the bottom edge of the window, moved by hand (a script, as a layout would).
+    // The menu is placed against the wrapper of its button (.kr-menu-anchor), so that is what moves.
     await trigger.evaluate((element) => {
-      element.scrollIntoView({ block: 'end' })
+      const anchor = (element.closest('.kr-menu-anchor') ?? element) as HTMLElement
+      anchor.style.position = 'fixed'
+      anchor.style.zIndex = '1'
+      anchor.style.left = '200px'
+      anchor.style.top = `${document.documentElement.clientHeight - 40}px`
     })
 
     await trigger.click()
@@ -665,11 +692,13 @@ test.describe('Menu', () => {
     const { page } = gallery
     const trigger = page.getByTestId('menu-trigger-dark')
     await trigger.scrollIntoViewIfNeeded()
-    // Move the button to the right edge of the window by hand (a script, as a layout would).
+    // Move the button to the right edge of the window by hand (a script, as a layout would). The
+    // menu is placed against the wrapper of its button (.kr-menu-anchor), so that is what moves.
     await trigger.evaluate((element) => {
-      element.style.position = 'fixed'
-      element.style.left = `${document.documentElement.clientWidth - 40}px`
-      element.style.top = '300px'
+      const anchor = (element.closest('.kr-menu-anchor') ?? element) as HTMLElement
+      anchor.style.position = 'fixed'
+      anchor.style.left = `${document.documentElement.clientWidth - 40}px`
+      anchor.style.top = '300px'
     })
 
     await trigger.click()
@@ -827,7 +856,7 @@ test.describe('Select', () => {
       const chosen = options.nth(2)
       await expect(chosen).toHaveAttribute('aria-selected', 'true')
       await expect(chosen.locator('svg')).toHaveCount(1)
-      expect(await css(chosen, 'background-color')).toBe(COLORS[theme].focus)
+      expect(await css(chosen, 'background-color')).toBe(COLORS[theme].highlight)
       expect(await css(chosen, 'color')).toBe(WHITE)
       expect(await css(options.nth(1), 'background-color')).toBe('rgba(0, 0, 0, 0)')
       await expect(field).toHaveAttribute('aria-expanded', 'true')
@@ -851,7 +880,7 @@ test.describe('Select', () => {
     // Deutsch cannot be chosen: after Francais the keys go to Italiano.
     await page.keyboard.press('ArrowDown')
     const lit = list.getByRole('option', { name: 'Italiano' })
-    expect(await css(lit, 'background-color')).toBe(COLORS.light.focus)
+    expect(await css(lit, 'background-color')).toBe(COLORS.light.highlight)
     await page.keyboard.press('Enter')
 
     await expect(list).toHaveCount(0)
@@ -882,7 +911,7 @@ test.describe('Select', () => {
     const list = page.getByRole('listbox', { name: 'Language' })
     await expect(list).toBeVisible()
     expect(await css(list.getByRole('option', { name: 'Italiano' }), 'background-color')).toBe(
-      COLORS.light.focus,
+      COLORS.light.highlight,
     )
   })
 
@@ -896,7 +925,7 @@ test.describe('Select', () => {
     const english = list.getByRole('option', { name: 'English' })
 
     await english.hover()
-    await expect.poll(() => css(english, 'background-color')).toBe(COLORS.light.focus)
+    await expect.poll(() => css(english, 'background-color')).toBe(COLORS.light.highlight)
     expect(await css(list.getByRole('option', { name: 'Português' }), 'background-color')).toBe(
       'rgba(0, 0, 0, 0)',
     )
@@ -1022,29 +1051,35 @@ async function raise(
 test.describe('Toast', () => {
   for (const theme of THEMES) {
     for (const tone of TOAST_TONES) {
-      test(`${theme} ${tone}: is 280px wide, radius.md, a 4px stripe in the color of its tone, and the icon too`, async ({
+      test(`${theme} ${tone}: is 328px wide, radius.md, an 8px light at the left in place of a stripe, and the icon in secondary`, async ({
         gallery,
       }) => {
         const toast = gallery.page.getByTestId(`toast-${theme}-${tone}`).locator('.kr-toast')
 
+        // DESIGN_SPEC 3.7 (v29): width 328, padding 12 and 28 at the left (light 8 + gap 8), gap 8.
         const box = await rect(toast)
-        expect(box.width).toBe(280)
+        expect(box.width).toBe(328)
         expect(await css(toast, 'border-top-left-radius')).toBe('10px')
         expect(await css(toast, 'background-color')).toBe(COLORS[theme].raised)
         expect(await css(toast, 'box-shadow')).not.toBe('none')
-        // 12px of padding, 16px at the left, and a 10px gap.
         expect(await css(toast, 'padding-top')).toBe('12px')
         expect(await css(toast, 'padding-right')).toBe('12px')
-        expect(await css(toast, 'padding-left')).toBe('16px')
-        expect(await css(toast, 'column-gap')).toBe('10px')
-        // The stripe is the ::before: 4px wide, the whole height, at the left edge.
-        expect(await css(toast, 'width', '::before')).toBe('4px')
-        expect(await px(toast, 'height', '::before')).toBeCloseTo(box.height, 0)
-        expect(await css(toast, 'background-color', '::before')).toBe(TONE_COLOR[tone](theme))
-        expect(await css(toast, 'left', '::before')).toBe('0px')
+        expect(await css(toast, 'padding-left')).toBe('28px')
+        expect(await css(toast, 'column-gap')).toBe('8px')
+        // No stripe: the tone is told by the light, 8px, at left 12 and top 17.
+        expect(await css(toast, 'content', '::before')).toBe('none')
+        const light = toast.locator('.kr-toast__light')
+        const lamp = await rect(light)
+        expect(lamp.width).toBe(8)
+        expect(lamp.height).toBe(8)
+        expect(lamp.x - box.x).toBeCloseTo(12, 0)
+        expect(lamp.y - box.y).toBeCloseTo(17, 0)
+        // Info leaves the light off; the other tones light it, with a glow.
+        if (tone === 'info') expect(await css(light, 'box-shadow')).toBe('none')
+        else expect(await css(light, 'box-shadow')).not.toBe('none')
         const icon = toast.locator('svg.kr-toast__icon')
         expect((await rect(icon)).width).toBe(16)
-        expect(await css(icon, 'color')).toBe(TONE_COLOR[tone](theme))
+        expect(await css(icon, 'color')).toBe(COLORS[theme].secondary)
         expect(await css(icon, 'margin-top')).toBe('1px')
       })
     }
@@ -1070,17 +1105,23 @@ test.describe('Toast', () => {
       expect((await rect(titleOnly)).height).toBeCloseTo(42, 0)
     })
 
-    test(`${theme}: has an action that is a 28px target, centered at the right, with text that reads (4.5:1)`, async ({
+    test(`${theme}: has a text action that is a 28px target, under the message, lined up with the title, with text that reads (4.5:1)`, async ({
       gallery,
     }) => {
       const toast = gallery.page.getByTestId(`toast-${theme}-info`).locator('.kr-toast')
       const action = toast.getByRole('button', { name: 'Show' })
 
+      // DESIGN_SPEC 3.7 (v29): a text action sits in a row under the message, at its left, with its
+      // label lined up with the title (the 6px of padding are pulled back), 6px of bottom padding.
       const button = await rect(action)
       const frame = await rect(toast)
+      const title = await rect(toast.locator('.kr-toast__title'))
+      const message = await rect(toast.locator('.kr-toast__message'))
       expect(button.height).toBe(28)
-      expect(frame.right - button.right).toBeCloseTo(8, 0)
-      expect(button.y + button.height / 2).toBeCloseTo(frame.y + frame.height / 2, 0)
+      expect(button.x + 6).toBeCloseTo(title.x, 0)
+      expect(button.y).toBeGreaterThanOrEqual(message.bottom - 0.5)
+      expect(Math.abs(frame.bottom - button.bottom - 6)).toBeLessThan(1)
+      expect(await css(action, 'text-decoration-line')).toBe('underline')
       expect(await css(action, 'cursor')).toBe('pointer')
       expect(await css(action, 'font-weight')).toBe('500')
       expect(
@@ -1117,7 +1158,8 @@ test.describe('Toast', () => {
     expect(frames?.start.opacity).toBe('0')
     expect(frames?.start.transform).toBe('matrix(1, 0, 0, 1, 0, -8)')
     expect(frames?.end.opacity).toBe('1')
-    expect(frames?.end.transform).toBe('none')
+    // At its end the slide is the identity, which Chromium prints either way.
+    expect(frames?.end.transform).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/)
     expect(await css(toast, 'animation-timing-function')).toBe('cubic-bezier(0.22, 1, 0.36, 1)')
   })
 
@@ -1162,7 +1204,7 @@ test.describe('Toast', () => {
     const outer = await rect(frame)
     const first = await rect(toasts.nth(0))
     const second = await rect(toasts.nth(1))
-    expect(first.x - outer.x).toBeCloseTo((360 - 280) / 2, 0)
+    expect(first.x - outer.x).toBeCloseTo((outer.width - first.width) / 2, 0)
     expect(first.y - outer.y).toBeCloseTo(8, 0)
     // The newest is under the older one, 8px away.
     expect(second.y - first.bottom).toBeCloseTo(8, 0)
@@ -1187,16 +1229,26 @@ test.describe('Toast', () => {
     gallery,
   }) => {
     const { page } = gallery
-    await raise(page, { title: 'Held', duration: 500 })
+    await raise(page, { title: 'Held', duration: 1000 })
     const toast = page.getByTestId('toast-host-light').locator('.kr-toast', { hasText: 'Held' })
+    // The gallery has a host per theme, and both draw the one list of toasts: each copy runs its own
+    // clock, and the first to run out takes the toast from both. The copy of the dark host is held
+    // by an event, the one of the light host by the pointer.
+    const twin = page.getByTestId('toast-host-dark').locator('.kr-toast', { hasText: 'Held' })
+    await twin.dispatchEvent('pointerenter')
     await expect(toast).toBeVisible()
     await toast.hover()
+    // Under xvfb the pointer that Playwright moves does not always reach the page as an enter: the
+    // event that the toast listens to is sent as well, which changes nothing when it did.
+    await toast.dispatchEvent('pointerenter')
 
     // What is tested is a timer, so time has to pass: three times its duration, with the pointer on
     // it, which is long enough for it to have gone twice over (its way out is 220ms).
-    await page.evaluate(() => new Promise<void>((done) => setTimeout(done, 1500)))
+    await page.evaluate(() => new Promise<void>((done) => setTimeout(done, 3000)))
     await expect(toast).toBeVisible()
     await page.mouse.move(0, 0)
+    await toast.dispatchEvent('pointerleave')
+    await twin.dispatchEvent('pointerleave')
 
     await expect(toast).toHaveCount(0)
   })
@@ -1366,17 +1418,16 @@ test.describe('TranscriptView', () => {
     const rows = well.getByRole('option')
     await focusByKeyboard(page, list)
 
-    expect(await rows.nth(0).evaluate((element) => element.classList.contains('is-cursor'))).toBe(
-      true,
-    )
-    expect(await css(rows.nth(0), 'outline-style')).toBe('solid')
-    expect(await px(rows.nth(0), 'outline-width')).toBe(2)
-    expect(await css(rows.nth(0), 'outline-color')).toBe(COLORS.light.focus)
+    // The cursor starts on the current segment (the first one when there is none).
+    const start = well.locator('[role="option"][aria-selected="true"]')
+    await expect(start).toHaveCount(1)
+    expect(await start.evaluate((element) => element.classList.contains('is-cursor'))).toBe(true)
+    expect(await css(start, 'outline-style')).toBe('solid')
+    expect(await px(start, 'outline-width')).toBe(2)
+    expect(await css(start, 'outline-color')).toBe(COLORS.light.focus)
     // The list itself draws no ring: the cursor is the ring.
     expect(await css(list, 'outline-style')).toBe('none')
-    expect(await list.getAttribute('aria-activedescendant')).toBe(
-      await rows.nth(0).getAttribute('id'),
-    )
+    expect(await list.getAttribute('aria-activedescendant')).toBe(await start.getAttribute('id'))
 
     await page.keyboard.press('End')
     const last = rows.last()
@@ -1554,7 +1605,8 @@ test.describe('SourcePicker', () => {
     const portal = page.getByTestId('sources-portal-light')
     const region = page.getByTestId('sources-state-light')
 
-    await expect(portal.getByRole('radiogroup')).toHaveCount(0)
+    // The mode caps are a radio group of their own: what is gone is the grid of tiles.
+    await expect(portal.locator('.kr-thumb')).toHaveCount(0)
     await expect(portal.locator('.kr-source-picker__note')).toHaveText(
       'The desktop will ask which screen to share when recording starts.',
     )
@@ -1580,8 +1632,8 @@ test.describe('SourcePicker', () => {
       expect(await px(label, 'letter-spacing')).toBeCloseTo(1.4, 1)
       expect(await css(label, 'color')).toBe(COLORS[theme].secondary)
       const pin = await rect(mic.getByRole('switch'))
-      // The md pin: a 40x52 layout box around the 64px button.
-      expect(await layoutBox(mic.getByRole('switch'))).toEqual([40, 52])
+      // The md pin, side lever V3: a 58x48 box (DESIGN_SPEC 3.5).
+      expect(await layoutBox(mic.getByRole('switch'))).toEqual([58, 48])
       const meter = await rect(mic.getByRole('meter'))
       expect(meter.width).toBe(58)
       expect(meter.height).toBe(16)
@@ -1592,8 +1644,8 @@ test.describe('SourcePicker', () => {
       const middle = columns[0].x + columns[0].width / 2
       expect(pin.x + pin.width / 2).toBeCloseTo(middle, 0)
       expect(meter.x + meter.width / 2).toBeCloseTo(middle, 0)
-      // 12 + 6 + 52 + 6 + 16 + 6 + 14: the box of the column.
-      expect(columns[0].height).toBeCloseTo(112, 0)
+      // 12 + 6 + 48 + 6 + 16 + 6 + 14: the box of the column.
+      expect(columns[0].height).toBeCloseTo(108, 0)
     })
   }
 
@@ -1634,7 +1686,8 @@ test.describe('SourcePicker', () => {
     const system = quiet.getByRole('group', { name: 'System audio' })
     await expect(system.getByRole('switch')).toBeDisabled()
     await expect(system.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
-    await expect(system.locator('.kr-source-row__note')).toHaveText(
+    // The reason takes the place of the device name, read in full.
+    await expect(system.locator('.kr-source-row__device.is-reason')).toHaveText(
       'System audio is not available on Linux in this version.',
     )
   })
@@ -1648,13 +1701,16 @@ test.describe('SourcePicker', () => {
     const button = mic.getByRole('button', { name: /Microphone: / })
 
     expect((await rect(button)).height).toBe(28)
-    expect((await rect(mic)).height).toBeCloseTo(112, 0)
+    expect((await rect(mic)).height).toBeCloseTo(108, 0)
     await button.click()
     const menu = page.getByRole('menu', { name: 'Microphone devices' })
     await expect(menu).toBeVisible()
 
     expect(await menu.getAttribute('data-side')).toBe('top')
-    expect((await rect(menu)).bottom).toBeCloseTo((await rect(button)).y - 4, 0)
+    // 4px above the device line that is drawn (the wrapper of the button), not above the 28px
+    // target, which reaches past the line without growing the column.
+    const anchor = mic.locator('.kr-source-row__menu.kr-menu-anchor')
+    expect((await rect(menu)).bottom).toBeCloseTo((await rect(anchor)).y - 4, 0)
     const entries = menu.getByRole('menuitemradio')
     await expect(entries).toHaveCount(3)
     await expect(entries.nth(0)).toHaveAttribute('aria-checked', 'true')
@@ -1680,7 +1736,8 @@ test.describe('SourcePicker', () => {
     expect(label.x).toBeLessThan(device.x)
     expect(device.x).toBeLessThan(meter.x)
     expect(label.width).toBe(28)
-    expect(await layoutBox(row.getByRole('switch'))).toEqual([24, 28])
+    // The sm pin, side lever V3: a 36x30 box (DESIGN_SPEC 3.5).
+    expect(await layoutBox(row.getByRole('switch'))).toEqual([36, 30])
     // The meter is at the end of the line, and the device takes the room between.
     expect((await rect(row)).right - meter.right).toBeCloseTo(0, 0)
     expect(device.right).toBeLessThanOrEqual(meter.x)
@@ -1749,8 +1806,12 @@ test.describe('accessibility modes', () => {
     const toast = page.getByTestId('toast-light-info').locator('.kr-toast')
     expect(await css(toast, 'border-top-style')).toBe('solid')
     expect(await px(toast, 'border-top-width')).toBe(1)
-    // The stripe is kept, as a system color, instead of turning into the canvas.
-    expect(await css(toast, 'background-color', '::before')).toBe(await system('ButtonText'))
+    // The light keeps system colors: off (info) a ring of CanvasText, lit (success) Highlight.
+    expect(await css(toast.locator('.kr-toast__light'), 'border-top-color')).toBe(
+      await system('CanvasText'),
+    )
+    const lamp = page.getByTestId('toast-light-success').locator('.kr-toast__light')
+    expect(await css(lamp, 'background-color')).toBe(highlight)
     const field = fieldOf(page, 'select', 'light')
     expect(await css(field, 'border-top-style')).toBe('solid')
     const { menu } = await openMenu(page, 'light')
@@ -1783,7 +1844,8 @@ test.describe('accessibility modes', () => {
   test('keeps the REC red of the clip LED under forced colors', async ({ gallery }) => {
     const { page } = gallery
     await emulate(page, { forcedColors: 'active' })
-    const lit = page.getByTestId('sources-window-light').locator('.kr-source-row__clip')
+    // The channel column has one clip LED that is named (the lit one) and a decorative one.
+    const lit = page.getByTestId('sources-window-light').getByRole('img', { name: 'Clipping' })
 
     await expect(lit).toHaveClass(/is-lit/)
     expect(await css(lit, 'background-color')).toBe('rgb(255, 59, 48)')
@@ -1812,15 +1874,10 @@ test.describe('accessibility modes', () => {
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 // DESIGN_SPEC 6 lets the tertiary color carry the text that is not essential: the timestamps of
-// the transcript and the shortcut hints of a menu. axe cannot know that, so a contrast finding on
+// the transcript (the shortcut hints of a menu are text.secondary since v1.6.2, so they count). axe cannot know that, so a contrast finding on
 // exactly these is left out of the count (and counted in a test of its own, below). Everything else
 // has to pass.
-const TERTIARY_BY_DESIGN = '.kr-transcript__time, .kr-menu__shortcut'
-
-// The entry that a list highlights is the `focus` color with white text (DESIGN_SPEC 3.6): 4.5:1 in
-// the light theme and 3.2:1 in the dark one, a finding that is reported with this task. It is left
-// out of the count here, and its ratios are held in a test of their own.
-const HIGHLIGHTED_BY_DESIGN = '.kr-menu__item:focus, .kr-select__option.is-active'
+const TERTIARY_BY_DESIGN = '.kr-transcript__time'
 
 async function scan(page: Page) {
   // Legacy mode: the default one opens a second page to finish the run, and an Electron window
@@ -1842,7 +1899,7 @@ async function scan(page: Page) {
         violation.id === 'color-contrast' && typeof selector === 'string'
           ? await page.evaluate(
               ([target, allowed]) => document.querySelector(target)?.closest(allowed) != null,
-              [selector, `${TERTIARY_BY_DESIGN}, ${HIGHLIGHTED_BY_DESIGN}`] as const,
+              [selector, TERTIARY_BY_DESIGN] as const,
             )
           : false
       if (!exempt) nodes.push(node.target)
@@ -1900,7 +1957,7 @@ test.describe('accessibility scan of the composite gallery', () => {
     }
   })
 
-  test('holds the ratio of white on the focus fill of a highlighted entry (a finding for the design)', async ({
+  test('holds 4.5:1 for white on the fill of a highlighted entry, in both themes', async ({
     gallery,
   }) => {
     const { page } = gallery
@@ -1914,9 +1971,10 @@ test.describe('accessibility scan of the composite gallery', () => {
     }
     test.info().annotations.push({ type: 'contrast', description: JSON.stringify(ratios) })
 
-    // Light: 4.499:1, a hair under AA (4.5). Dark: 3.19:1. The design asks for white on `focus`.
-    expect(ratios.light).toBeGreaterThanOrEqual(4.49)
-    expect(ratios.dark).toBeGreaterThanOrEqual(3.1)
+    // White on plain `focus` was 4.499:1 in light and 3.2:1 in dark: the fill takes 28% of the dark
+    // ink (DESIGN_SPEC 3.6, v1.6.3), which clears AA in both.
+    expect(ratios.light).toBeGreaterThanOrEqual(4.5)
+    expect(ratios.dark).toBeGreaterThanOrEqual(4.5)
   })
 
   test('has an action link in a toast that reads at 4.5:1 or more in both themes', async ({

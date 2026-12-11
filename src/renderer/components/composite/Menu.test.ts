@@ -237,6 +237,43 @@ describe('Menu: the entries', () => {
     expect(third?.find('.kr-menu__check svg').exists()).toBe(false)
   })
 
+  it('puts the ✓ of a checkAt "end" entry at the right, only while checked, with no column (3.6)', async () => {
+    const { wrapper } = mountMenu({
+      items: [
+        { id: 'a', label: 'Mute mic', shortcut: 'Ctrl+Shift+U' },
+        {
+          type: 'checkbox',
+          id: 'keep',
+          label: 'Keep controls open',
+          checked: true,
+          checkAt: 'end',
+        },
+      ],
+    })
+    await open(wrapper)
+
+    const [plain, keep] = entries(wrapper)
+    expect(keep?.attributes('role')).toBe('menuitemcheckbox')
+    expect(keep?.attributes('aria-checked')).toBe('true')
+    expect(keep?.find('.kr-menu__check-end svg').attributes('width')).toBe('13')
+    expect(wrapper.find('.kr-menu__check').exists()).toBe(false)
+    expect(plain?.find('.kr-menu__check-end').exists()).toBe(false)
+
+    await wrapper.setProps({
+      items: [
+        {
+          type: 'checkbox',
+          id: 'keep',
+          label: 'Keep controls open',
+          checked: false,
+          checkAt: 'end',
+        },
+      ],
+    })
+    expect(entries(wrapper)[0]?.find('.kr-menu__check-end').exists()).toBe(true)
+    expect(entries(wrapper)[0]?.find('.kr-menu__check-end svg').exists()).toBe(false)
+  })
+
   it('has no check column when nothing in the menu can be checked', async () => {
     const { wrapper } = mountMenu()
     await open(wrapper)
@@ -546,18 +583,18 @@ describe('Menu: the pointer', () => {
     const { wrapper } = mountMenu()
     await open(wrapper)
 
-    await entries(wrapper)[1]?.trigger('pointerenter')
+    await entries(wrapper)[1]?.trigger('pointermove')
     expect(focused()).toBe('Mute system')
-    await entries(wrapper)[0]?.trigger('pointerenter')
+    await entries(wrapper)[0]?.trigger('pointermove')
     expect(focused()).toBe('Mute mic')
   })
 
   it('does not light a disabled entry: the focus goes to the menu instead', async () => {
     const { wrapper } = mountMenu()
     await open(wrapper)
-    await entries(wrapper)[0]?.trigger('pointerenter')
+    await entries(wrapper)[0]?.trigger('pointermove')
 
-    await entries(wrapper)[3]?.trigger('pointerenter')
+    await entries(wrapper)[3]?.trigger('pointermove')
 
     expect(document.activeElement).toBe(menu(wrapper).element)
   })
@@ -565,7 +602,7 @@ describe('Menu: the pointer', () => {
   it('clears the highlight when the pointer leaves the menu', async () => {
     const { wrapper } = mountMenu()
     await open(wrapper)
-    await entries(wrapper)[1]?.trigger('pointerenter')
+    await entries(wrapper)[1]?.trigger('pointermove')
 
     await menu(wrapper).trigger('pointerleave')
 

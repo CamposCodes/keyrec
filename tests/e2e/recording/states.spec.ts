@@ -107,9 +107,8 @@ test.describe('choosing a source', () => {
     await popup.getByRole('button', { name: /^Sources:/u }).click()
     await machine.waitFor('sourceSelect')
     await expect(popup.getByRole('heading', { name: 'Sources' })).toBeVisible()
-    await expect
-      .poll(async () => (await popupWindow(app, popup)).bounds)
-      .toMatchObject({ width: 360, height: 428 })
+    // The content size: the outer bounds of a frameless window can be 1px off at 125% (rounding).
+    await expect.poll(() => popupSize(app)).toEqual({ width: 360, height: 428 })
   })
 
   test('SM-06 Sources goes back to Idle with Done', async ({ popup, machine }) => {
@@ -249,8 +248,17 @@ test.describe('choosing a source', () => {
     await machine.waitFor('sourceSelect')
     const kept = await snapshot(popup)
     expect(kept.source.kind).toBe('region')
-    // The rectangle only: the display's id and size stay in main.
-    expect(Object.keys(kept.region ?? {}).sort()).toEqual(['height', 'width', 'x', 'y'])
+    // The rectangle, and the display it was made on with that display's size (the per-monitor
+    // preview of Sources, DESIGN_SPEC 4.2).
+    expect(Object.keys(kept.region ?? {}).sort()).toEqual([
+      'displayHeight',
+      'displayId',
+      'displayWidth',
+      'height',
+      'width',
+      'x',
+      'y',
+    ])
     expect(kept.region?.width).toBeGreaterThan(0)
     expect(kept.region?.height).toBeGreaterThan(0)
 
@@ -312,7 +320,7 @@ test.describe('recording', () => {
     expect(await manifests(workDir)).toHaveLength(0)
   })
 
-  test('SM-12 the countdown ends in the 248x48 pill at the top centre', async ({
+  test('SM-12 the countdown ends in the 280x48 pill at the top centre', async ({
     app,
     popup,
     machine,
@@ -320,7 +328,7 @@ test.describe('recording', () => {
     await startRecording(popup, machine)
     await expect
       .poll(async () => (await popupWindow(app, popup)).bounds)
-      .toMatchObject({ width: 248, height: 48 })
+      .toMatchObject({ width: 280, height: 48 })
     const { bounds } = await popupWindow(app, popup)
     const area = await app.evaluate(
       ({ screen }, b) => screen.getDisplayMatching(b).workArea,
@@ -330,41 +338,43 @@ test.describe('recording', () => {
     expect((await snapshot(popup)).startedAt).not.toBeNull()
   })
 
-  test('the ⋯ menu grows the pill window to hold it, under the ⋯, and closing it returns to 248x48', async ({
+  test('the ⋯ menu grows the pill window to hold it, under the ⋯, and closing it returns to 280x48', async ({
     app,
     popup,
     machine,
   }) => {
     await startRecording(popup, machine)
-    await expect.poll(() => popupSize(app)).toEqual({ width: 248, height: 48 })
+    await expect.poll(() => popupSize(app)).toEqual({ width: 280, height: 48 })
     await popup.getByRole('button', { name: 'More', exact: true }).click()
     const menu = popup.getByRole('menu')
     await expect(menu).toBeVisible()
-    // Jornada 10: 200 wide, 8px under the pill and 44px from its left edge (the pill fills the width).
+    // Jornada 10: 224 wide (DESIGN_SPEC 4.4), 8px under the pill and 44px from its left edge.
     await expect
       .poll(async () => {
         const box = await menu.boundingBox()
         return box && { x: box.x, y: box.y, width: box.width }
       })
-      .toEqual({ x: 44, y: 56, width: 200 })
+      .toEqual({ x: 44, y: 56, width: 224 })
     const box = await menu.boundingBox()
     const height = Math.ceil((box?.height ?? 0) / 4) * 4
     expect(height).toBeGreaterThan(3 * 26)
     // The window grows down by the gap and the menu, and the whole menu is inside it.
-    await expect.poll(() => popupSize(app)).toEqual({ width: 248, height: 48 + 8 + height })
+    await expect.poll(() => popupSize(app)).toEqual({ width: 280, height: 48 + 8 + height })
     const inner = await popup.evaluate(() => window.innerHeight)
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(inner)
     // A pointer reaches the entries, and the window shrinks back once the menu closes.
     await menu.getByRole('menuitem', { name: 'Add marker' }).click()
     await expect(menu).toHaveCount(0)
-    await expect(popup.locator('.kr-pill__marker')).toContainText('Marker')
-    await expect.poll(() => popupSize(app)).toEqual({ width: 248, height: 48 })
+    // The flag of Add marker and the time, in place of the meter (DESIGN_SPEC 4.4).
+    await expect(popup.locator('.kr-pill__marker svg')).toBeVisible()
+    await expect(popup.locator('.kr-pill__marker')).toHaveText(/^\d+:\d{2}$/u)
+    await expect.poll(() => popupSize(app)).toEqual({ width: 280, height: 48 })
     // Escape closes it too.
     await popup.getByRole('button', { name: 'More', exact: true }).click()
     await expect.poll(async () => (await popupSize(app))?.height).toBe(48 + 8 + height)
     await popup.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
-    await expect.poll(() => popupSize(app)).toEqual({ width: 248, height: 48 })
+    await expect.poll(() => popupSize(app)).toEqual({ width: 280, height: 48 })
   })
 
   test('the ⋯ menu of the pill mutes the mic, adds a marker and discards after asking', async ({
@@ -387,7 +397,9 @@ test.describe('recording', () => {
     await choose('Unmute mic')
     await expect.poll(async () => (await snapshot(popup)).micMuted).toBe(false)
     await choose('Add marker')
-    await expect(popup.locator('.kr-pill__marker')).toContainText('Marker')
+    // The flag of Add marker and the time, in place of the meter (DESIGN_SPEC 4.4).
+    await expect(popup.locator('.kr-pill__marker svg')).toBeVisible()
+    await expect(popup.locator('.kr-pill__marker')).toHaveText(/^\d+:\d{2}$/u)
     await choose('Discard…')
     const dialog = popup.getByRole('alertdialog', { name: 'Discard this recording?' })
     await expect(dialog).toBeVisible()
@@ -395,7 +407,12 @@ test.describe('recording', () => {
     await expect(dialog).toHaveCount(0)
     expect((await snapshot(popup)).state).toBe('recording')
     await choose('Discard…')
-    await dialog.getByRole('button', { name: 'DISCARD', exact: true }).click()
+    // DISCARD is held 600 ms (Jornada 11, DESIGN_SPEC 3.7): a plain click does nothing.
+    const key = dialog.getByRole('button', { name: 'DISCARD', exact: true })
+    await key.hover()
+    await popup.mouse.down()
+    await popup.waitForTimeout(800)
+    await popup.mouse.up()
     await machine.waitFor('idle')
     expect((await manifests(workDir)).filter((m) => m.data.state === 'finalized')).toHaveLength(0)
   })

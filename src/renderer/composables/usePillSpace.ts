@@ -8,8 +8,9 @@ import {
 } from 'vue'
 import type { PillGrowthAnswer } from '../../shared/ipc/recording'
 
-// The room under the pill (DESIGN_SPEC 4.4, Jornadas 10 and 12). The pill's window is 248×48, so the
-// ⋯ menu and the toasts, which show under the pill, would be cut off. This composable tells main how
+// The room under the pill (DESIGN_SPEC 4.4, Jornadas 10 and 12), and under a panel (3.7: a panel's
+// alerts show 12px under it, 328 wide). The pill's window is 280×48, so the ⋯ menu and the toasts,
+// which show under the pill, would be cut off; a panel's window is the panel. This composable tells main how
 // high they are (`recording.setPillSpace`): main grows the window to hold them and shrinks it back
 // when they are gone (src/main/windows/popup.ts, "Room under the pill").
 //
@@ -44,7 +45,7 @@ export const PILL_MENU_SELECTOR = '.kr-menu'
 const heightOf = (element: Element | null | undefined): number =>
   element == null ? 0 : Math.max(0, Math.ceil(element.getBoundingClientRect().height))
 
-interface Space {
+export interface Space {
   readonly menu: number
   readonly toasts: number
 }
@@ -55,6 +56,11 @@ const isNothing = (space: Space): boolean => space.menu === 0 && space.toasts ==
 export interface PillSpaceState {
   /** Which way the pill's window grows for the menu and the toasts, as main last said. */
   readonly growth: Readonly<ShallowRef<PillGrowthAnswer>>
+  /**
+   * What main last made room for, once it has (the answer is in): App.vue keeps a panel at its own
+   * height above that room, and shows its alerts in it.
+   */
+  readonly room: Readonly<ShallowRef<Space>>
 }
 
 export function usePillSpace(
@@ -68,12 +74,14 @@ export function usePillSpace(
   let toastsElement: HTMLElement | null | undefined
   let menuElement: Element | null = null
   const growth = shallowRef<PillGrowthAnswer>('down')
+  const room = shallowRef<Space>(NOTHING)
 
   const tell = (space: Space): Promise<void> =>
     bridge.setPillSpace(space).then(
       // A stand-in bridge (the component tests) answers nothing: the way stays what it was.
       (answer: { readonly growth?: PillGrowthAnswer } | undefined) => {
         if (answer?.growth !== undefined) growth.value = answer.growth
+        room.value = space
       },
       () => undefined,
     )
@@ -146,5 +154,5 @@ export function usePillSpace(
     })
   }
 
-  return { growth }
+  return { growth, room }
 }

@@ -65,6 +65,7 @@ export function describeMachine(snapshot: SnapshotFrom<typeof recordingMachine>)
     pausedAt,
     region: regionOfContext(context.region),
     micMuted: context.micMuted,
+    systemMuted: context.systemMuted,
   }
 }
 

@@ -40,6 +40,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useTheme } from '../../composables/useTheme.ts'
+import { VELOCITY_WINDOW_MS } from './knobMath.ts'
 import { PIN_MOTION_DEFAULTS, readPinMotion, type PinMotion } from './tokens.ts'
 import type { PinSize } from './types.ts'
 
@@ -216,13 +217,16 @@ function onPointerMove(event: PointerEvent): void {
   if (gesture.trail.length > 5) gesture.trail.shift()
 }
 
-// Where a released lever would come to rest: its angle plus the coast of its velocity.
-function landing(trail: readonly [number, number][]): number {
+// Where a released lever would come to rest: its angle plus the coast of its velocity. A pointer
+// that has stood still for VELOCITY_WINDOW_MS before the release has no velocity left, as the knob:
+// a slow drag that stops short of the middle springs back.
+function landing(trail: readonly [number, number][], releasedAt: number): number {
   const first = trail[0]
   const last = trail[trail.length - 1]
   if (first === undefined || last === undefined) return restingAngle()
   const seconds = (last[0] - first[0]) / 1000
-  const velocity = seconds > 0 ? (last[1] - first[1]) / seconds : 0
+  const still = releasedAt - last[0] >= VELOCITY_WINDOW_MS
+  const velocity = seconds > 0 && !still ? (last[1] - first[1]) / seconds : 0
   return last[1] + velocity * COAST_S
 }
 
@@ -246,7 +250,7 @@ function finish(event: PointerEvent, completed: boolean): void {
   if (!completed) return
   pointerSettled = true
   let next = model.value
-  if (done.dragging) next = landing(done.trail) > 0
+  if (done.dragging) next = landing(done.trail, event.timeStamp) > 0
   else if (releasedOver(event)) next = !next
   commit(next, true)
 }

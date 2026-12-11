@@ -43,7 +43,9 @@ import {
   pillShape,
   RESIZE_DURATION_MS,
   roundPillSpace,
+  withPillControls,
   withPillSpace,
+  type PillControlsMode,
   type PillGrowth,
   type PillSpace,
   type PopupLayout,
@@ -53,7 +55,7 @@ import {
 
 // The pop-up window of KEYREC (UI-05): the one window that is the face of the app. It is a frameless
 // panel that opens next to the tray icon, morphs between the sizes of docs/plan/BACKLOG.md ("Window
-// sizes") as the recording machine changes state, becomes the 248×48 pill while recording, and goes
+// sizes") as the recording machine changes state, becomes the 280×48 pill (392×48 with the controls kept open) while recording, and goes
 // away when the person clicks elsewhere. The module that starts it is src/main/modules/popup.ts. The
 // pieces: the table of sizes (./sizes.ts), the rules that differ per operating system
 // (./platform.ts), the geometry (./geometry.ts) and the animation (./animation.ts).
@@ -112,11 +114,12 @@ import {
 // as quick as the last one, and a page that does it again and again is left alone after a few times.
 // (A page that wants the pop-up hidden should ask main to hide it, which costs no window.)
 //
-// Room under the pill. The pill's window is 248×48, and two things show right under it: the ⋯ menu
-// (DESIGN_SPEC 4.4, Jornada 10), 200 wide, 8px under the pill and under the ⋯, and the warnings of a
-// recording that runs (Jornada 12), as wide as the pill (280) and 12px under it (DESIGN_SPEC 3.7). The page measures both and says how
-// high they are (`recording.setPillSpace`); the window then grows by the gap and that height (to the
-// toast's 280px for toasts), so the pill does not move, and shrinks back when they are gone. It grows
+// Room under the pill. The pill's window is 280×48 (392×48 with the controls kept open, the setting
+// `pill.controls`), and two things show right under it: the ⋯ menu (DESIGN_SPEC 4.4, Jornada 10),
+// 224 wide, 8px under the pill and under the ⋯, and the warnings of a recording that runs (Jornada
+// 12), as wide as the pill and 12px under it (DESIGN_SPEC 3.7). The page measures both and says how
+// high they are (`recording.setPillSpace`); the window then grows by the gap and that height (never
+// wider than the pill), so the pill does not move, and shrinks back when they are gone. It grows
 // down while the pill is in the upper half of its work area and up once the pill is in the lower half
 // (geometry.ts, `pillGrowth`): then the window's top moves up by what it grows, the menu and the
 // toasts show above the pill, and the answer to `recording.setPillSpace` says `up`, so that the page
@@ -313,10 +316,10 @@ export class PopupManager {
    * and the pill stays where it is. A panel keeps its size.
    */
   setPillSpace(space: PillSpace): void {
-    // A panel has no room to make: numbers that come late, after the pill, are dropped.
+    // A panel has no menu under it (a late number from the pill is dropped), only its alerts.
     const pill = layoutFor(this.currentState).form === 'pill'
     const menu = pill ? roundPillSpace(space.menu) : 0
-    const toasts = pill ? roundPillSpace(space.toasts) : 0
+    const toasts = roundPillSpace(space.toasts)
     if (menu === this.underPill.menu && toasts === this.underPill.toasts) return
     // The way the window grows is decided as the room opens, from where the pill is now, and kept
     // while it stays open, so that a menu does not jump from one side of the pill to the other.
@@ -325,7 +328,7 @@ export class PopupManager {
     if (opening && this.hasRoom()) this.growth = this.growthAt(this.pillPlace())
     const win = this.alive()
     const layout = this.layout()
-    if (win === undefined || layout.form !== 'pill') return
+    if (win === undefined) return
     if (win.isVisible() && this.anchor !== undefined) {
       const display = this.displayOfAnchor(this.anchor)
       this.moveTo(clampInto(this.boundsAt(this.anchor, layout), display.workArea), false)
@@ -362,15 +365,30 @@ export class PopupManager {
    */
   private boundsAt(anchor: Point, layout: PopupLayout): Rectangle {
     const offset =
-      layout.form === 'pill'
-        ? pillOffset(layoutFor(this.currentState), this.underPill, this.growth)
-        : 0
+      layout.form === 'pill' ? pillOffset(this.stateLayout(), this.underPill, this.growth) : 0
     return boundsFor({ x: anchor.x, y: anchor.y - offset }, layout)
   }
 
   /** The layout of the current state, with the room for the menu and the toasts under the pill. */
   private layout(): PopupLayout {
-    return withPillSpace(layoutFor(this.currentState), this.underPill)
+    return withPillSpace(this.stateLayout(), this.underPill)
+  }
+
+  /**
+   * The layout of the current state, with the pill as wide as `pill.controls` says: 392 with the
+   * controls kept open, 280 otherwise (DESIGN_SPEC 4.4).
+   */
+  private stateLayout(controls: PillControlsMode = this.pillControls()): PopupLayout {
+    return withPillControls(layoutFor(this.currentState), controls)
+  }
+
+  private pillControls(): PillControlsMode {
+    try {
+      return this.deps.settings().get().pill.controls
+    } catch {
+      // Before the settings service exists (the `ready` phase), the pill is compact.
+      return 'compact'
+    }
   }
 
   /** The state the window was last told about. `idle` until `setState` says otherwise. */
@@ -491,6 +509,7 @@ export class PopupManager {
           this.applyProtection(win)
         }
         if (next.window.pillEdge !== previous.window.pillEdge) this.onPillEdgeChanged()
+        if (next.pill.controls !== previous.pill.controls) this.onPillControlsChanged()
       }),
     )
   }
@@ -667,8 +686,13 @@ export class PopupManager {
   setState(state: PopupState): void {
     const previous = this.layout()
     this.currentState = state
-    // The menu and the toasts under the pill go with it: a panel draws them inside itself.
-    if (layoutFor(state).form !== 'pill') this.underPill = NO_PILL_SPACE
+    // The pill's menu goes with it. The alerts stay: a panel shows them under itself too (3.7),
+    // and the page sends their new height when they move to the other form's host.
+    if (layoutFor(state).form !== 'pill' && this.underPill.menu > 0)
+      this.underPill =
+        this.underPill.toasts > 0
+          ? Object.freeze({ menu: 0, toasts: this.underPill.toasts })
+          : NO_PILL_SPACE
     const layout = this.layout()
     const win = this.alive()
     if (win === undefined) {
@@ -740,7 +764,8 @@ export class PopupManager {
     let anchor: Point
     let chosen = false
     if (layout.form === 'panel') {
-      anchor = centreAnchor(display.workArea, layout)
+      // Centred by the panel itself: the alerts under it do not move it up.
+      anchor = centreAnchor(display.workArea, this.stateLayout())
     } else {
       ;({ anchor, chosen } = this.pillHome(display))
       this.growth = this.growthAt(anchor)
@@ -849,7 +874,7 @@ export class PopupManager {
    */
   private applyShape(win: BrowserWindow): void {
     if (this.deps.host.platform === 'darwin') return
-    const rects = pillShape(layoutFor(this.currentState), this.underPill, this.growth)
+    const rects = pillShape(this.stateLayout(), this.underPill, this.growth)
     const key = rects.length === 0 ? undefined : JSON.stringify(rects)
     if (key === this.shape) return
     this.shape = key
@@ -972,6 +997,20 @@ export class PopupManager {
    * `window.pillEdge` changed: a visible pill that nobody placed goes to the new edge at once, without
    * a morph. A pill a person dragged stays where it is, and a panel is not a pill.
    */
+  /**
+   * "Keep controls open" was checked or collapsed (DESIGN_SPEC 4.4, direction C): the pill widens to
+   * 392 or narrows to 280 at the same height, keeping its centre (the anchor is the middle of its top
+   * edge), clamped to the work area. The window changes at once; the page draws the widening.
+   */
+  private onPillControlsChanged(): void {
+    const win = this.alive()
+    if (win === undefined || layoutFor(this.currentState).form !== 'pill') return
+    this.applyShape(win)
+    if (!win.isVisible() || this.anchor === undefined) return
+    const display = this.displayOfAnchor(this.anchor)
+    this.moveTo(clampInto(this.boundsAt(this.anchor, this.layout()), display.workArea), false)
+  }
+
   private onPillEdgeChanged(): void {
     const win = this.alive()
     if (win === undefined || !win.isVisible() || this.anchor === undefined) return
@@ -1008,7 +1047,7 @@ export class PopupManager {
     const display = this.displayOfAnchor(this.anchor)
     // Not `home`: a place that could not be cleared above must not be used again.
     if (layout.form === 'panel') {
-      this.anchor = centreAnchor(display.workArea, layout)
+      this.anchor = centreAnchor(display.workArea, this.stateLayout())
     } else {
       this.anchor = this.pillDefault(display)
       this.growth = this.growthAt(this.anchor)

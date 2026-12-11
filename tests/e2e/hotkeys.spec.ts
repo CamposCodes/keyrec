@@ -35,7 +35,9 @@ interface Entry {
 
 interface Snapshot {
   readonly platform: string
-  readonly hotkeys: Readonly<Record<'startStop' | 'pause' | 'marker' | 'showHide', Entry>>
+  readonly hotkeys: Readonly<
+    Record<'startStop' | 'pause' | 'marker' | 'micMute' | 'showHide', Entry>
+  >
   readonly suspended: boolean
   readonly notes: readonly string[]
 }
@@ -61,8 +63,9 @@ interface PopupHandle {
   isVisible(): boolean
 }
 
-const { startStop, pause, marker, showHide } = DEFAULT_HOTKEYS
-const DEFAULTS = [startStop, pause, marker, showHide]
+const { startStop, pause, marker, micMute, showHide } = DEFAULT_HOTKEYS
+// The order of registration, Mute mic (DESIGN_SPEC 4.4, Ctrl+Shift+U) included.
+const DEFAULTS = [startStop, pause, marker, micMute, showHide]
 const REBOUND = 'CommandOrControl+Alt+P'
 
 function status(page: Page): Promise<Snapshot> {
@@ -157,6 +160,7 @@ test.describe('HK-01: the default hotkeys', () => {
       startStop: { accelerator: startStop, state: 'registered' },
       pause: { accelerator: pause, state: 'registered' },
       marker: { accelerator: marker, state: 'registered' },
+      micMute: { accelerator: micMute, state: 'registered' },
       showHide: { accelerator: showHide, state: 'registered' },
     })
     expect(snapshot).toMatchObject({ suspended: false, notes: [] })
@@ -169,7 +173,7 @@ test.describe('HK-02: the hotkeys work while the pop-up is hidden', () => {
     app,
     seams,
   }) => {
-    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(4)
+    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(DEFAULTS.length)
     await hidePopup(app)
     await expect.poll(() => isVisible(app)).toBe(false)
 
@@ -185,19 +189,25 @@ test.describe('HK-02: the hotkeys work while the pop-up is hidden', () => {
     seams,
     userDataDir,
   }) => {
-    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(4)
+    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(DEFAULTS.length)
     await hidePopup(app)
     await expect.poll(() => isVisible(app)).toBe(false)
 
-    for (const id of ['start-stop', 'pause', 'marker']) {
+    // Pause and Marker act on a recording, and with none they do nothing: the pop-up stays hidden.
+    for (const id of ['pause', 'marker']) {
       expect(await seams.hotkeys.trigger(id)).toMatchObject({ delivered: true })
     }
-
     await expect
       .poll(() => pressedActions(userDataDir), { message: 'the manager logs each press' })
-      .toEqual(['startStop', 'pause', 'marker'])
-    // They are about a recording, so they do not show the pop-up.
+      .toEqual(['pause', 'marker'])
     expect(await isVisible(app)).toBe(false)
+
+    // Start/Stop starts one, and the state it leads to (the countdown, or Error when the start fails)
+    // shows the pop-up by itself (revealOnEnter), so its visibility is not checked here.
+    expect(await seams.hotkeys.trigger('start-stop')).toMatchObject({ delivered: true })
+    await expect
+      .poll(() => pressedActions(userDataDir), { message: 'the manager logs each press' })
+      .toEqual(['pause', 'marker', 'startStop'])
   })
 })
 
@@ -208,7 +218,7 @@ test.describe('HK-03: a conflict is surfaced to the settings', () => {
     seams,
     popup,
   }) => {
-    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(3)
+    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(DEFAULTS.length - 1)
 
     const snapshot = await status(popup)
     expect(snapshot.hotkeys.marker).toEqual({ accelerator: marker, state: 'conflict' })
@@ -216,7 +226,7 @@ test.describe('HK-03: a conflict is surfaced to the settings', () => {
     expect(snapshot.hotkeys.pause.state).toBe('registered')
     expect(snapshot.hotkeys.showHide.state).toBe('registered')
     expect((await savedHotkeys(popup)).marker).toBe(marker)
-    expect(await seams.hotkeys.registered()).toEqual([startStop, pause, showHide])
+    expect(await seams.hotkeys.registered()).toEqual([startStop, pause, micMute, showHide])
     // Nothing runs for a hotkey that the system did not give.
     expect(await seams.hotkeys.trigger('marker')).toMatchObject({
       delivered: false,
@@ -230,7 +240,7 @@ test.describe('HK-03: a conflict found while rebinding', () => {
     seams,
     popup,
   }) => {
-    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(4)
+    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(DEFAULTS.length)
     await listenForChanges(popup)
     await seams.hotkeys.setConflicts([REBOUND])
 
@@ -263,13 +273,13 @@ test.describe('HK-04: a rebinding', () => {
     popup,
     relaunch,
   }) => {
-    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(4)
+    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(DEFAULTS.length)
 
     expect(await rebind(popup, { pause: REBOUND })).toBeNull()
 
     await expect
       .poll(() => seams.hotkeys.registered())
-      .toEqual([startStop, marker, showHide, REBOUND])
+      .toEqual([startStop, marker, micMute, showHide, REBOUND])
     expect((await status(popup)).hotkeys.pause).toEqual({
       accelerator: REBOUND,
       state: 'registered',
@@ -282,7 +292,7 @@ test.describe('HK-04: a rebinding', () => {
 
     await expect
       .poll(() => seams.hotkeys.registered())
-      .toEqual([startStop, REBOUND, marker, showHide])
+      .toEqual([startStop, REBOUND, marker, micMute, showHide])
     expect((await savedHotkeys(again.popup)).pause).toBe(REBOUND)
     expect((await status(again.popup)).hotkeys.pause).toEqual({
       accelerator: REBOUND,
@@ -291,7 +301,7 @@ test.describe('HK-04: a rebinding', () => {
   })
 
   test('can swap two hotkeys in one change', async ({ seams, popup }) => {
-    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(4)
+    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(DEFAULTS.length)
 
     expect(await rebind(popup, { startStop: pause, pause: startStop })).toBeNull()
 
@@ -334,7 +344,7 @@ test.describe('HK-06: a combination that cannot be had is refused', () => {
     seams,
     popup,
   }) => {
-    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(4)
+    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(DEFAULTS.length)
 
     expect(await rebind(popup, { pause: 'Nope' })).toContain('IPC_E_PAYLOAD')
     expect(await rebind(popup, { pause: 'R' })).toContain('IPC_E_PAYLOAD')
@@ -350,7 +360,7 @@ test.describe('HK-06: a combination that cannot be had is refused', () => {
     seams,
     popup,
   }) => {
-    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(4)
+    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(DEFAULTS.length)
 
     // `CmdOrCtrl` is `CommandOrControl`: one combination, two spellings.
     const refusal = await rebind(popup, { pause: 'cmdorctrl+shift+r' })
@@ -365,7 +375,7 @@ test.describe('HK-06: a combination that cannot be had is refused', () => {
     seams,
     popup,
   }) => {
-    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(4)
+    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(DEFAULTS.length)
 
     // The settings keep `Control` and `CommandOrControl` apart, because on a Mac they are two keys. On
     // Windows and Linux they are one, and only registering it can tell.
@@ -385,7 +395,7 @@ test.describe('typing a new combination', () => {
     seams,
     popup,
   }) => {
-    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(4)
+    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(DEFAULTS.length)
 
     expect(await suspend(popup)).toMatchObject({ suspended: true })
     expect(await seams.hotkeys.suspended()).toBe(true)
@@ -417,7 +427,7 @@ test.describe('FR-11: a second copy of the app', () => {
     seams,
     userDataDir,
   }) => {
-    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(4)
+    await expect.poll(() => seams.hotkeys.registered()).toHaveLength(DEFAULTS.length)
     await hidePopup(app)
     await expect.poll(() => isVisible(app)).toBe(false)
     const executable = await app.evaluate(() => process.execPath)

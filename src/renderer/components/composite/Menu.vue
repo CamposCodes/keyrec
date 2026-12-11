@@ -85,6 +85,8 @@ interface Row {
   readonly label: string
   readonly role: ItemRole
   readonly checked: boolean | undefined
+  /** The ✓ at the right, in the place of a shortcut hint, instead of a column at the left. */
+  readonly checkAtEnd: boolean
   readonly icon: IconName | undefined
   readonly shortcut: string | undefined
   readonly keyshortcuts: string | undefined
@@ -101,6 +103,7 @@ const rows = computed<Row[]>(() =>
         label: '',
         role: 'menuitem',
         checked: undefined,
+        checkAtEnd: false,
         icon: undefined,
         shortcut: undefined,
         keyshortcuts: undefined,
@@ -116,6 +119,7 @@ const rows = computed<Row[]>(() =>
         label: entry.label,
         role: entry.type === 'checkbox' ? 'menuitemcheckbox' : 'menuitemradio',
         checked: entry.checked,
+        checkAtEnd: entry.checkAt === 'end',
         icon: undefined,
         shortcut: entry.shortcut,
         keyshortcuts: entry.keyshortcuts,
@@ -129,6 +133,7 @@ const rows = computed<Row[]>(() =>
       label: entry.label,
       role: 'menuitem',
       checked: undefined,
+      checkAtEnd: false,
       icon: entry.icon,
       shortcut: entry.shortcut,
       keyshortcuts: entry.keyshortcuts,
@@ -139,7 +144,10 @@ const rows = computed<Row[]>(() =>
 
 // With one on-off entry or radio entry in the menu, every entry gets the column of the check mark,
 // so that the labels line up.
-const hasChecks = computed(() => rows.value.some((row) => row.checked !== undefined))
+// An entry whose ✓ sits at the right (`checkAt: 'end'`) needs no column.
+const hasChecks = computed(() =>
+  rows.value.some((row) => row.checked !== undefined && !row.checkAtEnd),
+)
 
 // ---------------------------------------------------------------------------------------------
 // focus
@@ -296,10 +304,12 @@ function choose(row: Row, event: MouseEvent): void {
 }
 
 // Moving over an entry moves the focus to it, so the pointer and the keys share one highlight. An
-// entry that is disabled takes the highlight away instead.
+// entry that is disabled takes the highlight away instead. It listens to pointermove, not
+// pointerenter: a menu that opens under a pointer standing still gets a pointerenter, and that must
+// not take the focus from the first entry of a keyboard opening.
 function onItemEnter(event: PointerEvent): void {
   const item = event.currentTarget
-  if (!(item instanceof HTMLElement)) return
+  if (!(item instanceof HTMLElement) || item === document.activeElement) return
   if (item.getAttribute('aria-disabled') === 'true') popup.value?.focus({ preventScroll: true })
   else item.focus({ preventScroll: true })
 }
@@ -339,13 +349,16 @@ function onMenuLeave(): void {
           :aria-disabled="row.disabled ? 'true' : undefined"
           :aria-keyshortcuts="row.keyshortcuts"
           @click="choose(row, $event)"
-          @pointerenter="onItemEnter"
+          @pointermove="onItemEnter"
         >
           <span v-if="hasChecks" class="kr-menu__check" aria-hidden="true">
             <Icon v-if="row.checked === true" name="check" :size="14" />
           </span>
           <Icon v-if="row.icon !== undefined" class="kr-menu__icon" :name="row.icon" :size="14" />
           <span class="kr-menu__label">{{ row.label }}</span>
+          <span v-if="row.checkAtEnd" class="kr-menu__check-end" aria-hidden="true">
+            <Icon v-if="row.checked === true" name="check" :size="13" />
+          </span>
           <span v-if="row.shortcut !== undefined" class="kr-menu__shortcut" aria-hidden="true">{{
             row.shortcut
           }}</span>
@@ -405,7 +418,9 @@ function onMenuLeave(): void {
 }
 
 .kr-menu:focus {
-  outline: none;
+  /* No focus ring on the list itself (its entries light up instead), but the contrast outline of
+     prefers-contrast and forced colors stays: a menu opened by a pointer has the focus. */
+  outline: var(--outline-contrast);
 }
 
 /* A long list (the languages of a Select) scrolls with the thin scrollbar of the transcript: 6px and
@@ -473,6 +488,16 @@ function onMenuLeave(): void {
   flex: none;
   place-items: center;
   inline-size: 14px;
+}
+
+/* A ✓ at the right (DESIGN_SPEC 3.6, "Keep controls open"): 13px, where a hint would sit, only
+   while checked. */
+.kr-menu__check-end {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 13px;
+  margin-inline-start: auto;
 }
 
 /* The hint on the right: type.mono in text-secondary (DESIGN_SPEC 6, v1.1: small text stays at AA). */

@@ -110,7 +110,15 @@ it('publishes the confirmed region as its rectangle, kept in Idle, and null once
       scaleFactor: 1.5,
     },
   })
-  expect(getRecordingSnapshot().region).toEqual({ x: 40, y: 20, width: 640, height: 360 })
+  expect(getRecordingSnapshot().region).toEqual({
+    x: 40,
+    y: 20,
+    width: 640,
+    height: 360,
+    displayId: 9,
+    displayWidth: 1920,
+    displayHeight: 1080,
+  })
   actor.send({ type: 'back' })
   expect(getRecordingSnapshot()).toMatchObject({
     state: 'idle',

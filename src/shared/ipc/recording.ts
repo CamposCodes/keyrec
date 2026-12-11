@@ -43,13 +43,29 @@ export type RecordingSource = z.infer<typeof sourceSchema>
 
 const wallClock = z.number().nonnegative()
 
-/** The confirmed region of the snapshot: its rectangle on its display, in physical pixels. */
-const regionSchema = z.strictObject({
-  x: z.int().nonnegative(),
-  y: z.int().nonnegative(),
-  width: z.int().positive(),
-  height: z.int().positive(),
-})
+/**
+ * The confirmed region of the snapshot: its rectangle on its display, in physical pixels, and the
+ * display it was chosen on: `displayId` is its `Display.id` (null for a still frame, see
+ * `CaptureRegion`), `displayWidth` and `displayHeight` its size in the same physical pixels as the
+ * rectangle. The three are optional: a region from before they existed has none, and the preview
+ * then estimates the display (see `regionPreviewOf`). The size comes as a pair or not at all.
+ */
+export const regionSchema = z
+  .strictObject({
+    x: z.int().nonnegative(),
+    y: z.int().nonnegative(),
+    width: z.int().positive(),
+    height: z.int().positive(),
+    displayId: z.int().nullable().optional(),
+    displayWidth: z.int().positive().max(65536).optional(),
+    displayHeight: z.int().positive().max(65536).optional(),
+  })
+  .refine(
+    (region) => (region.displayWidth === undefined) === (region.displayHeight === undefined),
+    {
+      error: 'displayWidth and displayHeight come together',
+    },
+  )
 export type RecordingRegion = z.infer<typeof regionSchema>
 
 const snapshotSchema = z.strictObject({
@@ -68,6 +84,16 @@ const snapshotSchema = z.strictObject({
   region: regionSchema.nullable(),
   /** Whether the microphone of the recording that runs is muted (`recording.setMicMuted`). */
   micMuted: z.boolean(),
+  /** Whether the system audio of the recording that runs is muted (`recording.setSystemMuted`). */
+  systemMuted: z.boolean(),
+  /**
+   * Whether the recording that runs has a microphone that still works: false when the mic was off in
+   * Idle or went away (Jornada 12). The pill's mic button is then "unavailable" (DESIGN_SPEC 4.4).
+   * True while nothing records.
+   */
+  micAvailable: z.boolean(),
+  /** Whether the recording that runs has system audio (Mute system acts on it). True while nothing records. */
+  systemAvailable: z.boolean(),
 })
 export type RecordingSnapshot = z.infer<typeof snapshotSchema>
 
@@ -131,6 +157,16 @@ export const contract = defineContract({
       response: z.void(),
     },
     /**
+     * Mute system of the pill (its ⋯ menu, or the controls kept open, DESIGN_SPEC 4.4): silences the
+     * system audio of the recording that runs, or brings it back, like `recording.setMicMuted` for the
+     * microphone. The snapshot says it in `systemMuted`. Does nothing when nothing records or the
+     * recording has no system audio.
+     */
+    'recording.setSystemMuted': {
+      request: z.strictObject({ muted: z.boolean() }),
+      response: z.void(),
+    },
+    /**
      * Add marker of the ⋯ menu: writes a marker into the manifest of the recording that runs, at the
      * time of the media (pauses left out). Answers that time in milliseconds, or `null` when nothing
      * records.
@@ -169,6 +205,11 @@ export const contract = defineContract({
     'recording.changed': { payload: snapshotSchema },
     'recording.levels': { payload: levelsSchema },
     'recording.warning': { payload: warningSchema },
+    /**
+     * A marker added by the global hotkey `hotkeys.marker` (DESIGN_SPEC 5, Ctrl+Shift+M): its time in
+     * the media, for the pill to flash it as it does for Add marker of the ⋯ menu (4.4).
+     */
+    'recording.marker': { payload: z.strictObject({ atMs: z.int().nonnegative() }) },
   },
 })
 
@@ -187,6 +228,9 @@ const idle: RecordingSnapshot = {
   source: { kind: 'screen', id: null },
   region: null,
   micMuted: false,
+  systemMuted: false,
+  micAvailable: true,
+  systemAvailable: true,
 }
 export const samples = defineSamples(contract, {
   'recording.getSnapshot': { valid: [undefined], invalid: [null, {}, 'idle'] },
@@ -216,6 +260,10 @@ export const samples = defineSamples(contract, {
   'recording.setMicMuted': {
     valid: [{ muted: true }, { muted: false }],
     invalid: [null, {}, true, { muted: 'yes' }, { muted: true, track: 'mic' }],
+  },
+  'recording.setSystemMuted': {
+    valid: [{ muted: true }, { muted: false }],
+    invalid: [null, {}, false, { muted: 1 }, { muted: true, track: 'system' }],
   },
   'recording.addMarker': { valid: [undefined], invalid: [null, {}, 1000] },
   'recording.discard': { valid: [undefined], invalid: [null, {}, 'all'] },
@@ -251,6 +299,10 @@ export const samples = defineSamples(contract, {
       { tab: { rms: 0, peak: 0 } },
     ],
   },
+  'recording.marker': {
+    valid: [{ atMs: 0 }, { atMs: 767_000 }],
+    invalid: [null, {}, { atMs: -1 }, { atMs: 1.5 }, { atMs: 1000, extra: true }],
+  },
   'recording.warning': {
     valid: [
       { kind: 'lowDisk', minutesLeft: 8 },
@@ -283,6 +335,32 @@ export const samples = defineSamples(contract, {
         source: { kind: 'region', id: null },
         region: { x: 40, y: 20, width: 640, height: 360 },
       },
+      {
+        ...idle,
+        source: { kind: 'region', id: null },
+        region: {
+          x: 40,
+          y: 20,
+          width: 640,
+          height: 360,
+          displayId: 9,
+          displayWidth: 2560,
+          displayHeight: 1440,
+        },
+      },
+      {
+        ...idle,
+        source: { kind: 'region', id: null },
+        region: {
+          x: 0,
+          y: 0,
+          width: 640,
+          height: 360,
+          displayId: null,
+          displayWidth: 1280,
+          displayHeight: 720,
+        },
+      },
       { ...idle, state: 'done', recordingId: '0b7e4c52-5a58-4b0a-9a35-2d6f6f3c1a11' },
       {
         ...idle,
@@ -303,7 +381,13 @@ export const samples = defineSamples(contract, {
       { ...idle, micMuted: 'yes' },
       { ...idle, region: { x: 0, y: 0, width: 0, height: 360 } },
       { ...idle, region: { x: 1.5, y: 0, width: 640, height: 360 } },
-      { ...idle, region: { x: 0, y: 0, width: 640, height: 360, displayId: 1 } },
+      { ...idle, region: { x: 0, y: 0, width: 640, height: 360, displayId: '1' } },
+      { ...idle, region: { x: 0, y: 0, width: 640, height: 360, displayWidth: 1920 } },
+      {
+        ...idle,
+        region: { x: 0, y: 0, width: 640, height: 360, displayWidth: 0, displayHeight: 9 },
+      },
+      { ...idle, region: { x: 0, y: 0, width: 640, height: 360, scaleFactor: 1 } },
     ],
   },
 })

@@ -26,6 +26,7 @@ import { useRecording } from '../composables/useRecording'
 import { usePopupContext } from '../composables/usePopupContext'
 import { unavailableReason } from '../composables/unavailable'
 import { useT } from '../i18n'
+import { regionPreviewOf } from './regionPreview'
 
 const t = useT()
 const { snapshot, send, chooseSource } = useRecording()
@@ -67,25 +68,16 @@ const source = computed<SourceKind>({
   get: () => snapshot.value.source.kind,
   set: () => undefined,
 })
-// The display the kept area is drawn on (see the top of this file): the first one listed.
-const regionTile = computed(() => sources.value.find((item) => item.kind === 'screen') ?? null)
-
+// The display the kept area is drawn on: the one it was chosen on, else the first one listed
+// (a region from before it named its display; see `regionPreviewOf`).
 const region = computed<SourceRegionPreview | null>(() => {
   const area = snapshot.value.region
-  const tile = regionTile.value
-  if (snapshot.value.source.kind !== 'region' || area === null || tile === null) return null
-  const ratio = window.devicePixelRatio || 1
-  const width = Math.max(window.screen.width * ratio, area.x + area.width, 1)
-  const height = Math.max(window.screen.height * ratio, area.y + area.height, 1)
-  return {
-    tileId: tile.id,
-    x: area.x / width,
-    y: area.y / height,
-    width: area.width / width,
-    height: area.height / height,
-    aspect: width / height,
-    size: `${String(area.width)} × ${String(area.height)}`,
-  }
+  if (snapshot.value.source.kind !== 'region' || area === null) return null
+  return regionPreviewOf(area, sources.value, {
+    width: window.screen.width,
+    height: window.screen.height,
+    ratio: window.devicePixelRatio,
+  })
 })
 
 const sourceId = computed<string | null>({

@@ -26,6 +26,24 @@ describe('IconButton', () => {
     expect(wrapper.text()).toBe('')
   })
 
+  it('is a plain command with no aria-pressed unless it is given the toggle form', () => {
+    const { wrapper } = mountWithApp(IconButton, { props: { label: 'Settings' } })
+    expect(wrapper.attributes('aria-pressed')).toBeUndefined()
+    expect(wrapper.classes()).not.toContain('kr-icon-button--toggle')
+  })
+
+  it('has a toggle form whose state is in aria-pressed, never in its label (3.9)', async () => {
+    const { wrapper } = mountWithApp(IconButton, {
+      props: { label: 'Mute microphone', pressed: false },
+    })
+    expect(wrapper.attributes('aria-pressed')).toBe('false')
+    expect(wrapper.classes()).toContain('kr-icon-button--toggle')
+
+    await wrapper.setProps({ pressed: true })
+    expect(wrapper.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.attributes('aria-label')).toBe('Mute microphone')
+  })
+
   it('follows a change of its label', async () => {
     const { wrapper } = mountWithApp(IconButton, { props: { label: 'Settings' } })
 

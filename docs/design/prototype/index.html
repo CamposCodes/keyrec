@@ -321,7 +321,8 @@ button { font: inherit; color: inherit; }
 /* window sizes (4.x). Width is fixed at 360 for every panel state */
 .popup--idle { height: 220px; } .popup--sources { height: 428px; } .popup--countdown { height: 220px; }
 .popup--processing { height: 200px; } .popup--done { height: 480px; } .popup--settings { height: 520px; } .popup--permissions { height: 368px; }
-.popup--pill { width: 248px; height: 48px; border-radius: var(--r-pill); }
+.popup--pill { width: 280px; height: 48px; border-radius: var(--r-pill); }
+.popup--pill.is-open { width: 392px; }   /* Keep controls open (4.4, direction C): same row, height never changes */
 .popup--pill .pbody { flex-direction: row; align-items: center; gap: 8px; padding: 8px 12px; }
 @media (prefers-reduced-transparency: reduce) {
   .popup { background: var(--surface-popup-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -538,8 +539,7 @@ mark.hit { background: rgba(255,180,60,.4); color: inherit; border-radius: 2px; 
 [data-motion="reduced"] .blink { animation: none; }
 .pstate { font: 500 10px/12px var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--meter-mid); }
 [data-t="light"] .pstate { color: #B26A00; }
-.pill-more { width: 24px; margin-left: -2px; }
-.pill-more.ibtn { width: 24px; height: 28px; }
+.pill-more.ibtn, .pill-collapse.ibtn { width: 28px; height: 28px; }
 
 /* Countdown digit */
 .digit-in { animation: digitIn 300ms var(--e-spring) both; }
@@ -636,7 +636,18 @@ mark.hit { background: rgba(255,180,60,.4); color: inherit; border-radius: 2px; 
 .s-count .cdrow .t-body { color: var(--text-2); }
 .s-count .cdrow .t-caption { color: var(--text-3); }
 
-/* ---- 04 Recording / 05 Paused: pill 248x48, padding 8/12 (cap 32 incl. wall + 8 + 8 = 48) ---- */
+/* ---- 04 Recording / 05 Paused: pill 280x48 (392x48 with the controls kept open), padding 0 16, caps 30 (4.4) ---- */
+/* Mic mute (4.4, 2026-12-06): flat IconButton in the toggle form of 3.9, 4px after the meter; muted = sunk */
+.ibtn.pill-tgl[aria-pressed="true"] { background: var(--surface-sunken); box-shadow: inset 0 1px 2px rgba(0,0,0,.18); color: var(--text-1); }
+.ibtn.pill-tgl:disabled { opacity: .4; cursor: default; }
+.s-rec > .meter + .pill-mic, .s-pause > .meter + .pill-mic { margin-left: -2px; }
+.pill-ctl { display: flex; align-items: center; gap: 6px; margin-left: 4px; }
+.pill-ctl > * { flex: none; }
+.pill-ctl[hidden], .pill-collapse[hidden], .pill-more[hidden] { display: none; }
+.pill-sep { width: 1px; height: 16px; background: var(--border-hairline); box-shadow: inset 0 0 0 100px var(--border-hairline); }
+.menu--pill { width: 224px; }   /* the Windows hint does not fit in 200 */
+.mi[role="menuitemcheckbox"] .ic--chk { margin-left: auto; width: 13px; height: 13px; visibility: hidden; }
+.mi[aria-checked="true"] .ic--chk { visibility: visible; }
 
 /* ---- 06 Processing 360x200 ---- */
 .s-proc .hdr { margin-bottom: 0; }
@@ -858,17 +869,15 @@ mark.hit { background: rgba(255,180,60,.4); color: inherit; border-radius: 2px; 
 .menu--pop { animation: toastIn var(--d-base) var(--e-out) both; }
 [data-motion="reduced"] .menu--pop { animation: fade120 120ms linear both; }
 .screen:focus { outline: none; }
-/* recording pill fit (v1.1): gap 6, children never shrink, caps 30px, menu button 24px, meter 38px.
+/* recording pill fit: gap 6, children never shrink, caps 30px, ⋯ button 28px (the hit target minimum), meter 38px.
    Padding 0 16 at both ends (2026-12-08, DESIGN_SPEC 4.4): the end controls sit in the curve of the 24px end radius
-   and their focus rings stay inside the pill. The trailing pause/resume cap goes to the end by an auto margin. */
+   and their focus rings stay inside the pill. The lit [■] goes to the far right by an auto margin. */
 .pbody.s-rec, .pbody.s-pause { flex-direction: row; align-items: center; gap: 6px; padding: 0 16px; }
-.s-rec > .cap--neutral, .s-pause > .cap--neutral { margin-left: auto; }
+.s-rec > .cap--red, .s-pause > .cap--red { margin-left: auto; }   /* [■] at the far end by an auto margin, not a spacer */
 .s-rec > *, .s-pause > * { flex: none; }
 .s-rec .cap--sm, .s-pause .cap--sm { --size: 30px; }
 .s-rec .cap--sm .cap__dish, .s-pause .cap--sm .cap__dish { padding: 0 3px; }
 .s-rec .recdot { margin-right: 2px; }
-.s-rec .pill-more, .s-pause .pill-more { width: 24px; margin-left: 0; }
-.pbody.s-pause .pill-spacer { flex: 1 1 0; min-width: 0; }
 [data-motion="reduced"] .s-pause .timer { opacity: .5; }
 .s-count .digit-box .cap__legend { font: 300 28px/1 var(--f-key); letter-spacing: 0; }
 .pbody.s-count { align-items: center; padding-top: 52px; }
@@ -1049,7 +1058,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();</script>
 </head>
 <body>
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></symbol><symbol id="i-mic-off" viewBox="0 0 24 24"><line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></symbol><symbol id="i-volume-2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol><symbol id="i-volume-x" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol><symbol id="i-app-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></symbol><symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol><symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol><symbol id="i-file-video" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m10 11 5 3-5 3Z"/></symbol></defs></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="i-chevrons-right-left" viewBox="0 0 24 24"><path d="m20 17-5-5 5-5"/><path d="m4 17 5-5-5-5"/></symbol><symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></symbol><symbol id="i-mic-off" viewBox="0 0 24 24"><line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></symbol><symbol id="i-volume-2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol><symbol id="i-volume-x" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol><symbol id="i-app-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></symbol><symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol><symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol><symbol id="i-file-video" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m10 11 5 3-5 3Z"/></symbol></defs></svg>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
   <div class="bar__brand"><b>KEYREC</b><span>Pop-up prototype · spec v1.4</span></div>
@@ -1180,28 +1189,34 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       <div class="stack">
         <!-- 04 Recording -->
         <figure class="frame" id="f-recording">
-          <figcaption class="flabel"><b>04 Recording</b><span class="dim">pill 248 × 48</span><span class="fn" data-n="04 Recording"></span></figcaption>
+          <figcaption class="flabel"><b>04 Recording</b><span class="dim">pill 280 × 48</span><span class="fn" data-n="04 Recording"></span></figcaption>
           <div class="fbox fbox--pill"><div class="popup popup--pill">
             <div class="pbody s-rec" data-screen="recording">
-              <button class="cap cap--sm cap--red is-lit" type="button" aria-label="Stop recording" data-go="processing"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg class="ic ic--fill" aria-hidden="true" focusable="false"><use href="#i-stop"/></svg></span></span></span></button>
+              <button class="cap cap--sm cap--neutral" type="button" aria-label="Pause" data-go="paused"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" fill="currentColor"><rect x="1.5" y="1" width="2.5" height="8" rx=".6"/><rect x="6" y="1" width="2.5" height="8" rx=".6"/></svg></span></span></span></button>
+              <button type="button" class="ibtn pill-more" aria-label="More" aria-haspopup="menu" aria-expanded="false" data-act="menu"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></button>
+              <button type="button" class="ibtn pill-collapse" aria-label="Collapse controls" title="Collapse controls" aria-expanded="true" aria-controls="pill-ctl-r" data-act="collapse" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chevrons-right-left"/></svg></button>
               <span class="timer" role="timer" aria-live="off" aria-label="Elapsed time" data-timer>00<span class="c">:</span>12<span class="c">:</span>47</span>
               <span class="meter m8 pill" role="meter" aria-label="Audio level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="63"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>
-              <button class="cap cap--sm cap--neutral" type="button" aria-label="Pause" data-go="paused"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg class="ic ic--fill" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg></span></span></span></button>
-              <button type="button" class="ibtn pill-more" aria-label="More" aria-haspopup="menu" data-act="menu"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></button>
+              <button type="button" class="ibtn pill-tgl pill-mic" aria-label="Mute microphone" title="Mute mic · ⌘⇧U" aria-pressed="false" aria-keyshortcuts="Meta+Shift+U" data-act="mic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg></button>
+              <span class="pill-ctl" id="pill-ctl-r" role="group" aria-label="More controls" hidden><button type="button" class="ibtn pill-tgl pill-sys" aria-label="Mute system audio" title="Mute system audio" aria-pressed="false" data-act="sys"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-volume"/></svg></button><button type="button" class="ibtn pill-marker" aria-label="Add marker" title="Add marker · ⌘⇧M" aria-keyshortcuts="Meta+Shift+M" data-act="marker"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-flag"/></svg></button><i class="pill-sep" aria-hidden="true"></i><button type="button" class="ibtn" aria-label="Discard recording…" title="Discard…" data-act="discard"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg></button></span>
+              <button class="cap cap--sm cap--red is-lit" type="button" aria-label="Stop recording" data-go="processing"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg class="ic ic--fill" aria-hidden="true" focusable="false"><use href="#i-stop"/></svg></span></span></span></button>
             </div>
           </div></div>
         </figure>
         <!-- 05 Paused -->
         <figure class="frame" id="f-paused">
-          <figcaption class="flabel"><b>05 Paused</b><span class="dim">pill 248 × 48</span><span class="fn" data-n="05 Paused"></span></figcaption>
+          <figcaption class="flabel"><b>05 Paused</b><span class="dim">pill 280 × 48</span><span class="fn" data-n="05 Paused"></span></figcaption>
           <div class="fbox fbox--pill"><div class="popup popup--pill popup--paused">
             <div class="pbody s-pause" data-screen="paused">
-              <button class="cap cap--sm cap--red" type="button" aria-label="Stop recording" data-go="processing"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg class="ic ic--fill" aria-hidden="true" focusable="false"><use href="#i-stop"/></svg></span></span></span></button>
+              <button class="cap cap--sm cap--neutral" type="button" aria-label="Resume" data-go="recording"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg class="ic ic--fill" aria-hidden="true" focusable="false"><use href="#i-play"/></svg></span></span></span></button>
+              <button type="button" class="ibtn pill-more" aria-label="More" aria-haspopup="menu" aria-expanded="false" data-act="menu"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></button>
+              <button type="button" class="ibtn pill-collapse" aria-label="Collapse controls" title="Collapse controls" aria-expanded="true" aria-controls="pill-ctl-p" data-act="collapse" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chevrons-right-left"/></svg></button>
               <span class="timer blink" role="timer" aria-live="off" aria-label="Elapsed time, paused" data-timer>00<span class="c">:</span>12<span class="c">:</span>47</span>
               <span class="sr-only">Paused</span>
               <span class="meter m8 pill" role="meter" aria-label="Audio level, paused" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-              <button class="cap cap--sm cap--neutral" type="button" aria-label="Resume" data-go="recording"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg class="ic ic--fill" aria-hidden="true" focusable="false"><use href="#i-play"/></svg></span></span></span></button>
-              <button type="button" class="ibtn pill-more" aria-label="More" aria-haspopup="menu" data-act="menu"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></button>
+              <button type="button" class="ibtn pill-tgl pill-mic" aria-label="Mute microphone" title="Mute mic · ⌘⇧U" aria-pressed="false" aria-keyshortcuts="Meta+Shift+U" data-act="mic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg></button>
+              <span class="pill-ctl" id="pill-ctl-p" role="group" aria-label="More controls" hidden><button type="button" class="ibtn pill-tgl pill-sys" aria-label="Mute system audio" title="Mute system audio" aria-pressed="false" data-act="sys"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-volume"/></svg></button><button type="button" class="ibtn pill-marker" aria-label="Add marker" title="Add marker · ⌘⇧M" aria-keyshortcuts="Meta+Shift+M" data-act="marker" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-flag"/></svg></button><i class="pill-sep" aria-hidden="true"></i><button type="button" class="ibtn" aria-label="Discard recording…" title="Discard…" data-act="discard"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg></button></span>
+              <button class="cap cap--sm cap--red" type="button" aria-label="Stop recording" data-go="processing"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg class="ic ic--fill" aria-hidden="true" focusable="false"><use href="#i-stop"/></svg></span></span></span></button>
             </div>
           </div></div>
         </figure>
@@ -1304,16 +1319,37 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         </div></div>
       </figure>
 
+      <!-- 04 Recording, controls kept open (Keep controls open, 4.4) -->
+      <figure class="frame" id="f-recording-open">
+        <figcaption class="flabel"><b>04 Recording · controls open</b><span class="dim">392 × 48</span></figcaption>
+        <div class="fbox fbox--pill"><div class="popup popup--pill is-open">
+          <div class="pbody s-rec">
+            <button class="cap cap--sm cap--neutral" type="button" aria-label="Pause" data-go="paused"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" fill="currentColor"><rect x="1.5" y="1" width="2.5" height="8" rx=".6"/><rect x="6" y="1" width="2.5" height="8" rx=".6"/></svg></span></span></span></button>
+            <button type="button" class="ibtn pill-more" aria-label="More" aria-haspopup="menu" aria-expanded="false" data-act="menu" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></button>
+            <button type="button" class="ibtn pill-collapse" aria-label="Collapse controls" title="Collapse controls" aria-expanded="true" aria-controls="pill-ctl-o" data-act="collapse"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chevrons-right-left"/></svg></button>
+            <span class="timer" role="timer" aria-live="off" aria-label="Elapsed time" data-timer>00<span class="c">:</span>12<span class="c">:</span>47</span>
+            <span class="meter m8 pill" role="meter" aria-label="Audio level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="63"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>
+            <button type="button" class="ibtn pill-tgl pill-mic" aria-label="Mute microphone" title="Mute mic · ⌘⇧U" aria-pressed="false" aria-keyshortcuts="Meta+Shift+U" data-act="mic"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"/></svg></button>
+            <span class="pill-ctl" id="pill-ctl-o" role="group" aria-label="More controls"><button type="button" class="ibtn pill-tgl pill-sys" aria-label="Mute system audio" title="Mute system audio" aria-pressed="false" data-act="sys"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-volume"/></svg></button><button type="button" class="ibtn pill-marker" aria-label="Add marker" title="Add marker · ⌘⇧M" aria-keyshortcuts="Meta+Shift+M" data-act="marker"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-flag"/></svg></button><i class="pill-sep" aria-hidden="true"></i><button type="button" class="ibtn" aria-label="Discard recording…" title="Discard…" data-act="discard"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg></button></span>
+            <button class="cap cap--sm cap--red is-lit" type="button" aria-label="Stop recording" data-go="processing"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend"><svg class="ic ic--fill" aria-hidden="true" focusable="false"><use href="#i-stop"/></svg></span></span></span></button>
+          </div>
+        </div></div>
+      </figure>
+
       <!-- Overlays: menu + toasts -->
       <figure class="frame" id="f-overlays">
         <figcaption class="flabel"><b>Menu · Toast</b><span class="dim">components 3.6, 3.7</span><span class="fn">Components/Menu · Toast</span></figcaption>
         <div class="fbox"><div class="ovl">
           <div class="lbl" style="color:var(--text-3)">Menu · pill ⋯</div>
-          <div class="menu" role="menu" aria-label="Recording options">
-            <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic-off"/></svg>Mute mic</button>
+          <div class="menu menu--pill" role="menu" aria-label="Recording options">
+            <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic-off"/></svg>Mute mic<span class="k">⌘⇧U</span></button>
             <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-volume-x"/></svg>Mute system</button>
             <button type="button" class="mi is-hover" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-flag"/></svg>Add marker<span class="k">⌘⇧M</span></button>
             <div class="msep" role="separator"></div>
+            <button type="button" class="mi" role="menuitemcheckbox" aria-checked="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chevrons-right-left"/></svg>Keep controls open<svg class="ic ic--chk" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></button>
+            <div class="msep" role="separator"></div>
+            <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg>Discard…</button>
+          </div>
             <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg>Discard</button>
           </div>
           <div class="lbl" style="color:var(--text-3);margin-top:10px">Toast · lâmpada de painel: off, all set, warning, error · one key, text, ✕</div>
@@ -1388,7 +1424,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <!-- =============================== LIVE =============================== -->
 <section id="live" class="live" hidden aria-label="Live prototype">
   <aside class="rail">
-    <div><h2>Live prototype</h2><p>Click the keycaps. The window morphs between states the way the app does: 360 px panel, 248 × 48 pill, 360 ms ease-out.</p></div>
+    <div><h2>Live prototype</h2><p>Click the keycaps. The window morphs between states the way the app does: 360 px panel, 280 × 48 pill (392 × 48 with the controls kept open), 360 ms ease-out.</p></div>
     <nav class="steps" aria-label="Jump to state">
       <button type="button" class="step" data-jump="idle"><i>01</i>Idle</button>
       <button type="button" class="step" data-jump="sources"><i>02</i>Source</button>
@@ -1555,9 +1591,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   'use strict';
   var KR = window.KR, $ = KR.$, $$ = KR.$$;
   var stage = $('#stage'), lp = $('#lp'), tray = $('#tray'), toastHost = $('#toasts');
-  var SIZES = { idle: [360, 236], sources: [360, 428], countdown: [360, 220], recording: [248, 48], paused: [248, 48], processing: [360, 200], done: [360, 480], settings: [360, 520], permissions: [360, 368] };
+  var SIZES = { idle: [360, 236], sources: [360, 428], countdown: [360, 220], recording: [280, 48], paused: [280, 48], processing: [360, 200], done: [360, 480], settings: [360, 520], permissions: [360, 368] };
   var SAY = { idle: 'Ready', sources: 'Sources', countdown: 'Recording starts in 3 seconds', recording: 'Recording started', paused: 'Paused', processing: 'Transcribing', done: 'Transcript ready', settings: 'Settings', permissions: 'Permissions' };
-  var L = KR.live = { state: null, from: 'idle', built: false, elapsed: 0, running: false, mute: { mic: false, sys: false }, screens: {}, acts: {}, source: { kind: 'screen', name: 'Display 1' } };
+  var L = KR.live = { state: null, from: 'idle', built: false, elapsed: 0, running: false, mute: { mic: false, sys: false }, open: false, screens: {}, acts: {}, source: { kind: 'screen', name: 'Display 1' } };
   var reduced = KR.reduced;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -1580,6 +1616,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function isPill(s) { return s === 'recording' || s === 'paused'; }
   function place(s, instant) {
     var W = stage.clientWidth, sz = SIZES[s], left, top;
+    if (isPill(s) && L.open) sz = [392, 48];                                                     /* controls kept open: 392 x 48, centre kept */
     if (isPill(s)) { left = Math.round((W - sz[0]) / 2); top = 24 + 12; }                        /* pill: top-center, 12px under the menu bar */
     else {
       var tr = tray.getBoundingClientRect(), st = stage.getBoundingClientRect();
@@ -1835,31 +1872,62 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   L.closeMenu = function () { if (menu) { var btn = menu._btn; menu.remove(); menu = null; if (btn && document.body.contains(btn)) btn.setAttribute('aria-expanded', 'false'); } };
   function openMenu(btn) {
     if (menu) { L.closeMenu(); return; }
+    var paused = L.state === 'paused';
+    /* 4.4: 224 px, under the ⋯; Keep controls open is a menuitemcheckbox; Discard… asks first (Jornada 11) */
     var items = [
-      [L.mute.mic ? 'Unmute mic' : 'Mute mic', L.mute.mic ? 'mic' : 'mic-off', '', function () { L.setMute('mic', !L.mute.mic); }],
-      [L.mute.sys ? 'Unmute system' : 'Mute system', L.mute.sys ? 'volume-2' : 'volume-x', '', function () { L.setMute('sys', !L.mute.sys); }],
-      ['Add marker', 'flag', '⌘⇧M', function () { L.toast('info', 'Marker added', 'at ' + fmt(L.elapsed)); }], 'sep',
-      ['Discard', 'trash', '', function () { go('idle'); L.toast('info', 'Recording discarded', 'Nothing was saved'); }]];
-    menu = document.createElement('div'); menu.className = 'menu menu--pop'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Recording options'); menu._btn = btn;
+      [L.mute.mic ? 'Unmute mic' : 'Mute mic', L.mute.mic ? 'mic' : 'mic-off', '⌘⇧U', function () { L.setMute('mic', !L.mute.mic); }],
+      [L.mute.sys ? 'Unmute system' : 'Mute system', L.mute.sys ? 'volume' : 'volume-x', '', function () { L.setMute('sys', !L.mute.sys); }],
+      ['Add marker', 'flag', '⌘⇧M', function () { L.marker(); }, paused], 'sep',
+      ['Keep controls open', 'chevrons-right-left', '', function () { L.setOpen(true); }, false, 'check'], 'sep',
+      ['Discard…', 'trash', '', function () { L.askDiscard(); }]];
+    menu = document.createElement('div'); menu.className = 'menu menu--pill menu--pop'; menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Recording options'); menu._btn = btn;
     menu.style.cssText = 'position:absolute;z-index:25;';
     items.forEach(function (it) {
       if (it === 'sep') { var s = document.createElement('div'); s.className = 'msep'; s.setAttribute('role', 'separator'); menu.appendChild(s); return; }
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'mi'; b.setAttribute('role', 'menuitem');
-      b.innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-' + it[1] + '"/></svg>' + '<span></span>' + (it[2] ? '<span class="k"></span>' : '');
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'mi';
+      if (it[5]) { b.setAttribute('role', 'menuitemcheckbox'); b.setAttribute('aria-checked', String(L.open)); } else b.setAttribute('role', 'menuitem');
+      b.innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-' + it[1] + '"/></svg>' + '<span></span>' + (it[2] ? '<span class="k"></span>' : '') +
+        (it[5] ? '<svg class="ic ic--chk" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>' : '');
       b.children[1].textContent = it[0]; if (it[2]) b.children[2].textContent = it[2];
+      if (it[4]) b.disabled = true;
       b.addEventListener('click', function () { L.closeMenu(); it[3](); });
       menu.appendChild(b);
     });
     stage.appendChild(menu); btn.setAttribute('aria-expanded', 'true');
-    menu.style.left = Math.max(8, lp.offsetLeft + lp.offsetWidth - menu.offsetWidth) + 'px'; menu.style.top = (lp.offsetTop + lp.offsetHeight + 8) + 'px';
+    var br = btn.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.round(br.left - st.left)) + 'px'; menu.style.top = (lp.offsetTop + lp.offsetHeight + 8) + 'px';
     menu.firstChild.focus({ preventScroll: true });
   }
+  /* Keep controls open (4.4, direction C): the controls join the row, the pill widens 280 -> 392 keeping its centre */
+  L.setOpen = function (v) {
+    L.open = v;
+    ['recording', 'paused'].forEach(function (k) {
+      var el = L.screens[k]; if (!el) return;
+      el.style.width = (v ? 392 : 280) + 'px';
+      $('.pill-ctl', el).hidden = !v; $('.pill-collapse', el).hidden = !v; $('.pill-more', el).hidden = v;
+    });
+    if (isPill(L.state)) {
+      place(L.state);
+      var el = L.screens[L.state]; (v ? $('.pill-collapse', el) : $('.pill-more', el)).focus({ preventScroll: true });
+    }
+  };
+  L.marker = function () { if (L.state === 'paused') return; L.toast('info', 'Marker added', 'at ' + hms(L.elapsed)); };
+  /* Discard… asks first: an alert under the pill, at its width (3.7, Jornada 11). Keep recording is the ✕; DISCARD is the one key */
+  L.askDiscard = function () {
+    L.clearToasts();
+    L.toast('warning', 'Discard this recording?', fmt(L.elapsed) + ' of video and audio will be deleted.', null, null,
+      { icon: 'triangle-alert', key: 'Discard', deletes: true, close: true, closeLabel: 'Keep recording',
+        onKey: function () { go('idle'); L.toast('info', 'Recording discarded', 'Nothing was saved'); } });
+    var x = $('.toast:last-child .toast__x', toastHost); if (x) x.focus({ preventScroll: true });
+  };
   document.addEventListener('mousedown', function (e) { if (menu && !menu.contains(e.target) && !(menu._btn && menu._btn.contains(e.target))) L.closeMenu(); });
 
   /* ---------- mute (mic / system) kept in sync across every screen ---------- */
   L.setMute = function (k, v) {
     L.mute[k] = v; var re = k === 'mic' ? /Microphone/ : /System audio/;
     $$('.pin', lp).forEach(function (t) { if (re.test(t.getAttribute('aria-label') || '') && (t.getAttribute('aria-checked') === 'true') === v) KRhw.setPin(t, !v, false, true); });
+    $$('.pill-mic', lp).forEach(function (b) { b.setAttribute('aria-pressed', String(L.mute.mic)); b.title = (L.mute.mic ? 'Unmute' : 'Mute') + ' mic · ⌘⇧U'; $('use', b).setAttribute('href', L.mute.mic ? '#i-mic-off' : '#i-mic'); });
+    $$('.pill-sys', lp).forEach(function (b) { b.setAttribute('aria-pressed', String(L.mute.sys)); b.title = (L.mute.sys ? 'Unmute' : 'Mute') + ' system audio'; $('use', b).setAttribute('href', L.mute.sys ? '#i-volume-x' : '#i-volume'); });
     meterTick(); KR.say((k === 'mic' ? 'Microphone ' : 'System audio ') + (v ? 'muted' : 'on'));
   };
 
@@ -1961,6 +2029,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   });
   A.hide = function () { L.hidePopup(); };
   A.menu = function (btn) { openMenu(btn); };
+  A.collapse = function () { L.setOpen(false); };
+  A.mic = function () { L.setMute('mic', !L.mute.mic); };
+  A.sys = function () { L.setMute('sys', !L.mute.sys); };
+  A.marker = function () { L.marker(); };
+  A.discard = function () { L.askDiscard(); };
   A.export = function (btn) { var k = $('.knob[data-knob="format"]', lp), f = btn.getAttribute('data-fmt') || (k ? k.getAttribute('data-values').split('|')[+k.getAttribute('data-index') || 0] : 'TXT'); L.toast('success', 'Saved as ' + f, 'meeting-2026-11-27.' + f.toLowerCase(), 'Show'); };
   A.copy = function () { L.toast('success', 'Copied 1,842 words', 'Transcript is on the clipboard'); };
   A['open-video'] = function () { L.toast('info', 'Opening video', 'meeting-2026-11-27.mp4'); };
