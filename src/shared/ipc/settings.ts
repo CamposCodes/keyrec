@@ -46,7 +46,7 @@ const customized: Settings = {
   general: { language: 'pt-BR', theme: 'dark', launchAtLogin: true, countdownSec: 5 },
   hotkeys: { ...DEFAULT_SETTINGS.hotkeys, pause: 'CommandOrControl+Alt+P' },
   storage: { outputDir: '/home/ana/Videos/KEYREC', retentionDays: 30, maxLibraryGB: 50 },
-  window: { positions: { '2528732444': { x: 120, y: 40 } } },
+  window: { positions: { '2528732444': { x: 120, y: 40 } }, pillEdge: 'bottom' },
 }
 
 export const samples = defineSamples(contract, {

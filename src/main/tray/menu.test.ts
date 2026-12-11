@@ -22,11 +22,31 @@ const actions = (): TrayMenuActions => ({
   openRecent: vi.fn(),
   openLast: vi.fn(),
   settings: vi.fn(),
+  resetPosition: vi.fn(),
   quit: vi.fn(),
 })
 const hotkeys = { startStop: 'CommandOrControl+Shift+R', pause: 'CommandOrControl+Shift+P' }
 
 describe('tray menu', () => {
+  it.each(['idle', 'recording', 'paused', 'stopping', 'settings'] as const)(
+    'offers "Reset window position" in %s, and it resets the place of the pop-up',
+    (state) => {
+      const a = actions()
+      const items = buildTrayMenu(
+        { state, hotkeys, recent: [], hasLastTranscript: false },
+        translator('en').t,
+        a,
+      )
+      const reset = items.find((item) => item.id === 'reset-position')
+      expect(reset?.label).toBe('Reset window position')
+      expect(reset?.enabled).not.toBe(false)
+      ;(reset?.click as () => void)()
+      expect(a.resetPosition).toHaveBeenCalledOnce()
+      // Just before the separator and Quit.
+      expect(items.indexOf(reset ?? {})).toBe(items.length - 3)
+    },
+  )
+
   it('idle: the five items of the spec, Pause off, recent 5', () => {
     const items = buildTrayMenu(
       { state: 'idle', hotkeys, recent: [{ id: 'r1', title: 'meeting' }], hasLastTranscript: true },
@@ -40,6 +60,7 @@ describe('tray menu', () => {
       'Recent',
       'Open last transcript',
       'Settings…',
+      'Reset window position',
       '-',
       'Quit KEYREC',
     ])
@@ -74,6 +95,9 @@ describe('tray menu', () => {
     )
     expect(items[0]?.label).toBe('Parar gravação')
     expect(items[1]?.label).toBe('Retomar')
+    expect(items.find((item) => item.id === 'reset-position')?.label).toBe(
+      'Restaurar posição padrão',
+    )
     expect(items.at(-1)?.label).toBe('Sair do KEYREC')
     expect(trayTooltip('transcribing', t)).toBe('KEYREC: transcrevendo')
   })

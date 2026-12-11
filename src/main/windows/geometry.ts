@@ -1,20 +1,35 @@
 import type { Point, Rectangle, Size } from 'electron'
-import { PILL_TOP_GAP, SCREEN_GAP, TRAY_GAP } from './sizes'
+import type { PillEdge } from '../../shared/settingsSchema'
+import { PILL_TOP_GAP, type PillGrowth } from './sizes'
 
 // The geometry of the pop-up (UI-05): where it goes, and how a place is remembered. Pure functions
 // over rectangles and points in DIPs, so every rule is tested with made-up displays and nothing here
 // needs Electron at run time.
 //
-// The pop-up is placed by its anchor, the point at the middle of its top edge. A change of size
-// keeps the anchor (DESIGN_SPEC 5: "keeping the top-center anchor"), and an anchor is what the
-// settings remember. A window's bounds are always worked out from an anchor and a size, then pushed
-// back inside the work area of its display, which is the part of the display that is not under the
-// menu bar, the Dock or the taskbar.
+// The pop-up is placed by its anchor, the point at the middle of its top edge. A window's bounds are
+// always worked out from an anchor and a size, inside the work area of its display, which is the part
+// of the display that is not under the menu bar, the Dock or the taskbar.
+//
+// A panel is centred in the work area, both ways (`centreAnchor`). The pill hangs from the middle of
+// the top edge of the work area, 12px down, or sits 12px above its bottom edge, as the setting
+// `window.pillEdge` says (`pillAnchor`), or it is where a person dragged it. That place is remembered
+// with the size of the work area and the scale of the display, and it is used again only while both
+// are the same and the whole pill still fits in the work area (`validStoredAnchor`). A pill in the
+// upper half of its work area grows down for its menu and toasts, one in the lower half grows up
+// (`pillGrowth`). `clampInto` is the last safety net, for a pill whose window grew past the work area
+// all the same (a short work area, or a pill right at the middle).
 
-/** A remembered place: the anchor, as an offset from the top left of the work area of its display. */
+/**
+ * A remembered place: the anchor, as an offset from the top left of the work area of its display, and
+ * the size of that work area and the display's scale when it was saved. Older entries have no size or
+ * scale, and are not used.
+ */
 export interface Position {
   readonly x: number
   readonly y: number
+  readonly areaWidth?: number | undefined
+  readonly areaHeight?: number | undefined
+  readonly scale?: number | undefined
 }
 
 /** The anchor of a window: the middle of its top edge. */
@@ -74,39 +89,51 @@ export function hasArea(rectangle: Rectangle): boolean {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Where a window opens when nobody has put it anywhere
+// Where a window opens
 // ---------------------------------------------------------------------------------------------
 
-/**
- * The corner of the work area where the tray usually is, for a pop-up that was opened without a tray
- * icon to point at (a hotkey, or the first start). On Windows the notification area is at the bottom
- * right, so the window sits above the taskbar. On macOS and Linux the menu bar or the top panel is
- * at the top, and its status icons are at the right.
- */
-export function cornerAnchor(platform: string, area: Rectangle, size: Size): Point {
-  const x = area.x + area.width - SCREEN_GAP - size.width / 2
-  const y =
-    platform === 'win32' ? area.y + area.height - SCREEN_GAP - size.height : area.y + SCREEN_GAP
-  return { x, y }
+/** The anchor of a window of `size` centred in `area`, both ways. */
+export function centreAnchor(area: Rectangle, size: Size): Point {
+  return { x: area.x + area.width / 2, y: area.y + Math.round((area.height - size.height) / 2) }
 }
 
-/** The pill's own default: the top centre of the work area, a little below the menu bar. */
-export function pillAnchor(area: Rectangle): Point {
-  return { x: area.x + area.width / 2, y: area.y + PILL_TOP_GAP }
+/** The edge of the work area that the pill sits at by default: the setting `window.pillEdge`. */
+export type { PillEdge }
+
+const PILL_EDGE_Y: Readonly<Record<PillEdge, (area: Rectangle, size: Size) => number>> = {
+  top: (area) => area.y + PILL_TOP_GAP,
+  // The anchor is the top of the pill, so the pill's own height goes above the gap.
+  bottom: (area, size) => area.y + area.height - PILL_TOP_GAP - size.height,
 }
 
 /**
- * Under the tray icon when the icon is in the top half of its display (the macOS menu bar), above it
- * when it is in the bottom half (the Windows taskbar), 8px apart either way and centred on the icon.
- * Pushing the result inside the work area is the caller's job (`clampInto`).
+ * The pill's default: the horizontal centre of the work area, at `edge`. At the top it hangs 12px
+ * below the top of the work area; at the bottom its lower edge is 12px above the bottom of the work
+ * area, which is the top of the taskbar. `size` is the pill's own size, without the room for its menu
+ * or its toasts.
  */
-export function trayAnchor(tray: Rectangle, area: Rectangle, size: Size): Point {
-  const iconMiddle = tray.y + tray.height / 2
-  const inTopHalf = iconMiddle < area.y + area.height / 2
-  return {
-    x: tray.x + tray.width / 2,
-    y: inTopHalf ? tray.y + tray.height + TRAY_GAP : tray.y - TRAY_GAP - size.height,
-  }
+export function pillAnchor(area: Rectangle, size: Size, edge: PillEdge = 'top'): Point {
+  return { x: area.x + area.width / 2, y: PILL_EDGE_Y[edge](area, size) }
+}
+
+/**
+ * Which way the window of the pill at `pill` (its own bounds, without any room) grows for its menu
+ * and its toasts: `down` while the pill's centre is in the upper half of `area`, `up` once it is in
+ * the lower half, so that what opens has the larger half of the work area to open into. A pill right
+ * at the middle grows down, as the design draws it.
+ */
+export function pillGrowth(pill: Rectangle, area: Rectangle): PillGrowth {
+  return pill.y + pill.height / 2 > area.y + area.height / 2 ? 'up' : 'down'
+}
+
+/** Whether `inner` lies entirely inside `outer`. */
+export function containsRectangle(outer: Rectangle, inner: Rectangle): boolean {
+  return (
+    inner.x >= outer.x &&
+    inner.y >= outer.y &&
+    inner.x + inner.width <= outer.x + outer.width &&
+    inner.y + inner.height <= outer.y + outer.height
+  )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -123,14 +150,50 @@ function limited(value: number): number {
   return Math.max(-STORED_LIMIT, Math.min(STORED_LIMIT, Math.round(value)))
 }
 
-/** An anchor as a remembered position: relative to the work area, so a rearranged desktop is fine. */
-export function toStored(anchor: Point, area: Rectangle): Position {
-  return { x: limited(anchor.x - area.x), y: limited(anchor.y - area.y) }
+/** The part of a display that a remembered position is checked against. */
+export interface DisplayMetrics {
+  readonly workArea: Rectangle
+  readonly scaleFactor: number
+}
+
+/**
+ * An anchor as a remembered position: relative to the work area, so a rearranged desktop is fine,
+ * with the size of the work area and the scale of the display at that moment.
+ */
+export function toStored(anchor: Point, display: DisplayMetrics): Position {
+  const area = display.workArea
+  return {
+    x: limited(anchor.x - area.x),
+    y: limited(anchor.y - area.y),
+    areaWidth: area.width,
+    areaHeight: area.height,
+    scale: display.scaleFactor,
+  }
 }
 
 /** The anchor that a remembered position stands for, on the work area it is read against. */
 export function fromStored(position: Position, area: Rectangle): Point {
   return { x: area.x + position.x, y: area.y + position.y }
+}
+
+/**
+ * The anchor of a remembered position, if it still holds on `display`: it says the size of the work
+ * area and the scale it was saved with, both are the same now, and a window of `size` hung from it
+ * lies entirely inside the work area. Otherwise `undefined`, and the caller uses its default.
+ */
+export function validStoredAnchor(
+  position: Position | undefined,
+  display: DisplayMetrics,
+  size: Size,
+): Point | undefined {
+  if (position === undefined) return undefined
+  const { areaWidth, areaHeight, scale } = position
+  if (areaWidth === undefined || areaHeight === undefined || scale === undefined) return undefined
+  const area = display.workArea
+  if (areaWidth !== area.width || areaHeight !== area.height) return undefined
+  if (Math.abs(scale - display.scaleFactor) > 1e-6) return undefined
+  const anchor = fromStored(position, area)
+  return containsRectangle(area, boundsFor(anchor, size)) ? anchor : undefined
 }
 
 /**

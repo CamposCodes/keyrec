@@ -38,9 +38,11 @@ Uma tecla **C** com quatro estados:
 | Gravando                             | tecla vermelha, LED piscando                                                                                               |
 | Transcrevendo                        | tecla **vermelha** com um arco de loading girando no canto do LED (máx. 4 quadros por segundo; movimento reduzido: parado) |
 
+Desenho (decisão de 2026-12-05): a mesma keycap realista dos sprites (§4), redesenhada no grid de pixels em cada escala do Windows: 16, 20, 24 e 32 px (100%, 125%, 150% e 200%). O c é um arco alinhado ao pixel, para ler em 16 px; a tecla branca tem contorno de 1 px para não sumir na barra clara. Fonte: `icones/icones.py`.
+
 ## 4. Ícone do app (Dock, Menu Iniciar, instalador, site)
 
-Tecla c vermelha **sem LED** (o LED só existe gravando), sobre o fundo escuro Night Board (`#151517`). Feita a partir do sprite `docs/design/keycaps/` (red). Tamanhos: 16 a 1024 px.
+Tecla c vermelha **sem LED** (o LED só existe gravando), sobre o fundo escuro Night Board (`#151517`). A tecla é a keycap realista do sprite `docs/design/keycaps/` (red, path-traced por `render.py`), redesenhada em vetor (decisão de 2026-12-05): parede esquerda acesa, direita na sombra, frente escura, tampo côncavo com as dobras em X, lábio arredondado e granulado de PBT nos tamanhos grandes. Tamanhos: 16 a 1024 px, com três desenhos: o mestre (96 px para cima), um tamanho óptico médio com o c maior (40 a 64 px) e o grid de pixels (16, 20, 24 e 32 px). Instalador one-click: o setup, o desinstalador e a janela de progresso usam este ícone. Fonte: `icones/icones.py`, que escreve os SVGs em `icones/svg/`; o build e o design system usam os mesmos arquivos.
 
 ## 5. Wordmark na interface
 
@@ -71,7 +73,7 @@ Fonte: `motion/abertura/abertura-idle.html` (valores exatos e funções da cena)
 
 ## 7. Fonte de verdade e cópias
 
-- Fonte: `docs/design/` (este arquivo, `DESIGN_SPEC.md`, `tokens.json`, `keycaps/`, `design-system/`).
+- Fonte: `docs/design/` (este arquivo, `DESIGN_SPEC.md`, `tokens.json`, `keycaps/`, `icones/`, `design-system/`).
 - Cópias: o artefato do design system (publicado nesta conta; o link antigo `SDPRBkfdYomHnxsKMaM8iD` ficou congelado na versão 17), o Figma (via plugin `figma-plugin/`) e `prototype/index.html`.
 - Toda mudança entra primeiro aqui; as cópias são regeneradas depois.
 

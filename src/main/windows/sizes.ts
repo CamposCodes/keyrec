@@ -51,13 +51,11 @@ export const MAX_PILL_SPACE = 400
 /** Height of the idle panel, which is `--size-idle-height` of tokens.css (the pins need 28px rows). */
 export const IDLE_HEIGHT = 236
 
-/** Gap between the pop-up and the tray icon it opens from (DESIGN_SPEC 5: "8px gap"). */
-export const TRAY_GAP = 8
-
-/** Gap between a pop-up that has no tray icon to open from and the edges of the work area. */
-export const SCREEN_GAP = 8
-
-/** The pill sits at the top centre of the display, this far below the menu bar (DESIGN_SPEC 5). */
+/**
+ * The pill sits at the top centre of the display, this far below the menu bar (DESIGN_SPEC 5). With
+ * `window.pillEdge` at `bottom` it sits the same distance above the bottom of the work area, which is
+ * the top of the taskbar.
+ */
 export const PILL_TOP_GAP = 12
 
 /** How long a change of size takes (`duration.slow`, DESIGN_SPEC 2.8). */
@@ -198,11 +196,20 @@ export function roundPillSpace(height: number): number {
 }
 
 /**
- * The layout of a state with what shows under the pill: the ⋯ menu, 8px under it, and the toasts,
- * 12px under it, each as high as `space` says (rounded up to a multiple of 4, like every size here).
- * The window keeps its anchor, the middle of its top edge, so the pill stays where it is and the
- * window grows down, and to both sides for the toasts, which are wider than the pill. When both show
- * the window holds the taller. A panel draws its menus and toasts inside itself and is never changed.
+ * Which way the pill's window grows for its menu and its toasts. `down` is the design (Jornadas 10 and
+ * 12): they show under the pill. A pill in the lower half of its work area, at the bottom edge or
+ * dragged there, grows `up` instead, and they show above it, mirrored, so that they are not pushed
+ * under the taskbar. Which one is decided by ./geometry.ts (`pillGrowth`), from where the pill is.
+ */
+export type PillGrowth = 'down' | 'up'
+
+/**
+ * The layout of a state with what shows under (or above) the pill: the ⋯ menu, 8px from it, and the
+ * toasts, 12px from it, each as high as `space` says (rounded up to a multiple of 4, like every size
+ * here). The window grows by the gap and that height, and to both sides for the toasts, which are
+ * wider than the pill. When both show the window holds the taller. Which way it grows is not a
+ * question of size: the window manager keeps the pill where it is, and moves the window's top up by
+ * `pillOffset` when it grows up. A panel draws its menus and toasts inside itself and is never changed.
  */
 export function withPillSpace(layout: PopupLayout, space: PillSpace): PopupLayout {
   if (layout.form !== 'pill') return layout
@@ -220,6 +227,16 @@ export function withPillSpace(layout: PopupLayout, space: PillSpace): PopupLayou
   })
 }
 
+/**
+ * How far below the top of the window the pill is: 0 when the window grows down (or does not grow),
+ * and the whole room for the menu and the toasts when it grows up, which is how far the window's top
+ * moves up so that the pill stays where it is on screen.
+ */
+export function pillOffset(layout: PopupLayout, space: PillSpace, growth: PillGrowth): number {
+  if (growth === 'down') return 0
+  return withPillSpace(layout, space).height - layout.height
+}
+
 /** A rectangle of a window shape, in the window's own coordinates. */
 export interface ShapeRect {
   readonly x: number
@@ -230,26 +247,40 @@ export interface ShapeRect {
 
 /**
  * The shape of the pill's window while something shows under it: the pill, centred at the top, the
- * menu under the ⋯ and the toasts, the full width, under their gap. Nothing (`[]`, a plain rectangle)
- * when the window is only the pill, or a panel.
+ * menu under the ⋯ and the toasts, the full width, under their gap. When the window grows `up` it is
+ * the same shape upside down: the pill at the bottom, the menu above the ⋯ and the toasts above the
+ * pill, each the same gap away. Nothing (`[]`, a plain rectangle) when the window is only the pill,
+ * or a panel.
  */
-export function pillShape(layout: PopupLayout, space: PillSpace): ShapeRect[] {
+export function pillShape(
+  layout: PopupLayout,
+  space: PillSpace,
+  growth: PillGrowth = 'down',
+): ShapeRect[] {
   const grown = withPillSpace(layout, space)
   if (grown === layout) return []
   const left = Math.round((grown.width - layout.width) / 2)
-  const rects: ShapeRect[] = [{ x: left, y: 0, width: layout.width, height: layout.height }]
+  const up = growth === 'up'
+  // Where the pill is, and so where the room starts: under it, or ending above it.
+  const pillTop = up ? grown.height - layout.height : 0
+  const rects: ShapeRect[] = [{ x: left, y: pillTop, width: layout.width, height: layout.height }]
   const menu = roundPillSpace(space.menu)
   if (menu > 0) {
     rects.push({
       x: left + PILL_MENU_LEFT,
-      y: layout.height + PILL_MENU_GAP,
+      y: up ? pillTop - PILL_MENU_GAP - menu : layout.height + PILL_MENU_GAP,
       width: PILL_MENU_WIDTH,
       height: menu,
     })
   }
   const toasts = roundPillSpace(space.toasts)
   if (toasts > 0) {
-    rects.push({ x: 0, y: layout.height + PILL_TOAST_GAP, width: grown.width, height: toasts })
+    rects.push({
+      x: 0,
+      y: up ? pillTop - PILL_TOAST_GAP - toasts : layout.height + PILL_TOAST_GAP,
+      width: grown.width,
+      height: toasts,
+    })
   }
   return rects
 }

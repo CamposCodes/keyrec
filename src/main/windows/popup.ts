@@ -1,6 +1,7 @@
 import type { BrowserWindow, Display, Point, Rectangle } from 'electron'
 import {
   MAX_DISPLAY_POSITIONS,
+  type PillEdge,
   type ReadonlySettings,
   type SettingsPatch,
 } from '../../shared/settingsSchema'
@@ -11,16 +12,17 @@ import type { WindowOptions } from './factory'
 import {
   anchorOf,
   boundsFor,
+  centreAnchor,
   clampInto,
   containsPoint,
-  cornerAnchor,
-  fromStored,
   hasArea,
   nearlyEqual,
   pillAnchor,
+  pillGrowth,
   rememberPosition,
   toStored,
-  trayAnchor,
+  validStoredAnchor,
+  type Position,
 } from './geometry'
 import {
   devToolsAllowed,
@@ -35,10 +37,14 @@ import {
 import {
   layoutFor,
   NO_PILL_SPACE,
+  PILL_HEIGHT,
+  PILL_WIDTH,
+  pillOffset,
   pillShape,
   RESIZE_DURATION_MS,
   roundPillSpace,
   withPillSpace,
+  type PillGrowth,
   type PillSpace,
   type PopupLayout,
   type PopupState,
@@ -72,14 +78,24 @@ import {
 //
 // ## What it does
 //
-// Place. The window is placed by the middle of its top edge, its anchor (./geometry.ts). A window
-// that opens takes, in this order: the place the person last dragged it to on this display (the
-// settings remember one per display, `window.positions`); the tray icon it was opened from, 8px
-// away, under it on a menu bar and above it on a taskbar; the corner of the work area where the
-// tray usually is. The pill has its own default, the top centre, 12px down. The result is pushed back
-// inside the work area, so a remembered place on a display that has changed or gone is still on
-// screen. A size change keeps the anchor. Only a window that nobody has dragged moves when the form
-// changes between panel and pill, because the two have different defaults.
+// Place. The window is placed by the middle of its top edge, its anchor (./geometry.ts), always in the
+// work area of a display, so it never covers the taskbar. It opens on the display of the tray icon it
+// was opened from, else on the display of the pointer. A panel is centred in the work area, both ways,
+// and is centred again when its size changes. A person can drag a panel, and it stays there until it
+// is placed again (the next show, a change to the pill, a display that goes), but that place is not
+// saved. The pill goes to the horizontal centre of the work area, 12px below its top, or 12px above
+// its bottom when the setting `window.pillEdge` says `bottom`, unless a person dragged it there before:
+// the settings remember one place per display (`window.positions`), with the size of the work area and
+// the scale of the display at that moment. A remembered place is used only while that display is
+// connected, its work area and scale are the same, and the whole pill fits in the work area; otherwise
+// the pill goes to its default, and is not pulled in from where it was. This is checked each time the
+// pill is placed, when the window becomes the pill, and when the displays change. The moves the window
+// makes itself are never saved. `resetPosition` (the tray's "Reset window position", and the IPC
+// channel `popup.resetPosition`) forgets every place and puts a visible window back at its default.
+//
+// The anchor kept here (`anchor`) is always the pill's own, the middle of the top edge of the pill,
+// even while its window has grown up for the menu or the toasts and its top is higher: what is saved
+// is where the pill is, never where the grown window starts.
 //
 // Morph. A change of size takes 360 ms with `easing.out`, on every platform (./animation.ts). With
 // "reduce motion" on, it is instant. An animation in flight is replaced from where it is.
@@ -98,15 +114,21 @@ import {
 //
 // Room under the pill. The pill's window is 248×48, and two things show right under it: the ⋯ menu
 // (DESIGN_SPEC 4.4, Jornada 10), 200 wide, 8px under the pill and under the ⋯, and the warnings of a
-// recording that runs (Jornada 12), as wide as the pill and 12px under it (DESIGN_SPEC 3.7). The page
-// measures both and says how high they are (`recording.setPillSpace`); the window then grows down by
-// the gap and that height, from the same anchor, so the pill does not move, and shrinks
-// back when they are gone. The change is instant: the menu and the toast slide in by themselves, and
-// a morph of the empty window would only show on a window with a native material, as a growing box
-// of glass. On Windows and Linux the window is also given a shape of rectangles, the pill, the menu
-// and the toasts (sizes.ts, `pillShape`), so that the corners and the gaps neither draw (no acrylic
-// there) nor take the clicks meant for the app being recorded. macOS has no window shapes. A panel
-// draws its menus and toasts inside itself and is not changed.
+// recording that runs (Jornada 12), as wide as the pill (280) and 12px under it (DESIGN_SPEC 3.7). The page measures both and says how
+// high they are (`recording.setPillSpace`); the window then grows by the gap and that height (to the
+// toast's 280px for toasts), so the pill does not move, and shrinks back when they are gone. It grows
+// down while the pill is in the upper half of its work area and up once the pill is in the lower half
+// (geometry.ts, `pillGrowth`): then the window's top moves up by what it grows, the menu and the
+// toasts show above the pill, and the answer to `recording.setPillSpace` says `up`, so that the page
+// draws them there. The way is decided when the room opens, from where the pill is then (a drag
+// across the middle counts the next time), and kept while it is open; while nothing is open the
+// answer says the way the room would open now. The change is instant: the menu and the toast slide
+// in by themselves, and a morph of the empty window would only show on a window with a native
+// material, as a growing box of glass. On Windows and Linux the window is also given a shape of
+// rectangles, the pill, the menu and the toasts (sizes.ts, `pillShape`, mirrored when it grows up),
+// so that the corners and the gaps neither draw (no acrylic there) nor take the clicks meant for the
+// app being recorded. macOS has no window shapes. A panel draws its menus and toasts inside itself
+// and is not changed.
 //
 // Stay out of the capture. While the screen is being recorded or is about to be (`capturing` in the
 // layout) the window is excluded from capture on macOS and Windows, unless the setting
@@ -117,6 +139,9 @@ import {
 // (src/shared/windowMaterial.ts). A load that fails is tried again, and a window that never reports
 // `ready-to-show` is treated as ready once its page has loaded, because a hidden window on a machine
 // that was starved once failed to load and was never shown (CHANGE-REQUESTS, "From ARCH-07").
+
+/** The pill's own size, without the room for its menu or its toasts: what its place is checked with. */
+const PILL_SIZE = { width: PILL_WIDTH, height: PILL_HEIGHT } as const
 
 /** A change of position is saved this long after the window stops moving. */
 export const MOVE_SETTLE_MS = 400
@@ -144,7 +169,7 @@ export const CLOSE_LOOP_WINDOW_MS = 10_000
 
 /** What a caller of `show` and `toggle` may say about where the window opens. */
 export interface ShowOptions {
-  /** The bounds of the tray icon that asked, from the `click` event of `Tray`. */
+  /** The bounds of the tray icon that asked, from the `click` event of `Tray`. Its display is used. */
   readonly trayBounds?: Rectangle
 }
 
@@ -222,7 +247,6 @@ export class PopupManager {
   private anchor: Point | undefined
   /** The anchor came from a position the person chose (a remembered one, or a drag). */
   private anchorChosen = false
-  private lastTrayBounds: Rectangle | undefined
 
   private tween: Tween | undefined
   /** Where the window was last put by this class, to tell its own moves from a person's. */
@@ -233,6 +257,8 @@ export class PopupManager {
   private hidesOnBlurNow: boolean
   /** What shows under the pill, as the page measured it (rounded, sizes.ts). 0 for nothing. */
   private underPill: PillSpace = NO_PILL_SPACE
+  /** Which way the pill's window grows for that room, decided when it opened (see "Room under the pill"). */
+  private growth: PillGrowth = 'down'
   /** The shape the window was given, as text, or `undefined` while it is a plain rectangle. */
   private shape: string | undefined
 
@@ -271,9 +297,20 @@ export class PopupManager {
   }
 
   /**
+   * Which way the pill's window grows for its menu and its toasts: the way it did while they are
+   * open, and otherwise the way it would if they opened now, from where the pill is (or, while the
+   * window is a panel, from where the pill would go). The page draws the menu and the toasts above
+   * the pill for `up` (App.vue).
+   */
+  get pillGrowth(): PillGrowth {
+    if (this.hasRoom() && layoutFor(this.currentState).form === 'pill') return this.growth
+    return this.growthAt(this.pillPlace())
+  }
+
+  /**
    * The page says how high the open ⋯ menu and the toasts under the pill are: 0 for what is not
-   * there. The pill's window grows to hold them, or shrinks back (see "Room under the pill" above).
-   * A panel keeps its size.
+   * there. The pill's window grows to hold them, or shrinks back (see "Room under the pill" above),
+   * and the pill stays where it is. A panel keeps its size.
    */
   setPillSpace(space: PillSpace): void {
     // A panel has no room to make: numbers that come late, after the pill, are dropped.
@@ -281,15 +318,54 @@ export class PopupManager {
     const menu = pill ? roundPillSpace(space.menu) : 0
     const toasts = pill ? roundPillSpace(space.toasts) : 0
     if (menu === this.underPill.menu && toasts === this.underPill.toasts) return
+    // The way the window grows is decided as the room opens, from where the pill is now, and kept
+    // while it stays open, so that a menu does not jump from one side of the pill to the other.
+    const opening = !this.hasRoom()
     this.underPill = menu === 0 && toasts === 0 ? NO_PILL_SPACE : Object.freeze({ menu, toasts })
+    if (opening && this.hasRoom()) this.growth = this.growthAt(this.pillPlace())
     const win = this.alive()
     const layout = this.layout()
     if (win === undefined || layout.form !== 'pill') return
     if (win.isVisible() && this.anchor !== undefined) {
       const display = this.displayOfAnchor(this.anchor)
-      this.moveTo(clampInto(boundsFor(this.anchor, layout), display.workArea), false)
+      this.moveTo(clampInto(this.boundsAt(this.anchor, layout), display.workArea), false)
     }
     this.applyShape(win)
+  }
+
+  private hasRoom(): boolean {
+    return this.underPill.menu > 0 || this.underPill.toasts > 0
+  }
+
+  /**
+   * Where the pill is, or would be: its anchor while the window is the pill, else the place the pill
+   * would go on the display of the window (or of the pointer, before the window was ever placed).
+   * Changes nothing.
+   */
+  private pillPlace(): Point {
+    if (this.anchor !== undefined && layoutFor(this.currentState).form === 'pill')
+      return this.anchor
+    const display =
+      this.anchor === undefined ? this.cursorDisplay() : this.displayOfAnchor(this.anchor)
+    return this.pillHome(display).anchor
+  }
+
+  /** The way a pill hung from `anchor` grows, in the work area of its display. */
+  private growthAt(anchor: Point): PillGrowth {
+    const pill = boundsFor(anchor, { width: PILL_WIDTH, height: PILL_HEIGHT })
+    return pillGrowth(pill, this.displayOfAnchor(anchor).workArea)
+  }
+
+  /**
+   * The window's bounds for the pill's anchor `anchor` and `layout`: hung from it, or, while the pill's
+   * window grows up, that far higher, so that the pill itself is at the anchor.
+   */
+  private boundsAt(anchor: Point, layout: PopupLayout): Rectangle {
+    const offset =
+      layout.form === 'pill'
+        ? pillOffset(layoutFor(this.currentState), this.underPill, this.growth)
+        : 0
+    return boundsFor({ x: anchor.x, y: anchor.y - offset }, layout)
   }
 
   /** The layout of the current state, with the room for the menu and the toasts under the pill. */
@@ -327,6 +403,7 @@ export class PopupManager {
     this.level = undefined
     this.loadRetries = 0
     this.underPill = NO_PILL_SPACE
+    this.growth = 'down'
     this.shape = undefined
     this.listen(win)
     this.configure(win)
@@ -409,8 +486,11 @@ export class PopupManager {
         this.onThemeChanged(win)
       }),
       deps.settings().onDidChange((next, previous) => {
-        if (next.capture.showPopupInRecording === previous.capture.showPopupInRecording) return
-        if (this.window === win && !win.isDestroyed()) this.applyProtection(win)
+        if (this.window !== win || win.isDestroyed()) return
+        if (next.capture.showPopupInRecording !== previous.capture.showPopupInRecording) {
+          this.applyProtection(win)
+        }
+        if (next.window.pillEdge !== previous.window.pillEdge) this.onPillEdgeChanged()
       }),
     )
   }
@@ -618,19 +698,21 @@ export class PopupManager {
     this.resizeTo(previous, layout)
   }
 
-  /** A visible window takes the layout of the new state, keeping its anchor. */
+  /**
+   * A visible window takes the layout of the new state. A change of form goes to the place of the new
+   * form, and a panel that nobody dragged is centred again. Otherwise the anchor is kept.
+   */
   private resizeTo(previous: PopupLayout, layout: PopupLayout): void {
     if (this.anchor === undefined) {
       this.place(undefined)
       return
     }
-    let display = this.displayOfAnchor(this.anchor)
-    if (previous.form !== layout.form && !this.anchorChosen) {
-      // A panel and the pill have their own default places, so a window that nobody dragged moves.
-      this.anchor = this.defaultAnchor(layout, display, undefined)
-      display = this.displayOfAnchor(this.anchor)
-    }
-    this.moveTo(clampInto(boundsFor(this.anchor, layout), display.workArea), true)
+    const display = this.displayOfAnchor(this.anchor)
+    const anchor =
+      previous.form !== layout.form || (layout.form === 'panel' && !this.anchorChosen)
+        ? this.home(display, layout)
+        : this.anchor
+    this.moveTo(clampInto(this.boundsAt(anchor, layout), display.workArea), true)
   }
 
   // -------------------------------------------------------------------------------------------
@@ -640,20 +722,50 @@ export class PopupManager {
   /** Works out where a window that is about to be shown goes, and puts it there (no animation). */
   private place(trayBounds: Rectangle | undefined): void {
     const layout = this.layout()
-    if (trayBounds !== undefined && hasArea(trayBounds)) this.lastTrayBounds = trayBounds
     const display =
       trayBounds !== undefined && hasArea(trayBounds)
         ? this.deps.screen.getDisplayMatching(trayBounds)
         : this.cursorDisplay()
-    const stored = this.traits.positionable ? this.storedPosition(display) : undefined
-    if (stored === undefined) {
-      this.anchor = this.defaultAnchor(layout, display, this.lastTrayBounds)
-      this.anchorChosen = false
+    const anchor = this.home(display, layout)
+    this.moveTo(clampInto(this.boundsAt(anchor, layout), display.workArea), false)
+  }
+
+  /**
+   * Sets the anchor to the place of the form of `layout` on `display`, and returns it: a panel in the
+   * centre of the work area, the pill where a person left it if that still holds, else its default.
+   * The pill's place is checked with its own size, without the room for the menu or the toasts, and a
+   * pill that is placed while its room is open grows the way that suits its new place.
+   */
+  private home(display: Display, layout: PopupLayout): Point {
+    let anchor: Point
+    let chosen = false
+    if (layout.form === 'panel') {
+      anchor = centreAnchor(display.workArea, layout)
     } else {
-      this.anchor = fromStored(stored, display.workArea)
-      this.anchorChosen = true
+      ;({ anchor, chosen } = this.pillHome(display))
+      this.growth = this.growthAt(anchor)
     }
-    this.moveTo(clampInto(boundsFor(this.anchor, layout), display.workArea), false)
+    this.anchor = anchor
+    this.anchorChosen = chosen
+    return anchor
+  }
+
+  /** The pill's place on `display`: where a person left it if that still holds, else its default. */
+  private pillHome(display: Display): { anchor: Point; chosen: boolean } {
+    const saved = this.traits.positionable
+      ? validStoredAnchor(this.storedPosition(display), display, PILL_SIZE)
+      : undefined
+    if (saved !== undefined) return { anchor: saved, chosen: true }
+    return { anchor: this.pillDefault(display), chosen: false }
+  }
+
+  /** The pill's default on `display`, at the edge that `window.pillEdge` says. */
+  private pillDefault(display: Display): Point {
+    return pillAnchor(display.workArea, PILL_SIZE, this.pillEdge())
+  }
+
+  private pillEdge(): PillEdge {
+    return this.deps.settings().get().window.pillEdge
   }
 
   /** The display of the pointer, which is where a person is working when a hotkey fires. */
@@ -671,30 +783,8 @@ export class PopupManager {
     return this.deps.screen.getDisplayNearestPoint(anchor)
   }
 
-  private storedPosition(display: Display): { x: number; y: number } | undefined {
+  private storedPosition(display: Display): Position | undefined {
     return this.deps.settings().get().window.positions[String(display.id)]
-  }
-
-  /**
-   * The place of a window that nobody has put anywhere: the pill's top centre, else under or above
-   * the tray icon when it is on this display, else the corner where the tray usually is.
-   */
-  private defaultAnchor(
-    layout: PopupLayout,
-    display: Display,
-    trayBounds: Rectangle | undefined,
-  ): Point {
-    const area = display.workArea
-    if (layout.form === 'pill') return pillAnchor(area)
-    const tray = trayBounds ?? this.lastTrayBounds
-    if (
-      tray !== undefined &&
-      this.deps.screen.getDisplayMatching(tray).id === display.id &&
-      hasArea(tray)
-    ) {
-      return trayAnchor(tray, area, layout)
-    }
-    return cornerAnchor(this.deps.host.platform, area, layout)
   }
 
   /**
@@ -759,7 +849,7 @@ export class PopupManager {
    */
   private applyShape(win: BrowserWindow): void {
     if (this.deps.host.platform === 'darwin') return
-    const rects = pillShape(layoutFor(this.currentState), this.underPill)
+    const rects = pillShape(layoutFor(this.currentState), this.underPill, this.growth)
     const key = rects.length === 0 ? undefined : JSON.stringify(rects)
     if (key === this.shape) return
     this.shape = key
@@ -824,9 +914,14 @@ export class PopupManager {
     this.lastApplied = bounds
     // Under Wayland the position that Electron reports is not the person's, so none is kept.
     if (!this.traits.positionable) return
-    const anchor = anchorOf(bounds)
+    // The pill's own anchor, also when its window has grown up and the pill is at its bottom: what is
+    // kept, and saved, is where the pill is.
+    const top = anchorOf(bounds)
+    const anchor = { x: top.x, y: top.y + this.pillTopInWindow() }
     this.anchor = anchor
     this.anchorChosen = true
+    // Only the pill's place is saved. A panel stays where it was dragged until it is placed again.
+    if (layoutFor(this.currentState).form !== 'pill') return
     this.remember(this.deps.screen.getDisplayMatching(bounds), anchor)
   }
 
@@ -838,7 +933,7 @@ export class PopupManager {
       const positions = rememberPosition(
         settings.get().window.positions,
         String(display.id),
-        toStored(anchor, display.workArea),
+        toStored(anchor, display),
         connected,
         MAX_DISPLAY_POSITIONS,
       )
@@ -849,25 +944,77 @@ export class PopupManager {
     }
   }
 
-  /** A display went away or changed: a visible window is put back on screen, without a morph. */
+  /**
+   * A display went away or changed: a visible window is placed again, without a morph. The pill's
+   * remembered place is checked again, and a panel is centred again, unless a person dragged it and
+   * its display is still there.
+   */
   private onDisplaysChanged(): void {
     const win = this.alive()
     if (win === undefined || !win.isVisible() || this.anchor === undefined) return
     const layout = this.layout()
     const display = this.displayOfAnchor(this.anchor)
-    if (!containsPoint(display.bounds, this.anchor)) {
-      // The display it was on is gone. It goes where the person had it on the display that is
-      // left, or to that display's default.
-      const stored = this.traits.positionable ? this.storedPosition(display) : undefined
-      if (stored === undefined) {
-        this.anchor = this.defaultAnchor(layout, display, undefined)
-        this.anchorChosen = false
-      } else {
-        this.anchor = fromStored(stored, display.workArea)
-        this.anchorChosen = true
-      }
+    const keep =
+      layout.form === 'panel' && this.anchorChosen && containsPoint(display.bounds, this.anchor)
+    const anchor = keep ? this.anchor : this.home(display, layout)
+    this.moveTo(clampInto(this.boundsAt(anchor, layout), display.workArea), false)
+    // A pill placed again may grow the other way now.
+    this.applyShape(win)
+  }
+
+  /** How far below the top of the window the pill is: more than 0 only while it has grown up. */
+  private pillTopInWindow(): number {
+    const pill = layoutFor(this.currentState)
+    return pill.form === 'pill' ? pillOffset(pill, this.underPill, this.growth) : 0
+  }
+
+  /**
+   * `window.pillEdge` changed: a visible pill that nobody placed goes to the new edge at once, without
+   * a morph. A pill a person dragged stays where it is, and a panel is not a pill.
+   */
+  private onPillEdgeChanged(): void {
+    const win = this.alive()
+    if (win === undefined || !win.isVisible() || this.anchor === undefined) return
+    if (this.anchorChosen || layoutFor(this.currentState).form !== 'pill') return
+    const display = this.displayOfAnchor(this.anchor)
+    this.anchor = this.pillDefault(display)
+    this.growth = this.growthAt(this.anchor)
+    this.moveTo(clampInto(this.boundsAt(this.anchor, this.layout()), display.workArea), false)
+    this.applyShape(win)
+  }
+
+  /**
+   * Forgets every place a person gave the pill, on every display: the tray's "Reset window position"
+   * and the IPC channel `popup.resetPosition`. A window on screen goes back to the default of its
+   * form at once, without a morph: a panel to the centre of the work area (also one a person
+   * dragged), the pill to the edge that `window.pillEdge` says, growing the way that suits it if its
+   * menu or toasts are open. A hidden window is not touched; it is placed when it is shown.
+   */
+  resetPosition(): void {
+    const { deps } = this
+    // A drag that has not settled yet must not save a place after this.
+    if (this.moveTimer !== undefined) deps.clock.clearTimeout(this.moveTimer)
+    this.moveTimer = undefined
+    this.anchorChosen = false
+    try {
+      deps.settings().set({ window: { positions: {} } })
+    } catch (error) {
+      deps.log.warn('The pop-up positions could not be cleared', { err: error })
     }
-    this.moveTo(clampInto(boundsFor(this.anchor, layout), display.workArea), false)
+    const win = this.alive()
+    const layout = this.layout()
+    if (win === undefined || !win.isVisible() || !layout.visible) return
+    if (this.anchor === undefined) return
+    const display = this.displayOfAnchor(this.anchor)
+    // Not `home`: a place that could not be cleared above must not be used again.
+    if (layout.form === 'panel') {
+      this.anchor = centreAnchor(display.workArea, layout)
+    } else {
+      this.anchor = this.pillDefault(display)
+      this.growth = this.growthAt(this.anchor)
+    }
+    this.moveTo(clampInto(this.boundsAt(this.anchor, layout), display.workArea), false)
+    this.applyShape(win)
   }
 
   // -------------------------------------------------------------------------------------------

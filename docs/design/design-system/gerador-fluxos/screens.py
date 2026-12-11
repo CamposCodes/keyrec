@@ -8,6 +8,23 @@ Spacing uses the token scale (space-1..10: 2 4 6 8 12 16 20 24 32 40). Text that
 read uses text-primary or text-secondary; text-tertiary is kept for timestamps and placeholders.
 Shortcut hints always use text-secondary (DESIGN_SPEC 3.6 and 6).
 """
+import pathlib
+import re
+
+# Fonte vetorial dos ícones (app e bandeja): docs/design/icones/icones.py escreve estes SVGs, e o
+# build rasteriza os mesmos arquivos. As telas os embutem para mostrar exatamente o que o app usa.
+ICONES = pathlib.Path(__file__).resolve().parents[2] / 'icones' / 'svg'
+
+
+def icone_svg(name, size, prefix):
+    """Um SVG de docs/design/icones/svg embutível no HTML: no tamanho pedido, com os ids prefixados
+    (vários ícones na mesma página não podem dividir gradientes nem recortes)."""
+    s = (ICONES / name).read_text(encoding='utf-8').strip()
+    for i in set(re.findall(r'id="([^"]+)"', s)):
+        s = s.replace(f'id="{i}"', f'id="{prefix}{i}"').replace(f'url(#{i})', f'url(#{prefix}{i})')
+    s = s.replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
+    s = re.sub(r'width="\d+" height="\d+"', f'width="{size}" height="{size}"', s, count=1)
+    return s.replace('<svg ', '<svg aria-hidden="true" style="flex:none" ', 1)
 
 ICONS = {
     'sliders': '<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
@@ -997,29 +1014,26 @@ def about(h=None):
 
 # ---------------------------------------------------------------- OS chrome around the pop-up (context, not app screens)
 def tray_svg(kind='closed', size=16):
-    """Ícone da bandeja: uma tecla c (docs/design/MARCA.md §3), igual em macOS, Windows e Linux.
+    """Ícone da bandeja: uma tecla c realista (docs/design/MARCA.md §3), igual em macOS, Windows e Linux.
     Regra do LED (v1.6): o LED só existe enquanto algo está sendo gravado.
     closed: tecla branca, sem LED (app em segundo plano, pop-up fechado)
     open: tecla vermelha, sem LED (pop-up aberto, repouso)
     recording: tecla vermelha, LED piscando (duration-pulse 1600 ms)
-    transcribing: tecla VERMELHA com um arco girando (loading) no lugar do LED; no máximo 4 quadros por segundo (plano 04 §3.2)"""
-    red = kind in ('open', 'recording', 'transcribing')
-    top, side, ink = ('#F0453A', '#9E1A13', '#FFFFFF') if red else ('#F4F3F0', '#B4B2AC', '#3A3A3E')
-    edge = '' if red else ' stroke="rgba(0,0,0,.5)" stroke-width=".75"'
-    body = (f'<rect x="1.5" y="1.5" width="13" height="13.5" rx="3" fill="{side}"{edge}/>'
-            f'<rect x="2.5" y="2" width="11" height="10.5" rx="2.5" fill="{top}"/>'
-            f'<text x="7.6" y="10" text-anchor="middle" font-family="Sora, sans-serif" font-weight="400" font-size="7" fill="{ink}">c</text>')
+    transcribing: tecla VERMELHA com um arco girando (loading) no lugar do LED; no máximo 4 quadros por segundo (plano 04 §3.2)
+    O desenho vem de docs/design/icones/svg/tray-<estado>-<16|20|24|32>.svg: usa a escala do Windows
+    mais próxima acima de `size` (16 px na tela e no build são o mesmo arquivo)."""
+    src = next((n for n in (16, 20, 24, 32) if n >= size), 32)
+    s = icone_svg(f'tray-{kind}-{src}.svg', size, f'tray-{kind}-{size}-')
     if kind == 'recording':
         blink = '<animate attributeName="opacity" values="1;.15;1" dur="1.6s" repeatCount="indefinite"/>'
-        body += (f'<circle cx="11" cy="4.6" r="2" fill="#FFB3AB" opacity=".55">{blink}</circle>'
-                 f'<circle cx="11" cy="4.6" r="1.2" fill="#FFFFFF">{blink}</circle>')
+        s = re.sub(r'(<circle id="[^"]*led(?:-halo)?"[^>]*?)/>', r'\1>' + blink + '</circle>', s)
     elif kind == 'transcribing':
-        # loading: disco vinho + arco de 3/4 de volta sem trilho (a abertura é o que lê como loading em 16 px); 4 passos por volta
-        spin = ('<animateTransform attributeName="transform" type="rotate" values="0 11.2 4.8;90 11.2 4.8;180 11.2 4.8;270 11.2 4.8;360 11.2 4.8" '
-                'calcMode="discrete" dur="1s" repeatCount="indefinite"/>')
-        body += ('<circle cx="11.2" cy="4.8" r="3.2" fill="#7A100B"/>'
-                 f'<path d="M11.2 3a1.8 1.8 0 1 1-1.8 1.8" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round">{spin}</path>')
-    return f'<svg width="{size}" height="{size}" viewBox="0 0 16 16" aria-hidden="true" style="flex:none">{body}</svg>'
+        m = re.search(r'data-cx="([\d.]+)" data-cy="([\d.]+)"', s)
+        c = f'{m[1]} {m[2]}'
+        spin = ('<animateTransform attributeName="transform" type="rotate" '
+                f'values="0 {c};90 {c};180 {c};270 {c};360 {c}" calcMode="discrete" dur="1s" repeatCount="indefinite"/>')
+        s = re.sub(r'(<path id="[^"]*arc"[^>]*?)/>', r'\1>' + spin + '</path>', s)
+    return s
 
 
 def menubar(h=None, state='closed', time=None, os='mac', width=360):

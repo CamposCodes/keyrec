@@ -271,7 +271,7 @@ describe('repairSettings', () => {
         showHide: 'CommandOrControl+Shift+K',
       },
       storage: { outputDir: '/home/ana/KEYREC', retentionDays: null, maxLibraryGB: null },
-      window: { positions: { '1': { x: 10, y: 20 } } },
+      window: { positions: { '1': { x: 10, y: 20 } }, pillEdge: 'top' },
       updates: { channel: 'beta', autoDownload: true },
     })
   })

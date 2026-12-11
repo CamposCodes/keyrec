@@ -4,16 +4,19 @@ import {
   anchorOf,
   boundsFor,
   clampInto,
+  centreAnchor,
   containsPoint,
-  cornerAnchor,
+  containsRectangle,
   fromStored,
   hasArea,
   nearlyEqual,
   pillAnchor,
+  pillGrowth,
   rememberPosition,
   STORED_LIMIT,
   toStored,
-  trayAnchor,
+  validStoredAnchor,
+  type DisplayMetrics,
 } from './geometry'
 
 // The rules of where the pop-up goes, with made-up displays. A work area is the part of a display that
@@ -129,33 +132,40 @@ describe('nearlyEqual and hasArea', () => {
   })
 })
 
-describe('where a window opens with nothing to point at', () => {
-  it('goes to the bottom right on Windows, above the taskbar, 8px from the edges', () => {
-    const anchor = cornerAnchor('win32', WORK, PANEL)
-    expect(boundsFor(anchor, PANEL)).toEqual({
-      x: 1920 - 8 - 360,
-      y: 1040 - 8 - 236,
+describe('centreAnchor', () => {
+  it('centres a panel in the work area, both ways', () => {
+    expect(boundsFor(centreAnchor(WORK, PANEL), PANEL)).toEqual({
+      x: 780,
+      y: 402,
       width: 360,
       height: 236,
     })
+    expect(boundsFor(centreAnchor(WORK, { width: 360, height: 520 }), PANEL).y).toBe(260)
   })
 
-  it.each(['darwin', 'linux'])(
-    'goes to the top right on %s, under the menu bar or panel',
-    (platform) => {
-      const anchor = cornerAnchor(platform, { x: 0, y: 25, width: 1440, height: 875 }, PANEL)
-      expect(boundsFor(anchor, PANEL)).toEqual({
-        x: 1440 - 8 - 360,
-        y: 25 + 8,
-        width: 360,
-        height: 236,
-      })
-    },
-  )
+  it('follows a work area that is not at the origin, and one under a menu bar', () => {
+    const left: Rectangle = { x: -1280, y: 100, width: 1280, height: 1024 }
+    expect(boundsFor(centreAnchor(left, PANEL), PANEL)).toEqual({
+      x: -820,
+      y: 494,
+      width: 360,
+      height: 236,
+    })
+    const mac: Rectangle = { x: 0, y: 25, width: 1440, height: 875 }
+    expect(centreAnchor(mac, PANEL)).toEqual({ x: 720, y: 25 + 320 })
+  })
 
+  it('gives whole pixels for an odd room', () => {
+    const anchor = centreAnchor({ x: 0, y: 0, width: 1000, height: 701 }, PANEL)
+    expect(Number.isInteger(boundsFor(anchor, PANEL).y)).toBe(true)
+  })
+})
+
+describe('pillAnchor', () => {
   it('puts the pill at the top centre, 12px below the top of the work area', () => {
-    expect(pillAnchor(WORK)).toEqual({ x: 960, y: 12 })
-    expect(boundsFor(pillAnchor({ x: 0, y: 25, width: 1440, height: 875 }), PILL)).toEqual({
+    expect(pillAnchor(WORK, PILL)).toEqual({ x: 960, y: 12 })
+    expect(pillAnchor(WORK, PILL, 'top')).toEqual({ x: 960, y: 12 })
+    expect(boundsFor(pillAnchor({ x: 0, y: 25, width: 1440, height: 875 }, PILL), PILL)).toEqual({
       x: 596,
       y: 37,
       width: 248,
@@ -164,63 +174,172 @@ describe('where a window opens with nothing to point at', () => {
   })
 
   it('follows a work area that is not at the origin', () => {
-    const area: Rectangle = { x: 1920, y: 0, width: 1280, height: 1024 }
-    expect(pillAnchor(area)).toEqual({ x: 2560, y: 12 })
-    expect(cornerAnchor('win32', area, PANEL).x).toBe(1920 + 1280 - 8 - 180)
+    expect(pillAnchor({ x: 1920, y: 0, width: 1280, height: 1024 }, PILL)).toEqual({
+      x: 2560,
+      y: 12,
+    })
+    expect(pillAnchor({ x: -1280, y: 100, width: 1280, height: 1024 }, PILL)).toEqual({
+      x: -640,
+      y: 112,
+    })
+  })
+
+  it('puts the pill at the bottom centre, 12px above the bottom of the work area, for the bottom edge', () => {
+    // 1040 - 12 - 48: the pill's bottom edge is 12px above the taskbar.
+    expect(pillAnchor(WORK, PILL, 'bottom')).toEqual({ x: 960, y: 980 })
+    const placed = boundsFor(pillAnchor(WORK, PILL, 'bottom'), PILL)
+    expect(placed).toEqual({ x: 836, y: 980, width: 248, height: 48 })
+    expect(WORK.y + WORK.height - (placed.y + placed.height)).toBe(12)
+    expect(containsRectangle(WORK, placed)).toBe(true)
+  })
+
+  it('puts the bottom pill on a work area that is not at the origin, and above a taskbar at the top', () => {
+    expect(pillAnchor({ x: -1280, y: 100, width: 1280, height: 1024 }, PILL, 'bottom')).toEqual({
+      x: -640,
+      y: 100 + 1024 - 12 - 48,
+    })
+    // A taskbar at the top of the display: the work area starts at 40, and only its bottom counts.
+    expect(pillAnchor({ x: 0, y: 40, width: 1920, height: 1040 }, PILL, 'bottom')).toEqual({
+      x: 960,
+      y: 1020,
+    })
   })
 })
 
-describe('trayAnchor', () => {
-  it('opens under an icon in the top half of the display (the menu bar), 8px away', () => {
-    const icon: Rectangle = { x: 1300, y: 0, width: 24, height: 24 }
-    const anchor = trayAnchor(icon, { x: 0, y: 25, width: 1440, height: 875 }, PANEL)
-    expect(anchor).toEqual({ x: 1312, y: 32 })
+describe('pillGrowth', () => {
+  const at = (y: number) => ({ x: 836, y, width: 248, height: 48 })
+
+  it('grows down in the upper half of the work area and up in the lower half', () => {
+    expect(pillGrowth(at(12), WORK)).toBe('down')
+    expect(pillGrowth(at(400), WORK)).toBe('down')
+    expect(pillGrowth(at(700), WORK)).toBe('up')
+    expect(pillGrowth(at(980), WORK)).toBe('up')
   })
 
-  it('opens above an icon in the bottom half (the taskbar), 8px away', () => {
-    const icon: Rectangle = { x: 1700, y: 1048, width: 32, height: 32 }
-    const anchor = trayAnchor(icon, WORK, PANEL)
-    expect(anchor).toEqual({ x: 1716, y: 1048 - 8 - 236 })
-    expect(boundsFor(anchor, PANEL).y + PANEL.height).toBe(1048 - 8)
+  it('decides by the centre of the pill, and grows down right at the middle', () => {
+    // The middle of the 1040px work area is 520: a pill centred there grows down.
+    expect(pillGrowth(at(520 - 24), WORK)).toBe('down')
+    expect(pillGrowth(at(520 - 23), WORK)).toBe('up')
   })
 
-  it('centres on the icon, and the caller pushes the result inside the work area', () => {
-    const icon: Rectangle = { x: 1890, y: 1048, width: 30, height: 32 }
-    const bounds = boundsFor(trayAnchor(icon, WORK, PANEL), PANEL)
-    expect(bounds.x + 180).toBe(1905)
-    expect(clampInto(bounds, WORK).x).toBe(1920 - 360)
+  it('follows a work area that is not at the origin', () => {
+    const left = { x: -1280, y: 100, width: 1280, height: 1024 }
+    // The middle is 100 + 512 = 612.
+    expect(pillGrowth({ x: -764, y: 500, width: 248, height: 48 }, left)).toBe('down')
+    expect(pillGrowth({ x: -764, y: 600, width: 248, height: 48 }, left)).toBe('up')
   })
 
-  it('puts a window of another height at the same distance from the icon', () => {
-    const icon: Rectangle = { x: 1700, y: 1048, width: 32, height: 32 }
-    const tall = trayAnchor(icon, WORK, { width: 360, height: 480 })
-    expect(tall.y + 480).toBe(1048 - 8)
+  it('grows up for the default of the bottom edge and down for the one of the top', () => {
+    expect(pillGrowth(boundsFor(pillAnchor(WORK, PILL, 'top'), PILL), WORK)).toBe('down')
+    expect(pillGrowth(boundsFor(pillAnchor(WORK, PILL, 'bottom'), PILL), WORK)).toBe('up')
   })
+})
 
-  it('treats an icon in the middle of the display as the bottom half', () => {
-    const icon: Rectangle = { x: 100, y: 520, width: 20, height: 20 }
-    expect(trayAnchor(icon, WORK, PANEL).y).toBe(520 - 8 - 236)
+describe('containsRectangle', () => {
+  it('holds a rectangle that touches the edges, and not one that crosses them', () => {
+    const outer: Rectangle = { x: 0, y: 0, width: 100, height: 50 }
+    expect(containsRectangle(outer, outer)).toBe(true)
+    expect(containsRectangle(outer, { x: 10, y: 10, width: 90, height: 40 })).toBe(true)
+    expect(containsRectangle(outer, { x: 11, y: 10, width: 90, height: 40 })).toBe(false)
+    expect(containsRectangle(outer, { x: -1, y: 0, width: 10, height: 10 })).toBe(false)
+    expect(containsRectangle(outer, { x: 0, y: 45, width: 10, height: 10 })).toBe(false)
   })
 })
 
 describe('what the settings remember', () => {
-  it('keeps an anchor relative to the work area, and gives it back on a moved one', () => {
+  const PRIMARY: DisplayMetrics = { workArea: WORK, scaleFactor: 1.25 }
+
+  it('keeps an anchor relative to the work area, with its size and the scale of the display', () => {
     const area: Rectangle = { x: 1920, y: 24, width: 1280, height: 1000 }
-    const stored = toStored({ x: 2400.4, y: 100 }, area)
-    expect(stored).toEqual({ x: 480, y: 76 })
+    const stored = toStored({ x: 2400.4, y: 100 }, { workArea: area, scaleFactor: 1.5 })
+    expect(stored).toEqual({ x: 480, y: 76, areaWidth: 1280, areaHeight: 1000, scale: 1.5 })
     expect(fromStored(stored, area)).toEqual({ x: 2400, y: 100 })
     // The same display, rearranged to another place on the desktop: the window follows it.
     const moved: Rectangle = { x: -1280, y: 0, width: 1280, height: 1000 }
     expect(fromStored(stored, moved)).toEqual({ x: -800, y: 76 })
   })
 
+  it('reads an older entry, with only x and y, the same way', () => {
+    expect(fromStored({ x: 10, y: 20 }, { x: 100, y: 200, width: 1, height: 1 })).toEqual({
+      x: 110,
+      y: 220,
+    })
+  })
+
   it('keeps negative offsets of a window that was dragged partly off its display', () => {
-    expect(toStored({ x: -20, y: -4 }, WORK)).toEqual({ x: -20, y: -4 })
+    expect(toStored({ x: -20, y: -4 }, PRIMARY)).toMatchObject({ x: -20, y: -4 })
   })
 
   it('pulls a lost window back inside the limits that the settings schema accepts', () => {
     expect(STORED_LIMIT).toBe(100_000)
-    expect(toStored({ x: 1e9, y: -1e9 }, WORK)).toEqual({ x: 100_000, y: -100_000 })
+    expect(toStored({ x: 1e9, y: -1e9 }, PRIMARY)).toMatchObject({ x: 100_000, y: -100_000 })
+  })
+})
+
+describe('validStoredAnchor', () => {
+  const PRIMARY: DisplayMetrics = { workArea: WORK, scaleFactor: 1.25 }
+  /** The pill dragged to (400, 300) on the primary display. */
+  const SAVED = toStored({ x: 400, y: 300 }, PRIMARY)
+
+  it('gives back the anchor on the same display', () => {
+    expect(validStoredAnchor(SAVED, PRIMARY, PILL)).toEqual({ x: 400, y: 300 })
+    // A pill that touches the edges of the work area is inside it.
+    const corner = toStored({ x: 1920 - 124, y: 1040 - 48 }, PRIMARY)
+    expect(validStoredAnchor(corner, PRIMARY, PILL)).toEqual({ x: 1796, y: 992 })
+  })
+
+  it('refuses nothing to remember', () => {
+    expect(validStoredAnchor(undefined, PRIMARY, PILL)).toBeUndefined()
+  })
+
+  it('refuses an older entry, without the size of the work area or the scale', () => {
+    expect(validStoredAnchor({ x: 400, y: 300 }, PRIMARY, PILL)).toBeUndefined()
+    expect(validStoredAnchor({ ...SAVED, scale: undefined }, PRIMARY, PILL)).toBeUndefined()
+    expect(validStoredAnchor({ ...SAVED, areaHeight: undefined }, PRIMARY, PILL)).toBeUndefined()
+  })
+
+  it('refuses a work area of another size', () => {
+    const wider = { ...PRIMARY, workArea: { ...WORK, width: 2560 } }
+    const taller = { ...PRIMARY, workArea: { ...WORK, height: 1080 } }
+    expect(validStoredAnchor(SAVED, wider, PILL)).toBeUndefined()
+    expect(validStoredAnchor(SAVED, taller, PILL)).toBeUndefined()
+  })
+
+  it('refuses a display at another scale', () => {
+    expect(validStoredAnchor(SAVED, { ...PRIMARY, scaleFactor: 1 }, PILL)).toBeUndefined()
+    expect(validStoredAnchor(SAVED, { ...PRIMARY, scaleFactor: 1.5 }, PILL)).toBeUndefined()
+  })
+
+  it('refuses a place off the display', () => {
+    const off = toStored({ x: 5000, y: 5000 }, PRIMARY)
+    expect(validStoredAnchor(off, PRIMARY, PILL)).toBeUndefined()
+    const above = toStored({ x: 400, y: -100 }, PRIMARY)
+    expect(validStoredAnchor(above, PRIMARY, PILL)).toBeUndefined()
+  })
+
+  it('refuses a place partly outside the work area: under the taskbar, or past an edge', () => {
+    // The work area ends at 1040, where the taskbar starts: the pill would cover 20px of it.
+    const underTaskbar = toStored({ x: 400, y: 1040 - 28 }, PRIMARY)
+    expect(validStoredAnchor(underTaskbar, PRIMARY, PILL)).toBeUndefined()
+    const pastLeft = toStored({ x: 100, y: 300 }, PRIMARY)
+    expect(validStoredAnchor(pastLeft, PRIMARY, PILL)).toBeUndefined()
+    const pastRight = toStored({ x: 1920 - 100, y: 300 }, PRIMARY)
+    expect(validStoredAnchor(pastRight, PRIMARY, PILL)).toBeUndefined()
+  })
+
+  it('works on a display with a negative origin, a monitor on the left', () => {
+    const left: DisplayMetrics = {
+      workArea: { x: -1280, y: 100, width: 1280, height: 1024 },
+      scaleFactor: 1,
+    }
+    const saved = toStored({ x: -640, y: 400 }, left)
+    expect(saved).toMatchObject({ x: 640, y: 300 })
+    expect(validStoredAnchor(saved, left, PILL)).toEqual({ x: -640, y: 400 })
+    // Its place read against the primary display, which has another work area: refused.
+    expect(validStoredAnchor(saved, PRIMARY, PILL)).toBeUndefined()
+    // Hanging off its left edge, or above its top, which is 100px down: refused.
+    expect(validStoredAnchor(toStored({ x: -1200, y: 400 }, left), left, PILL)).toBeUndefined()
+    expect(validStoredAnchor(toStored({ x: -640, y: 50 }, left), left, PILL)).toBeUndefined()
   })
 })
 

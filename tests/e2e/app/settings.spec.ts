@@ -88,6 +88,7 @@ test('TR-01..03: the tray shows the idle icon and menu, and rebuilds it in Portu
     'recent',
     'open-last',
     'settings',
+    'reset-position',
     'separator',
     'quit',
   ])

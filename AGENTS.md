@@ -41,11 +41,11 @@ Detalhe por área: `docs/plan/01-architecture-security.md`, `02-capture.md`, `03
 
 ## Design e marca: fonte de verdade local
 
-- A fonte de verdade é sempre local, em `docs/design/`: `MARCA.md`, `DESIGN_SPEC.md`, `tokens.json`, `design-system/project/`, `keycaps/` e `prototype/`. Nenhuma decisão pode existir só num artefato ou numa conta. Sem Figma (decisão de 2026-12-04).
+- A fonte de verdade é sempre local, em `docs/design/`: `MARCA.md`, `DESIGN_SPEC.md`, `tokens.json`, `design-system/project/`, `keycaps/`, `icones/` e `prototype/`. Nenhuma decisão pode existir só num artefato ou numa conta. Sem Figma (decisão de 2026-12-04).
 - Versão vigente: `docs/design/versoes/ATUAL.md`. Histórico: `docs/design/versoes/CHANGELOG.md`. Cada versão é um snapshot imutável em `docs/design/versoes/vN/`.
 - Toda mudança de design segue esta ordem:
   1. Editar a fonte local.
-  2. Regenerar as telas (`design-system/gerador-fluxos/jornada.py` e `build.py`).
+  2. Regenerar as telas (`design-system/gerador-fluxos/jornada.py` e `build.py`). Se mudar ícone do app ou da bandeja: `python docs/design/icones/icones.py` e depois `build/icons/generate-icons.cjs` e `build/tray/generate-tray-icons.cjs` com o Electron do projeto.
   3. Tirar um snapshot com `python docs/design/versionar.py <N> "<nota>"`.
 - Cópia externa (pode estar atrás da versão local): artefato do design system v18 https://claude.ai/artifact/RyqHsvZcas95KTSAwAyWyy.
 - Leia o README de `docs/design/design-system/` antes de mexer no design system.

@@ -616,13 +616,16 @@ LIBRARY and ABOUT (v1.6.4) close the list as two link rows (32 px, label left, v
   - Pill: 248×48
   - Size changes use `setBounds` animated over 360ms, keeping the top-center anchor.
 - **Position:**
-  - First open: the pop-up anchors under the tray icon, 8px gap (macOS menu bar), or above the tray (Windows taskbar).
-  - After the user drags it, the position is remembered per display.
-  - The pill defaults to top-center, 12px below the menu bar.
+  - (2026-12-05, product owner) Panels always open centered in the work area of their display (the tray icon's display, else the pointer's). A panel's position is never remembered.
+  - The pill defaults to top-center, 12px below the top of the work area. The setting `window.pillEdge` (`top` by default, or `bottom`) puts it at bottom-center instead, 12px above the bottom of the work area (the top of the taskbar).
+  - After the user drags the pill, its position is remembered per display, together with the work area size and the display scale. It is used only while the display, its work area and its scale are unchanged and the pill fits inside the work area; otherwise the pill goes back to its default. The work area keeps it clear of the taskbar and the menu bar. What is remembered is the place of the pill itself, never of its grown window.
+  - The ⋯ menu and the toasts open below the pill while the pill's center is in the upper half of its work area. In the lower half (the bottom edge, or a drag there) they open above it, mirrored, with the same gaps (8px menu, 12px toasts): the window grows up and the pill does not move. The direction is decided when the menu or a toast opens.
+  - "Reset window position" in the tray menu (pt-BR "Restaurar posição padrão"), and the IPC channel `popup.resetPosition`, forget the remembered places on every display and put a visible pop-up back at its default at once: a panel centered, the pill at its `window.pillEdge` default.
 - **Drag regions:** the header (40px) and the pill background use `-webkit-app-region: drag`. All interactive elements use `no-drag`.
 - **Tray / menu bar:**
-  - 16×16 colored icon, the same on every OS: a small c keycap. Closed (pop-up hidden): white cap, no LED. Open: red cap, no LED. Recording: red cap, LED blinking (1600 ms; reduced motion keeps it steady), plus the elapsed time as the macOS tray title. Transcribing: red cap with a loading arc (3/4 ring, 1.6 px stroke, white on a dark-red disc) turning where the LED sits, at most 4 fps; reduced motion: the arc stays still. Ship PNG/ICO at 16, 32 and 48 px; no template image.
-  - Left click toggles the pop-up. Right click opens a menu: Start/Stop, Pause, Open last transcript, Settings, Quit.
+  - 16×16 colored icon, the same on every OS: a small c keycap. Closed (pop-up hidden): white cap, no LED. Open: red cap, no LED. Recording: red cap, LED blinking (1600 ms; reduced motion keeps it steady), plus the elapsed time as the macOS tray title. Transcribing: red cap with a loading arc (3/4 ring, white on a dark-red disc) turning where the LED sits, at most 4 fps; reduced motion: the arc stays still. The cap is the realistic keycap of the sprites, drawn on the pixel grid at each Windows scale: 16, 20, 24 and 32 px (100%, 125%, 150%, 200%), with the c as a pixel-aligned arc. Ship colored PNG frames at those four scales (`build/tray/`); no template image. Source: `docs/design/icones/icones.py` (MARCA.md §3).
+  - App icon (MARCA.md §4): the realistic red c keycap, no LED, on Night Board. Three drawings: master (96 px and up), medium optical size with a larger Sora 600 c (40 to 64 px), pixel grid (16, 20, 24, 32 px). ICO with 16, 20, 24, 32, 40, 48, 64, 128 and 256 px for the exe, the one-click installer and the uninstaller; ICNS; Linux PNG 16 to 512. Source: `docs/design/icones/icones.py`; rendered by `build/icons/generate-icons.cjs`.
+  - Left click toggles the pop-up. Right click opens a menu: Start/Stop, Pause, Open last transcript, Settings, Reset window position (pt-BR "Restaurar posição padrão"), Quit.
 - **Global hotkeys (defaults, configurable):**
   - Start/Stop `CmdOrCtrl+Shift+R`
   - Pause `CmdOrCtrl+Shift+P`

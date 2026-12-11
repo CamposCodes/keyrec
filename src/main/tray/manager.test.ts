@@ -53,6 +53,7 @@ function harness(platform: NodeJS.Platform = 'darwin') {
       pause: vi.fn(),
       openRecent: vi.fn(),
       openLast: vi.fn(),
+      resetPosition: vi.fn(),
       settings: vi.fn(),
       quit: vi.fn(),
     },

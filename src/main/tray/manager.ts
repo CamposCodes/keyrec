@@ -40,7 +40,7 @@ export interface TrayDeps {
   readonly platform: NodeJS.Platform
   readonly i18n: Pick<Translator, 't' | 'onLocaleChange'>
   createTray(image: NativeImage): TrayLike
-  /** The image of a frame of build/tray, with its 1x and 2x representations. */
+  /** The image of a frame of build/tray, with its 1x, 1.25x, 1.5x and 2x representations. */
   frameImage(frame: string): NativeImage
   buildMenu(template: MenuItemConstructorOptions[]): unknown
   machine: {

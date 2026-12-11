@@ -5,7 +5,9 @@ import type { RecordingState } from './state'
 import './messages'
 
 // The tray's context menu (DESIGN_SPEC section 5, journey screen 02): the five items of the spec,
-// plus the five latest recordings of the library (BACKLOG UI-08). The native menu draws it; this
+// plus the five latest recordings of the library (BACKLOG UI-08), plus "Reset window position", which
+// puts the pop-up and the pill back where they open by default (DESIGN_SPEC 5, "Position"). The
+// native menu draws it; this
 // file only decides the items, their labels, accelerators and which are enabled in each state:
 //
 //   Start recording / Stop recording     ⌘⇧R or Ctrl+Shift+R (the startStop hotkey)
@@ -14,6 +16,7 @@ import './messages'
 //   Recent ▸ (5 latest)                   disabled when the library is empty
 //   Open last transcript                  disabled before the first transcript
 //   Settings…                             disabled while recording: a change must not lose it
+//   Reset window position                 always: a pill lost at the edge of a display needs it most
 //   ─────
 //   Quit KEYREC
 //
@@ -25,6 +28,7 @@ export const TRAY_ITEM_IDS = {
   recent: 'recent',
   openLast: 'open-last',
   settings: 'settings',
+  resetPosition: 'reset-position',
   quit: 'quit',
 } as const
 
@@ -47,6 +51,8 @@ export interface TrayMenuActions {
   openRecent(id: string): void
   openLast(): void
   settings(): void
+  /** Forgets every place the pill was dragged to and puts a visible pop-up at its default. */
+  resetPosition(): void
   quit(): void
 }
 
@@ -123,6 +129,13 @@ export function buildTrayMenu(
       enabled: SETTINGS_FROM.has(state),
       click: () => {
         actions.settings()
+      },
+    },
+    {
+      id: TRAY_ITEM_IDS.resetPosition,
+      label: t('tray.menu.resetPosition'),
+      click: () => {
+        actions.resetPosition()
       },
     },
     { type: 'separator' },

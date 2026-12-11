@@ -30,7 +30,7 @@ export * from './settingsVocabulary'
 //   transcription  enabled, model, language, translate, preferCpu, modelsDir
 //   hotkeys        startStop, pause, marker, showHide
 //   storage        outputDir, retentionDays, maxLibraryGB
-//   window         positions (per display)
+//   window         positions (per display), pillEdge
 //   updates        channel, autoDownload
 //
 // Every field has a default, written next to it. A file that lacks a field, or a whole group, loads
@@ -81,6 +81,10 @@ export const DEFAULT_TRANSCRIPTION_MODEL = 'base'
 /** Most displays `window.positions` holds. A writer that has more to keep prunes before it writes. */
 export const MAX_DISPLAY_POSITIONS = 32
 
+/** The edges of the work area that the recording pill can sit at by default (`window.pillEdge`). */
+export const PILL_EDGES = ['top', 'bottom'] as const
+export type PillEdge = (typeof PILL_EDGES)[number]
+
 // ---------------------------------------------------------------------------------------------
 // Field schemas
 // ---------------------------------------------------------------------------------------------
@@ -109,10 +113,15 @@ const displayIdSchema = z
   .regex(/^[A-Za-z0-9._:-]{1,64}$/, 'must be a display id: letters, digits, ".", "_", ":" or "-"')
 
 // What the window manager (UI-05) means by x and y is its own business: the schema only keeps two
-// whole numbers that no real desktop leaves. Reads are clamped to the screen by the reader.
+// whole numbers that no real desktop leaves. The other three say the size of the work area and the
+// scale of the display when the place was saved; the reader uses a place only while they still hold.
+// They are optional, so a file written before them still loads, and its entries are just not used.
 const positionSchema = z.strictObject({
   x: z.int().min(-100_000).max(100_000),
   y: z.int().min(-100_000).max(100_000),
+  areaWidth: z.int().min(1).max(100_000).optional(),
+  areaHeight: z.int().min(1).max(100_000).optional(),
+  scale: z.number().min(0.25).max(10).optional(),
 })
 
 // ---------------------------------------------------------------------------------------------
@@ -194,6 +203,12 @@ const windowShape = {
       `can remember at most ${MAX_DISPLAY_POSITIONS} displays`,
     )
     .default({}),
+  /**
+   * Where the pill goes when nobody dragged it (DESIGN_SPEC 5): `top`, 12px under the top of the work
+   * area, or `bottom`, 12px above its bottom (the top of the taskbar). A place a person dragged the
+   * pill to wins over it. Only main writes it for now, like the rest of the group.
+   */
+  pillEdge: z.enum(PILL_EDGES).default('top'),
 }
 
 const updatesShape = {

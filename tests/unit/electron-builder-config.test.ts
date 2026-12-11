@@ -585,7 +585,8 @@ describe('electron-builder.yml', () => {
         { length: ico.readUInt16LE(4) },
         (_, index) => ico[6 + index * 16] ?? -1,
       )
-      expect(sizes).toEqual(expect.arrayContaining([16, 32, 48, 0])) // 0 means 256
+      // Every size the Windows shell asks for at 100% to 250% scale; 0 means 256.
+      expect(sizes).toEqual(expect.arrayContaining([16, 20, 24, 32, 40, 48, 64, 128, 0]))
 
       const icns = readFileSync(icon(section('mac').icon))
       expect(icns.subarray(0, 4).toString('ascii')).toBe('icns')
@@ -608,6 +609,24 @@ describe('electron-builder.yml', () => {
         expect(pngSize(join(linuxDir, file)), file).toEqual([size, size])
       }
       expect(linux).toEqual(expect.arrayContaining(['16x16.png', '256x256.png', '512x512.png']))
+    })
+
+    it('has every tray frame at the size each Windows scale needs', () => {
+      const scales: [string, number][] = [
+        ['', 16],
+        ['@1.25x', 20],
+        ['@1.5x', 24],
+        ['@2x', 32],
+      ]
+      const trayDir = abs('build', 'tray')
+      const frames = readdirSync(trayDir).filter((file) => /^tray-[a-z0-9-]+\.png$/.test(file))
+      expect(frames.length).toBe(8)
+      for (const frame of frames) {
+        for (const [suffix, size] of scales) {
+          const file = frame.replace('.png', `${suffix}.png`)
+          expect(pngSize(join(trayDir, file)), file).toEqual([size, size])
+        }
+      }
     })
 
     it('has no hook or resource that does not exist yet (electron-builder stops on those)', () => {

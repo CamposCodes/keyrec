@@ -11,6 +11,7 @@ import {
   MAIN_ONLY_SETTINGS,
   MAX_DISPLAY_POSITIONS,
   mergeSettingsPatch,
+  PILL_EDGES,
   rendererSettingsPatchSchema,
   SETTINGS_GROUPS,
   SETTINGS_SCHEMA_VERSION,
@@ -54,7 +55,7 @@ const EXPECTED_DEFAULTS = {
     showHide: 'CommandOrControl+Shift+K',
   },
   storage: { outputDir: null, retentionDays: null, maxLibraryGB: null },
-  window: { positions: {} },
+  window: { positions: {}, pillEdge: 'top' },
   updates: { channel: 'stable', autoDownload: true },
 }
 
@@ -87,7 +88,7 @@ describe('the defaults', () => {
       preferCpu: true,
     })
     expect(parsed.hotkeys).toEqual(EXPECTED_DEFAULTS.hotkeys)
-    expect(parsed.window).toEqual({ positions: {} })
+    expect(parsed.window).toEqual({ positions: {}, pillEdge: 'top' })
   })
 
   it('are frozen all the way down, so nobody can change what everyone shares', () => {
@@ -413,6 +414,34 @@ describe('window positions', () => {
     expect(positions(null)).toBe(false)
   })
 
+  it('still read an entry of an older file, with only x and y, as it was', () => {
+    const parsed = settingsSchema.parse({ window: { positions: { '1': { x: 120, y: 40 } } } })
+    expect(parsed.window.positions['1']).toEqual({ x: 120, y: 40 })
+  })
+
+  it('take the size of the work area and the scale of the display the place was saved on', () => {
+    const saved = { x: 960, y: 12, areaWidth: 1920, areaHeight: 1040, scale: 1.25 }
+    expect(positions({ '1': saved })).toBe(true)
+    const parsed = settingsSchema.parse({ window: { positions: { '1': saved } } })
+    expect(parsed.window.positions['1']).toEqual(saved)
+    expect(positions({ '1': { x: 1, y: 1, scale: 2 } })).toBe(true)
+  })
+
+  it('refuse a work area size or a scale that no display has', () => {
+    const at = { x: 1, y: 1 }
+    for (const areaWidth of [0, -1, 1.5, 100_001, '1920', null]) {
+      expect(positions({ '1': { ...at, areaWidth } }), `areaWidth ${String(areaWidth)}`).toBe(false)
+    }
+    for (const areaHeight of [0, 2.5, 100_001]) {
+      expect(positions({ '1': { ...at, areaHeight } }), `areaHeight ${String(areaHeight)}`).toBe(
+        false,
+      )
+    }
+    for (const scale of [0, 0.1, -1, 11, Number.NaN, Number.POSITIVE_INFINITY, '1']) {
+      expect(positions({ '1': { ...at, scale } }), `scale ${String(scale)}`).toBe(false)
+    }
+  })
+
   it(`remember at most ${MAX_DISPLAY_POSITIONS} displays`, () => {
     const displays = (count: number): Record<string, { x: number; y: number }> =>
       Object.fromEntries(Array.from({ length: count }, (_, id) => [`d${id}`, { x: id, y: id }]))
@@ -423,6 +452,31 @@ describe('window positions', () => {
     )
     expect(over.success).toBe(false)
     expect(over.error?.issues[0]).toMatchObject({ path: ['window', 'positions'] })
+  })
+})
+
+describe('window pillEdge', () => {
+  const pillEdge = (value: unknown): boolean => accepts('window.pillEdge', value)
+
+  it('is the top by default, also for a file written before it existed', () => {
+    expect(settingsSchema.parse({}).window.pillEdge).toBe('top')
+    const older = settingsSchema.parse({ window: { positions: { '1': { x: 120, y: 40 } } } })
+    expect(older.window).toEqual({ positions: { '1': { x: 120, y: 40 } }, pillEdge: 'top' })
+  })
+
+  it('takes the top or the bottom, and nothing else', () => {
+    expect([...PILL_EDGES]).toEqual(['top', 'bottom'])
+    for (const edge of PILL_EDGES) expect(pillEdge(edge), edge).toBe(true)
+    for (const bad of ['left', 'Bottom', '', 0, null, true]) {
+      expect(pillEdge(bad), String(bad)).toBe(false)
+    }
+  })
+
+  it('is written by main, like the rest of the group, and a page cannot send it', () => {
+    expect(settingsPatchSchema.safeParse({ window: { pillEdge: 'bottom' } }).success).toBe(true)
+    expect(rendererSettingsPatchSchema.safeParse({ window: { pillEdge: 'bottom' } }).success).toBe(
+      false,
+    )
   })
 })
 
@@ -673,8 +727,12 @@ describe('the types', () => {
     expectTypeOf<Settings['general']['language']>().toEqualTypeOf<LanguageSetting>()
     expectTypeOf<Settings['general']['theme']>().toEqualTypeOf<ThemeSetting>()
     expectTypeOf<Settings['storage']['outputDir']>().toEqualTypeOf<string | null>()
+    expectTypeOf<Settings['window']['pillEdge']>().toEqualTypeOf<'top' | 'bottom'>()
     expectTypeOf<Settings['window']['positions']>().toEqualTypeOf<
-      Record<string, { x: number; y: number }>
+      Record<
+        string,
+        { x: number; y: number; areaWidth?: number; areaHeight?: number; scale?: number }
+      >
     >()
     expectTypeOf<SettingsPatch>().toExtend<{ general?: { theme?: ThemeSetting } }>()
     expectTypeOf<ReadonlySettings['general']>().toEqualTypeOf<{
