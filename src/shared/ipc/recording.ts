@@ -43,13 +43,29 @@ export type RecordingSource = z.infer<typeof sourceSchema>
 
 const wallClock = z.number().nonnegative()
 
-/** The confirmed region of the snapshot: its rectangle on its display, in physical pixels. */
-const regionSchema = z.strictObject({
-  x: z.int().nonnegative(),
-  y: z.int().nonnegative(),
-  width: z.int().positive(),
-  height: z.int().positive(),
-})
+/**
+ * The confirmed region of the snapshot: its rectangle on its display, in physical pixels, and the
+ * display it was chosen on: `displayId` is its `Display.id` (null for a still frame, see
+ * `CaptureRegion`), `displayWidth` and `displayHeight` its size in the same physical pixels as the
+ * rectangle. The three are optional: a region from before they existed has none, and the preview
+ * then estimates the display (see `regionPreviewOf`). The size comes as a pair or not at all.
+ */
+export const regionSchema = z
+  .strictObject({
+    x: z.int().nonnegative(),
+    y: z.int().nonnegative(),
+    width: z.int().positive(),
+    height: z.int().positive(),
+    displayId: z.int().nullable().optional(),
+    displayWidth: z.int().positive().max(65536).optional(),
+    displayHeight: z.int().positive().max(65536).optional(),
+  })
+  .refine(
+    (region) => (region.displayWidth === undefined) === (region.displayHeight === undefined),
+    {
+      error: 'displayWidth and displayHeight come together',
+    },
+  )
 export type RecordingRegion = z.infer<typeof regionSchema>
 
 const snapshotSchema = z.strictObject({
@@ -283,6 +299,32 @@ export const samples = defineSamples(contract, {
         source: { kind: 'region', id: null },
         region: { x: 40, y: 20, width: 640, height: 360 },
       },
+      {
+        ...idle,
+        source: { kind: 'region', id: null },
+        region: {
+          x: 40,
+          y: 20,
+          width: 640,
+          height: 360,
+          displayId: 9,
+          displayWidth: 2560,
+          displayHeight: 1440,
+        },
+      },
+      {
+        ...idle,
+        source: { kind: 'region', id: null },
+        region: {
+          x: 0,
+          y: 0,
+          width: 640,
+          height: 360,
+          displayId: null,
+          displayWidth: 1280,
+          displayHeight: 720,
+        },
+      },
       { ...idle, state: 'done', recordingId: '0b7e4c52-5a58-4b0a-9a35-2d6f6f3c1a11' },
       {
         ...idle,
@@ -303,7 +345,13 @@ export const samples = defineSamples(contract, {
       { ...idle, micMuted: 'yes' },
       { ...idle, region: { x: 0, y: 0, width: 0, height: 360 } },
       { ...idle, region: { x: 1.5, y: 0, width: 640, height: 360 } },
-      { ...idle, region: { x: 0, y: 0, width: 640, height: 360, displayId: 1 } },
+      { ...idle, region: { x: 0, y: 0, width: 640, height: 360, displayId: '1' } },
+      { ...idle, region: { x: 0, y: 0, width: 640, height: 360, displayWidth: 1920 } },
+      {
+        ...idle,
+        region: { x: 0, y: 0, width: 640, height: 360, displayWidth: 0, displayHeight: 9 },
+      },
+      { ...idle, region: { x: 0, y: 0, width: 640, height: 360, scaleFactor: 1 } },
     ],
   },
 })

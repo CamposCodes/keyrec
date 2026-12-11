@@ -43,10 +43,21 @@ export function getRecordingSnapshot(): RecordingSnapshot {
 
 /**
  * The region of the snapshot: the rectangle of the area the machine keeps (`context.region`), in
- * physical pixels of its display, or null. The display's id and size stay in main.
+ * physical pixels of its display, with that display's id and size (same unit), or null. The
+ * renderer draws the preview on the right display, in its shape. The scale factor stays in main.
  */
 export function regionOfContext(region: CaptureRegion | null): RecordingRegion | null {
-  return region && { x: region.x, y: region.y, width: region.width, height: region.height }
+  return (
+    region && {
+      x: region.x,
+      y: region.y,
+      width: region.width,
+      height: region.height,
+      displayId: region.displayId,
+      displayWidth: region.displayWidth,
+      displayHeight: region.displayHeight,
+    }
+  )
 }
 
 /** Replaces the published fields (all but the revision) and tells the listeners. */
