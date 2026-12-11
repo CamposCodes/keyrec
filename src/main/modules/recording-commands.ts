@@ -1,6 +1,7 @@
 import { powerMonitor } from 'electron'
 import { RecordingCommands } from '../capture/commands'
 import { onHotkeyEvent } from '../hotkeys/events'
+import { emit } from '../ipc/router'
 import { defineModule } from '../lifecycle'
 import { createLogger } from '../log'
 import { getRecordingActor } from './recording'
@@ -28,7 +29,18 @@ export default defineModule({
     }
     powerMonitor.on('suspend', onSuspend)
     unsubscribe = onHotkeyEvent((event) => {
-      if (event.type === 'HOTKEY_MARKER') return
+      if (event.type === 'HOTKEY_MARKER') {
+        // The pill flashes the marker as it does for the ⋯ menu's (DESIGN_SPEC 4.4 and 5).
+        void controller
+          .addMarkerFromHotkey()
+          .then((added) => {
+            if (added) emit('recording.marker', added)
+          })
+          .catch((err: unknown) => {
+            log.error('Adding a marker failed', { err })
+          })
+        return
+      }
       const action =
         event.type === 'HOTKEY_MIC_MUTE'
           ? controller.toggleMicMuted()

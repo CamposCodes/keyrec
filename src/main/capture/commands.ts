@@ -145,6 +145,15 @@ export class RecordingCommands {
     return session.addMarker()
   }
 
+  /**
+   * Add marker from the global hotkey (DESIGN_SPEC 5): as the ⋯ menu's, and like it nothing while
+   * paused (4.5: a marker would fall on the cut).
+   */
+  async addMarkerFromHotkey(): Promise<{ atMs: number } | null> {
+    if (!this.actor.getSnapshot().matches('recording')) return null
+    return this.addMarker()
+  }
+
   /** Discard of the ⋯ menu (`recording.discard`): stops, trashes, and goes back to Idle. */
   discard(): Promise<void> {
     const session = this.session

@@ -53,7 +53,6 @@
     "discard": "Discard…",
     "level": "Audio level",
     "menu": "Recording options",
-    "markerShort": "Marker {time}",
     "markerAdded": "Marker added at {time}",
     "discardTitle": "Discard this recording?",
     "discardConfirm": "DISCARD",

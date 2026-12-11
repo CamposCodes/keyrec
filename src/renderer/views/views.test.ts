@@ -505,7 +505,9 @@ describe('the pill menu (DESIGN_SPEC 4.4, Jornada 10)', () => {
     })
     await pick(wrapper, 'Add marker')
     expect(api.recording.addMarker).toHaveBeenCalled()
-    expect(wrapper.get('.kr-pill__marker').text()).toBe('Marker 0:12')
+    // The flag of Add marker and the time, in place of the meter (DESIGN_SPEC 4.4, 3.9).
+    expect(wrapper.get('.kr-pill__marker').text()).toBe('0:12')
+    expect(wrapper.find('.kr-pill__marker svg').exists()).toBe(true)
   })
 
   it('keeps the controls open: saved as pill.controls, which the next recording starts with', async () => {

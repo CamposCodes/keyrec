@@ -205,6 +205,11 @@ export const contract = defineContract({
     'recording.changed': { payload: snapshotSchema },
     'recording.levels': { payload: levelsSchema },
     'recording.warning': { payload: warningSchema },
+    /**
+     * A marker added by the global hotkey `hotkeys.marker` (DESIGN_SPEC 5, Ctrl+Shift+M): its time in
+     * the media, for the pill to flash it as it does for Add marker of the ⋯ menu (4.4).
+     */
+    'recording.marker': { payload: z.strictObject({ atMs: z.int().nonnegative() }) },
   },
 })
 
@@ -293,6 +298,10 @@ export const samples = defineSamples(contract, {
       { mic: { rms: Number.NaN, peak: 0 } },
       { tab: { rms: 0, peak: 0 } },
     ],
+  },
+  'recording.marker': {
+    valid: [{ atMs: 0 }, { atMs: 767_000 }],
+    invalid: [null, {}, { atMs: -1 }, { atMs: 1.5 }, { atMs: 1000, extra: true }],
   },
   'recording.warning': {
     valid: [

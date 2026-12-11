@@ -169,16 +169,25 @@ async function toggleSystem(): Promise<void> {
   await api.setSystemMuted({ muted: !snapshot.value.systemMuted }).catch(() => undefined)
 }
 
-async function addMarker(): Promise<void> {
-  if (props.paused) return
-  const added = await api.addMarker().catch(() => null)
-  if (!added) return
-  marker.value = format.clock(added.atMs)
+function flashMarker(atMs: number): void {
+  marker.value = format.clock(atMs)
   clearTimeout(markerTimer)
   markerTimer = setTimeout(() => {
     marker.value = null
   }, 2000)
 }
+
+async function addMarker(): Promise<void> {
+  if (props.paused) return
+  const added = await api.addMarker().catch(() => null)
+  if (added) flashMarker(added.atMs)
+}
+
+// The global hotkey adds one in main (DESIGN_SPEC 5): the pill flashes it the same way.
+const stopMarkers = api.onMarker(({ atMs }) => {
+  flashMarker(atMs)
+})
+onUnmounted(stopMarkers)
 
 /** Keep controls open, or Collapse controls: saved as `pill.controls`, which main follows too. */
 async function setExpanded(next: boolean): Promise<void> {
@@ -284,9 +293,9 @@ async function discard(): Promise<void> {
       </template>
     </Menu>
     <Timer :elapsed-ms="elapsed" :state="props.paused ? 'paused' : 'running'" size="sm" />
-    <span v-if="marker" class="kr-pill__marker" aria-hidden="true">{{
-      t('capture.pill.markerShort', { time: marker })
-    }}</span>
+    <span v-if="marker" class="kr-pill__marker" aria-hidden="true"
+      ><Icon name="flag" :size="14" />{{ marker }}</span
+    >
     <LevelMeter
       v-else
       :bars="8"
@@ -396,7 +405,12 @@ section.kr-pill > .kr-pill__end {
   opacity: 0.5;
 }
 
+/* The marker just added, for 2 s in place of the meter: the flag of Add marker (DESIGN_SPEC 4.4,
+   the asset index of 3.9) and its time. */
 .kr-pill__marker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font: var(--type-mono);
   color: var(--text-secondary);
 }
