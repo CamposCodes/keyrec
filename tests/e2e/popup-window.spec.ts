@@ -9,6 +9,7 @@ import {
   POPUP_LAYOUTS,
   PILL_TOP_GAP,
   PILL_WIDTH,
+  RESIZE_DURATION_MS,
   type PopupState,
 } from '../../src/main/windows/sizes'
 import { expect, test } from './fixtures/app'
@@ -93,6 +94,8 @@ interface Handle {
 
 const PLATFORM = process.platform
 const WAYLAND = PLATFORM === 'linux' && (process.env.XDG_SESSION_TYPE ?? '').startsWith('wayland')
+/** `setContentProtection` exists on Windows and macOS only; on Linux the pop-up hides instead (platform.ts). */
+const PROTECTS = PLATFORM === 'win32' || PLATFORM === 'darwin'
 
 /**
  * The window of the pop-up, once it exists: on a slow machine the app is still reading its folders
@@ -301,12 +304,20 @@ async function placePill(app: ElectronApplication, page: Page): Promise<WindowIn
   await waitUntilShown(app)
   await setState(app, 'recording')
   await expectSize(app, PILL_WIDTH, 48, 'recording')
+  // The size is within a pixel before the morph has quite ended, and a move made during the morph
+  // is the window's own (it is not saved, and the end of the morph puts the window back).
+  await letTimePass(app, RESIZE_DURATION_MS + 100)
   const before = await windowInfo(app)
   const { workArea } = before
-  await drag(app, {
+  const target = {
     x: Math.round(workArea.x + workArea.width / 2 - 200 - before.content.width / 2),
     y: workArea.y + 120,
-  })
+  }
+  await drag(app, target)
+  // Tells a window that did not move from a place that was not saved.
+  await expect
+    .poll(async () => (await windowInfo(app)).content.x, { message: 'the window was dragged' })
+    .not.toBe(before.content.x)
   await expect
     .poll(async () => Object.keys(await readPositions(page)), {
       message: 'the place was saved',
@@ -647,6 +658,7 @@ test.describe('the place that a person gave the pill', () => {
     await waitUntilShown(app)
     await setState(app, 'recording')
     await expectSize(app, PILL_WIDTH, 48, 'recording')
+    await letTimePass(app, RESIZE_DURATION_MS + 100)
     await drag(app, { x: -4_000, y: -4_000 })
     // The place is saved for the display that the window is nearest to, which need not be the one it
     // was on: on a machine with two displays it is the other one.
@@ -693,7 +705,7 @@ test.describe('the pill at the bottom edge (window.pillEdge), which grows up', (
     expect(Math.abs(open.content.y + open.content.height - bottom)).toBeLessThanOrEqual(1)
     expect(Math.abs(open.content.y - (before.content.y - 8 - 96))).toBeLessThanOrEqual(1)
     expect(insideWorkArea(open)).toBe(true)
-    expect(await contentProtected(app)).toBe(true)
+    expect(await contentProtected(app)).toBe(PROTECTS)
 
     // A toast as well: the pill's 280px, and the taller of the two, still from the same bottom.
     await room(app, { menu: 0, toasts: 40 })
@@ -701,12 +713,12 @@ test.describe('the pill at the bottom edge (window.pillEdge), which grows up', (
     const toast = await windowInfo(app)
     expect(Math.abs(toast.content.y + toast.content.height - bottom)).toBeLessThanOrEqual(1)
     expect(insideWorkArea(toast)).toBe(true)
-    expect(await contentProtected(app)).toBe(true)
+    expect(await contentProtected(app)).toBe(PROTECTS)
 
     await room(app, { menu: 0, toasts: 0 })
     await expectSize(app, PILL_WIDTH, 48, 'the bottom pill with nothing open')
     expect(offPillBottom(await windowInfo(app))).toBeLessThanOrEqual(1)
-    expect(await contentProtected(app)).toBe(true)
+    expect(await contentProtected(app)).toBe(PROTECTS)
   })
 
   test('grows a pill dragged into the lower half up, and goes back to the top for the reset', async ({
@@ -786,7 +798,7 @@ test.describe('the pill at the bottom edge (window.pillEdge), which grows up', (
       const open = await windowInfo(app)
       expect(open.content.height).toBeGreaterThan(48)
       expect(insideWorkArea(open)).toBe(true)
-      expect(await contentProtected(app)).toBe(true)
+      expect(await contentProtected(app)).toBe(PROTECTS)
       await popup.keyboard.press('Escape')
       await expect(menu).toHaveCount(0)
       await expectSize(app, PILL_WIDTH, 48, 'the menu closed')
@@ -813,7 +825,7 @@ test.describe('the pill at the bottom edge (window.pillEdge), which grows up', (
         )
         .toEqual({ gap: 12, insideTheWindow: true })
       expect(insideWorkArea(await windowInfo(app))).toBe(true)
-      expect(await contentProtected(app)).toBe(true)
+      expect(await contentProtected(app)).toBe(PROTECTS)
     })
   })
 })

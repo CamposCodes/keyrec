@@ -193,15 +193,21 @@ test.describe('HK-02: the hotkeys work while the pop-up is hidden', () => {
     await hidePopup(app)
     await expect.poll(() => isVisible(app)).toBe(false)
 
-    for (const id of ['start-stop', 'pause', 'marker']) {
+    // Pause and Marker act on a recording, and with none they do nothing: the pop-up stays hidden.
+    for (const id of ['pause', 'marker']) {
       expect(await seams.hotkeys.trigger(id)).toMatchObject({ delivered: true })
     }
-
     await expect
       .poll(() => pressedActions(userDataDir), { message: 'the manager logs each press' })
-      .toEqual(['startStop', 'pause', 'marker'])
-    // They are about a recording, so they do not show the pop-up.
+      .toEqual(['pause', 'marker'])
     expect(await isVisible(app)).toBe(false)
+
+    // Start/Stop starts one, and the state it leads to (the countdown, or Error when the start fails)
+    // shows the pop-up by itself (revealOnEnter), so its visibility is not checked here.
+    expect(await seams.hotkeys.trigger('start-stop')).toMatchObject({ delivered: true })
+    await expect
+      .poll(() => pressedActions(userDataDir), { message: 'the manager logs each press' })
+      .toEqual(['pause', 'marker', 'startStop'])
   })
 })
 
