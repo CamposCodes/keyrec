@@ -1,0 +1,4 @@
+{
+  "kind": "js",
+  "text": "kit.score(function (S, T) {\n  S.program('pad', 'pad', { rev: 0.7 });\n  S.program('bell', 'glock', { rev: 0.5 });\n  S.note('pad', 'D3', { t: 0, dur: 5, vel: 18 });\n  // as teclas acendem em onda\n  for (let i = 0; i < 6; i++) S.fx('tick', 0.25 + i * 0.28 + 0.2);\n  // o c é clicado\n  S.fx('click', 2.34);\n  S.fx('thud', 2.35);\n  // a tecla volta e o LED acende no próprio c\n  S.fx('pop', 2.52);\n  S.chord('pad', ['D3', 'A3', 'D4', 'F#4'], { t: 2.52, dur: 2.48, vel: 34 });\n  S.note('bell', 'D5', { t: 2.56, dur: 1.6, vel: 42 });\n  S.note('bell', 'A5', { t: 2.70, dur: 1.6, vel: 36 });\n  S.master({ gain: -6, fadeOut: 1.0 });\n});"
+}
