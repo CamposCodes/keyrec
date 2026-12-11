@@ -26,12 +26,16 @@ import {
 } from './recording-snapshot'
 import { emitRecordingWarning } from './recording-warnings'
 
+/** How often a start blocked for want of disk asks the volume again. */
+const DISK_RECHECK_MS = 2000
+
 export class RecordingCommands {
   private pending: Promise<void> = Promise.resolve()
   private preparation?: AbortController
   private session?: CaptureService
   private removeListeners: (() => void)[] = []
   private disposed = false
+  private diskTimer?: ReturnType<typeof setInterval>
 
   constructor(private readonly actor: ActorRefFrom<typeof recordingMachine>) {}
 
@@ -348,11 +352,51 @@ export class RecordingCommands {
       } else {
         const code = errorCodeOf(cause) ?? 'CAP_E_STREAM'
         this.actor.send({ type: 'failed', code })
-        // Too little disk to start is an expected refusal: the Error view says so, and the command
-        // itself does not fail on top of it.
+        // Too little disk to start is an expected refusal: Idle is blocked with "Can't start
+        // recording" (DESIGN_SPEC 3.7) until the disk has room again, and the command itself does
+        // not fail on top of it.
         if (code !== 'CAP_E_DISK_LOW') throw cause
+        this.watchDiskFreed()
       }
     }
+  }
+
+  /**
+   * While Idle is blocked for want of disk, asks the volume every DISK_RECHECK_MS and unlocks Idle
+   * (`diskFreed`) once a recording could start ("goes by itself when space returns", 3.7). Stops when
+   * Idle is no longer blocked, whatever ended it.
+   */
+  private watchDiskFreed(): void {
+    if (this.diskTimer !== undefined) return
+    const blocked = (): boolean => {
+      const snapshot = this.actor.getSnapshot()
+      return snapshot.value === 'idle' && snapshot.context.error === 'CAP_E_DISK_LOW'
+    }
+    let checking = false
+    const tick = async (): Promise<void> => {
+      if (checking) return
+      if (this.disposed || !blocked()) {
+        this.stopDiskWatch()
+        return
+      }
+      checking = true
+      try {
+        await checkRecordingSpace(await getPathsService().ensureOutputDir())
+        this.stopDiskWatch()
+        if (blocked()) this.actor.send({ type: 'diskFreed' })
+      } catch {
+        // Still too little: ask again on the next tick.
+      } finally {
+        checking = false
+      }
+    }
+    this.diskTimer = setInterval(() => void tick(), DISK_RECHECK_MS)
+    this.diskTimer.unref()
+  }
+
+  private stopDiskWatch(): void {
+    if (this.diskTimer !== undefined) clearInterval(this.diskTimer)
+    this.diskTimer = undefined
   }
 
   private clearListeners(): void {
@@ -372,6 +416,7 @@ export class RecordingCommands {
 
   async dispose(): Promise<void> {
     this.disposed = true
+    this.stopDiskWatch()
     if (this.preparation) {
       this.preparation.abort()
       await getCaptureWindow().cancel()

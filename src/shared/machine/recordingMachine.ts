@@ -24,6 +24,8 @@ type RecordingEvent =
   | { type: 'micMuted'; muted: boolean }
   | { type: 'systemMuted'; muted: boolean }
   | { type: 'discarded' }
+  /** The disk that blocked a start (`CAP_E_DISK_LOW`) has room again: Idle unlocks (3.7). */
+  | { type: 'diskFreed' }
 
 interface RecordingContext {
   returnTo: NavigationState
@@ -109,14 +111,34 @@ export const recordingMachine = setup({
   id: 'recordingSession',
   initial: 'boot',
   context: initialContext,
-  on: { failed: { target: '.error', actions: assign({ error: ({ event }) => event.code }) } },
+  on: {
+    failed: [
+      // Too little disk to start (DESIGN_SPEC 3.7, 4.1, Jornada 06 "Sem espaço para gravar"): back to
+      // Idle, veiled, with the "Can't start recording" alert until the disk has room (`diskFreed`).
+      {
+        guard: ({ event }) => event.code === 'CAP_E_DISK_LOW',
+        target: '.idle',
+        reenter: true,
+      },
+      { target: '.error', actions: assign({ error: ({ event }) => event.code }) },
+    ],
+  },
   states: {
     boot: { on: { permissionsRequired: 'permissions', ready: 'idle' } },
     permissions: { on: { ready: 'idle' } },
     idle: {
       // A new session, with the region the person chose kept for it.
-      entry: assign(({ context }) => ({ ...initialContext(), region: context.region })),
+      // A start refused for want of disk keeps its code: Idle is blocked until `diskFreed`.
+      entry: assign(({ context, event }) => ({
+        ...initialContext(),
+        region: context.region,
+        error:
+          event.type === 'failed' && event.code === 'CAP_E_DISK_LOW'
+            ? ('CAP_E_DISK_LOW' as const)
+            : null,
+      })),
       on: {
+        diskFreed: { actions: assign({ error: null }) },
         forgetRegion: { actions: 'forgetRegion' },
         selectSource: 'sourceSelect',
         prepared: 'countdown',

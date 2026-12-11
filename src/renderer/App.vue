@@ -26,6 +26,7 @@ import ViewTransition from './components/ViewTransition.vue'
 import { useRecording } from './composables/useRecording'
 import { useRecoveryNotice } from './composables/useRecoveryNotice'
 import { useRecordingWarnings } from './composables/useRecordingWarnings'
+import { useIdleAlerts } from './composables/useIdleAlerts'
 import { usePillSpace } from './composables/usePillSpace'
 import { usePopupContext } from './composables/usePopupContext'
 import { VIEW_FILES, formOf, viewFor } from './views'
@@ -35,11 +36,13 @@ const PANEL_TOAST_GAP = 12
 const MAX_PILL_SPACE = 400
 
 const material = readWindowMaterial(window.location.search)
-const { state, send } = useRecording()
+const { state, snapshot, send } = useRecording()
 // The "Recording recovered" toast of a start after a crash (Jornada 06).
 useRecoveryNotice()
 // The warnings of a recording that runs: low disk, disk full, microphone gone (Jornada 12).
 useRecordingWarnings(state)
+// The welcome of the first run and the "Can't start recording" of a disk too full (3.7, 4.1).
+useIdleAlerts(snapshot)
 const form = computed(() => formOf(state.value))
 const view = computed(() => viewFor(state.value))
 // The key is the file: states that share a view (stopping → transcribing) do not cross-fade.

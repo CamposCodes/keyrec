@@ -181,14 +181,28 @@ it('records the whole screen from Idle while the source is not REGION, even with
   expect(host.prepare.mock.calls[0]?.[0]).not.toHaveProperty('video.region')
 })
 
-it('shows Error for too little disk to start, without failing the command (FR-04)', async () => {
+it('blocks Idle for too little disk to start, without failing the command (FR-04, DESIGN_SPEC 3.7)', async () => {
   const { KeyrecError } = await import('../../shared/errors')
-  const { actor, commands } = setup()
-  host.space.mockRejectedValueOnce(new KeyrecError('CAP_E_DISK_LOW'))
+  vi.useFakeTimers()
+  try {
+    const { actor, commands } = setup()
+    host.space.mockRejectedValueOnce(new KeyrecError('CAP_E_DISK_LOW'))
 
-  await expect(commands.toggle()).resolves.toBeUndefined()
+    await expect(commands.toggle()).resolves.toBeUndefined()
 
-  expect(actor.getSnapshot().value).toBe('error')
-  expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
-  expect(host.prepare).not.toHaveBeenCalled()
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+    expect(host.prepare).not.toHaveBeenCalled()
+
+    // Still too little: Idle stays blocked. Then the disk has room, and Idle unlocks by itself.
+    host.space.mockRejectedValueOnce(new KeyrecError('CAP_E_DISK_LOW'))
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBeNull()
+    await commands.dispose()
+  } finally {
+    vi.useRealTimers()
+  }
 })

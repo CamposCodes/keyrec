@@ -7,5 +7,9 @@
     "micDisconnected": "Microfone desconectado",
     "micDisconnectedBody": "A gravação continua com o áudio do sistema.",
     "micDisconnectedSilent": "A gravação continua sem som."
+  },
+  "start": {
+    "blocked": "Não dá para gravar",
+    "blockedBody": "Menos de 500 MB livres neste disco. Libere espaço e o KEYREC se desbloqueia sozinho."
   }
 }

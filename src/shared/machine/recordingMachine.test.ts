@@ -267,6 +267,7 @@ const TRANSITIONS: readonly Row[] = [
   ['boot', { type: 'ready' }, 'idle'],
   ['permissions', { type: 'ready' }, 'idle'],
   ['idle', { type: 'forgetRegion' }, 'idle'],
+  ['idle', { type: 'diskFreed' }, 'idle'],
   ['idle', { type: 'selectSource' }, 'sourceSelect'],
   ['idle', { type: 'prepared' }, 'countdown'],
   ['idle', { type: 'openSettings' }, 'settings'],
@@ -326,6 +327,22 @@ describe('every declared transition', () => {
 
   it.each(RECORDING_STATES_LIST())('%s fails to error on any failure', (state) => {
     expect(landing(state, { type: 'failed', code: 'CAP_E_STREAM' })).toBe('error')
+  })
+
+  it('goes back to a blocked Idle when a start is refused for want of disk (DESIGN_SPEC 3.7)', () => {
+    const actor = createActor(recordingMachine).start()
+    actor.send({ type: 'ready' })
+    actor.send({ type: 'failed', code: 'CAP_E_DISK_LOW' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+    actor.send({ type: 'selectSource' })
+    actor.send({ type: 'failed', code: 'CAP_E_DISK_LOW' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBe('CAP_E_DISK_LOW')
+    actor.send({ type: 'diskFreed' })
+    expect(actor.getSnapshot().value).toBe('idle')
+    expect(actor.getSnapshot().context.error).toBeNull()
+    actor.stop()
   })
 
   it('has a row for each (state, event) of the definition', () => {
