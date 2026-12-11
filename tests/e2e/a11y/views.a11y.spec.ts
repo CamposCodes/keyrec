@@ -119,10 +119,11 @@ for (const theme of ['light', 'dark'] as const) {
       }) => {
         await machine.waitFor('idle')
         await useLanguage(popup, language)
-        await faults.add(fault.lowDisk('50MB'))
-        // The preflight refuses the command (CAP_E_DISK_LOW) and the machine shows Error.
+        // A full disk while recording (ENOSPC at a chunk) ends at the Error view. A start refused
+        // for want of disk no longer does: it blocks Idle (DESIGN_SPEC 3.7).
+        await faults.add(fault.enospcAtChunk(3))
         await command(popup, 'toggleRecording').catch(() => undefined)
-        await machine.waitFor('error')
+        await machine.waitFor('error', { timeout: 30_000 })
         await checkAccessibility(popup)
       })
     })

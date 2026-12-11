@@ -74,16 +74,16 @@ test.describe('recording faults', () => {
       .toContainEqual(expect.objectContaining({ kind: 'micDisconnected' }))
     // The warning shows right under the pill (Jornada 12), with the struck microphone, as wide as the
     // pill (DESIGN_SPEC 3.7): the pill's window grows down while it is there. A warning stays until
-    // its ✕ is used, and then the window goes back to 248x48.
+    // its ✕ is used, and then the window goes back to 280x48.
     const toast = popup.locator('.kr-toast-host--pill .kr-toast', {
       hasText: 'Microphone disconnected',
     })
     await expect(toast).toBeVisible()
     await expect(toast.locator('svg.kr-toast__icon')).toHaveAttribute('data-icon', 'mic-off')
     await expect.poll(async () => (await popupSize(app))?.height ?? 0).toBeGreaterThan(48 + 12)
-    expect((await popupSize(app))?.width).toBe(248)
+    expect((await popupSize(app))?.width).toBe(280)
     await toast.getByRole('button', { name: 'Dismiss' }).click()
-    await expect.poll(() => popupSize(app), { timeout: 10_000 }).toEqual({ width: 248, height: 48 })
+    await expect.poll(() => popupSize(app), { timeout: 10_000 }).toEqual({ width: 280, height: 48 })
     // Still recording, and still writing, after the microphone went away.
     const bytes = async () => (await manifests(workDir))[0]?.data.bytes ?? 0
     const before = await bytes()
@@ -112,11 +112,21 @@ test.describe('recording faults', () => {
     expect(await partBytes(dirname(only?.path ?? ''))).toBeGreaterThan(0)
   })
 
-  test('FR-04 low disk preflight refuses to start', async ({ popup, workDir, machine, faults }) => {
+  test('FR-04 low disk preflight refuses to start', async ({ popup, workDir, faults }) => {
     await faults.add(fault.lowDisk('50MB'))
     await popup.getByRole('button', { name: 'rec, Start recording', exact: true }).click()
-    await machine.waitFor('error')
+    // Back to a blocked Idle with the alert of Jornada 06 under the panel (DESIGN_SPEC 3.7).
+    await expect.poll(async () => (await snapshot(popup)).error).toBe('CAP_E_DISK_LOW')
+    expect((await snapshot(popup)).state).toBe('idle')
+    const alert = popup.locator('.kr-toast-host--panel .kr-toast', {
+      hasText: "Can't start recording",
+    })
+    await expect(alert).toBeVisible()
+    await expect(alert.locator('button')).toHaveCount(0)
     expect(await manifests(workDir)).toHaveLength(0)
+    await faults.remove('statfs')
+    await expect.poll(async () => (await snapshot(popup)).error, { timeout: 10_000 }).toBeNull()
+    await expect(alert).toHaveCount(0)
   })
 
   test('FR-05 a crash mid-recording is recovered on the next start', async ({
