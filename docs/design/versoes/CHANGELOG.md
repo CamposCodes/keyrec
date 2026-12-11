@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v30 · 2026-12-11
+
+Pílula 280 nos tokens
+
+Pasta: `versoes/v30/` · site offline: `versoes/v30/site/index.html`
+
 ## v29 · 2026-12-10
 
 Contagem: número em Sora 300, seguindo o design

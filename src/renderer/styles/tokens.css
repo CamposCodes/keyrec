@@ -169,8 +169,8 @@
 
   /* size.* */
   --size-popup-width: 360px;
-  /* DESIGN_SPEC 4.4 v1.6.7 wins over tokens.json (which still says 248): 280 with the mic mute and the
-     16px end padding; the pill with its controls kept open is --size-pill-open-width. */
+  /* size.pillWidth and size.pillOpenWidth of tokens.json (DESIGN_SPEC 4.4 v1.6.7): 280 with the mic
+     mute and the 16px end padding; 392 with the controls kept open. */
   --size-pill-width: 280px;
   --size-pill-open-width: 392px;
   --size-pill-height: 48px;
