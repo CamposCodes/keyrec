@@ -95,7 +95,7 @@ Ficha do teste (preencha):
 ## 3. Primeira gravação curta: tela inteira, pausa e transcrição (8 min)
 
 1. No Idle, clique na linha da fonte (TELA · Tela 1) para abrir **Fontes**.
-   - [ ] Abre a tela Fontes (360×400) com as miniaturas das telas, o rótulo MODO e as teclas TELA, JANELA e ÁREA, as colunas MIC e SISTEMA com chave e medidor, e a tecla **Pronto**.
+   - [ ] Abre a tela Fontes (360×428) com o rótulo MODO e as teclas TELA, JANELA e ÁREA, depois as miniaturas das telas (148×84, nome embaixo), as colunas MIC e SISTEMA com chave e medidor, e a tecla **Pronto**.
    - [ ] Fale no microfone: o medidor do MIC se mexe. Toque um som no PC: o medidor do SISTEMA se mexe.
    - [ ] **Esc** nesta tela volta para o Idle (SM-06). Abra Fontes de novo.
 2. Escolha TELA e a sua tela principal, deixe MIC e SISTEMA ligados e aperte **Pronto**.
