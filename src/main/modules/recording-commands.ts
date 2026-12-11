@@ -29,7 +29,12 @@ export default defineModule({
     powerMonitor.on('suspend', onSuspend)
     unsubscribe = onHotkeyEvent((event) => {
       if (event.type === 'HOTKEY_MARKER') return
-      const action = event.type === 'HOTKEY_PAUSE' ? controller.togglePause() : controller.toggle()
+      const action =
+        event.type === 'HOTKEY_MIC_MUTE'
+          ? controller.toggleMicMuted()
+          : event.type === 'HOTKEY_PAUSE'
+            ? controller.togglePause()
+            : controller.toggle()
       void action.catch((err: unknown) => {
         log.error('Recording command failed', { err })
       })

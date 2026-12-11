@@ -232,6 +232,23 @@ describe('the region, the mute and the discard', () => {
     actor.stop()
   })
 
+  it('follows the system mute like the mic one, and a new session starts with both live', () => {
+    const actor = createActor(recordingMachine).start()
+    actor.send({ type: 'ready' })
+    actor.send({ type: 'prepared' })
+    actor.send({ type: 'started', at: 1 })
+    actor.send({ type: 'systemMuted', muted: true })
+    expect(actor.getSnapshot().context.systemMuted).toBe(true)
+    expect(actor.getSnapshot().context.micMuted).toBe(false)
+    actor.send({ type: 'paused', at: 2 })
+    actor.send({ type: 'systemMuted', muted: false })
+    expect(actor.getSnapshot().context.systemMuted).toBe(false)
+    actor.send({ type: 'systemMuted', muted: true })
+    actor.send({ type: 'discarded' })
+    expect(actor.getSnapshot().context.systemMuted).toBe(false)
+    actor.stop()
+  })
+
   it('ignores the mute where nothing records', () => {
     const actor = createActor(recordingMachine).start()
     actor.send({ type: 'ready' })
@@ -269,11 +286,13 @@ const TRANSITIONS: readonly Row[] = [
   ['recording', { type: 'stop', at: 2 }, 'stopping'],
   ['recording', { type: 'trackEnded', at: 2 }, 'stopping'],
   ['recording', { type: 'micMuted', muted: true }, 'recording'],
+  ['recording', { type: 'systemMuted', muted: true }, 'recording'],
   ['recording', { type: 'discarded' }, 'idle'],
   ['paused', { type: 'resumed', at: 3 }, 'recording'],
   ['paused', { type: 'stop', at: 3 }, 'stopping'],
   ['paused', { type: 'trackEnded', at: 3 }, 'stopping'],
   ['paused', { type: 'micMuted', muted: true }, 'paused'],
+  ['paused', { type: 'systemMuted', muted: true }, 'paused'],
   ['paused', { type: 'discarded' }, 'idle'],
   ['stopping', { type: 'flushed', complete: true }, 'finalizing'],
   ['finalizing', { type: 'finalized', ...fin, transcribe: true }, 'transcribing'],

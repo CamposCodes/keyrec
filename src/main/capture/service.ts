@@ -20,6 +20,8 @@ export interface CaptureServiceOptions {
   readonly transcribeByDefault?: () => boolean
   /** Whether the recording has a microphone, which `setMicMuted` acts on. Default: true. */
   readonly hasMic?: boolean
+  /** Whether the recording has system audio, which `setSystemMuted` acts on. Default: true. */
+  readonly hasSystemAudio?: boolean
   /** Moves files to the OS trash, for `discard`. Default: PathsService `trashFiles`. */
   readonly trashFiles?: (paths: readonly string[]) => Promise<unknown>
   /** Milliseconds since the epoch, for the markers. Default: the clock. */
@@ -33,6 +35,8 @@ export interface CaptureServiceOptions {
 
 /** The gain of a microphone that is not muted: the one `prepare` gives it (capture-window.ts). */
 const MIC_GAIN = 1
+/** The gain of system audio that is not muted, also the one `prepare` gives it. */
+const SYSTEM_GAIN = 1
 
 function defaultTranscribe(): boolean {
   try {
@@ -137,6 +141,17 @@ export class CaptureService {
     if (this.actor.getSnapshot().context.micMuted === muted) return
     await this.capture.setGain('mic', muted ? 0 : MIC_GAIN)
     this.actor.send({ type: 'micMuted', muted })
+  }
+
+  /**
+   * Mute system of the pill (DESIGN_SPEC 4.4): the system audio's gain goes to 0, or back, like the
+   * mic's in `setMicMuted`. Nothing happens without system audio, or once the recording is stopping.
+   */
+  async setSystemMuted(muted: boolean): Promise<void> {
+    if (this.options.hasSystemAudio === false || this.stopping || !this.isActive()) return
+    if (this.actor.getSnapshot().context.systemMuted === muted) return
+    await this.capture.setGain('system', muted ? 0 : SYSTEM_GAIN)
+    this.actor.send({ type: 'systemMuted', muted })
   }
 
   /**

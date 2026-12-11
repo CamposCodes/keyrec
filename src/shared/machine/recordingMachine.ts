@@ -22,6 +22,7 @@ type RecordingEvent =
   | { type: 'regionConfirmed'; region: CaptureRegion }
   | { type: 'forgetRegion' }
   | { type: 'micMuted'; muted: boolean }
+  | { type: 'systemMuted'; muted: boolean }
   | { type: 'discarded' }
 
 interface RecordingContext {
@@ -43,6 +44,8 @@ interface RecordingContext {
   region: CaptureRegion | null
   /** Whether the microphone of the recording that runs is muted (the ⋯ menu of the pill). */
   micMuted: boolean
+  /** Whether the system audio of the recording that runs is muted (Mute system, DESIGN_SPEC 4.4). */
+  systemMuted: boolean
 }
 
 const initialContext = (): RecordingContext => ({
@@ -57,6 +60,7 @@ const initialContext = (): RecordingContext => ({
   error: null,
   region: null,
   micMuted: false,
+  systemMuted: false,
 })
 
 /**
@@ -81,8 +85,8 @@ const openRecording = assign<RecordingContext, RecordingEvent, undefined, Record
 // a row of the library), from the states where nothing records.
 // Enter in the region overlay ("regionConfirmed") goes back to Sources with the area kept, and does not
 // start: the next start records that area. Idle keeps it too; "forgetRegion" (another source was
-// chosen) drops it. While a recording runs, "micMuted" follows the mute
-// of the ⋯ menu, and "discarded" (the recording was stopped and moved to the trash) returns to Idle.
+// chosen) drops it. While a recording runs, "micMuted" and "systemMuted"
+// follow the mutes of the pill (its mic button, the ⋯ menu, the controls kept open, the hotkey), and "discarded" (the recording was stopped and moved to the trash) returns to Idle.
 export const recordingMachine = setup({
   // XState infers action context and event payloads from this compile-time declaration.
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
@@ -167,6 +171,7 @@ export const recordingMachine = setup({
         stop: 'stopping',
         trackEnded: 'stopping',
         micMuted: { actions: assign({ micMuted: ({ event }) => event.muted }) },
+        systemMuted: { actions: assign({ systemMuted: ({ event }) => event.muted }) },
         discarded: 'idle',
       },
     },
@@ -176,6 +181,7 @@ export const recordingMachine = setup({
         stop: { target: 'stopping', actions: 'closePause' },
         trackEnded: { target: 'stopping', actions: 'closePause' },
         micMuted: { actions: assign({ micMuted: ({ event }) => event.muted }) },
+        systemMuted: { actions: assign({ systemMuted: ({ event }) => event.muted }) },
         discarded: 'idle',
       },
     },
