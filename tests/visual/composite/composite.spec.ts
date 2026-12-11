@@ -1238,12 +1238,16 @@ test.describe('Toast', () => {
     await twin.dispatchEvent('pointerenter')
     await expect(toast).toBeVisible()
     await toast.hover()
+    // Under xvfb the pointer that Playwright moves does not always reach the page as an enter: the
+    // event that the toast listens to is sent as well, which changes nothing when it did.
+    await toast.dispatchEvent('pointerenter')
 
     // What is tested is a timer, so time has to pass: three times its duration, with the pointer on
     // it, which is long enough for it to have gone twice over (its way out is 220ms).
     await page.evaluate(() => new Promise<void>((done) => setTimeout(done, 3000)))
     await expect(toast).toBeVisible()
     await page.mouse.move(0, 0)
+    await toast.dispatchEvent('pointerleave')
     await twin.dispatchEvent('pointerleave')
 
     await expect(toast).toHaveCount(0)
