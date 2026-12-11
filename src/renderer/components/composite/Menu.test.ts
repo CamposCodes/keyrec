@@ -237,6 +237,43 @@ describe('Menu: the entries', () => {
     expect(third?.find('.kr-menu__check svg').exists()).toBe(false)
   })
 
+  it('puts the ✓ of a checkAt "end" entry at the right, only while checked, with no column (3.6)', async () => {
+    const { wrapper } = mountMenu({
+      items: [
+        { id: 'a', label: 'Mute mic', shortcut: 'Ctrl+Shift+U' },
+        {
+          type: 'checkbox',
+          id: 'keep',
+          label: 'Keep controls open',
+          checked: true,
+          checkAt: 'end',
+        },
+      ],
+    })
+    await open(wrapper)
+
+    const [plain, keep] = entries(wrapper)
+    expect(keep?.attributes('role')).toBe('menuitemcheckbox')
+    expect(keep?.attributes('aria-checked')).toBe('true')
+    expect(keep?.find('.kr-menu__check-end svg').attributes('width')).toBe('13')
+    expect(wrapper.find('.kr-menu__check').exists()).toBe(false)
+    expect(plain?.find('.kr-menu__check-end').exists()).toBe(false)
+
+    await wrapper.setProps({
+      items: [
+        {
+          type: 'checkbox',
+          id: 'keep',
+          label: 'Keep controls open',
+          checked: false,
+          checkAt: 'end',
+        },
+      ],
+    })
+    expect(entries(wrapper)[0]?.find('.kr-menu__check-end').exists()).toBe(true)
+    expect(entries(wrapper)[0]?.find('.kr-menu__check-end svg').exists()).toBe(false)
+  })
+
   it('has no check column when nothing in the menu can be checked', async () => {
     const { wrapper } = mountMenu()
     await open(wrapper)

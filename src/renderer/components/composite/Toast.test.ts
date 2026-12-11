@@ -29,6 +29,9 @@ interface ToastProps {
   close?: boolean
   closeLabel?: string
   duration?: number
+  hold?: boolean
+  hint?: string
+  dialog?: boolean
 }
 
 function mountToast(props: ToastProps = {}) {
@@ -239,6 +242,92 @@ describe('Toast: one key, quiet text, the ✕ (DESIGN_SPEC 3.7, "Buttons")', () 
     await wrapper.get('.kr-toast__close').trigger('click')
 
     expect(events).toEqual(['action', 'text', 'close'])
+  })
+})
+
+describe('Toast: the destructive confirmation (Discard this recording?, Jornada 11)', () => {
+  const ask = (props: ToastProps = {}) =>
+    mountToast({
+      tone: 'warning',
+      title: 'Discard this recording?',
+      message: '12:47 of video and audio will be deleted. Hold to discard.',
+      actionLabel: 'Discard',
+      actionDeletes: true,
+      close: true,
+      closeLabel: 'Keep recording',
+      hold: true,
+      hint: 'keeps',
+      dialog: true,
+      ...props,
+    })
+
+  it('is an alertdialog named by its title, with the focus on ✕ "Keep recording"', () => {
+    const { wrapper } = ask()
+    expect(wrapper.attributes('role')).toBe('alertdialog')
+    expect(wrapper.attributes('aria-label')).toBe('Discard this recording?')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Keep recording')
+    wrapper.unmount()
+  })
+
+  it('shows the [esc] keeps hint at the left of the row, a mini cap that cannot be focused', () => {
+    const { wrapper } = ask()
+    const hint = wrapper.get('.kr-toast__hint')
+    expect(hint.text()).toBe('esckeeps')
+    expect(hint.get('.keycap').attributes('aria-hidden')).toBe('true')
+    expect(hint.find('button').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('fires only once the key has been held 600 ms; letting go early does nothing', async () => {
+    const { wrapper, events } = ask()
+    const key = wrapper.get('.kr-toast__primary')
+    await key.trigger('pointerdown', { button: 0 })
+    expect(key.classes()).toContain('is-holding')
+    tick(599)
+    await key.trigger('pointerup')
+    expect(key.classes()).not.toContain('is-holding')
+    tick(1000)
+    expect(events).not.toContain('action')
+    // A click from the pointer (detail 1) is not a hold.
+    await key.trigger('click', { detail: 1 })
+    expect(events).not.toContain('action')
+
+    await key.trigger('pointerdown', { button: 0 })
+    tick(600)
+    expect(events).toEqual(['action'])
+    wrapper.unmount()
+  })
+
+  it('takes a held Space too, and a click with no pointer (assistive technology) at once', async () => {
+    const { wrapper, events } = ask()
+    const key = wrapper.get('.kr-toast__primary')
+    await key.trigger('keydown', { key: ' ' })
+    tick(300)
+    await key.trigger('keyup', { key: ' ' })
+    tick(600)
+    expect(events).toEqual([])
+    await key.trigger('keydown', { key: 'Enter' })
+    tick(600)
+    expect(events).toEqual(['action'])
+    await key.trigger('click', { detail: 0 })
+    expect(events).toEqual(['action', 'action'])
+    wrapper.unmount()
+  })
+
+  it('keeps recording with Esc, which does what the ✕ does', async () => {
+    const { wrapper, events } = ask()
+    await wrapper.trigger('keydown', { key: 'Escape' })
+    expect(events).toEqual(['close'])
+    wrapper.unmount()
+  })
+
+  it('leaves an ordinary key alone: a click fires it at once', async () => {
+    const { wrapper, events } = mountToast({ actionLabel: 'Recover' })
+    expect(wrapper.attributes('role')).toBe('alert')
+    expect(wrapper.find('.kr-toast__hint').exists()).toBe(false)
+    await wrapper.get('.kr-toast__primary').trigger('click', { detail: 1 })
+    expect(events).toEqual(['action'])
+    wrapper.unmount()
   })
 })
 

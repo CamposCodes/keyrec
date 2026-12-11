@@ -32,6 +32,11 @@ export interface MenuItemEntry extends MenuEntryBase {
 export interface MenuCheckEntry extends MenuEntryBase {
   readonly type: 'checkbox' | 'radio'
   readonly checked: boolean
+  /**
+   * Where the ✓ goes: `start`, a column at the left that every entry gets (the default), or `end`,
+   * at the right where a shortcut hint would sit (DESIGN_SPEC 3.6, the pill's "Keep controls open").
+   */
+  readonly checkAt?: 'start' | 'end'
 }
 
 /** A hairline between two groups of entries. */
@@ -77,6 +82,9 @@ export const TOAST_ICONS = {
 
 /** An alert with no control goes after 4 s (DESIGN_SPEC 3.7, "Behaviour"). */
 export const TOAST_DURATION_MS = 4000
+
+/** How long the key of a destructive confirmation is held before it fires (Jornada 11, 3.7). */
+export const TOAST_HOLD_MS = 600
 
 /** An "all set" alert that carries a text action (Saved transcript.srt · Show) stays 6 s. */
 export const TOAST_TEXT_DURATION_MS = 6000
