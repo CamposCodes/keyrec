@@ -583,18 +583,18 @@ describe('Menu: the pointer', () => {
     const { wrapper } = mountMenu()
     await open(wrapper)
 
-    await entries(wrapper)[1]?.trigger('pointerenter')
+    await entries(wrapper)[1]?.trigger('pointermove')
     expect(focused()).toBe('Mute system')
-    await entries(wrapper)[0]?.trigger('pointerenter')
+    await entries(wrapper)[0]?.trigger('pointermove')
     expect(focused()).toBe('Mute mic')
   })
 
   it('does not light a disabled entry: the focus goes to the menu instead', async () => {
     const { wrapper } = mountMenu()
     await open(wrapper)
-    await entries(wrapper)[0]?.trigger('pointerenter')
+    await entries(wrapper)[0]?.trigger('pointermove')
 
-    await entries(wrapper)[3]?.trigger('pointerenter')
+    await entries(wrapper)[3]?.trigger('pointermove')
 
     expect(document.activeElement).toBe(menu(wrapper).element)
   })
@@ -602,7 +602,7 @@ describe('Menu: the pointer', () => {
   it('clears the highlight when the pointer leaves the menu', async () => {
     const { wrapper } = mountMenu()
     await open(wrapper)
-    await entries(wrapper)[1]?.trigger('pointerenter')
+    await entries(wrapper)[1]?.trigger('pointermove')
 
     await menu(wrapper).trigger('pointerleave')
 

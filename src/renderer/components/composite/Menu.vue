@@ -304,10 +304,12 @@ function choose(row: Row, event: MouseEvent): void {
 }
 
 // Moving over an entry moves the focus to it, so the pointer and the keys share one highlight. An
-// entry that is disabled takes the highlight away instead.
+// entry that is disabled takes the highlight away instead. It listens to pointermove, not
+// pointerenter: a menu that opens under a pointer standing still gets a pointerenter, and that must
+// not take the focus from the first entry of a keyboard opening.
 function onItemEnter(event: PointerEvent): void {
   const item = event.currentTarget
-  if (!(item instanceof HTMLElement)) return
+  if (!(item instanceof HTMLElement) || item === document.activeElement) return
   if (item.getAttribute('aria-disabled') === 'true') popup.value?.focus({ preventScroll: true })
   else item.focus({ preventScroll: true })
 }
@@ -347,7 +349,7 @@ function onMenuLeave(): void {
           :aria-disabled="row.disabled ? 'true' : undefined"
           :aria-keyshortcuts="row.keyshortcuts"
           @click="choose(row, $event)"
-          @pointerenter="onItemEnter"
+          @pointermove="onItemEnter"
         >
           <span v-if="hasChecks" class="kr-menu__check" aria-hidden="true">
             <Icon v-if="row.checked === true" name="check" :size="14" />
@@ -416,7 +418,9 @@ function onMenuLeave(): void {
 }
 
 .kr-menu:focus {
-  outline: none;
+  /* No focus ring on the list itself (its entries light up instead), but the contrast outline of
+     prefers-contrast and forced colors stays: a menu opened by a pointer has the focus. */
+  outline: var(--outline-contrast);
 }
 
 /* A long list (the languages of a Select) scrolls with the thin scrollbar of the transcript: 6px and
