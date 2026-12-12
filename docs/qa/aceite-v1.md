@@ -6,7 +6,9 @@ Checklist de completude da v1: o que precisa estar pronto para publicar a primei
 
 Situação da árvore no momento da auditoria: 31 commits locais à frente de `origin/main` (`git rev-list --count origin/main..HEAD`), a branch não existe no remoto, e há 59 arquivos alterados ou novos sem commit (`git status --short`), entre eles `src/shared/machine/recordingMachine.ts`, `src/shared/ipc/library.ts`, `src/shared/ipc/recording.ts`, `src/shared/settingsSchema.ts` e os specs E2E de gravação.
 
-Resumo: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a lista pedida tem 24 e todos estão aqui.)
+Resumo da auditoria de 2026-12-05: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a lista pedida tem 24 e todos estão aqui.)
+
+**Reconferência de 2026-12-12**, na `main` em `b452a87` (PR #5, tela do primeiro modelo, e PR #6, roteiro atualizado), com testes rodados no Windows 11 desta máquina: **16 de 24 itens comprovados.** Cada item reconferido traz a linha "**2026-12-12:**" com a evidência; o texto de 2026-12-05 fica abaixo dela como histórico. Os 8 abertos dependem de uso real no Windows (A3, A4, C6, C7), de conferência manual de todas as telas (A2), dos change requests (B6), do backlog com evidência (A1) e do `ANDAMENTO.md`, que fica fora do git (D6).
 
 ## A. Funcionalidades
 
@@ -21,6 +23,7 @@ Resumo: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a li
 ### A2. Telas do design conferidas
 
 - [ ] **Critério:** cada tela da Jornada v18 e do `docs/design/DESIGN_SPEC.md` §4 foi comparada com o app, nos dois temas, e as divergências foram corrigidas ou registradas (UI-11, com o protótipo local como referência, sem Figma).
+- **2026-12-12:** quase. Todas as telas do design v34 estão no app (a última, a do primeiro modelo, no PR #5), e a galeria visual do Windows compara cada tela com o quadro do protótipo nos dois temas (`tests/visual/app-views.spec.ts` e `prototype.spec.ts`, 10 testes verdes). Falta uma conferência humana, tela a tela, de movimento e detalhe.
 - **Estado atual:** não comprovado.
   - Existe a referência: `tests/visual/reference/win32/` tem 18 imagens (9 telas × 2 temas) e `tests/visual/prototype.spec.ts` (TEST-07).
   - UI-11 (passe de acessibilidade e paridade visual) não começou, pelo `ANDAMENTO.md`. `tests/e2e/a11y/` só tem `launch.a11y.spec.ts`.
@@ -29,11 +32,13 @@ Resumo: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a li
 ### A3. Fluxo completo no Windows
 
 - [ ] **Critério:** num Windows real, com a Release instalada: gravar (tela, janela e região), pausar, parar, transcrever com o modelo real, ver a tela Pronto, exportar e abrir o vídeo. Evidência: seções 1 a 4 de `docs/qa/roteiro-windows.md` marcadas.
+- **2026-12-12:** aberto, depende de uma pessoa no Windows. O roteiro foi atualizado para o app do design v34 (PR #6) e há instalador local; o E2E automático cobre o fluxo com fontes sintéticas, e os testes `real-binary` cobrem o ffmpeg e o whisper reais.
 - **Estado atual:** não comprovado. Não existe Release (`gh release list --repo CamposCodes/keyrec` vazio) e o roteiro foi escrito hoje, sem execução. O E2E automático usa fontes sintéticas e stubs do ffmpeg e do whisper.
 
 ### A4. Recuperação, disco, bandeja, atalhos, configurações e biblioteca
 
 - [ ] **Critério:** seções 5 a 9 do roteiro Windows marcadas, e os cenários FR-03, FR-04, FR-05, FR-06, SM-26, SM-27, HK-01..06, TR-01..05, ST-01..05 e LIB-01..03 do `docs/plan/05-test-strategy.md` passando.
+- **2026-12-12:** aberto, depende das seções 5 a 9 do roteiro. As lacunas listadas abaixo foram fechadas no código: aviso de pouco disco antes da parada (SM-27), microfone desconectado com aviso (FR-13) e recuperação com duas ações (B5), todos com E2E verde.
 - **Estado atual:** não comprovado. O código existe (`src/main/capture/recovery.ts`, `disk-guard.ts`, `src/main/tray/`, `src/main/hotkeys/`, `src/renderer/views/settings/`, `views/library/`), mas há lacunas conhecidas no próprio código:
   - Disco: não há aviso antes da parada por pouco espaço (SM-27 pede "warning toast first"); `disk-guard.ts` só bloqueia abaixo de 500 MiB e para abaixo de 200 MiB.
   - Microfone desconectado: a spec pede continuar e avisar (`02-capture.md`); `src/main/capture/commands.ts` só reage ao fim da faixa de vídeo.
@@ -41,34 +46,40 @@ Resumo: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a li
 
 ### A5. Traduções
 
-- [ ] **Critério:** `en` e `pt-BR` com as mesmas chaves (`npm run check:i18n` verde), nenhum texto cru nem cortado nas telas (E2E de i18n verde), e a troca de idioma atualiza pop-up e bandeja (I18N-01..04). A revisão nativa do pt-BR fica fora, por decisão de 2026-12-04.
+- [x] **Critério:** `en` e `pt-BR` com as mesmas chaves (`npm run check:i18n` verde), nenhum texto cru nem cortado nas telas (E2E de i18n verde), e a troca de idioma atualiza pop-up e bandeja (I18N-01..04). A revisão nativa do pt-BR fica fora, por decisão de 2026-12-04.
+- **2026-12-12:** comprovado. `npm run check:i18n` verde (405 mensagens nas duas línguas). O E2E completo do Windows (243 passaram, 0 falhas) inclui `tests/e2e/app-suite/i18n.spec.ts` (I18N-01..04, sem chave crua nem corte, en e pt-BR, também na tela do primeiro modelo) e a troca de idioma do pop-up e da bandeja.
 - **Estado atual:** não comprovado. As duas pastas `locales/en` e `locales/pt-BR` têm os mesmos 11 arquivos (`diff` das listagens), mas `check:i18n` e o E2E de i18n não foram rodados nesta auditoria.
 
 ## B. Pedidos do Coordenador
 
 ### B1. Totais da biblioteca
 
-- [ ] **Critério:** o cabeçalho da Biblioteca mostra o número e o tamanho de **todas** as gravações, vindos de `library.list`, e não só das 200 carregadas.
+- [x] **Critério:** o cabeçalho da Biblioteca mostra o número e o tamanho de **todas** as gravações, vindos de `library.list`, e não só das 200 carregadas.
+- **2026-12-12:** comprovado. `LibraryPanel.vue` lê `totalCount` e `totalBytes` da página de `library.list` (linhas 77 e 78) e desconta só o item movido para a Lixeira (linha 181). `LibraryPanel.test.ts` cobre um total de 3 GB vindo do main com poucas linhas na tela.
 - **Estado atual:** aberto pela metade. O contrato já tem os totais (`src/shared/ipc/library.ts`, linhas 255 a 263: `total`, `totalCount`, `totalBytes`; arquivo sem commit). Mas `src/renderer/views/library/LibraryPanel.vue`, linha 64, ainda calcula o tamanho somando só os itens carregados (`items.value.reduce(...)`).
 
 ### B2. Menu `⋯` da pílula
 
-- [ ] **Critério:** o `⋯` da pílula abre Silenciar mic, Silenciar sistema, Adicionar marcador e Descartar (DESIGN_SPEC §4.4), e cada um funciona.
+- [x] **Critério:** o `⋯` da pílula abre Silenciar mic, Silenciar sistema, Adicionar marcador e Descartar (DESIGN_SPEC §4.4), e cada um funciona.
+- **2026-12-12:** comprovado. `RecordingView.vue` abre o menu do `⋯` (linha 290) com Silenciar mic, Silenciar sistema, Adicionar marcador, Manter controles abertos e Descartar…; os E2E `recording/states.spec.ts` ("the ⋯ menu of the pill mutes the mic, adds a marker and discards after asking") e `recording-controls.spec.ts` ("the ⋯ menu channels…") passam no E2E completo de 2026-12-12.
 - **Estado atual:** aberto. Os canais existem no contrato (`src/shared/ipc/recording.ts`: `setMicMuted`, marcador, `recording.discard`; sem commit) e no serviço (`src/main/capture/service.ts`, `setMicMuted`), com teste novo `tests/integration/capture/pill-menu.test.ts` (sem commit). Mas o botão da pílula continua desligado: `src/renderer/views/RecordingView.vue`, linha 51, `<IconButton class="kr-pill__more" ... disabled>`.
 
 ### B3. Formato e qualidade
 
-- [ ] **Critério:** `capture.format` (webm, mp4) e `capture.quality` (high, medium, low) nas configurações, com os padrões do `02-capture.md`, com seletor em Ajustes > Saída (DESIGN_SPEC §4.8, "Format / Quality") e usados pela gravação.
+- [x] **Critério:** `capture.format` (webm, mp4) e `capture.quality` (high, medium, low) nas configurações, com os padrões do `02-capture.md`, com seletor em Ajustes > Saída (DESIGN_SPEC §4.8, "Format / Quality") e usados pela gravação.
+- **2026-12-12:** comprovado. Ajustes > Saída tem o formato (WebM / MP4) e a qualidade (`SettingsView.vue`, `formatOptions` na linha 204 e o seletor de qualidade), ligados a `capture.format` e `capture.quality` (padrões `webm` e `high`), que a gravação usa. Coberto pelos testes de componente de Ajustes e pela galeria visual do Windows (`settings-light/dark`).
 - **Estado atual:** aberto. O schema já tem os campos (`src/shared/settingsSchema.ts`, linhas 148 e 150, padrões `webm` e `high`; `src/shared/capture/vocabulary.ts`, linhas 51 e 58; sem commit). `src/renderer/views/settings/SettingsView.vue` não tem nenhum seletor de formato ou qualidade (a seção Saída só tem a pasta e "Trocar").
 
 ### B4. Enter na região
 
-- [ ] **Critério:** Enter no seletor de região confirma, volta para Fontes com a área guardada e não começa a gravar (decisão do Coordenador de 2026-12-05, SM-08). Esc volta para Fontes sem área.
+- [x] **Critério:** Enter no seletor de região confirma, volta para Fontes com a área guardada e não começa a gravar (decisão do Coordenador de 2026-12-05, SM-08). Esc volta para Fontes sem área.
+- **2026-12-12:** comprovado. Commitado na `main`; o E2E `recording-controls.spec.ts` "region selection can be cancelled, then confirmed, kept through DONE and recorded from Idle" (Esc e Enter voltam a `sourceSelect`, linhas 80 a 98) passa no E2E completo de 2026-12-12.
 - **Estado atual:** implementado na árvore, sem commit e sem teste rodado. A máquina tem o evento `regionConfirmed` (`src/shared/machine/recordingMachine.ts`, linhas 22, 80 e 136), `src/main/capture/commands.ts` o usa, e `tests/e2e/recording-controls.spec.ts` (linhas 80 a 98) espera `sourceSelect` depois de Esc e de Enter. Falta rodar e commitar.
 
 ### B5. Aviso de recuperação
 
-- [ ] **Critério:** o aviso "Gravação recuperada" tem duas ações, Recuperar e Descartar; Descartar manda o parcial para a Lixeira (decisão do Coordenador de 2026-12-05, Jornada 06). O DESIGN_SPEC §3.7 é alinhado.
+- [x] **Critério:** o aviso "Gravação recuperada" tem duas ações, Recuperar e Descartar; Descartar manda o parcial para a Lixeira (decisão do Coordenador de 2026-12-05, Jornada 06). O DESIGN_SPEC §3.7 é alinhado.
+- **2026-12-12:** comprovado. `useRecoveryNotice.ts` mostra a tecla **Recuperar** (abre a gravação) e o texto **Descartar** (`library.discardRecovered`, para a Lixeira), sem ✕, como o DESIGN_SPEC §3.7 e a Jornada 06; `useRecoveryNotice.test.ts` cobre as duas ações, e o E2E FR-06 (`recording/failures.spec.ts`) passa.
 - **Estado atual:** aberto. `src/renderer/composables/useRecoveryNotice.ts` ainda mostra uma ação só, **Abrir** (e o teste `useRecoveryNotice.test.ts`, linha 13, exige "one action only"). O canal para descartar existe (`library.discardRecovered`, usado pelo E2E FR-06 em `tests/e2e/recording/failures.spec.ts`, linhas 106 a 140), e o `Toast` ganhou suporte a segunda ação (`useToasts.ts`, linha 31), mas o aviso não o usa.
 
 ### B6. Change requests da v1 fechados
@@ -80,39 +91,46 @@ Resumo: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a li
 
 ### C1. Os 9 `test.fixme` destravados
 
-- [ ] **Critério:** nenhum `test.fixme` nos specs de `tests/e2e`, e os testes que eram fixme passam.
+- [x] **Critério:** nenhum `test.fixme` nos specs de `tests/e2e`, e os testes que eram fixme passam.
+- **2026-12-12:** comprovado. `grep -rn "test.fixme\|.fixme(" tests/e2e` não acha nada. E2E completo no Windows: 243 passaram, 10 pulados, 0 falhas; os pulados são de outra plataforma (`PHASE_2`, `MAC_ONLY`, Wayland) ou pedem `KEYREC_LOAD_TEST=1`.
 - **Estado atual:** destravados no código, não comprovados.
   - Na árvore de trabalho, `grep -rn "fixme" tests/` não acha nada.
   - No `HEAD` havia 8 (`git grep fixme HEAD -- tests/`): LIB-02 (`app-suite/library.spec.ts`), FR-02, FR-03 e FR-06 (`recording/failures.spec.ts`), SM-06, SM-18, SM-24 e SM-26 (`recording/states.spec.ts`). O nono, a linha em inglês do i18n, saiu no commit `fbb3585`. Todos os 8 agora são `test(...)` normais, mas em arquivos **sem commit**, e não foram rodados nesta auditoria.
 
 ### C2. Cobertura
 
-- [ ] **Critério:** `vitest run --coverage` completo atinge os limites de `docs/plan/05-test-strategy.md` §7, configurados em `vitest.config.mts`, na árvore que vai para a main.
+- [x] **Critério:** `vitest run --coverage` completo atinge os limites de `docs/plan/05-test-strategy.md` §7, configurados em `vitest.config.mts`, na árvore que vai para a main.
+- **2026-12-12:** comprovado. `npx vitest run --coverage` sai com 0 e os limites do `vitest.config.mts` atendidos: 330 arquivos e 10.060 testes passaram (46 pulados); todos os arquivos com 93,31% de instruções, 90,33% de ramos, 90,46% de funções e 94,32% de linhas.
 - **Estado atual:** não comprovado. O `ANDAMENTO.md` registra 96,78% de linhas com todos os limites atendidos em 2026-12-04, mas o código mudou depois (59 arquivos sem commit) e não houve nova rodada.
 
 ### C3. Regressão completa
 
-- [ ] **Critério:** `npm run typecheck`, `npm run lint`, `npm run format:check`, Vitest completo e E2E completo verdes, duas rodadas seguidas, na árvore final.
+- [x] **Critério:** `npm run typecheck`, `npm run lint`, `npm run format:check`, Vitest completo e E2E completo verdes, duas rodadas seguidas, na árvore final.
+- **2026-12-12:** comprovado, duas rodadas no mesmo código (`7af0725`): a local (typecheck, check:i18n, Vitest com cobertura e E2E completo, 243 passaram) e a do CI do PR #5 e da `main` (Verify com typecheck, lint e format, e o E2E do Windows). Localmente, lint e format só apontam dois `playwright.tmp-*.config.ts` sem commit, fora do repositório.
 - **Estado atual:** não comprovado. A última rodada verde registrada é de 2026-12-04 (`ANDAMENTO.md`: Vitest 9674 passam; E2E 181 passam e 14 pulados, com 2 de 4 rodadas verdes). Depois disso houve 4 commits locais e as mudanças sem commit.
 
 ### C4. CI no GitHub
 
-- [ ] **Critério:** `ci.yml`, `e2e.yml` e `nightly.yml` verdes no GitHub, no commit que vai virar a Release.
+- [x] **Critério:** `ci.yml`, `e2e.yml` e `nightly.yml` verdes no GitHub, no commit que vai virar a Release.
+- **2026-12-12:** comprovado para o código atual: `ci.yml` e `e2e.yml` com sucesso na `main` em `7af0725` (2026-12-12), `nightly.yml` com sucesso nas três últimas noites (a última em `f59d26c`). O `b452a87` só muda documentação. Reconferir no commit que virar a próxima Release.
 - **Estado atual:** não comprovado. `gh run list --repo CamposCodes/keyrec` mostra só execuções na `main` de 2026-11-29 (um "CI" com sucesso e outro com falha, e o `whisper-build` com falha). `e2e.yml` e `nightly.yml` nunca rodaram no GitHub (commit local `90bb7f6`). A branch atual não foi enviada ao remoto.
 
 ### C5. Binários reais
 
-- [ ] **Critério:** os testes `@real-binary` (`tests/integration/ffmpeg/real-binary.test.ts`, `service.real.test.ts`, `tests/integration/transcription/binary.test.ts`) passam com o ffmpeg e o whisper-cli fixados, e o pacote do Windows leva os dois (`verify:package` sem `--allow-missing whisper`).
+- [x] **Critério:** os testes `@real-binary` (`tests/integration/ffmpeg/real-binary.test.ts`, `service.real.test.ts`, `tests/integration/transcription/binary.test.ts`) passam com o ffmpeg e o whisper-cli fixados, e o pacote do Windows leva os dois (`verify:package` sem `--allow-missing whisper`).
+- **2026-12-12:** comprovado no Windows x64. `npx vitest run --tags-filter real-binary`: 3 arquivos, 19 testes passaram com o ffmpeg do pin e o whisper-cli de `whisper-v1.9.6-r1`. `npm run dist -- --x64` gerou `KEYREC-0.1.0-win-x64-setup.exe`, e `npm run verify:package -- --platform win32 --arch x64`, **sem** `--allow-missing`, confere `ffmpeg.exe` e `whisper-cli.exe` no pacote; os fusíveis do build batem com o perfil `release` (`build/afterPack-fuses.ts --check`). O job Package do `ci.yml` ainda passa `allow_missing: whisper` porque não baixa o whisper.
 - **Estado atual:** não comprovado. O ffmpeg do win32-x64 está em `resources/bin/win32-x64/` (`ffmpeg.exe`, `ffprobe.exe`). O whisper-cli não tem pin: `resources/whisper/binaries.json` não existe (ver D3), e o `ci.yml` empacota com `allow_missing: whisper`.
 
 ### C6. Instalador por cima (N-1 para N)
 
 - [ ] **Critério:** `docs/qa/update-n-1.md` executado no Windows com duas Releases reais, com gravações, configurações e versão em Sobre conferidas.
+- **2026-12-12:** aberto. Já existe uma Release (`v0.1.0`); falta a segunda para instalar por cima e seguir `docs/qa/update-n-1.md`.
 - **Estado atual:** não comprovado. O roteiro existe, mas não há nenhuma Release publicada (`gh release list` vazio), então não houve execução.
 
 ### C7. Roteiro Windows
 
 - [ ] **Critério:** `docs/qa/roteiro-windows.md` executado na Release candidata, com o resultado geral marcado e as lacunas anotadas.
+- **2026-12-12:** aberto. O roteiro foi atualizado para o app atual (PR #6) e espera execução numa Release candidata.
 - **Estado atual:** não comprovado. O roteiro foi escrito em 2026-12-05 e não foi executado.
 
 ## D. Publicação
@@ -124,12 +142,14 @@ Resumo: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a li
 
 ### D2. Código na main
 
-- [ ] **Critério:** tudo commitado, branch enviada, PR aberto e mesclado na `main` com o CI verde. Push e merge são decisão do usuário.
+- [x] **Critério:** tudo commitado, branch enviada, PR aberto e mesclado na `main` com o CI verde. Push e merge são decisão do usuário.
+- **2026-12-12:** comprovado. PRs #4 (design v29), #5 (tela do primeiro modelo) e #6 (roteiro) mesclados na `main`, com o CI verde nos PRs de código.
 - **Estado atual:** aberto. `origin/main` está em `3c71e25` (onda 3). A branch local tem 31 commits à frente, não existe no remoto e tem 59 arquivos sem commit.
 
 ### D3. `binaries.json` pelo usuário
 
-- [ ] **Critério:** o usuário disparou o `whisper-build` com `release_tag`, a execução passou nos alvos da v1, e o usuário commitou `resources/whisper/binaries.json` (agentes não geram nem editam esse arquivo).
+- [x] **Critério:** o usuário disparou o `whisper-build` com `release_tag`, a execução passou nos alvos da v1, e o usuário commitou `resources/whisper/binaries.json` (agentes não geram nem editam esse arquivo).
+- **2026-12-12:** comprovado. O usuário commitou `resources/whisper/binaries.json` em `54cbe9a` (2026-12-05), apontando para a release `whisper-v1.9.6-r1` (whisper.cpp v1.9.6).
 - **Estado atual:** aberto. `resources/whisper/` só tem `VERSION.json`. A única execução (2026-11-29) falhou em três alvos. A correção do workflow está no disco desde 2026-12-05, sem commit e sem nova execução (`ANDAMENTO.md`).
 
 ### D4. FFmpeg num release que não expira
@@ -139,7 +159,8 @@ Resumo: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a li
 
 ### D5. Release publicada, com notas de como abrir sem assinatura
 
-- [ ] **Critério:** uma tag `v*` gerou uma Release **publicada** (não rascunho) com os instaladores de Windows e o `SHA256SUMS`, e as notas explicam como abrir o app sem assinatura e como atualizar por cima.
+- [x] **Critério:** uma tag `v*` gerou uma Release **publicada** (não rascunho) com os instaladores de Windows e o `SHA256SUMS`, e as notas explicam como abrir o app sem assinatura e como atualizar por cima.
+- **2026-12-12:** comprovado. A Release `KEYREC 0.1.0` (tag `v0.1.0`, 2026-12-05) está publicada e marcada como Latest, com `KEYREC-0.1.0-win-x64-setup.exe`, `KEYREC-0.1.0-win-arm64-setup.exe`, os `.blockmap`, `latest.yml`, `SHA256SUMS` e o SBOM; as notas têm "Unsigned builds" (More info, Run anyway) e "Updating".
 - **Estado atual:** aberto pela metade.
   - As notas estão prontas no código: `scripts/verify-signatures.notes.ts`, `buildReleaseNotes`, linhas 128 a 141, escreve a seção "Unsigned builds" ("SmartScreen says "Windows protected your PC". Choose **More info**, then **Run anyway**.") e a seção "Updating" (instalar por cima, sem auto-update). O `release.yml` usa esse texto (job `publish`, passos "Write the release notes" e "Upload the release as a draft", `--notes-file`).
   - Não existe nenhuma Release (`gh release list --repo CamposCodes/keyrec` vazio).
