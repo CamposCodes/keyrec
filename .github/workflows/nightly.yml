@@ -94,6 +94,12 @@ jobs:
           if [ "${RUNNER_OS}" = "macOS" ]; then npm run fetch:ffmpeg -- --allow-missing; else npm run fetch:ffmpeg; fi
           npm run fetch:whisper
 
+      # Every pinned model of resources/models/models.json still has its size and SHA-256 on
+      # Hugging Face (headers only, nothing downloaded).
+      - name: Check the model pins against Hugging Face
+        if: matrix.suite == 'real-binary' && runner.os == 'Linux'
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-models.ts
+
       # A real model for tests/integration/transcription/real-model.test.ts: ggml-tiny.bin at the URL,
       # size and SHA-256 of resources/models/models.json, kept out of the checkout (runner temp).
       - name: Download the pinned tiny whisper model

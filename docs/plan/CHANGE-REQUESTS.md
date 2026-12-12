@@ -2,7 +2,7 @@
 
 ## Reconferência 2026-12-12
 
-Os 75 itens que estavam pendentes foram lidos de novo contra o código da `main` (`b452a87`) e ganharam no fim um "Estado 2026-12-12". Resultado: 60 aplicados (o do ffprobe, as duas notas de 02-capture e os quatro de testes nesta reconferência), 3 obsoletos, 6 de fase 2, 2 parciais e 4 abertos. Os que valem para a v1 do Windows, por impacto: o atraso do vídeo sob carga e o deslocamento entre vídeo e áudio (CAP-09), os processos filhos sem Job Object (hard-kill), o canto do acrylic no Windows 11 (UI-04/UI-11), e testes (`locale` no TestConfig, verify-manifest no nightly).
+Os 75 itens que estavam pendentes foram lidos de novo contra o código da `main` (`b452a87`) e ganharam no fim um "Estado 2026-12-12". Resultado: 61 aplicados (o do ffprobe, as duas notas de 02-capture e os cinco de testes nesta reconferência), 3 obsoletos, 6 de fase 2, 2 parciais e 3 abertos. Os que valem para a v1 do Windows, por impacto: o atraso do vídeo sob carga e o deslocamento entre vídeo e áudio (CAP-09), os processos filhos sem Job Object (hard-kill), o canto do acrylic no Windows 11 (UI-04/UI-11) e o `locale` no TestConfig.
 
 ## Resumo da reconferência 2026-12-04 (pacote V)
 
@@ -48,7 +48,7 @@ Cada item abaixo termina com "Estado 2026-12-04". "Aplicado" foi conferido por g
 - TRX-10: call getManifest() in module ready hook (fail fast). — Estado 2026-12-04: aplicado, getManifest no ready, src/main/models/manifest.ts:234 (fail fast no módulo de transcrição).
 - TRX-05: accept DownloadableFile; strict URL rule => tests use typed objects / TEST-02 network seam. HF 302 → signed CDN; X-Linked-ETag = sha256. — Estado 2026-12-04: aplicado, src/main/models/downloader.ts.
 - TRX-12: RAM column not in manifest; CHANGE REQUEST to TRX-02 if needed. — Estado 2026-12-04: aplicado (nota de referência), sem pedido aberto.
-- TEST-06: consider adding scratchpad/tools/verify-manifest.mjs as nightly check (scripts/models/verify-manifest.mjs). — Estado 2026-12-04: pendente, scripts/models/verify-manifest.mjs não existe; pacote P (nightly). Estado 2026-12-12: aberto, scripts/models/verify-manifest.mjs não existe nem está no nightly.yml.
+- TEST-06: consider adding scratchpad/tools/verify-manifest.mjs as nightly check (scripts/models/verify-manifest.mjs). — Estado 2026-12-04: pendente, scripts/models/verify-manifest.mjs não existe; pacote P (nightly). Estado 2026-12-12: aplicado, scripts/verify-models.ts (com teste) confere no Hugging Face o X-Linked-Size e o X-Linked-ETag de cada modelo e do VAD contra resources/models/models.json, sem baixar nada; roda no nightly (real-binary, Linux). Na primeira execução: 28 arquivos conferidos, 0 problemas.
 
 ## From CAP-04
 - TEST-01: tone-1k-minus20dbfs-48k.wav must have PEAK 0.1 (±3277 @16-bit), not RMS 0.1. — Estado 2026-12-04: aplicado, tests/fixtures/media/tone-1k-minus20dbfs-48k.wav, catálogo.
