@@ -4,6 +4,7 @@ const host = vi.hoisted(() => ({
   send: vi.fn(),
   hide: vi.fn(),
   continueFromPermissions: vi.fn(),
+  continueFromFirstModel: vi.fn(() => Promise.resolve()),
   toggle: vi.fn(() => Promise.resolve()),
   togglePause: vi.fn(() => Promise.resolve()),
   startRegion: vi.fn(() => Promise.resolve()),
@@ -30,6 +31,7 @@ vi.mock('../../windows/popup', () => ({
 vi.mock('../../modules/recording', () => ({
   getRecordingActor: () => ({ send: host.send }),
   continueFromPermissions: host.continueFromPermissions,
+  continueFromFirstModel: host.continueFromFirstModel,
 }))
 vi.mock('../../modules/recording-commands', () => ({ getRecordingCommands: () => host }))
 
@@ -56,6 +58,7 @@ it('routes the capture commands, continue and hide', async () => {
   expect(host.togglePause).toHaveBeenCalledOnce()
   expect(host.startRegion).toHaveBeenCalledOnce()
   expect(host.continueFromPermissions).toHaveBeenCalledOnce()
+  expect(host.continueFromFirstModel).toHaveBeenCalledOnce()
   expect(host.hide).toHaveBeenCalledOnce()
 })
 

@@ -141,6 +141,24 @@ function world(config: unknown, extra: Partial<InstallDeps> = {}) {
 }
 
 describe('installTestSeams', () => {
+  it('skips the first-run model screen by default, asks for it on request, and lets go on dispose', () => {
+    const setFirstModelOverride = vi.fn<(value: boolean | undefined) => void>()
+    const skipped = installTestSeams(world({}, { setFirstModelOverride }).deps)
+    expect(setFirstModelOverride).toHaveBeenLastCalledWith(false)
+    skipped.dispose()
+    expect(setFirstModelOverride).toHaveBeenLastCalledWith(undefined)
+
+    setFirstModelOverride.mockClear()
+    installTestSeams(
+      world({ firstRun: { model: 'ask' } }, { setFirstModelOverride }).deps,
+    ).dispose()
+    expect(setFirstModelOverride.mock.calls).toEqual([[true], [undefined]])
+
+    setFirstModelOverride.mockClear()
+    installTestSeams(world({ firstRun: false }, { setFirstModelOverride }).deps).dispose()
+    expect(setFirstModelOverride).not.toHaveBeenCalled()
+  })
+
   it('installs every seam with its defaults for an empty config, and publishes the bridge', () => {
     const w = world({})
     const session = installTestSeams(w.deps)

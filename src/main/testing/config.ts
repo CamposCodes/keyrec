@@ -212,6 +212,12 @@ export const testConfigSchema = z.strictObject({
   hotkeys: seam(hotkeysSchema),
   tray: seam(z.strictObject({})),
   network: seam(networkSchema),
+  /**
+   * The first-run model screen of Windows and Linux (DESIGN_SPEC 4.9). `model: 'skip'` (the
+   * default) starts in Idle as if a model were there; `'ask'` shows the screen whatever is
+   * installed; `false` switches the seam off: the app reads the models folder, as in a release.
+   */
+  firstRun: seam(z.strictObject({ model: z.enum(['skip', 'ask']).optional() })),
 })
 
 /** What a test writes: every field optional. */

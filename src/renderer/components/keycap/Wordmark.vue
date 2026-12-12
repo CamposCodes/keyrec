@@ -8,6 +8,7 @@
   <Wordmark :tagline="false" />     the caps only
 
   <Wordmark compact opening />      the Idle header: the opening, then the C lit and breathing
+  <Wordmark compact loading />      a download or a warm-up: the calm Loading loop, the C red, unlit
 
   The whole mark is one image for assistive technology, named "KEYREC, Transcription & recording".
   Its caps are decorative Keycaps, so nothing inside it can take the focus.
@@ -19,9 +20,13 @@
   beat and no breathing: the C is red and lit, steady (Keycap stops the breathing). The motion and
   its source are in wordmarkOpening.ts. It is decoration: the caps are aria-hidden and take no
   pointer, so nothing waits for it.
+
+  `loading` (2026-12-11, DESIGN_SPEC 2.8): while it is true the caps play the Loading loop of
+  wordmarkLoading.ts (the first-run model download); the C stays red and never lights. Under
+  reduced motion nothing moves and the white caps dip in opacity instead.
 -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useT } from '../../i18n'
 import Keycap from './Keycap.vue'
 import type { KeycapVariant } from './types.ts'
@@ -33,13 +38,15 @@ import {
   openingPlayed,
   prefersReducedMotion,
 } from './wordmarkOpening.ts'
+import { LOADING_MS, loadingDimKeyframes, loadingKeyframes } from './wordmarkLoading.ts'
 
 const props = withDefaults(
-  defineProps<{ tagline?: boolean; compact?: boolean; opening?: boolean }>(),
+  defineProps<{ tagline?: boolean; compact?: boolean; opening?: boolean; loading?: boolean }>(),
   {
     tagline: true,
     compact: false,
     opening: false,
+    loading: false,
   },
 )
 
@@ -120,7 +127,38 @@ function stopWaiting(): void {
   document.removeEventListener('visibilitychange', onVisibilityChange)
 }
 
+// The Loading loop: one animation per cap, looping, cancelled when loading turns false.
+const loops: Animation[] = []
+
+function stopLoading(): void {
+  for (const animation of loops) animation.cancel()
+  loops.length = 0
+}
+
+function startLoading(): void {
+  stopLoading()
+  const caps = Array.from(capsEl.value?.children ?? []) as HTMLElement[]
+  const reduced = prefersReducedMotion()
+  caps.forEach((cap, index) => {
+    if (typeof cap.animate !== 'function') return
+    if (reduced && index === 5) return
+    const frames = reduced ? loadingDimKeyframes(index) : loadingKeyframes(index)
+    loops.push(
+      cap.animate(frames, { duration: LOADING_MS.period, easing: 'linear', iterations: Infinity }),
+    )
+  })
+}
+
+watch(
+  () => props.loading,
+  (on) => {
+    if (on) startLoading()
+    else stopLoading()
+  },
+)
+
 onMounted(() => {
+  if (props.loading) startLoading()
   if (!props.opening || cLit.value) return
   if (document.visibilityState !== 'hidden') {
     play()
@@ -135,6 +173,7 @@ onBeforeUnmount(() => {
   stopWaiting()
   for (const timer of timers) clearTimeout(timer)
   for (const animation of animations) animation.cancel()
+  stopLoading()
 })
 
 const CAPS: readonly {
@@ -170,7 +209,7 @@ const label = computed(() =>
         :class="{ wordmark__c: index === 5, 'wordmark__c--igniting': index === 5 && cIgniting }"
         :variant="index === 5 && !cRed ? 'neutral' : cap.variant"
         :pressed="index === 5 && cPressed"
-        :lit="index === 5 && cLit"
+        :lit="index === 5 && cLit && !loading"
         :led="false"
       >
         {{ cap.legend }}

@@ -8,6 +8,8 @@ import {
 } from '../capture/recording-snapshot'
 import type { RecordingSnapshot } from '../../shared/ipc/recording'
 import { emit } from '../ipc/router'
+import { getModelDownloader, type ModelDownloader } from '../models/downloader'
+import { hasInstalledModel, needsFirstModel } from '../services/firstRun'
 import { getPermissionsService } from '../services/permissions'
 import { getPopup } from '../windows/popup'
 
@@ -28,6 +30,27 @@ export function getRecordingActor() {
 export function continueFromPermissions(): void {
   const actor = recording
   if (actor?.getSnapshot().matches('permissions') && permissionsReady) actor.send({ type: 'ready' })
+}
+
+/** The model downloader, or none before the transcription module has made it (unit tests). */
+function modelsOrNone(): ModelDownloader | undefined {
+  try {
+    return getModelDownloader()
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The CONTINUE cap of the first-run model screen (DESIGN_SPEC 4.9): leaves it for Idle once a model
+ * is installed. Does nothing otherwise.
+ */
+export async function continueFromFirstModel(): Promise<void> {
+  const actor = recording
+  if (!actor?.getSnapshot().matches('firstModel')) return
+  const models = modelsOrNone()
+  if (models === undefined || !(await hasInstalledModel(models))) return
+  if (actor.getSnapshot().matches('firstModel')) actor.send({ type: 'ready' })
 }
 
 /**
@@ -72,7 +95,7 @@ export function describeMachine(snapshot: SnapshotFrom<typeof recordingMachine>)
 export default defineModule({
   name: 'recording',
   order: 10,
-  start() {
+  async start() {
     const popup = getPopup()
     const permissions = getPermissionsService()
     const actor = createActor(recordingMachine)
@@ -92,6 +115,19 @@ export default defineModule({
       })
     })
     actor.start()
+    // Windows and Linux: no model installed means the first-run model screen (4.9). The answer
+    // takes a read of the models folder, so boot waits for it; one read per launch.
+    let checkingModel: Promise<void> | undefined
+    const leaveBoot = (platform: string): void => {
+      if (platform === 'darwin') {
+        actor.send({ type: 'ready' })
+        return
+      }
+      checkingModel ??= needsFirstModel(platform, modelsOrNone()).then((needed) => {
+        if (actor.getSnapshot().matches('boot'))
+          actor.send({ type: needed ? 'modelRequired' : 'ready' })
+      })
+    }
     const syncPermissions = (snapshot: ReturnType<typeof permissions.status>): void => {
       const ready =
         snapshot.platform !== 'darwin' ||
@@ -100,12 +136,15 @@ export default defineModule({
           !snapshot.relaunchRequired)
       permissionsReady = ready
       // From boot the machine moves by itself; the permissions view waits for CONTINUE.
-      if (actor.getSnapshot().matches('boot'))
-        actor.send({ type: ready ? 'ready' : 'permissionsRequired' })
+      if (!actor.getSnapshot().matches('boot')) return
+      if (ready) leaveBoot(snapshot.platform)
+      else actor.send({ type: 'permissionsRequired' })
     }
     unsubscribePermissions = permissions.subscribe(syncPermissions)
     syncPermissions(permissions.status())
     if (actor.getSnapshot().matches('permissions')) permissions.startPolling()
+    // The start of the app waits for the first view, so the pop-up never opens on boot.
+    await checkingModel
   },
   dispose() {
     unsubscribePermissions?.()

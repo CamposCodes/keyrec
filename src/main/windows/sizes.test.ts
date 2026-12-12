@@ -49,6 +49,7 @@ const TABLE: readonly (readonly [
   ['done', 'panel', 360, 480, 'floating', false],
   ['settings', 'panel', 360, 520, 'floating', false],
   ['permissions', 'panel', 360, 368, 'floating', false],
+  ['firstModel', 'panel', 360, 368, 'floating', false],
 ]
 
 describe('the window sizes of the plan', () => {
@@ -105,6 +106,7 @@ describe('the window sizes of the plan', () => {
       'finalizing',
       'done',
       'permissions',
+      'firstModel',
       'error',
     ] as const) {
       expect(layoutFor(state).hideOnBlur, state).toBe(false)
@@ -131,6 +133,7 @@ describe('every state of the machine', () => {
       [
         'boot',
         'permissions',
+        'firstModel',
         'idle',
         'sourceSelect',
         'regionSelect',

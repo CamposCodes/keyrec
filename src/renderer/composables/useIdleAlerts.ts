@@ -8,7 +8,8 @@ import './useRecordingWarnings'
 //
 //   welcome   "You're all set", the Wordmark over a success light, no control, gone after 4 s. The
 //             first run ends in Idle with it: the permissions of the first run (4.9, Jornada 03:
-//             CONTINUE "goes to Idle, with the 'You're all set' notice").
+//             CONTINUE "goes to Idle, with the 'You're all set' notice"), and on Windows
+//             and Linux the first-run model screen when its download ends (4.9, Jornada 04).
 //   blocked   "Can't start recording", an error with no control: a start refused for want of disk
 //             (`CAP_E_DISK_LOW`, under 500 MB) leaves Idle veiled, and the alert stays while it is
 //             blocked and goes by itself when main says the disk has room again (`diskFreed`).
@@ -21,7 +22,7 @@ export function useIdleAlerts(snapshot: Readonly<Ref<RecordingSnapshot>>): void 
   watch(
     () => snapshot.value.state,
     (next, previous) => {
-      if (previous === 'permissions' && next === 'idle')
+      if ((previous === 'permissions' || previous === 'firstModel') && next === 'idle')
         show({
           tone: 'success',
           welcome: true,

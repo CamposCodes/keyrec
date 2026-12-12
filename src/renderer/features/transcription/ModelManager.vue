@@ -110,7 +110,7 @@ watch(
         >
           <span class="kr-model__radio" aria-hidden="true" />
           <span class="kr-model__name">{{ model.name }}</span>
-          <span class="kr-model__size">{{ format.bytes(model.bytes) }}</span>
+          <span class="kr-model__size">{{ format.bytes(model.bytes, { up: true }) }}</span>
           <span class="kr-model__note">{{ note(model) }}</span>
         </button>
         <span class="kr-model__tail">
@@ -158,7 +158,7 @@ watch(
                 ? t('transcription.models.resumeLabel', { name: model.name })
                 : t('transcription.models.getLabel', {
                     name: model.name,
-                    size: format.bytes(model.bytes),
+                    size: format.bytes(model.bytes, { up: true }),
                   })
             "
             @click="store.download(model.name)"

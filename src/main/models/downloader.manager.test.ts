@@ -20,6 +20,7 @@ import {
 import { createMemoryLogger, type MemoryLogger } from '../log'
 import {
   createModelDownloader,
+  driveOf,
   getModelDownloader,
   setModelDownloader,
   type ModelCatalog,
@@ -612,6 +613,40 @@ describe('delete', () => {
     const manager = make()
     await manager.delete('one')
     expect(statuses('one')).toEqual(['not-downloaded'])
+  })
+})
+
+describe('space (the first-run model screen, DESIGN_SPEC 4.9)', () => {
+  it('asks for the model plus 10 %, says what is free, and counts a partial file as there', async () => {
+    faulty.freeBytes = 4096 * 3
+    const manager = make()
+    expect(await manager.space('one')).toEqual({
+      requiredBytes: Math.ceil(SIZE * 1.1),
+      freeBytes: 4096 * 3,
+      drive: driveOf(dir),
+    })
+    serve(one, data.one)
+    faulty.freeBytes = undefined
+    await manager.download('one')
+    await announced('one', 'installed')
+    expect((await manager.space('one')).requiredBytes).toBe(0)
+  })
+
+  it('has no free figure when the disk cannot say, and refuses a name it does not list', async () => {
+    faulty.before = (op) => {
+      if (op.kind === 'statfs') throw new Error('not supported')
+    }
+    const manager = make()
+    expect(await manager.space('two')).toMatchObject({ freeBytes: null })
+    const failure = await manager.space('nope').catch((error: unknown) => error)
+    expect(isKeyrecError(failure) && failure.code).toBe('TRX_E_MODEL_MISSING')
+  })
+
+  it('names the drive of a Windows folder, and none elsewhere', () => {
+    expect(driveOf('c:\\Users\\someone\\AppData')).toBe('C:')
+    expect(driveOf('D:/models')).toBe('D:')
+    expect(driveOf('/home/someone/.config/KEYREC')).toBeNull()
+    expect(driveOf('\\\\server\\share')).toBeNull()
   })
 })
 

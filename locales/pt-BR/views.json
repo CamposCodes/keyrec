@@ -67,6 +67,24 @@
     "continue": "Continuar",
     "relaunch": "Reabrir o KEYREC"
   },
+  "firstModel": {
+    "title": "Escolha um modelo de transcrição",
+    "body": "O Whisper roda neste computador. Dá para trocar de modelo depois em Ajustes.",
+    "knob": "Modelo de transcrição",
+    "recommended": "Recomendado",
+    "tiny": "O mais rápido. Bom para fala clara.",
+    "base": "Equilíbrio entre rapidez e precisão.",
+    "small": "Mais preciso, um pouco mais lento.",
+    "pick": "Baixa {size} uma vez.",
+    "downloading": "Baixando {name} · {done} de {total}",
+    "progress": "Baixando {name}",
+    "cancel": "Cancelar download",
+    "noSpace": "Precisa de {required}. Só {free} livres em {drive}.",
+    "noSpaceHere": "Precisa de {required}. Só {free} livres.",
+    "noSpaceFoot": "Libere espaço ou gire para tiny ({size}).",
+    "failed": "O download parou. Continuar tenta de novo.",
+    "continue": "Continuar"
+  },
   "error": {
     "title": "Algo deu errado",
     "back": "Voltar",

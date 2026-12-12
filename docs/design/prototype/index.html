@@ -5,8 +5,8 @@ Sources: docs/design/DESIGN_SPEC.md v1.1 and docs/design/tokens.json (the JSON w
 (gradients, grain, sheen, glass) follows the reference CSS of the KEYREC design system artifact.
 Views: Canvas = every pop-up state in its own exact-size frame (light and dark from the toolbar), plus the wordmark, a variant x state keycap sheet,
        menu, toast, parts and the region overlay. Live = one pop-up that morphs between states; click the keycaps.
-URL params: ?theme=light|dark  ?motion=full|reduced  ?mode=live  ?state=idle|sources|countdown|recording|paused|processing|done|settings|permissions
-            ?zoom=1|1.5  ?only=f-idle (one frame on its own; ids: f-idle f-sources f-countdown f-recording f-paused f-processing f-done f-settings f-permissions f-overlays f-region)
+URL params: ?theme=light|dark  ?motion=full|reduced  ?mode=live  ?state=idle|sources|countdown|recording|paused|processing|done|settings|permissions|firstmodel
+            ?zoom=1|1.5  ?only=f-idle (one frame on its own; ids: f-idle f-sources f-countdown f-recording f-paused f-processing f-done f-settings f-permissions f-firstmodel f-overlays f-region)
 Keycap v1.1: skirt (the cap) + dished top. Every shadow layer per variant, state and theme is printed at the bottom of the canvas, read from computed styles.
 Derived because tokens.json leaves them open:
   - dark theme sculpted shadows (black alphas .5-.85, hover and pressed declared on their own), dark dish highlight .16 instead of .55
@@ -27,7 +27,7 @@ Derived because tokens.json leaves them open:
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300..600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
 <script>
 /* Resolve theme + motion before first paint. URL params win, then saved choice, then the OS setting.
-   ?theme=light|dark  ?motion=full|reduced  ?mode=canvas|live  ?state=idle|sources|countdown|recording|paused|processing|done|settings|permissions */
+   ?theme=light|dark  ?motion=full|reduced  ?mode=canvas|live  ?state=idle|sources|countdown|recording|paused|processing|done|settings|permissions|firstmodel */
 (function () {
   var d = document.documentElement, q = new URLSearchParams(location.search), theme = q.get('theme'), motion = q.get('motion');
   try { theme = theme || localStorage.getItem('kr-theme'); motion = motion || localStorage.getItem('kr-motion'); } catch (e) {}
@@ -704,6 +704,27 @@ mark.hit { background: rgba(255,180,60,.4); color: inherit; border-radius: 2px; 
 .prow .granted { display: inline-flex; align-items: center; gap: 4px; color: var(--success); font: 500 13px/18px var(--f-ui); }
 .s-perm .note { margin-top: 8px; color: var(--text-3); }
 .s-perm .foot { margin-top: auto; display: flex; justify-content: flex-end; flex: none; }
+/* ---- 09b First model 360x368 (Windows and Linux first run, 4.9, v33): crista knob 52 in a sunken panel, detail beside it ---- */
+.fmcard { margin-top: 16px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: linear-gradient(var(--surface-sunken), var(--surface-sunken)), var(--well-base); box-shadow: var(--shadow-well); flex: none; }
+.fmdial { width: 148px; flex: none; transition: opacity var(--d-base) var(--e-out); }
+.fmcard.is-busy .fmdial { opacity: .4; pointer-events: none; }
+.fmd { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font: 400 13px/18px var(--f-ui); }
+.fmn { display: flex; align-items: baseline; gap: 8px; } .fmn b { font: 500 15px/20px var(--f-ui); } .fmn .num { font: 400 12px/18px var(--f-mono); color: var(--text-2); }
+.fmr { color: var(--text-2); font-weight: 500; } .fmx { color: var(--text-2); line-height: 18px; }
+.fms:empty { display: none; } .fms { margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+.fms .pct { font: 400 11px/14px var(--f-mono); color: var(--text-2); }
+.fmfoot { justify-content: space-between !important; align-items: center; gap: 12px; } .fmfoot .t-caption { flex: 1; color: var(--text-2); }
+/* Loading (2.8): while the first model downloads the header caps beat every 1.4 s, 80 ms apart; push 2 px (the c 1.5 px) out in 90 ms,
+   back on a 500 ms spring with bounce .10 (keyframes sampled from motion/abertura/abertura-idle.html `load()`); the c red, never lit.
+   Reduced motion: no movement, the white caps dip to 65 % in a 450 ms wave. */
+@keyframes kr-load { 0% { transform: translateX(0) } 6.4% { transform: translateX(2px) scale(.985, 1.005) } 10% { transform: translateX(1.9px) } 20% { transform: translateX(.55px) } 30% { transform: translateX(-.12px) } 40% { transform: translateX(-.05px) } 50%, 100% { transform: translateX(0) } }
+@keyframes kr-load-c { 0% { transform: translateX(0) } 6.4% { transform: translateX(1.5px) } 10% { transform: translateX(1.42px) } 20% { transform: translateX(.41px) } 30% { transform: translateX(-.09px) } 40% { transform: translateX(-.04px) } 50%, 100% { transform: translateX(0) } }
+@keyframes kr-load-dim { 0% { opacity: 1 } 16% { opacity: .65 } 32%, 100% { opacity: 1 } }
+.wm.is-loading .cap { animation: kr-load 1.4s linear infinite; }
+.wm.is-loading .cap:nth-child(2) { animation-delay: 80ms } .wm.is-loading .cap:nth-child(3) { animation-delay: 160ms } .wm.is-loading .cap:nth-child(4) { animation-delay: 240ms } .wm.is-loading .cap:nth-child(5) { animation-delay: 320ms }
+.wm.is-loading .cap:nth-child(6) { animation-name: kr-load-c; animation-delay: 400ms }
+[data-motion="reduced"] .wm.is-loading .cap { animation-name: kr-load-dim; } [data-motion="reduced"] .wm.is-loading .cap:nth-child(6) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wm.is-loading .cap { animation-name: kr-load-dim; } .wm.is-loading .cap:nth-child(6) { animation: none; } }
 
 /* =====================================================================
    PROTOTYPE SHELL (toolbar, canvas, live stage). Not part of the KEYREC design system.
@@ -1319,6 +1340,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         </div></div>
       </figure>
 
+      <!-- 09b First model (Windows and Linux first run, 4.9; built 2026-12-11, v33) -->
+      <figure class="frame" id="f-firstmodel">
+        <figcaption class="flabel"><b>09b First model</b><span class="dim">360 × 368 · Windows and Linux first run</span><span class="fn" data-n="09b First model"></span></figcaption>
+        <div class="fbox"><div class="popup popup--permissions">
+          <div class="pbody s-perm s-fm" data-screen="firstmodel">
+            <div class="hdr"><span class="wm" role="img" aria-label="KEYREC" data-fm-wm><span class="cap cap--sm cap--neutral cap--static"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend">K</span></span></span></span><span class="cap cap--sm cap--neutral cap--static"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend">E</span></span></span></span><span class="cap cap--sm cap--neutral cap--static"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend">Y</span></span></span></span><span class="cap cap--sm cap--neutral cap--static"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend">R</span></span></span></span><span class="cap cap--sm cap--neutral cap--static"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend">E</span></span></span></span><span class="cap cap--sm cap--red cap--static"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend">C</span></span></span></span></span></div>
+            <h2 class="t-display" style="margin-bottom:0">Pick a transcription model</h2>
+            <p class="lead t-body" style="margin-bottom:0">Whisper runs on this computer. You can switch models later in Settings.</p>
+            <div class="fmcard" data-fm-card>
+              <div class="fmdial"><div class="knob" data-knob="firstmodel" data-values="tiny|base|small" data-index="1" style="--h:108px"><span class="tick" style="left:calc(50% + -31.0px);top:calc(54% + -11.3px)"></span><button type="button" class="lab" tabindex="-1" data-i="0" style="left:calc(50% + -34.8px);top:calc(54% + -12.7px);transform:translate(-100%,-50%)">tiny</button><span class="tick" style="left:calc(50% + 0.0px);top:calc(54% + -33.0px)"></span><button type="button" class="lab on" tabindex="-1" data-i="1" style="left:calc(50% + 0.0px);top:calc(54% + -37.0px);transform:translate(-50%,-92%)">base</button><span class="tick" style="left:calc(50% + 31.0px);top:calc(54% + -11.3px)"></span><button type="button" class="lab" tabindex="-1" data-i="2" style="left:calc(50% + 34.8px);top:calc(54% + -12.7px);transform:translate(0,-50%)">small</button><div class="dial" tabindex="0" role="slider" aria-label="Transcription model" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1" aria-valuetext="base" style="--d:52px"><i class="f" style="background-position:50.0000% 0"></i><i class="f" style="background-position:53.3333% 0;opacity:0"></i></div></div></div>
+              <div class="fmd"><span class="fmn"><b data-fm-name>base</b><span class="num" data-fm-size>142 MB</span></span><span class="fmr" data-fm-rec>Recommended</span><span class="fmx" data-fm-desc>Balanced speed and accuracy.</span><span class="fms" data-fm-status></span></div>
+            </div>
+            <div class="foot fmfoot"><span class="t-caption" data-fm-foot>Downloads 142 MB once.</span><span data-fm-cont><button class="cap cap--wide cap--blue" type="button" aria-label="Continue" data-act="fm-continue"><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend">Continue</span></span></span></button></span></div>
+          </div>
+        </div></div>
+      </figure>
+
       <!-- 04 Recording, controls kept open (Keep controls open, 4.4) -->
       <figure class="frame" id="f-recording-open">
         <figcaption class="flabel"><b>04 Recording · controls open</b><span class="dim">392 × 48</span></figcaption>
@@ -1342,13 +1380,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <div class="fbox"><div class="ovl">
           <div class="lbl" style="color:var(--text-3)">Menu · pill ⋯</div>
           <div class="menu menu--pill" role="menu" aria-label="Recording options">
-            <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic-off"/></svg>Mute mic<span class="k">⌘⇧U</span></button>
-            <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-volume-x"/></svg>Mute system</button>
-            <button type="button" class="mi is-hover" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-flag"/></svg>Add marker<span class="k">⌘⇧M</span></button>
+            <button type="button" class="mi" role="menuitem">Mute mic<span class="k">⌘⇧U</span></button>
+            <button type="button" class="mi" role="menuitem">Mute system</button>
+            <button type="button" class="mi is-hover" role="menuitem">Add marker<span class="k">⌘⇧M</span></button>
             <div class="msep" role="separator"></div>
-            <button type="button" class="mi" role="menuitemcheckbox" aria-checked="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chevrons-right-left"/></svg>Keep controls open<svg class="ic ic--chk" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></button>
+            <button type="button" class="mi" role="menuitemcheckbox" aria-checked="false">Keep controls open<svg class="ic ic--chk" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></button>
             <div class="msep" role="separator"></div>
-            <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg>Discard…</button>
+            <button type="button" class="mi" role="menuitem">Discard…</button>
           </div>
             <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg>Discard</button>
           </div>
@@ -1434,7 +1472,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       <button type="button" class="step" data-jump="processing"><i>06</i>Transcribing</button>
       <button type="button" class="step" data-jump="done"><i>07</i>Done</button>
       <button type="button" class="step" data-jump="settings"><i>08</i>Settings</button>
-      <button type="button" class="step" data-jump="permissions"><i>09</i>Permissions</button>
+      <button type="button" class="step" data-jump="permissions"><i>09</i>Permissions</button><button type="button" class="step" data-jump="firstmodel"><i>09b</i>First model</button>
     </nav>
     <p class="hint"><kbd>Esc</kbd> cancels the countdown or a region selection. Tab to a keycap and press <kbd>Space</kbd> or <kbd>Enter</kbd> to see the press. The tray icon shows or hides the pop-up.</p>
     <p class="hint">Processing and Done show the 12:47 sample meeting from the spec, whatever the demo clock reads.</p>
@@ -1591,8 +1629,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   'use strict';
   var KR = window.KR, $ = KR.$, $$ = KR.$$;
   var stage = $('#stage'), lp = $('#lp'), tray = $('#tray'), toastHost = $('#toasts');
-  var SIZES = { idle: [360, 236], sources: [360, 428], countdown: [360, 220], recording: [280, 48], paused: [280, 48], processing: [360, 200], done: [360, 480], settings: [360, 520], permissions: [360, 368] };
-  var SAY = { idle: 'Ready', sources: 'Sources', countdown: 'Recording starts in 3 seconds', recording: 'Recording started', paused: 'Paused', processing: 'Transcribing', done: 'Transcript ready', settings: 'Settings', permissions: 'Permissions' };
+  var SIZES = { idle: [360, 236], sources: [360, 428], countdown: [360, 220], recording: [280, 48], paused: [280, 48], processing: [360, 200], done: [360, 480], settings: [360, 520], permissions: [360, 368], firstmodel: [360, 368] };
+  var SAY = { idle: 'Ready', sources: 'Sources', countdown: 'Recording starts in 3 seconds', recording: 'Recording started', paused: 'Paused', processing: 'Transcribing', done: 'Transcript ready', settings: 'Settings', permissions: 'Permissions', firstmodel: 'Pick a transcription model' };
   var L = KR.live = { state: null, from: 'idle', built: false, elapsed: 0, running: false, mute: { mic: false, sys: false }, open: false, screens: {}, acts: {}, source: { kind: 'screen', name: 'Display 1' } };
   var reduced = KR.reduced;
 
@@ -1674,12 +1712,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function leave(from, to) {
     if (from === 'countdown') stopCountdown();
     if (from === 'processing') stopPipeline();
+    if (from === 'firstmodel' && L.fmLeave) L.fmLeave();
     var rec = function (x) { return x === 'recording' || x === 'paused'; };
     if (rec(from) && !rec(to)) { stopClock(); L.closeMenu(); setTray(false); }
   }
   function enter(s, from) {
     var rec = function (x) { return x === 'recording' || x === 'paused'; };
-    if (s === 'idle') { if (from !== 'sources' && from !== 'settings' && from !== 'permissions') resetSession(); }
+    if (s === 'idle') { if (from !== 'sources' && from !== 'settings' && from !== 'permissions' && from !== 'firstmodel') resetSession(); }
     if (s === 'countdown') startCountdown();
     if (s === 'recording') { startClock(); setTray(true); }
     if (s === 'paused') { pauseClock(); setTray(true); }
@@ -1687,6 +1726,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if (s === 'done') resetDone();
     if (s === 'settings' && L.settingsEnter) L.settingsEnter();
     if (s === 'permissions' && L.permEnter) L.permEnter();
+    if (s === 'firstmodel' && L.fmEnter) L.fmEnter();
     meters.wake();
   }
   function resetSession() { L.elapsed = 0; L.running = false; clearInterval(clock.id); paintTimer(); setTray(false); }
@@ -1886,9 +1926,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if (it === 'sep') { var s = document.createElement('div'); s.className = 'msep'; s.setAttribute('role', 'separator'); menu.appendChild(s); return; }
       var b = document.createElement('button'); b.type = 'button'; b.className = 'mi';
       if (it[5]) { b.setAttribute('role', 'menuitemcheckbox'); b.setAttribute('aria-checked', String(L.open)); } else b.setAttribute('role', 'menuitem');
-      b.innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-' + it[1] + '"/></svg>' + '<span></span>' + (it[2] ? '<span class="k"></span>' : '') +
+      /* no leading icons: the menu of Jornada 10 and DESIGN_SPEC 4.4 lists the words, as the app does (2026-12-12) */
+      b.innerHTML = '<span></span>' + (it[2] ? '<span class="k"></span>' : '') +
         (it[5] ? '<svg class="ic ic--chk" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>' : '');
-      b.children[1].textContent = it[0]; if (it[2]) b.children[2].textContent = it[2];
+      b.children[0].textContent = it[0]; if (it[2]) b.children[1].textContent = it[2];
       if (it[4]) b.disabled = true;
       b.addEventListener('click', function () { L.closeMenu(); it[3](); });
       menu.appendChild(b);
@@ -2139,6 +2180,42 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     setTimeout(function () { ov.classList.remove('is-on'); perm.relaunched = true; renderPerm(); L.showPopup(); KR.say('KEYREC relaunched'); }, 1300);
   };
   A.continue = function () { L.go('idle'); L.toast('success', "You're all set", 'Nothing leaves your computer'); };
+
+  /* ---------- first model (4.9, Windows and Linux, v33): knob tiny · base · small, download, no space ---------- */
+  var FM = { tiny: [75, 'Fastest. Good for clear speech.'], base: [142, 'Balanced speed and accuracy.'], small: [466, 'More accurate, a bit slower.'] };
+  var FM_FREE = 300;   /* the demo disk: base and tiny fit, small does not (466 MB + 10 %) */
+  var fm = { model: 'base', pct: 0, id: 0 };
+  var FM_CONT = function (off) { return '<button class="cap cap--wide cap--blue' + (off ? ' is-disabled' : '') + '" type="button" aria-label="Continue" data-act="fm-continue"' + (off ? ' disabled' : '') + '><span class="cap__skirt"><span class="cap__dish"><span class="cap__legend">Continue</span></span></span></button>'; };
+  function fmPaint() {
+    var el = L.screens.firstmodel; if (!el) return;
+    var m = fm.model, sz = FM[m][0], busy = fm.id !== 0, need = Math.ceil(sz * 1.1), nospace = !busy && need > FM_FREE;
+    $('[data-fm-name]', el).textContent = m; $('[data-fm-size]', el).textContent = sz + ' MB';
+    $('[data-fm-rec]', el).hidden = busy || m !== 'base'; $('[data-fm-desc]', el).textContent = FM[m][1];
+    $('[data-fm-card]', el).classList.toggle('is-busy', busy);
+    $('[data-fm-wm]', el).classList.toggle('is-loading', busy);
+    var st = $('[data-fm-status]', el);
+    st.innerHTML = busy
+      ? '<span class="pbar" role="progressbar" aria-label="Downloading ' + m + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + fm.pct + '"><i style="--v:' + fm.pct + '%"></i></span><span class="pct">' + fm.pct + '%</span><button type="button" class="ibtn" aria-label="Cancel download" data-act="fm-cancel" style="width:22px;height:22px;margin-right:-4px">' + XICON + '</button>'
+      : nospace ? '<span class="warn" role="alert" style="color:var(--text-2)"><i aria-hidden="true" style="display:block;flex:none;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--meter-mid) 45%,var(--on-light));width:6px;height:6px;border-radius:50%;background:var(--meter-mid);box-shadow:0 0 6px 1px color-mix(in srgb,var(--meter-mid) 80%,transparent)"></i>Needs ' + need + ' MB. Only ' + FM_FREE + ' MB free on C:.</span>' : '';
+    $('[data-fm-foot]', el).textContent = busy ? 'Downloading ' + m + ' · ' + Math.round(sz * fm.pct / 100) + ' of ' + sz + ' MB' : nospace ? 'Free some space or turn to tiny (75 MB).' : 'Downloads ' + sz + ' MB once.';
+    $('[data-fm-cont]', el).innerHTML = FM_CONT(busy || nospace);
+  }
+  function fmStop() { clearInterval(fm.id); fm.id = 0; }
+  L.fmEnter = function () { fmStop(); fm.pct = 0; var k = $('.knob', L.screens.firstmodel); if (k && window.KRhw) KRhw.setKnob(k, 1, false); fm.model = 'base'; fmPaint(); };
+  L.fmLeave = fmStop;
+  document.addEventListener('knobchange', function (e) {
+    if (!L.screens.firstmodel || !L.screens.firstmodel.contains(e.target)) return;
+    fm.model = e.detail.value; fmPaint();
+  });
+  A['fm-continue'] = function () {
+    if (fm.id) return; fm.pct = 0;
+    fm.id = setInterval(function () {
+      fm.pct = Math.min(100, fm.pct + (KR.reduced() ? 25 : 4)); fmPaint();
+      if (fm.pct >= 100) { fmStop(); L.go('idle'); L.toast('success', "You're all set", 'Nothing leaves your computer'); }
+    }, 120);
+    fmPaint(); KR.say('Downloading ' + fm.model);
+  };
+  A['fm-cancel'] = function () { fmStop(); fm.pct = 0; fmPaint(); KR.say('Download cancelled'); };
 
   /* ---------- region overlay (4.2): crosshair, 1px white border + 0.5px black outer line, mono size chip ---------- */
   var region = $('#region'), box = $('#rbox'), chip = $('#rchip'), rg = { x: 0, y: 0, w: 640, h: 360 }, drag = null, regionOn = false;

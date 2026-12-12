@@ -232,3 +232,58 @@ describe('Wordmark opening', () => {
     expect(openingPlayed()).toBe(false)
   })
 })
+
+// The Loading loop (DESIGN_SPEC 2.8, wordmarkLoading.ts): the first-run model download.
+describe('Wordmark loading', () => {
+  type Animate = (frames: Keyframe[], options: KeyframeAnimationOptions) => { cancel: () => void }
+  let animate: ReturnType<typeof vi.fn<Animate>>
+  let cancels: ReturnType<typeof vi.fn>[]
+
+  beforeEach(() => {
+    cancels = []
+    animate = vi.fn<Animate>(() => {
+      const cancel = vi.fn()
+      cancels.push(cancel)
+      return { cancel }
+    })
+    Object.defineProperty(HTMLElement.prototype, 'animate', {
+      configurable: true,
+      writable: true,
+      value: animate,
+    })
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, 'animate')
+  })
+
+  function theC(wrapper: VueWrapper): string[] {
+    return wrapper.findAll('.keycap')[5]?.classes() ?? []
+  }
+
+  it('loops the six caps every 1.4 s with transform only, the C red and never lit', async () => {
+    const { wrapper } = mountWithApp(Wordmark, { props: { compact: true, loading: true } })
+    expect(animate).toHaveBeenCalledTimes(6)
+    for (const [frames, options] of animate.mock.calls) {
+      expect(options).toEqual({ duration: 1400, easing: 'linear', iterations: Infinity })
+      for (const frame of frames) expect(Object.keys(frame).sort()).toEqual(['offset', 'transform'])
+    }
+    expect(theC(wrapper)).toContain('keycap--red-rec')
+    expect(theC(wrapper)).not.toContain('keycap--lit')
+
+    await wrapper.setProps({ loading: false })
+    expect(cancels).toHaveLength(6)
+    for (const cancel of cancels) expect(cancel).toHaveBeenCalledOnce()
+    await wrapper.setProps({ loading: true })
+    expect(animate).toHaveBeenCalledTimes(12)
+    wrapper.unmount()
+    for (const cancel of cancels.slice(6)) expect(cancel).toHaveBeenCalledOnce()
+  })
+
+  it('under reduced motion dips the five white caps in opacity and leaves the C still', () => {
+    mountWithApp(Wordmark, { props: { compact: true, loading: true }, reducedMotion: true })
+    expect(animate).toHaveBeenCalledTimes(5)
+    for (const [frames] of animate.mock.calls) {
+      for (const frame of frames) expect(Object.keys(frame).sort()).toEqual(['offset', 'opacity'])
+    }
+  })
+})

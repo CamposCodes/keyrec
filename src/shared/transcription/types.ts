@@ -461,3 +461,19 @@ export const modelProgressSchema = z
     path: ['bytes'],
   })
 export type ModelProgress = z.infer<typeof modelProgressSchema>
+
+/**
+ * `models.space`: whether a model fits before its download is asked for (the first-run model screen,
+ * DESIGN_SPEC 4.9). `requiredBytes` is what is still to come plus 10 %, the check of the download
+ * itself; `freeBytes` is null when the file system does not say; `drive` is the Windows drive letter
+ * with its colon (`C:`), null elsewhere.
+ */
+export const modelSpaceSchema = z.strictObject({
+  requiredBytes: z.int().nonnegative(),
+  freeBytes: z.number().nonnegative().nullable(),
+  drive: z
+    .string()
+    .regex(/^[A-Za-z]:$/u)
+    .nullable(),
+})
+export type ModelSpace = z.infer<typeof modelSpaceSchema>

@@ -36,6 +36,7 @@ const { service, downloader } = vi.hoisted(() => ({
     download: vi.fn(() => Promise.resolve()),
     cancel: vi.fn(() => Promise.resolve()),
     delete: vi.fn(() => Promise.resolve()),
+    space: vi.fn(() => Promise.resolve({ requiredBytes: 100, freeBytes: 1000, drive: 'C:' })),
   },
 }))
 vi.mock('../../transcription/service', () => ({ getTranscriptionService: () => service }))
@@ -126,7 +127,7 @@ describe('the handlers of the trx domain (TRX-10)', () => {
 
   it('cover every invoke channel of the contract, and no other', () => {
     expect(Object.keys(handlers.handlers).sort()).toEqual([...channels].sort())
-    expect(channels).toHaveLength(9)
+    expect(channels).toHaveLength(10)
   })
 
   it('load through the router without a complaint', async () => {
@@ -154,6 +155,7 @@ describe('the handlers of the trx domain (TRX-10)', () => {
     expect(downloader.download).toHaveBeenCalledWith('base')
     expect(downloader.cancel).toHaveBeenCalledWith('base')
     expect(downloader.delete).toHaveBeenCalledWith('tiny.en-q5_1')
+    expect(downloader.space).toHaveBeenCalledWith('tiny')
   })
 
   it('refuse a model the manifest does not list with TRX_E_MODEL_MISSING', async () => {

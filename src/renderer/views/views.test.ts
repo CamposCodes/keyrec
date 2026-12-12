@@ -6,7 +6,7 @@ import { createContractKeyrec } from '../../../tests/component/helpers/fakeKeyre
 import type { PermissionsSnapshot } from '../../shared/ipc/permissions'
 import type { RecordingSnapshot } from '../../shared/ipc/recording'
 import type { SourceList } from '../../shared/ipc/capture-sources'
-import type { Transcript } from '../../shared/transcription/types'
+import type { ModelInfo, Transcript } from '../../shared/transcription/types'
 import { DEFAULT_SETTINGS } from '../../shared/settingsSchema'
 import { RECORDING_STATES } from '../../shared/machine/states'
 import { BOOT_SNAPSHOT, recordingSnapshotKey } from '../plugins/recording'
@@ -15,6 +15,7 @@ import CountdownView from './CountdownView.vue'
 import countdownSfc from './CountdownView.vue?raw'
 import DoneView from './DoneView.vue'
 import ErrorView from './ErrorView.vue'
+import FirstModelView from './FirstModelView.vue'
 import IdleView from './IdleView.vue'
 import PermissionsView from './PermissionsView.vue'
 import RecordingView from './RecordingView.vue'
@@ -878,3 +879,173 @@ describe('Error', () => {
 })
 
 vi.useRealTimers()
+
+// The first-run model screen of Windows and Linux (DESIGN_SPEC 4.9, Jornada 04).
+describe('First model', () => {
+  const MB = 1024 * 1024
+  const row = (name: string, bytes: number, over: Partial<ModelInfo> = {}): ModelInfo => ({
+    name,
+    bytes,
+    multilingual: true,
+    quant: 'f16',
+    status: 'not-downloaded',
+    downloadedBytes: 0,
+    error: null,
+    ...over,
+  })
+  const MODELS = [row('tiny', 77_691_713), row('base', 147_951_465), row('small', 487_601_967)]
+  const ROOM = { requiredBytes: 162_746_612, freeBytes: 50_000 * MB, drive: 'C:' }
+
+  function mountFirstModel(
+    space: { requiredBytes: number; freeBytes: number | null; drive: string | null } = ROOM,
+    models: ModelInfo[] = MODELS,
+  ) {
+    return mountView(FirstModelView, { state: 'firstModel' }, (fake) => {
+      fake.keyrec.models.list.mockResolvedValue(models)
+      fake.keyrec.models.space.mockResolvedValue(space)
+      fake.keyrec.settings.get.mockResolvedValue(DEFAULT_SETTINGS)
+      fake.keyrec.settings.set.mockResolvedValue({ ...DEFAULT_SETTINGS })
+    })
+  }
+  const button = (wrapper: ReturnType<typeof mountFirstModel>['wrapper'], text: string) =>
+    wrapper.findAll('button').find((b) => b.text() === text)
+
+  it('rests on base, recommended, with its size, and turns to tiny and small', async () => {
+    const { wrapper, api } = mountFirstModel()
+    await flushPromises()
+    expect(wrapper.get('h1').text()).toBe('Pick a transcription model')
+    const dial = wrapper.get('[role="slider"]')
+    expect(dial.attributes('aria-label')).toBe('Transcription model')
+    expect(dial.attributes('aria-valuetext')).toBe('base')
+    expect(wrapper.get('.kr-first-model__name').text()).toBe('base142 MB')
+    expect(wrapper.text()).toContain('Recommended')
+    expect(wrapper.text()).toContain('Balanced speed and accuracy.')
+    expect(wrapper.text()).toContain('Downloads 142 MB once.')
+    expect(api.models.space).toHaveBeenLastCalledWith({ name: 'base' })
+    expect(button(wrapper, 'Continue')?.attributes('disabled')).toBeUndefined()
+
+    await dial.trigger('keydown', { key: 'Home' })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Fastest. Good for clear speech.')
+    expect(wrapper.text()).not.toContain('Recommended')
+    expect(wrapper.text()).toContain('Downloads 75 MB once.')
+    expect(api.models.space).toHaveBeenLastCalledWith({ name: 'tiny' })
+    await dial.trigger('keydown', { key: 'End' })
+    await flushPromises()
+    expect(wrapper.text()).toContain('More accurate, a bit slower.')
+    expect(wrapper.text()).toContain('Downloads 466 MB once.')
+  })
+
+  it('downloads on CONTINUE: the knob stops, the bar and the ✕ show, the header loads, then Idle', async () => {
+    const { wrapper, api, fake } = mountFirstModel()
+    await flushPromises()
+    await button(wrapper, 'Continue')?.trigger('click')
+    await flushPromises()
+    expect(api.models.download).toHaveBeenCalledWith({ name: 'base' })
+    fake.emit('models.onChanged', row('base', 147_951_465, { status: 'downloading' }))
+    fake.emit('models.onProgress', { name: 'base', bytes: 54 * MB, total: 147_951_465, bps: 1 })
+    await flushPromises()
+    expect(wrapper.get('[role="slider"]').attributes('aria-disabled')).toBe('true')
+    expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('38')
+    expect(wrapper.text()).toContain('38%')
+    expect(wrapper.text()).toContain('Downloading base · 54 MB of 142 MB')
+    expect(button(wrapper, 'Continue')?.attributes('disabled')).toBeDefined()
+    expect(wrapper.findComponent({ name: 'Wordmark' }).props('loading')).toBe(true)
+
+    fake.emit(
+      'models.onChanged',
+      row('base', 147_951_465, { status: 'installed', downloadedBytes: 147_951_465 }),
+    )
+    await flushPromises()
+    expect(api.settings.set).toHaveBeenCalledWith({ transcription: { model: 'base' } })
+    expect(api.recording.command).toHaveBeenCalledWith('continue')
+  })
+
+  it('cancels with the ✕ and goes back to the choice', async () => {
+    const { wrapper, api, fake } = mountFirstModel()
+    await flushPromises()
+    fake.emit('models.onChanged', row('base', 147_951_465, { status: 'downloading' }))
+    await flushPromises()
+    await wrapper.get('button[aria-label="Cancel download"]').trigger('click')
+    expect(api.models.cancel).toHaveBeenCalledWith({ name: 'base' })
+    fake.emit(
+      'models.onChanged',
+      row('base', 147_951_465, { status: 'resumable', downloadedBytes: 54 * MB }),
+    )
+    await flushPromises()
+    expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
+    expect(button(wrapper, 'Continue')?.attributes('disabled')).toBeUndefined()
+    expect(wrapper.findComponent({ name: 'Wordmark' }).props('loading')).toBe(false)
+  })
+
+  it('warns when the disk is too small, says to turn to tiny, and waits', async () => {
+    const { wrapper } = mountFirstModel({
+      requiredBytes: 157 * MB,
+      freeBytes: 90 * MB,
+      drive: 'C:',
+    })
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe('Needs 157 MB. Only 90 MB free on C:.')
+    expect(wrapper.text()).toContain('Free some space or turn to tiny (75 MB).')
+    expect(button(wrapper, 'Continue')?.attributes('disabled')).toBeDefined()
+  })
+
+  it('names no drive off Windows, and goes on when the disk cannot say', async () => {
+    const small = mountFirstModel({ requiredBytes: 157 * MB, freeBytes: 90 * MB, drive: null })
+    await flushPromises()
+    expect(small.wrapper.get('[role="alert"]').text()).toBe('Needs 157 MB. Only 90 MB free.')
+    const unknown = mountFirstModel({ requiredBytes: 157 * MB, freeBytes: null, drive: null })
+    await flushPromises()
+    expect(unknown.wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(button(unknown.wrapper, 'Continue')?.attributes('disabled')).toBeUndefined()
+  })
+
+  it('says a failed download stopped, and CONTINUE tries again', async () => {
+    const failed = row('base', 147_951_465, {
+      status: 'failed',
+      error: { code: 'TRX_E_MODEL_CHECKSUM', message: 'bad' },
+    })
+    const { wrapper, api } = mountFirstModel(ROOM, [
+      MODELS[0] as ModelInfo,
+      failed,
+      MODELS[2] as ModelInfo,
+    ])
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe('The download stopped. Continue tries again.')
+    await button(wrapper, 'Continue')?.trigger('click')
+    expect(api.models.download).toHaveBeenCalledWith({ name: 'base' })
+  })
+
+  it('leaves at once with a model that is already there', async () => {
+    const ready = row('base', 147_951_465, { status: 'installed', downloadedBytes: 147_951_465 })
+    const { wrapper, api } = mountFirstModel(ROOM, [
+      MODELS[0] as ModelInfo,
+      ready,
+      MODELS[2] as ModelInfo,
+    ])
+    await flushPromises()
+    await button(wrapper, 'Continue')?.trigger('click')
+    await flushPromises()
+    expect(api.models.download).not.toHaveBeenCalled()
+    expect(api.recording.command).toHaveBeenCalledWith('continue')
+  })
+
+  it('reads in Brazilian Portuguese', async () => {
+    const fake = createContractKeyrec()
+    fake.keyrec.models.list.mockResolvedValue(MODELS)
+    fake.keyrec.models.space.mockResolvedValue(ROOM)
+    const { wrapper } = mountWithApp(FirstModelView, {
+      keyrec: fake,
+      locale: 'pt-BR',
+      global: {
+        provide: {
+          [recordingSnapshotKey as symbol]: ref({ ...BOOT_SNAPSHOT, state: 'firstModel' }),
+        },
+      },
+    })
+    await flushPromises()
+    expect(wrapper.get('h1').text()).toBe('Escolha um modelo de transcrição')
+    expect(wrapper.text()).toContain('Recomendado')
+    expect(wrapper.text()).toContain('Baixa 142 MB uma vez.')
+  })
+})

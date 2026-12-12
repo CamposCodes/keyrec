@@ -4,6 +4,7 @@ import {
   modelInfoSchema,
   modelNameSchema,
   modelProgressSchema,
+  modelSpaceSchema,
   recordingIdSchema,
   transcriptSchema,
   transcriptionJobSchema,
@@ -81,6 +82,7 @@ export const contract = defineContract({
     'models.download': { request: modelRef, response: z.void() },
     'models.cancel': { request: modelRef, response: z.void() },
     'models.delete': { request: modelRef, response: z.void() },
+    'models.space': { request: modelRef, response: modelSpaceSchema },
   },
   events: {
     'trx.progress': { payload: trxProgressSchema },
@@ -183,6 +185,10 @@ export const samples = defineSamples(contract, {
   'models.delete': {
     valid: [{ name: 'tiny.en-q5_1' }],
     invalid: [undefined, {}, { name: '.hidden' }, { name: 'base', all: true }],
+  },
+  'models.space': {
+    valid: [{ name: 'tiny' }],
+    invalid: [undefined, {}, { name: '../tiny' }, { name: 'base', drive: 'C:' }],
   },
 
   'trx.progress': {

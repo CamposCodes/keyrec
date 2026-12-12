@@ -20,7 +20,15 @@ test.describe.configure({ mode: 'serial' })
 
 const REFERENCE = join(__dirname, 'reference', 'win32')
 // The clip length varies by a frame or two run to run: Done's summary caption is masked too.
-const MASK = ['[role="timer"]', '[role="meter"]', '.kr-done__head .kr-view__caption', 'time']
+// The no-space note of the first-run model screen names the drive of the profile (C:, E:...), which
+// is the machine's temp folder in a test run: its words are masked, its light is not.
+const MASK = [
+  '[role="timer"]',
+  '[role="meter"]',
+  '.kr-done__head .kr-view__caption',
+  'time',
+  '.kr-first-model__note > span',
+]
 
 type Shot = 'idle' | 'sources' | 'settings' | 'countdown' | 'recording' | 'paused' | 'done'
 
@@ -74,7 +82,8 @@ async function check(app: ElectronApplication, popup: Page, shot: string, theme:
     mask: MASK.map((selector) => popup.locator(selector)),
     maxDiffPixelRatio: 0,
   })
-  const ref = shot === 'sources' ? 'sources' : shot
+  // The first-run model screen, in both states, is measured against the prototype's frame 09b.
+  const ref = shot.startsWith('first-model') ? 'firstmodel' : shot
   const result = await compare(app, popup, `${ref}-${theme}`)
   test.info().annotations.push({
     type: `parity ${shot}-${theme}`,
@@ -142,6 +151,39 @@ for (const theme of ['light', 'dark'] as const) {
     test(`permissions, ${theme}`, async ({ app, popup, machine }) => {
       await machine.waitFor('permissions')
       await check(app, popup, 'permissions', theme)
+    })
+  })
+}
+
+// The first-run model screen of Windows and Linux (DESIGN_SPEC 4.9, Jornada 04): choose, and no space.
+for (const theme of ['light', 'dark'] as const) {
+  test.describe(`${theme}, first model`, () => {
+    test.use({
+      colorScheme: theme,
+      testConfig: { ...windowsConfig('ok'), firstRun: { model: 'ask' } },
+    })
+
+    test(`first model, ${theme}`, async ({ app, popup, machine }) => {
+      await machine.waitFor('firstModel')
+      await expect(popup.getByText(/^Downloads \d+ MB once\.$/u)).toBeVisible()
+      await check(app, popup, 'first-model', theme)
+    })
+  })
+
+  test.describe(`${theme}, first model, small disk`, () => {
+    test.use({
+      colorScheme: theme,
+      testConfig: {
+        ...windowsConfig('ok'),
+        firstRun: { model: 'ask' },
+        faults: ['statfs:free=90MB'],
+      },
+    })
+
+    test(`first model without room, ${theme}`, async ({ app, popup, machine }) => {
+      await machine.waitFor('firstModel')
+      await expect(popup.getByRole('alert')).toBeVisible()
+      await check(app, popup, 'first-model-nospace', theme)
     })
   })
 }

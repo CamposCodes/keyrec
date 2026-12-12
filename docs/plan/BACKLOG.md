@@ -8,7 +8,7 @@ Updated 2026-11-28 after Wave 3 (design spec v1.4, two new tasks, ownership assi
 ## Consolidation rules applied
 
 1. **Vue 3 everywhere.** Svelte (01) and React (04) are gone. Renderer = Vue 3 SFC + `<script setup lang="ts">`, state = XState v5 + `@xstate/vue`, i18n = `vue-i18n`, tests = Vitest + `@vue/test-utils` + `@testing-library/vue`, lint = `eslint-plugin-vue`. Animation = plain CSS (keycap press, window cross-fade, REC pulse, using the exact CSS in DESIGN_SPEC 2.7/2.8) plus `@vueuse/motion` only for spring transitions (`spring.window`, keycap release overshoot). `hooks/useX.ts` becomes `composables/useX.ts`; `*.tsx` becomes `*.vue`.
-2. **One recording state machine.** CAP-09 owns `src/shared/machine/recordingMachine.ts` (XState v5). It covers `boot, permissions, idle, sourceSelect, regionSelect, countdown, recording, paused, stopping, finalizing, transcribing, done, error`, plus `settings` with history (blocked while recording/paused). The authoritative actor runs **in main**, so tray, hotkeys and the updater see the state while the window is hidden. The renderer does not run a second machine. UI-02 mirrors the main actor's snapshot over IPC and sends events through a `useRecording()` composable built on `@xstate/vue`. The UI machine in 04 §2.3 and the capture machine in 02 §4 are merged into this one.
+2. **One recording state machine.** CAP-09 owns `src/shared/machine/recordingMachine.ts` (XState v5). It covers `boot, permissions, firstModel, idle, sourceSelect, regionSelect, countdown, recording, paused, stopping, finalizing, transcribing, done, error`, plus `settings` with history (blocked while recording/paused). The authoritative actor runs **in main**, so tray, hotkeys and the updater see the state while the window is hidden. The renderer does not run a second machine. UI-02 mirrors the main actor's snapshot over IPC and sends events through a `useRecording()` composable built on `@xstate/vue`. The UI machine in 04 §2.3 and the capture machine in 02 §4 are merged into this one.
 3. **Scaffold, IPC and packaging have one owner each.** PKG-01 is merged into ARCH-01 (pin/audit) and ARCH-02 (scaffold). PKG-02 is merged into ARCH-06 + ARCH-12. PKG-04 is merged into ARCH-15 + ARCH-16. PKG-05 is merged into ARCH-17. TRX-01 is merged into ARCH-01. TRX-06 (WAV extraction) is merged into CAP-07 (the `wav16k` job). CAP-01's permission half is merged into ARCH-14. UI-13 (Figma parity) is merged into UI-11. Renovate (04) is dropped in favour of Dependabot (01).
 4. **Placeholder deps from 02 are mapped:** ARCH-scaffold → ARCH-02 · ARCH-ipc → ARCH-06 (+ ARCH-12 for renderer side) · ARCH-windows → ARCH-07 · ARCH-log → ARCH-20 (new task; 01 had none) · ARCH-settings → STO-01 · ARCH-hotkeys → UI-09 · ARCH-pkg → ARCH-15 (+ ARCH-17 for signing).
 5. **One owner per file.** These patterns avoid hot shared files:
@@ -34,7 +34,8 @@ Updated 2026-11-28 after Wave 3 (design spec v1.4, two new tasks, ownership assi
 | transcribing (Processing) | panel | 360×200 | floating | no |
 | done | panel | 360×480 | floating | no |
 | settings | panel | 360×520, scrolls | floating | no |
-| permissions (first run; macOS, mini model pick on Win/Linux) | panel | 360×440 | floating | no |
+| permissions (first run, macOS) | panel | 360×368 | floating | no |
+| firstModel (first run on Win/Linux while no model is installed; DESIGN_SPEC 4.9, 2026-12-11) | panel | 360×368 | floating | no |
 
 Idle is 360×236 since spec v1.4 (`--size-idle-height`: the pins need 28px rows); Countdown keeps its own 360×220 frame.
 

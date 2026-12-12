@@ -4,7 +4,12 @@ import { getRecordingSnapshot } from '../../capture/recording-snapshot'
 import { findPopup } from '../../windows/popup'
 import { KeyrecError } from '../../../shared/errors'
 import { getRecordingCommands } from '../../modules/recording-commands'
-import { continueFromPermissions, getRecordingActor, openRecording } from '../../modules/recording'
+import {
+  continueFromFirstModel,
+  continueFromPermissions,
+  getRecordingActor,
+  openRecording,
+} from '../../modules/recording'
 
 // Only the pop-up drives the recording: another page of the app gets IPC_E_SENDER.
 function assertPopup(context: HandlerContext): void {
@@ -27,7 +32,7 @@ export function runRecordingCommand(command: RecordingCommand): Promise<void> | 
   }
   if (command === 'continue') {
     continueFromPermissions()
-    return
+    return continueFromFirstModel()
   }
   if (NAVIGATION.has(command)) {
     getRecordingActor().send({ type: command as 'selectSource' })
