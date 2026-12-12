@@ -8,7 +8,7 @@ Situação da árvore no momento da auditoria: 31 commits locais à frente de `o
 
 Resumo da auditoria de 2026-12-05: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a lista pedida tem 24 e todos estão aqui.)
 
-**Reconferência de 2026-12-12**, na `main` em `b452a87` (PR #5, tela do primeiro modelo, e PR #6, roteiro atualizado), com testes rodados no Windows 11 desta máquina: **16 de 24 itens comprovados.** Cada item reconferido traz a linha "**2026-12-12:**" com a evidência; o texto de 2026-12-05 fica abaixo dela como histórico. Os 8 abertos dependem de uso real no Windows (A3, A4, C6, C7), de conferência manual de todas as telas (A2), dos change requests (B6), do backlog com evidência (A1) e do `ANDAMENTO.md`, que fica fora do git (D6).
+**Reconferência de 2026-12-12**, na `main` em `b452a87` (PR #5, tela do primeiro modelo, e PR #6, roteiro atualizado), com testes rodados no Windows 11 desta máquina: **17 de 24 itens comprovados.** Cada item reconferido traz a linha "**2026-12-12:**" com a evidência; o texto de 2026-12-05 fica abaixo dela como histórico. Os 7 abertos dependem de uso real no Windows (A3, A4, C6, C7), de conferência manual de todas as telas (A2), do backlog com evidência (A1) e do `ANDAMENTO.md`, que fica fora do git (D6).
 
 ## A. Funcionalidades
 
@@ -84,7 +84,8 @@ Resumo da auditoria de 2026-12-05: **0 de 24 itens comprovados.** (O pedido orig
 
 ### B6. Change requests da v1 fechados
 
-- [ ] **Critério:** nenhum item de `docs/plan/CHANGE-REQUESTS.md` com "Estado: pendente" que valha para a v1 (os obsoletos e os de fase 2 marcados como tal).
+- [x] **Critério:** nenhum item de `docs/plan/CHANGE-REQUESTS.md` com "Estado: pendente" que valha para a v1 (os obsoletos e os de fase 2 marcados como tal).
+- **2026-12-12:** comprovado (PR #8). Os 75 pendentes foram reconferidos contra a `main` e cada um ganhou um "Estado 2026-12-12": 63 aplicados, 4 obsoletos, 6 de fase 2 e 2 parciais, nenhum aberto. Os dois parciais são do pipeline de captura e pedem medição em hardware: o atraso do vídeo sob CPU alta e o deslocamento t0 de 40 a 60 ms entre o vídeo e o áudio.
 - **Estado atual:** aberto. `grep -c "Estado 2026-12-04: pendente"` dá **75** itens pendentes (169 aplicados, 11 obsoletos). O resumo no topo do arquivo diz 79; a diferença não foi reconciliada. Os pendentes estão divididos por pacote no topo do arquivo (os maiores: P com 18, C com 9, G e H com 6 cada). Ninguém reconferiu desde 2026-12-04.
 
 ## C. Testes
