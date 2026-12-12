@@ -171,6 +171,8 @@ export const POPUP_LAYOUTS: Readonly<Record<PopupState, PopupLayout>> = Object.f
   boot: panel(IDLE_HEIGHT, { revealOnEnter: false }),
   // First-run permissions (DESIGN_SPEC 4.9, 2026-12-06): the window fits its tallest state, 360×368.
   permissions: panel(368),
+  // First-run model, Windows and Linux (4.9, built 2026-12-11): the same 360×368 as its macOS sibling.
+  firstModel: panel(368),
   idle: panel(IDLE_HEIGHT, { hideOnBlur: true, revealOnEnter: false }),
   // Sources (DESIGN_SPEC 4.2): 360×428, for the 148×84 thumbnails (2026-12-08) and 16 px above the
   // footer (2026-12-09).

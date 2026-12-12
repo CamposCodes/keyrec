@@ -16,6 +16,7 @@ import { getCaptureCapabilities, setCaptureCapabilitiesOverride } from '../captu
 import { setCaptureFaults, type CaptureFaults } from '../capture/test-faults'
 import { getLibrary } from '../services/library'
 import { installLibrarySeam, type LibraryLike } from './seams/library'
+import { setFirstModelOverride } from '../services/firstRun'
 import { setPermissionsOverride } from '../services/permissions'
 import { setWhisperBinaryOverride } from '../transcription/binary'
 import { publishBridge } from './bridge'
@@ -93,6 +94,8 @@ export interface InstallDeps {
   }
   readonly setWhisperOverride: Applier
   readonly setPermissionsOverride: (override: PermissionsOverride | undefined) => void
+  /** `setFirstModelOverride` of src/main/services/firstRun.ts. Optional for a unit test. */
+  readonly setFirstModelOverride?: (value: boolean | undefined) => void
   /** `setCaptureCapabilitiesOverride` and `getCaptureCapabilities` of src/main/capture/capabilities.ts (CAP-01). */
   readonly setCapabilitiesOverride: (override: CapabilitiesOverride | undefined) => void
   readonly getCapabilities: () => unknown
@@ -212,6 +215,15 @@ export function installTestSeams(deps: InstallDeps): TestSession {
           `${TEST_SEAM_MARKER}: the ffmpeg and ffprobe stubs are not used yet: src/main/ffmpeg/locate.ts must export ${FFMPEG_SETTER_NAME}`,
         )
       }
+    }
+
+    // The first-run model screen: skipped unless the test asks for it (`firstRun: { model: 'ask' }`).
+    if (config.firstRun !== false && deps.setFirstModelOverride !== undefined) {
+      const setFirstModel = deps.setFirstModelOverride
+      setFirstModel((config.firstRun?.model ?? 'skip') === 'ask')
+      cleanups.push(() => {
+        setFirstModel(undefined)
+      })
     }
 
     if (config.permissions !== false) {
@@ -409,6 +421,7 @@ export async function installOnElectron(run: TestRun): Promise<TestSession> {
     },
     setWhisperOverride: setWhisperBinaryOverride,
     setPermissionsOverride,
+    setFirstModelOverride,
     setCapabilitiesOverride: setCaptureCapabilitiesOverride,
     getCapabilities: getCaptureCapabilities,
     setCaptureFaults,

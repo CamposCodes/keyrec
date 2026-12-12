@@ -67,6 +67,24 @@
     "continue": "Continue",
     "relaunch": "Relaunch KEYREC"
   },
+  "firstModel": {
+    "title": "Pick a transcription model",
+    "body": "Whisper runs on this computer. You can switch models later in Settings.",
+    "knob": "Transcription model",
+    "recommended": "Recommended",
+    "tiny": "Fastest. Good for clear speech.",
+    "base": "Balanced speed and accuracy.",
+    "small": "More accurate, a bit slower.",
+    "pick": "Downloads {size} once.",
+    "downloading": "Downloading {name} · {done} of {total}",
+    "progress": "Downloading {name}",
+    "cancel": "Cancel download",
+    "noSpace": "Needs {required}. Only {free} free on {drive}.",
+    "noSpaceHere": "Needs {required}. Only {free} free.",
+    "noSpaceFoot": "Free some space or turn to tiny ({size}).",
+    "failed": "The download stopped. Continue tries again.",
+    "continue": "Continue"
+  },
   "error": {
     "title": "Something went wrong",
     "back": "Back",

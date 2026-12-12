@@ -51,6 +51,17 @@ describe('bytes', () => {
     expect(en.bytes(9.96 * MiB)).toBe('10 MB')
   })
 
+  it('rounds a model size up when asked, as the design draws it (75, 142 and 466 MB)', () => {
+    expect(en.bytes(77_691_713)).toBe('74 MB')
+    expect(en.bytes(77_691_713, { up: true })).toBe('75 MB')
+    expect(en.bytes(147_951_465, { up: true })).toBe('142 MB')
+    expect(en.bytes(487_601_967, { up: true })).toBe('466 MB')
+    expect(en.bytes(142 * MiB, { up: true })).toBe('142 MB')
+    expect(en.bytes(1.46 * GiB, { up: true })).toBe('1.5 GB')
+    expect(pt.bytes(2.81 * GiB, { up: true })).toBe('2,9 GB')
+    expect(en.bytes(1023.2 * MiB, { up: true })).toBe('1 GB')
+  })
+
   it('steps up by 1024', () => {
     expect(en.bytes(1023)).toContain('1,023')
     expect(en.bytes(KiB)).toBe('1 kB')

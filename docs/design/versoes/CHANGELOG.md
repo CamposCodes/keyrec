@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v33 · 2026-12-12
+
+Tela 04 Primeiro modelo construída no app (Windows e Linux): descrições do tiny e do small, loop Carregando no download, tamanhos arredondados para cima; quadro 09b no protótipo
+
+Pasta: `versoes/v33/` · site offline: `versoes/v33/site/index.html`
+
 ## v32 · 2026-12-11
 
 Quadro controles abertos fora da pilha da pílula

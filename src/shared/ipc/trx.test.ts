@@ -109,6 +109,7 @@ describe('the trx IPC domain', () => {
       'models.download',
       'models.cancel',
       'models.delete',
+      'models.space',
     ])
     expect([...registry.events.keys()]).toEqual([
       'trx.progress',
@@ -124,7 +125,7 @@ describe('the trx IPC domain', () => {
 
   it('gives window.keyrec a call per invoke channel and an on<Name> per event', () => {
     expect(expectedApiKeys(registry)).toEqual({
-      models: ['cancel', 'delete', 'download', 'list', 'onChanged', 'onProgress'],
+      models: ['cancel', 'delete', 'download', 'list', 'onChanged', 'onProgress', 'space'],
       trx: ['cancel', 'export', 'get', 'list', 'onDone', 'onError', 'onProgress', 'start'],
     })
   })
@@ -204,6 +205,15 @@ describe('the trx IPC domain', () => {
     )
   })
 
+  it('models.space with the bytes needed, the bytes free (or null) and the drive (or null)', () => {
+    const schema = responseSchema('models.space')
+    expect(schema.safeParse({ requiredBytes: 10, freeBytes: 5, drive: 'C:' }).success).toBe(true)
+    expect(schema.safeParse({ requiredBytes: 10, freeBytes: null, drive: null }).success).toBe(true)
+    expect(schema.safeParse({ requiredBytes: 10, freeBytes: 5, drive: 'C:\\' }).success).toBe(false)
+    expect(schema.safeParse({ requiredBytes: -1, freeBytes: 5, drive: null }).success).toBe(false)
+    expect(schema.safeParse({ requiredBytes: 10, freeBytes: 5 }).success).toBe(false)
+  })
+
   describe('takes', () => {
     it.each(['trx.list', 'models.list'])('%s with no argument', (channel) => {
       const schema = requestSchema(channel)
@@ -223,7 +233,7 @@ describe('the trx IPC domain', () => {
     it('trx.cancel with a job id, and models.* with a model name, in an object', () => {
       expect(requestSchema('trx.cancel').safeParse({ jobId }).success).toBe(true)
       expect(requestSchema('trx.cancel').safeParse(jobId).success).toBe(false)
-      for (const channel of ['models.download', 'models.cancel', 'models.delete']) {
+      for (const channel of ['models.download', 'models.cancel', 'models.delete', 'models.space']) {
         expect(requestSchema(channel).safeParse({ name: 'large-v3-turbo-q5_0' }).success).toBe(true)
         expect(requestSchema(channel).safeParse({ name: '../ggml-base' }).success).toBe(false)
         expect(requestSchema(channel).safeParse('base').success).toBe(false)

@@ -50,4 +50,5 @@ export default defineHandlers(contract, {
   },
   'models.cancel': ({ name }) => getModelDownloader().cancel(name),
   'models.delete': ({ name }) => getModelDownloader().delete(name),
+  'models.space': ({ name }) => getModelDownloader().space(name),
 })

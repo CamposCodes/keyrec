@@ -1,6 +1,7 @@
 export const RECORDING_STATES = [
   'boot',
   'permissions',
+  'firstModel',
   'idle',
   'sourceSelect',
   'regionSelect',

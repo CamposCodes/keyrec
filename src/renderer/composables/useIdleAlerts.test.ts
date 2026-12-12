@@ -45,6 +45,13 @@ it('welcomes the first run as it leaves the permissions for Idle (DESIGN_SPEC 4.
   expect(toast.text()).toContain('Nothing leaves your computer.')
 })
 
+it('welcomes the first run of Windows and Linux as the model screen leaves for Idle (4.9, Jornada 04)', async () => {
+  const { wrapper, set } = mountAlerts({ state: 'firstModel' })
+  await set({ state: 'idle' })
+  expect(wrapper.get('.kr-toast').classes()).toContain('kr-toast--welcome')
+  expect(wrapper.text()).toContain("You're all set")
+})
+
 it('does not welcome an Idle that comes from anywhere else', async () => {
   const { wrapper, set } = mountAlerts({ state: 'sourceSelect' })
   await set({ state: 'idle' })

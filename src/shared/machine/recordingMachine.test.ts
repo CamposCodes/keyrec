@@ -265,7 +265,9 @@ const fin = { recordingId: 'r', videoPath: 'v', wavPath: 'w' }
 const TRANSITIONS: readonly Row[] = [
   ['boot', { type: 'permissionsRequired' }, 'permissions'],
   ['boot', { type: 'ready' }, 'idle'],
+  ['boot', { type: 'modelRequired' }, 'firstModel'],
   ['permissions', { type: 'ready' }, 'idle'],
+  ['firstModel', { type: 'ready' }, 'idle'],
   ['idle', { type: 'forgetRegion' }, 'idle'],
   ['idle', { type: 'diskFreed' }, 'idle'],
   ['idle', { type: 'selectSource' }, 'sourceSelect'],

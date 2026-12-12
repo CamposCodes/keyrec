@@ -5,6 +5,8 @@ import type { ErrorCode } from '../errors'
 type NavigationState = 'idle' | 'sourceSelect' | 'done'
 type RecordingEvent =
   | { type: 'permissionsRequired' | 'ready' | 'selectSource' | 'selectRegion' | 'back' }
+  /** Windows and Linux, no model installed: the first-run model screen (DESIGN_SPEC 4.9). */
+  | { type: 'modelRequired' }
   | { type: 'openSettings' | 'prepared' | 'cancelled' | 'newRecording' }
   | { type: 'started' | 'paused' | 'resumed' | 'stop' | 'trackEnded'; at: number }
   | { type: 'flushed'; complete: boolean }
@@ -141,8 +143,11 @@ export const recordingMachine = setup({
     ],
   },
   states: {
-    boot: { on: { permissionsRequired: 'permissions', ready: 'idle' } },
+    boot: {
+      on: { permissionsRequired: 'permissions', modelRequired: 'firstModel', ready: 'idle' },
+    },
     permissions: { on: { ready: 'idle' } },
+    firstModel: { on: { ready: 'idle' } },
     idle: {
       // A new session, with the region the person chose kept for it.
       // A start refused for want of disk blocks Idle until `diskFreed`, also after leaving and coming back.

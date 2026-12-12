@@ -130,7 +130,10 @@ function fakeTranscriptionService(): TranscriptionSurface {
 }
 
 /** The part of the downloader that the handlers call. */
-type DownloaderSurface = Pick<ModelDownloader, 'list' | 'get' | 'download' | 'cancel' | 'delete'>
+type DownloaderSurface = Pick<
+  ModelDownloader,
+  'list' | 'get' | 'download' | 'cancel' | 'delete' | 'space'
+>
 
 function fakeModelDownloader(): DownloaderSurface {
   return {
@@ -139,6 +142,8 @@ function fakeModelDownloader(): DownloaderSurface {
     download: () => Promise.resolve(),
     cancel: () => Promise.resolve(),
     delete: () => Promise.resolve(),
+    space: () =>
+      Promise.resolve({ requiredBytes: 85_460_885, freeBytes: 10_000_000_000, drive: 'C:' }),
   }
 }
 

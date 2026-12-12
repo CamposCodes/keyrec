@@ -1,7 +1,7 @@
 import { net } from 'electron'
 import { createHash } from 'node:crypto'
 import { describeErrorCode, KeyrecError, type ErrorCode } from '../../shared/errors'
-import type { ModelInfo, ModelProgress } from '../../shared/transcription/types'
+import type { ModelInfo, ModelProgress, ModelSpace } from '../../shared/transcription/types'
 import { createLogger, type Logger } from '../log'
 import { getManifest, type DownloadableFile, type ModelEntry, type ModelManifest } from './manifest'
 import {
@@ -208,6 +208,12 @@ function formatBytes(bytes: number): string {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`
   if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(0)} MB`
   return `${Math.round(bytes / 1e3).toString()} KB`
+}
+
+/** `C:` for a folder on a Windows drive, null for any other path. */
+export function driveOf(dir: string): string | null {
+  const letter = /^([A-Za-z]):[\\/]/u.exec(dir)?.[1]
+  return letter === undefined ? null : `${letter.toUpperCase()}:`
 }
 
 /** The free space that a download of `missingBytes` needs: the bytes themselves and 10 % more. */
@@ -803,6 +809,12 @@ export interface ModelDownloader {
   cancel(name: string): Promise<void>
   /** `models.delete`: cancels what runs, and deletes the model, its partial file and its sidecar. */
   delete(name: string): Promise<void>
+  /**
+   * `models.space`: the free space its download needs (what is still to come plus 10 %) and what the
+   * models folder has, read before any request (the first-run model screen, DESIGN_SPEC 4.9).
+   * Throws `TRX_E_MODEL_MISSING` for a name the manifest does not list.
+   */
+  space(name: string): Promise<ModelSpace>
   /** The path of an installed model (to give to whisper-cli), or `undefined`. It does not hash the file; see `store.verify`. */
   pathOf(name: string): Promise<string | undefined>
   /**
@@ -1041,6 +1053,26 @@ export function createModelDownloader(options: ModelDownloaderOptions = {}): Mod
 
   return {
     list: () => Promise.all(catalog.models.map(async (entry) => rowNow(slotOf(entry.name)))),
+
+    async space(name) {
+      const { entry } = slotOf(name)
+      const where = store.locate(entry)
+      const stored = await store.inspect(entry, where).catch(() => ({ kind: 'absent' as const }))
+      const have =
+        stored.kind === 'installed' ? entry.bytes : stored.kind === 'partial' ? stored.bytes : 0
+      let freeBytes: number | null = null
+      try {
+        await store.prepare(where)
+        freeBytes = await store.freeBytes(where)
+      } catch (error) {
+        log.warn('The free disk space could not be read', { model: name, err: error })
+      }
+      return {
+        requiredBytes: requiredFreeBytes(entry.bytes - have),
+        freeBytes,
+        drive: driveOf(where.dir),
+      }
+    },
 
     async get(name) {
       const slot = slots.get(name)

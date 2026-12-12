@@ -171,13 +171,13 @@ def j04_primeiro_modelo():
              'Sem tela de permissões nesses sistemas: a primeira execução pede o modelo de transcrição. Em vez de uma lista, a escolha é o knob crista '
              '(tiny, base, small), com tamanho e descrição do modelo ao lado e o base recomendado. '
              'Cabeçalho: o wordmark compacto do Idle, à esquerda e sem tagline. Mesma altura da tela de Permissões, sua irmã no macOS.',
-             [('Tamanho:', '360×368 (proposta)'), ('Some ao clicar fora:', 'não')])
+             [('Tamanho:', '360×368'), ('Some ao clicar fora:', 'não')])
     b += step('', 'Escolher e baixar',
-              ['O knob já está no base (recomendado); a descrição e o tamanho ao lado mudam ao girar. CONTINUE baixa o modelo escolhido; os outros ficam em Settings.'],
+              ['O knob já está no base (recomendado); a descrição e o tamanho ao lado mudam ao girar: tiny “Fastest. Good for clear speech.” (75 MB), base “Balanced speed and accuracy.” (142 MB), small “More accurate, a bit slower.” (466 MB). CONTINUE baixa o modelo escolhido; os outros ficam em Settings.'],
               first_model({'knob': 'A', 'continue': 'B'}), '04 · Modelo · escolher',
               items=[('A', 'knob: gira entre tiny, base e small'), ('B', 'CONTINUE: baixa e segue')])
     b += states('Estados seguintes')
-    b += step('', 'Baixando', ['O knob escurece (não gira durante o download); o painel mostra o progresso e o ✕ cancela. CONTINUE espera o fim.'],
+    b += step('', 'Baixando', ['O knob escurece (não gira durante o download); o painel mostra o progresso e o ✕ cancela. CONTINUE espera o fim. As teclas do cabeçalho tocam o loop Carregando (o c vermelho, sem acender).'],
               first_model({'cancel_base': 'C'}, state='dl'), '04 · Modelo · baixando',
               items=[('C', '✕: cancela e volta à escolha')])
     b += gap()

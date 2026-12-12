@@ -1,6 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import type { PermissionsSnapshot } from '../../shared/ipc/permissions'
-import recordingModule, { continueFromPermissions, getRecordingActor } from './recording'
+import { setFirstModelOverride } from '../services/firstRun'
+import recordingModule, {
+  continueFromFirstModel,
+  continueFromPermissions,
+  getRecordingActor,
+} from './recording'
 
 const host = vi.hoisted(() => ({
   status: vi.fn<() => PermissionsSnapshot>(),
@@ -8,11 +13,18 @@ const host = vi.hoisted(() => ({
   startPolling: vi.fn(),
   unsubscribe: vi.fn(),
   setState: vi.fn(),
+  models: undefined as { list: () => Promise<{ status: string }[]> } | undefined,
 }))
 vi.mock('electron', () => ({}))
 vi.mock('../ipc/router', () => ({ emit: vi.fn() }))
 vi.mock('../services/permissions', () => ({ getPermissionsService: () => host }))
 vi.mock('../windows/popup', () => ({ getPopup: () => host }))
+vi.mock('../models/downloader', () => ({
+  getModelDownloader: () => {
+    if (host.models === undefined) throw new Error('The model downloader is not available')
+    return host.models
+  },
+}))
 
 function snapshot(
   platform: PermissionsSnapshot['platform'],
@@ -25,6 +37,69 @@ function snapshot(
 afterEach(async () => {
   await recordingModule.dispose?.()
   vi.resetAllMocks()
+  host.models = undefined
+  setFirstModelOverride(undefined)
+})
+
+function installed(...statuses: string[]): void {
+  host.models = { list: () => Promise.resolve(statuses.map((status) => ({ status }))) }
+}
+
+// The first-run model screen (DESIGN_SPEC 4.9, Jornada 04): Windows and Linux with no model.
+it.each(['win32', 'linux'] as const)(
+  'opens the first-run model screen on %s while no model is installed',
+  async (platform) => {
+    installed('not-downloaded', 'resumable', 'failed')
+    host.status.mockReturnValue(snapshot(platform, true))
+    host.subscribe.mockReturnValue(host.unsubscribe)
+    await recordingModule.start?.()
+    expect(getRecordingActor().getSnapshot().value).toBe('firstModel')
+    expect(host.setState).toHaveBeenLastCalledWith('firstModel')
+    // CONTINUE does nothing until a model is there.
+    await continueFromFirstModel()
+    expect(getRecordingActor().getSnapshot().value).toBe('firstModel')
+    continueFromPermissions()
+    expect(getRecordingActor().getSnapshot().value).toBe('firstModel')
+    installed('not-downloaded', 'installed')
+    await continueFromFirstModel()
+    expect(getRecordingActor().getSnapshot().value).toBe('idle')
+    expect(host.setState).toHaveBeenLastCalledWith('idle')
+  },
+)
+
+it('goes straight to Idle on Windows when a model is installed, and on macOS whatever is there', async () => {
+  installed('installed')
+  host.status.mockReturnValue(snapshot('win32', true))
+  host.subscribe.mockReturnValue(host.unsubscribe)
+  await recordingModule.start?.()
+  expect(getRecordingActor().getSnapshot().value).toBe('idle')
+  await recordingModule.dispose?.()
+  installed('not-downloaded')
+  host.status.mockReturnValue(snapshot('darwin', true))
+  await recordingModule.start?.()
+  expect(getRecordingActor().getSnapshot().value).toBe('idle')
+})
+
+it('does not hold the launch on the screen when the models cannot be read', async () => {
+  host.models = { list: () => Promise.reject(new Error('EACCES')) }
+  host.status.mockReturnValue(snapshot('win32', true))
+  host.subscribe.mockReturnValue(host.unsubscribe)
+  await recordingModule.start?.()
+  expect(getRecordingActor().getSnapshot().value).toBe('idle')
+})
+
+it('follows the test seam: ask shows the screen with a model installed, skip never does', async () => {
+  installed('installed')
+  setFirstModelOverride(true)
+  host.status.mockReturnValue(snapshot('linux', true))
+  host.subscribe.mockReturnValue(host.unsubscribe)
+  await recordingModule.start?.()
+  expect(getRecordingActor().getSnapshot().value).toBe('firstModel')
+  await recordingModule.dispose?.()
+  installed('not-downloaded')
+  setFirstModelOverride(false)
+  await recordingModule.start?.()
+  expect(getRecordingActor().getSnapshot().value).toBe('idle')
 })
 
 it.each(['win32', 'linux'] as const)('starts idle on %s even without a grant', async (platform) => {

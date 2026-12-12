@@ -13,8 +13,10 @@ export interface Formatter {
   /**
    * A file size. Steps of 1024 with the unit names Windows and Linux show, so the whisper models
    * read as in the design (`75 MB`, `1.5 GB`): one decimal below 10, none from 10 up.
+   * `{ up: true }` rounds up, never under the size: a model of 74.1 MB reads `75 MB` and one of
+   * 141.1 MB `142 MB`, as the design draws them (DESIGN_SPEC 4.8, 4.9); a size that must fit says so.
    */
-  bytes(bytes: number): string
+  bytes(bytes: number, options?: { readonly up?: boolean }): string
   /** A duration as a clock, `12:47` or `1:02:03`. Digits and colons are the same in every locale. */
   clock(milliseconds: number): string
   /** A duration or position as `hh:mm:ss`, `00:01:23`: the timer and the transcript timestamps. */
@@ -64,7 +66,7 @@ function relativeFormat(locale: Locale): Intl.RelativeTimeFormat {
 
 const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
 
-function formatBytes(locale: Locale, bytes: number): string {
+function formatBytes(locale: Locale, bytes: number, up = false): string {
   let value = Number.isFinite(bytes) ? Math.max(0, bytes) : 0
   let unit = 0
   while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
@@ -72,6 +74,10 @@ function formatBytes(locale: Locale, bytes: number): string {
     unit += 1
   }
   let digits = unit === 0 || value >= 10 ? 0 : 1
+  if (up) {
+    const step = 10 ** digits
+    value = Math.ceil(value * step - 1e-9) / step
+  }
   // 1023.6 KB would print as "1,024 KB": show 1 MB instead.
   if (unit < BYTE_UNITS.length - 1 && Number(value.toFixed(digits)) >= 1024) {
     value /= 1024
@@ -178,7 +184,7 @@ export function createFormatter(locale: Locale): Formatter {
     number: (value, options) => numberFormat(locale, options).format(value),
     percent: (fraction) =>
       numberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(fraction),
-    bytes: (bytes) => formatBytes(locale, bytes),
+    bytes: (bytes, options) => formatBytes(locale, bytes, options?.up === true),
     clock: formatClock,
     timestamp: formatTimestamp,
     date: (value, options) => formatDate(locale, value, options ?? { dateStyle: 'medium' }),

@@ -19,6 +19,7 @@ const files = import.meta.glob<{ default: Component }>(
 export const VIEW_FILES: Readonly<Record<State, string>> = Object.freeze({
   boot: './BootView.vue',
   permissions: './PermissionsView.vue',
+  firstModel: './FirstModelView.vue',
   idle: './IdleView.vue',
   sourceSelect: './SourceSelectView.vue',
   // The overlays take the screen and the pop-up is hidden: it keeps the Sources view underneath.
