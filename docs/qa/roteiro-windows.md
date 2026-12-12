@@ -35,6 +35,7 @@ Atalhos padrão (DESIGN_SPEC §5, `src/shared/settingsSchema.ts`):
 | Gravar / Parar           | Ctrl+Shift+R                  |
 | Pausar / Retomar         | Ctrl+Shift+P                  |
 | Marcador                 | Ctrl+Shift+M                  |
+| Silenciar mic            | Ctrl+Shift+U                  |
 | Mostrar / Esconder       | Ctrl+Shift+K                  |
 | Cancelar contagem/região | Esc (só com o KEYREC em foco) |
 
@@ -66,7 +67,12 @@ Ficha do teste (preencha):
 6. Abra o KEYREC pelo menu Iniciar.
    - [ ] O ícone do KEYREC (uma tecla "c") aparece na bandeja, perto do relógio. Talvez esteja escondido na setinha "^"; arraste para a barra se quiser.
    - [ ] O pop-up abre acima da bandeja, com 360 px de largura, as teclas K E Y R E C no topo e a tecla vermelha **rec** com "Começar a gravar" e a dica `Ctrl+Shift+R`.
-   - [ ] No Windows não aparece a tela de permissões do Mac ("Duas permissões rápidas"): o app vai direto para o Idle.
+   - [ ] No Windows não aparece a tela de permissões do Mac ("Duas permissões rápidas").
+   - [ ] Na primeira vez, sem nenhum modelo baixado, abre a tela **Escolha um modelo de transcrição** (360×368, Jornada 04, DESIGN_SPEC §4.9): o knob tiny · base · small parado em **base**, "142 MB" e "Recomendado", a descrição "Equilíbrio entre rapidez e precisão." e no rodapé "Baixa 142 MB uma vez." com a tecla **Continuar**.
+   - [ ] Gire o knob: tiny mostra 75 MB e "O mais rápido. Bom para fala clara."; small mostra 466 MB e "Mais preciso, um pouco mais lento.". Volte para base.
+   - [ ] Aperte **Continuar**. Aparece a barra de progresso "Baixando base · X de 142 MB" com o ✕, e as teclas K E Y R E C do topo fazem a onda de carregamento (DESIGN_SPEC §2.8). Aperte o ✕ no meio: o download para e a tela volta à escolha. Aperte **Continuar** de novo: o download continua de onde parou.
+   - [ ] Ao terminar, o app vai sozinho para o Idle e mostra o aviso "Tudo pronto" (boas-vindas). Em Ajustes > Modelo, `base` está marcado como o modelo em uso.
+   - [ ] Se o disco tiver menos espaço que o modelo mais 10 %, a tela mostra a luz âmbar "Precisa de X. Só Y livres em C:." e **Continuar** fica desligado; tiny pode caber (rodapé "Libere espaço ou gire para tiny (75 MB)."). Anote se aconteceu.
 7. Abra o KEYREC de novo pelo menu Iniciar, com ele já aberto (FR-11).
    - [ ] Não abre um segundo pop-up nem um segundo ícone na bandeja: o pop-up que já existia aparece.
 
@@ -78,11 +84,10 @@ Ficha do teste (preencha):
    - [ ] Mostra "KEYREC <versão>" igual à versão da Release.
    - [ ] Mostra o texto de atualização manual ("O KEYREC se atualiza à mão: baixe a versão mais nova no GitHub e instale por cima desta.").
    - [ ] **Baixar nova versão** abre o navegador numa página do `github.com` (o app só abre links do github.com).
-3. **Modelo**: a lista mostra os modelos com tamanho e uma nota (rápido, equilibrado, melhor, ótimo, máximo). O padrão é `base`.
-   - [ ] Aperte **Baixar** no `base`. Aparece a barra de progresso com um botão para cancelar.
-   - [ ] Cancele no meio. O modelo volta a mostrar a opção de continuar. Aperte de novo: o download continua de onde parou (o arquivo parcial fica, `src/main/models/downloader.ts`).
-   - [ ] Ao terminar, o `base` mostra "Baixado" com um ✓.
-   - [ ] Baixe também o `tiny` (é pequeno). Os dois ficam com ✓.
+3. **Modelo**: a lista mostra os modelos com tamanho (tiny 75 MB, base 142 MB, small 466 MB, medium 1,5 GB, large-v3 2,9 GB) e uma nota (rápido, equilibrado, melhor, ótimo, máximo). O `base`, baixado na primeira abertura, já tem a tecla verde **OK** e está marcado.
+   - [ ] Aperte **Baixar** no `tiny`. Aparece a barra de progresso com um botão para cancelar.
+   - [ ] Cancele no meio. Aperte **Baixar** de novo: o download continua de onde parou (o arquivo parcial fica, `src/main/models/downloader.ts`).
+   - [ ] Ao terminar, o `tiny` também mostra a tecla verde **OK**. O modelo em uso continua `base`.
 4. **Idioma**: o padrão é "Detectar".
    - [ ] O menu tem busca ("Buscar idiomas") e a lista "Todos os idiomas". Deixe em Detectar.
 5. **Saída**:
@@ -105,7 +110,7 @@ Ficha do teste (preencha):
 4. Aperte **Esc** durante a contagem (SM-11).
    - [ ] A contagem para e o app volta para o Idle. Nenhuma pasta nova de gravação fica em `Vídeos\KEYREC\AAAA-MM`.
 5. Aperte **rec** de novo e espere a contagem.
-   - [ ] O pop-up vira a pílula (248×48) no alto, no centro da tela: pausa à esquerda, `⋯`, o tempo, o medidor e o botão de parar aceso à direita.
+   - [ ] O pop-up vira a pílula (280×48) no alto, no centro da tela: pausa à esquerda, `⋯`, o tempo, o medidor, o microfone e o botão de parar aceso à direita.
    - [ ] O ícone da bandeja fica vermelho com o LED piscando, e a dica do ícone diz "KEYREC: gravando".
 6. Fale por uns 20 segundos e toque um áudio no PC. Depois aperte a pausa na pílula (SM-14).
    - [ ] A luz do botão de parar apaga, o tempo pisca e para de contar, o medidor fica vazio e a tecla da esquerda vira ▶.
@@ -158,7 +163,7 @@ A spec diz: microfone removido, a gravação continua e o app mostra um aviso (`
    - [ ] A gravação **continua**: a pílula segue contando e o vídeo e o som do PC continuam sendo gravados.
    - [ ] Logo abaixo da pílula aparece o aviso "Microfone desconectado", com o ícone do microfone riscado, dizendo que a gravação continua com o áudio do sistema (FR-13, Jornada 12). Ele some sozinho depois de uns 4 segundos e a pílula volta ao tamanho normal. Anote se o aviso apareceu cortado, longe da pílula ou dentro de uma caixa de vidro maior que ele.
 2. Reconecte o microfone.
-   - [ ] Anote se a voz volta a ser gravada na mesma sessão ou não. Durante a gravação, a pílula não tem como trocar de microfone: o menu `⋯` ainda está desligado (seção 9).
+   - [ ] Anote se a voz volta a ser gravada na mesma sessão ou não. Durante a gravação, a pílula não troca de microfone (o menu `⋯` só silencia, seção 9).
 3. Depois desta gravação, com dois microfones ligados, troque o microfone em **Fontes** (menu do dispositivo abaixo do medidor do MIC) e faça uma gravação curta.
    - [ ] O medidor reage ao microfone novo e a voz gravada sai dele.
 
@@ -203,8 +208,8 @@ Para cada escala, mude em Configurações do Windows > Sistema > Tela > Escala, 
    - [ ] Ao arrastar, a caixa tem borda branca fina e o tamanho aparece num selo no canto de cima à esquerda.
    - [ ] **Esc** fecha as camadas e volta para Fontes, sem gravar (SM-09).
 4. Aperte ÁREA de novo, marque uma área no monitor com escala de 150% e aperte **Enter**.
-   - [ ] O app volta para **Fontes** com a área guardada e não começa a gravar sozinho (SM-08, decisão do Coordenador de 2026-12-05). Se a versão instalada começar a gravar direto no Enter ou voltar para o Idle, anote: o contrato `regionConfirmed` ainda estava sem commit em 2026-12-05.
-   - [ ] O Idle mostra "Área da tela" na linha da fonte.
+   - [ ] O app volta para **Fontes** com a área guardada e não começa a gravar sozinho (SM-08, Jornada 08): a miniatura do monitor mostra a área com o tamanho, e o rodapé diz que a área fica guardada para a próxima gravação.
+   - [ ] Aperte **Pronto**. O Idle mostra a área na linha da fonte.
 5. Grave 10 s da área e pare.
    - [ ] O vídeo mostra só a área marcada, sem a borda da seleção.
    - [ ] Nas propriedades do arquivo (Explorador > botão direito > Propriedades > Detalhes), largura e altura são números pares e batem com a área em pixels reais. Exemplo: uma área de 400×300 em 150% vira cerca de 600×450.
@@ -218,8 +223,9 @@ Regras do código (`src/main/capture/disk-guard.ts`): abaixo de 500 MiB livres, 
 Preparação: use um pendrive pequeno ou crie um disco virtual (Gerenciamento de Disco > Ação > Criar VHD, 1 GB, formatado em NTFS). Em Ajustes > Saída, aponte a pasta de saída para esse disco. Para encher, copie arquivos grandes para ele até sobrar o espaço de cada passo.
 
 1. Deixe **menos de 500 MB** livres (por exemplo, 400 MB) e aperte **rec**.
-   - [ ] A gravação não começa. O Idle fica coberto por um véu com "Sem espaço", e só o ✕ continua ativo (DESIGN_SPEC §4.1).
-   - [ ] A mensagem de erro, se aparecer, é "Menos de 500 MB livres neste disco. Libere espaço e tente de novo."
+   - [ ] A gravação não começa. O Idle fica coberto por um véu, a tecla **rec** fica desligada com "Sem espaço", e só o ✕ continua ativo (DESIGN_SPEC §4.1).
+   - [ ] Abaixo do painel aparece o aviso "Não dá para gravar" / "Menos de 500 MB livres neste disco. Libere espaço e o KEYREC se desbloqueia sozinho.".
+   - [ ] Libere espaço até passar de 500 MB: o véu some sozinho, sem reabrir o app.
 2. Libere espaço até ficar com cerca de **600 MB** livres e grave em TELA a 1080p ou mais (a gravação vai ocupar espaço aos poucos). Para acelerar, copie outro arquivo grande para o disco durante a gravação, até passar abaixo de 200 MB.
    - [ ] Em até uns 10 segundos depois de passar abaixo de 200 MB, a gravação para sozinha e é finalizada.
    - [ ] O vídeo do que foi gravado até ali fica salvo na pasta e abre.
@@ -234,13 +240,12 @@ Preparação: use um pendrive pequeno ou crie um disco virtual (Gerenciamento de
    - [ ] O app some, inclusive da bandeja.
    - [ ] A pasta da sessão ficou com `video.part.webm` e `manifest.json`.
 3. Abra o KEYREC de novo.
-   - [ ] Aparece o aviso "Gravação recuperada" / "O KEYREC fechou durante uma gravação de {duração}. O vídeo está na biblioteca.", com a ação **Abrir**.
+   - [ ] Aparece o aviso "Gravação recuperada" / "O KEYREC fechou durante uma gravação de {duração}. O vídeo está na biblioteca.", com o texto **Descartar** e a tecla azul **Recuperar**, sem ✕ (Jornada 06). Ele fica até você escolher.
    - [ ] A duração recuperada é, no mínimo, a anotada no passo 1 menos 2 segundos (FR-05).
-   - [ ] **Abrir** leva à tela Pronto dessa gravação, e o vídeo toca.
+   - [ ] **Recuperar** leva à tela Pronto dessa gravação, e o vídeo toca.
    - [ ] A gravação aparece na Biblioteca.
-   - **Lacuna conhecida:** em 2026-12-05 o Coordenador decidiu que o aviso terá duas ações, Recuperar e Descartar (Jornada 06). O código ainda mostra só **Abrir** (`src/renderer/composables/useRecoveryNotice.ts`). Anote quais botões apareceram.
-4. Repita com a gravação **pausada** na hora de encerrar.
-   - [ ] A recuperação funciona do mesmo jeito.
+4. Repita com a gravação **pausada** na hora de encerrar, e desta vez aperte **Descartar**.
+   - [ ] A recuperação acontece do mesmo jeito, e **Descartar** manda a gravação recuperada para a Lixeira do Windows (FR-06): ela sai da Biblioteca e dá para restaurar pela Lixeira.
 
 ## 9. Biblioteca (5 min)
 
@@ -248,7 +253,7 @@ A biblioteca fica em Ajustes > Biblioteca. O cabeçalho mostra "Gravações", o 
 
 1. Abra a Biblioteca.
    - [ ] As gravações aparecem agrupadas em Hoje, Esta semana e Antes, com duração e palavras ou "Não transcrita".
-   - [ ] O número do cabeçalho bate com a quantidade de gravações. **Lacuna conhecida:** o tamanho total soma só as gravações carregadas na tela (até 200, `LibraryPanel.vue`); com poucas gravações isso não aparece.
+   - [ ] O número e o tamanho total do cabeçalho batem com as gravações (o total vem da biblioteca inteira, não só das linhas na tela).
 2. Busca:
    - [ ] Digite uma palavra que você falou numa gravação. A lista mostra a gravação que tem essa palavra.
    - [ ] Uma palavra que não existe mostra "Nenhuma transcrição tem “...”."
@@ -260,8 +265,12 @@ A biblioteca fica em Ajustes > Biblioteca. O cabeçalho mostra "Gravações", o 
    - [ ] **Mover para a Lixeira** tira a gravação da lista, e a pasta dela vai para a Lixeira do Windows (dá para restaurar de lá).
 4. Arquivo sumido:
    - [ ] Feche o KEYREC, mova o vídeo de uma gravação para outra pasta e abra o KEYREC. A linha mostra "Arquivo sumiu" e abrir o vídeo dá uma mensagem de erro, sem travar o app.
-5. Menu `⋯` da pílula (para registrar o estado):
-   - [ ] Durante uma gravação, o botão `⋯` da pílula aparece **desligado**. A spec pede Silenciar mic, Silenciar sistema, Adicionar marcador e Descartar (DESIGN_SPEC §4.4). Os canais já existem no código, mas a pílula ainda não os usa (`RecordingView.vue`). Anote se mudou na versão testada.
+5. Menu `⋯` da pílula, durante uma gravação (DESIGN_SPEC §4.4, Jornadas 10 e 11):
+   - [ ] O `⋯` abre o menu, só com palavras: Silenciar mic (Ctrl+Shift+U), Silenciar sistema, Adicionar marcador (Ctrl+Shift+M), Manter controles abertos e Descartar….
+   - [ ] **Silenciar mic** corta a voz no vídeo a partir dali; o ícone do microfone da pílula fica riscado. Reative. **Ctrl+Shift+U** faz o mesmo com outro app em foco.
+   - [ ] **Adicionar marcador** mostra "Marcador adicionado em {tempo}".
+   - [ ] **Manter controles abertos** alarga a pílula para 392×48 com os botões de silenciar e marcador à vista; "Recolher controles" volta a 280×48.
+   - [ ] **Descartar…** mostra abaixo da pílula "Descartar esta gravação?" com "Continuar gravando" e a tecla **DESCARTAR**, que precisa ser segurada. Esc mantém a gravação. Segurando até o fim, aparece "Gravação descartada" / "Nada foi salvo." e nenhuma pasta nova fica em `Vídeos\KEYREC`.
 
 ## 10. Troca de idioma (3 min)
 
