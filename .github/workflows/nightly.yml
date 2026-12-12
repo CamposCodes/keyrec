@@ -94,6 +94,22 @@ jobs:
           if [ "${RUNNER_OS}" = "macOS" ]; then npm run fetch:ffmpeg -- --allow-missing; else npm run fetch:ffmpeg; fi
           npm run fetch:whisper
 
+      # A real model for tests/integration/transcription/real-model.test.ts: ggml-tiny.bin at the URL,
+      # size and SHA-256 of resources/models/models.json, kept out of the checkout (runner temp).
+      - name: Download the pinned tiny whisper model
+        if: matrix.suite == 'real-binary'
+        run: |
+          read -r url bytes sha <<< "$(node -p "const m = require('./resources/models/models.json').models.find((x) => x.name === 'tiny'); [m.url, m.bytes, m.sha256].join(' ')")"
+          file="${RUNNER_TEMP}/ggml-tiny.bin"
+          curl --fail --location --silent --show-error --retry 3 --output "${file}" "${url}"
+          actual_bytes="$(node -p "require('node:fs').statSync(process.argv[1]).size" "${file}")"
+          actual_sha="$(node -e "const h = require('node:crypto').createHash('sha256'); require('node:fs').createReadStream(process.argv[1]).on('data', (d) => h.update(d)).on('end', () => console.log(h.digest('hex')))" "${file}")"
+          if [ "${actual_bytes}" != "${bytes}" ] || [ "${actual_sha}" != "${sha}" ]; then
+            echo "::error::ggml-tiny.bin is ${actual_bytes} bytes with SHA-256 ${actual_sha}; the pin says ${bytes} and ${sha}"
+            exit 1
+          fi
+          echo "KEYREC_WHISPER_MODEL=${file}" >> "${GITHUB_ENV}"
+
       - name: Real-binary integration tests
         if: matrix.suite == 'real-binary'
         env:

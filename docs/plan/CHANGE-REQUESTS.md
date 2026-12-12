@@ -2,7 +2,7 @@
 
 ## Reconferência 2026-12-12
 
-Os 75 itens que estavam pendentes foram lidos de novo contra o código da `main` (`b452a87`) e ganharam no fim um "Estado 2026-12-12". Resultado: 59 aplicados (o do ffprobe, as duas notas de 02-capture e os três de testes nesta reconferência), 3 obsoletos, 6 de fase 2, 2 parciais e 5 abertos. Os que valem para a v1 do Windows, por impacto: o atraso do vídeo sob carga e o deslocamento entre vídeo e áudio (CAP-09), os processos filhos sem Job Object (hard-kill), o canto do acrylic no Windows 11 (UI-04/UI-11), e testes (`locale` no TestConfig, SRT e VTT com modelo real, verify-manifest no nightly).
+Os 75 itens que estavam pendentes foram lidos de novo contra o código da `main` (`b452a87`) e ganharam no fim um "Estado 2026-12-12". Resultado: 60 aplicados (o do ffprobe, as duas notas de 02-capture e os quatro de testes nesta reconferência), 3 obsoletos, 6 de fase 2, 2 parciais e 4 abertos. Os que valem para a v1 do Windows, por impacto: o atraso do vídeo sob carga e o deslocamento entre vídeo e áudio (CAP-09), os processos filhos sem Job Object (hard-kill), o canto do acrylic no Windows 11 (UI-04/UI-11), e testes (`locale` no TestConfig, verify-manifest no nightly).
 
 ## Resumo da reconferência 2026-12-04 (pacote V)
 
@@ -308,7 +308,7 @@ Agents share scratchpad and have overwritten/deleted each other's probe files. F
 - TRX-11: locales transcription.json speaker labels (Me/Eu, Others/Outros); decide UI vs transcript language. — Estado 2026-12-04: pendente, pacote I. Estado 2026-12-12: aplicado, locales/*/transcription.json; modules/transcription.ts.
 - UI-07: COPY may reuse exportTxt. — Estado 2026-12-04: aplicado, DoneView.vue:5.
 - TEST-01: README row for transcription/; 0-byte fixture impossible; UPDATE_GOLDEN flow. — Estado 2026-12-04: aplicado (nota de referência), regra de teste.
-- TEST-09/06: reuse parseSrt/parseVtt testkits for nightly real-model validity. — Estado 2026-12-04: pendente, pacote Q. Estado 2026-12-12: aberto, não há teste com modelo real que gere SRT e VTT para parseSrt e parseVtt.
+- TEST-09/06: reuse parseSrt/parseVtt testkits for nightly real-model validity. — Estado 2026-12-04: pendente, pacote Q. Estado 2026-12-12: aplicado, tests/integration/transcription/real-model.test.ts (tag real-binary, KEYREC_WHISPER_MODEL) transcreve speech-16k-mono.wav com o whisper-cli e um modelo reais e lê o SRT e o VTT exportados com parseSrt e parseVtt; o nightly baixa o ggml-tiny.bin fixado e confere tamanho e SHA-256. Passou com ggml-base no Windows.
 - TRX-09: one word per whitespace word; fix marker regex in types.test.ts → /^\[_[A-Z]+_\d*\]$/. — Estado 2026-12-04: pendente, pacote G. Estado 2026-12-12: aplicado, transcription/normalize.ts.
 - Tooling: write \u{XXXX} not \uXXXX; Bash collapses \. — Estado 2026-12-04: aplicado (nota de referência), regra de ferramenta.
 
