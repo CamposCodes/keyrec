@@ -110,7 +110,10 @@ export class Run {
       // Beside the profile, not in it: the app owns that folder, and a copy of it is what a failed
       // test keeps.
       const file = join(options.workDir, `test-config-${String(options.index)}.json`)
-      await writeFile(file, JSON.stringify(options.testConfig, null, 2))
+      // Main reads the OS language list for the `system` app language, which `--lang` does not set
+      // on Windows and macOS: the seam gives it the locale of the test, unless the test names one.
+      const config = { systemLanguages: [options.locale], ...options.testConfig }
+      await writeFile(file, JSON.stringify(config, null, 2))
       env[TEST_CONFIG_VARIABLE] = file
     }
 

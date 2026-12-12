@@ -106,9 +106,13 @@ test.describe('the app of a test', () => {
     expect(real(paths.logs)).toBe(join(real(userDataDir), 'logs'))
 
     // And the seams know the same profile, from the checked config of the run. The test said nothing,
-    // so the config is the default of the harness: model downloads go to the fixture server.
+    // so the config is the default of the harness: model downloads go to the fixture server, and main
+    // reads the test's locale as the OS language list.
     expect(await app.evaluate(() => globalThis.__keyrecTest?.userDataDir)).toBe(userDataDir)
-    expect(await seams.config()).toEqual({ network: { modelBaseUrl: modelServer.url } })
+    expect(await seams.config()).toEqual({
+      network: { modelBaseUrl: modelServer.url },
+      systemLanguages: ['en-US'],
+    })
   })
 
   test('is a test build, started with the seams and without any fake permission prompt', async ({

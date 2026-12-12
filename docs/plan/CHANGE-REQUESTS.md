@@ -2,7 +2,7 @@
 
 ## Reconferência 2026-12-12
 
-Os 75 itens que estavam pendentes foram lidos de novo contra o código da `main` (`b452a87`) e ganharam no fim um "Estado 2026-12-12". Resultado: 61 aplicados (o do ffprobe, as duas notas de 02-capture e os cinco de testes nesta reconferência), 3 obsoletos, 6 de fase 2, 2 parciais e 3 abertos. Os que valem para a v1 do Windows, por impacto: o atraso do vídeo sob carga e o deslocamento entre vídeo e áudio (CAP-09), os processos filhos sem Job Object (hard-kill), o canto do acrylic no Windows 11 (UI-04/UI-11) e o `locale` no TestConfig.
+Os 75 itens que estavam pendentes foram lidos de novo contra o código da `main` (`b452a87`) e ganharam no fim um "Estado 2026-12-12". Resultado: 62 aplicados (o do ffprobe, as duas notas de 02-capture e os seis de testes nesta reconferência), 4 obsoletos (um deles o hard-kill, conferido), 6 de fase 2, 2 parciais e 1 aberto. Os que valem para a v1 do Windows, por impacto: o atraso do vídeo sob carga e o deslocamento entre vídeo e áudio (CAP-09) e o canto do acrylic no Windows 11 (UI-04/UI-11).
 
 ## Resumo da reconferência 2026-12-04 (pacote V)
 
@@ -328,7 +328,7 @@ Agents share scratchpad and have overwritten/deleted each other's probe files. F
 - TRX-09/10: wav16k({input,output,track?,signal,onProgress}). — Estado 2026-12-04: pendente, pacote G. Estado 2026-12-12: aplicado, transcription/service.ts.
 - TEST-06: nightly real ffmpeg picks service.real.test.ts (KEYREC_FFMPEG_REAL_ROOT). — Estado 2026-12-04: pendente, pacote P. Estado 2026-12-12: aplicado, tests/integration/ffmpeg/service.real.test.ts (tag real-binary).
 - ARCH-18: allowlist src/main/ffmpeg/service.ts for child_process. — Estado 2026-12-04: aplicado, eslint.config.js.
-- Hard-kill: Windows ffmpeg child survives app crash (consider Job Object later). — Estado 2026-12-04: pendente, Job Object no Windows; futuro, pacote D. Estado 2026-12-12: aberto, não há Job Object no Windows: ffmpeg e whisper-cli podem sobreviver a uma queda do app.
+- Hard-kill: Windows ffmpeg child survives app crash (consider Job Object later). — Estado 2026-12-04: pendente, Job Object no Windows; futuro, pacote D. Estado 2026-12-12: obsoleto, conferido no Windows 11 com o Electron do projeto: o libuv do Node põe todo filho de `spawn` num Job Object com KILL_ON_JOB_CLOSE, e com o main encerrado à força (taskkill /F) morrem tanto um ffmpeg filho do main quanto um ffmpeg neto, lançado de um utility process (o caminho do whisper-cli).
 
 ## From TRX-05
 - TRX-10: setModelDownloader(createModelDownloader()) in ready + getManifest(); forward onChanged/onProgress → models.changed/progress; trx.start uses pathOf + TRX_E_MODEL_MISSING; VAD via ensure(manifest.vad,{signal}); dispose order 100. — Estado 2026-12-04: pendente, pacote H. Estado 2026-12-12: aplicado, modules/transcription.ts.
@@ -337,7 +337,7 @@ Agents share scratchpad and have overwritten/deleted each other's probe files. F
 - UI-10/STO-03: modelsDir change moves no files. — Estado 2026-12-04: pendente, pacote M. Estado 2026-12-12: obsoleto, não há troca de modelsDir na interface.
 
 ## From TEST-03
-- TEST-02: add `locale` to TestConfig patching getPreferredSystemLanguages()/getLocale(). — Estado 2026-12-04: pendente, locale no TestConfig ausente (src/main/testing/config.ts); pacote P. Estado 2026-12-12: aberto, testing/config.ts não tem locale.
+- TEST-02: add `locale` to TestConfig patching getPreferredSystemLanguages()/getLocale(). — Estado 2026-12-04: pendente, locale no TestConfig ausente (src/main/testing/config.ts); pacote P. Estado 2026-12-12: aplicado, `systemLanguages` no TestConfig (src/main/services/systemLanguages.ts substitui app.getPreferredSystemLanguages() do main); os fixtures passam o `locale` do teste, e o E2E I18N-05 abre em pt-BR com o idioma `system` e confere o pop-up e a bandeja.
 - UI-05/TEST-02: __keyrecTestPopup into KeyrecTestBridge (typed). — Estado 2026-12-04: aplicado, src/main/windows/test-handle.ts:18.
 - UI-05 popup-window.spec: multi-display position test fails (nearest display); remove waitForTimeout. — Estado 2026-12-04: pendente, waitForTimeout ainda em tests/e2e/recording-flow.spec.ts:36; pacote P. Estado 2026-12-12: aplicado; os dois waitForTimeout que restam são de propósito (recording-flow.spec.ts só com capturas pedidas por variável; recording/states.spec.ts segura DESCARTAR, que pede 600 ms). O teste da pílula na borda de baixo (popup-window.spec.ts) segue instável só no Linux, que é fase 2.
 - UI-03/UI-03b visual specs: import launchEnv from tests/e2e/fixtures/build.ts. — Estado 2026-12-04: pendente, tests/visual/keycap e hardware ainda com launchEnv próprio (keycap.spec.ts:128); pacote P. Estado 2026-12-12: aplicado, keycap.spec.ts e hardware.spec.ts importam launchEnv de tests/e2e/fixtures/build.ts.

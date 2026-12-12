@@ -17,6 +17,7 @@ import { setCaptureFaults, type CaptureFaults } from '../capture/test-faults'
 import { getLibrary } from '../services/library'
 import { installLibrarySeam, type LibraryLike } from './seams/library'
 import { setFirstModelOverride } from '../services/firstRun'
+import { setSystemLanguagesOverride } from '../services/systemLanguages'
 import { setPermissionsOverride } from '../services/permissions'
 import { setWhisperBinaryOverride } from '../transcription/binary'
 import { publishBridge } from './bridge'
@@ -96,6 +97,8 @@ export interface InstallDeps {
   readonly setPermissionsOverride: (override: PermissionsOverride | undefined) => void
   /** `setFirstModelOverride` of src/main/services/firstRun.ts. Optional for a unit test. */
   readonly setFirstModelOverride?: (value: boolean | undefined) => void
+  /** `setSystemLanguagesOverride` of src/main/services/systemLanguages.ts. Optional for a unit test. */
+  readonly setSystemLanguagesOverride?: (languages: readonly string[] | undefined) => void
   /** `setCaptureCapabilitiesOverride` and `getCaptureCapabilities` of src/main/capture/capabilities.ts (CAP-01). */
   readonly setCapabilitiesOverride: (override: CapabilitiesOverride | undefined) => void
   readonly getCapabilities: () => unknown
@@ -223,6 +226,15 @@ export function installTestSeams(deps: InstallDeps): TestSession {
       setFirstModel((config.firstRun?.model ?? 'skip') === 'ask')
       cleanups.push(() => {
         setFirstModel(undefined)
+      })
+    }
+
+    // The OS language list of main, for the `system` app language.
+    if (config.systemLanguages !== undefined && deps.setSystemLanguagesOverride !== undefined) {
+      const setLanguages = deps.setSystemLanguagesOverride
+      setLanguages(config.systemLanguages)
+      cleanups.push(() => {
+        setLanguages(undefined)
       })
     }
 
@@ -422,6 +434,7 @@ export async function installOnElectron(run: TestRun): Promise<TestSession> {
     setWhisperOverride: setWhisperBinaryOverride,
     setPermissionsOverride,
     setFirstModelOverride,
+    setSystemLanguagesOverride,
     setCapabilitiesOverride: setCaptureCapabilitiesOverride,
     getCapabilities: getCaptureCapabilities,
     setCaptureFaults,
