@@ -2,7 +2,7 @@
 
 ## Reconferência 2026-12-12
 
-Os 75 itens que estavam pendentes foram lidos de novo contra o código da `main` (`b452a87`) e ganharam no fim um "Estado 2026-12-12". Resultado: 62 aplicados (o do ffprobe, as duas notas de 02-capture e os seis de testes nesta reconferência), 4 obsoletos (um deles o hard-kill, conferido), 6 de fase 2, 2 parciais e 1 aberto. Os que valem para a v1 do Windows, por impacto: o atraso do vídeo sob carga e o deslocamento entre vídeo e áudio (CAP-09) e o canto do acrylic no Windows 11 (UI-04/UI-11).
+Os 75 itens que estavam pendentes foram lidos de novo contra o código da `main` (`b452a87`) e ganharam no fim um "Estado 2026-12-12". Resultado: 63 aplicados (o do ffprobe, as duas notas de 02-capture, os seis de testes e o canto do acrylic nesta reconferência), 4 obsoletos (um deles o hard-kill, conferido), 6 de fase 2, 2 parciais e nenhum aberto. Os que valem para a v1 do Windows, por impacto: o atraso do vídeo sob carga e o deslocamento entre vídeo e áudio (CAP-09).
 
 ## Resumo da reconferência 2026-12-04 (pacote V)
 
@@ -357,7 +357,7 @@ Agents share scratchpad and have overwritten/deleted each other's probe files. F
 - UI-08: getPopup().toggle({trayBounds}) on tray click. UI-09: hotkey/second-instance toggle()/show(). — Estado 2026-12-04: aplicado, src/main/tray e src/main/hotkeys.
 - UI-10: setLoginItemSettings args ['--hidden'] on Windows. — Estado 2026-12-04: aplicado, src/main/modules/login-item.ts.
 - TEST-*: __keyrecTestPopup; setHidesOnBlur(true) before blur tests; KEYREC_LOAD_TEST=1 nightly. — Estado 2026-12-04: aplicado (nota de referência), regras de teste da popup.
-- UI-04/UI-11: native material OS corner (~8px) vs Surface 18px radius mismatch. — Estado 2026-12-04: pendente, pacote N. Estado 2026-12-12: aberto, canto do acrylic do Windows 11 contra o raio do Surface; precisa de conferência visual numa máquina Windows 11.
+- UI-04/UI-11: native material OS corner (~8px) vs Surface 18px radius mismatch. — Estado 2026-12-04: pendente, pacote N. Estado 2026-12-12: aplicado, conferido na tela de um Windows 11 (build 26200, escala 125%): o pop-up do Idle, claro e escuro, capturado da tela com a janela real, tem um canto só, liso, sem a sobra do acrylic entre o canto do sistema e o raio de 18 px do Surface.
 - CAP-14: macOS SCK ignores setContentProtection → pill may appear in recording. — Estado 2026-12-04: pendente, pacote R. Estado 2026-12-12: fase 2 (macOS).
 - macOS menu = appMenu+editMenu (deviation, for Cmd+C/V/Q). — Estado 2026-12-04: aplicado (nota de referência), desvio aceito, src/main/windows/platform.ts:178.
 
