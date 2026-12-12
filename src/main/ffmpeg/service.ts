@@ -85,9 +85,8 @@ import {
 // real-binary tests compare the two), a WAV is checked by reading its 44 byte header (`readWavHeader`),
 // and the length of the input comes from the banner of ffmpeg itself, or from the caller
 // (`durationHintMs`). ffprobe is only for the tests, which use the copy that `npm run fetch:ffmpeg`
-// installs. The package could therefore leave it out (about 140 MB of a Windows x64 install); that is a
-// change request to CAP-02 and ARCH-15 ("From CAP-07" in docs/plan/CHANGE-REQUESTS.md), because
-// `locate()` still wants both programs and fails when ffprobe is missing.
+// installs. The package leaves it out (about 140 MB of a Windows x64 install, electron-builder.yml),
+// and `locate()` checks ffmpeg only ("From CAP-07" in docs/plan/CHANGE-REQUESTS.md).
 //
 // Why a job can fall back. exportMp4 tries the encoders of `planMp4Encoders` in order. A hardware
 // encoder can be in the binary and still not work (a driver, a missing GPU, a pixel format: on one of the

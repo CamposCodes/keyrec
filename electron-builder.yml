@@ -202,6 +202,9 @@ mac:
   extraResources:
     - from: resources/bin/darwin-${arch}
       to: bin/darwin-${arch}
+      # ffmpeg only: the app never runs ffprobe (src/main/ffmpeg/locate.ts), which fetch:ffmpeg
+      # installs next to it for the tests. About 140 MB of an install.
+      filter: ["**/*", "!ffprobe*"]
     - from: resources/whisper/darwin-${arch}
       to: whisper/darwin-${arch}
     # PKG-07 supplies build/locales/mac/<lang>.lproj/InfoPlist.strings for en and pt_BR (the
@@ -243,6 +246,9 @@ win:
   extraResources:
     - from: resources/bin/win32-${arch}
       to: bin/win32-${arch}
+      # ffmpeg only: the app never runs ffprobe (src/main/ffmpeg/locate.ts), which fetch:ffmpeg
+      # installs next to it for the tests. About 140 MB of an install.
+      filter: ["**/*", "!ffprobe*"]
     - from: resources/whisper/win32-${arch}
       to: whisper/win32-${arch}
 
@@ -287,6 +293,9 @@ linux:
   extraResources:
     - from: resources/bin/linux-${arch}
       to: bin/linux-${arch}
+      # ffmpeg only: the app never runs ffprobe (src/main/ffmpeg/locate.ts), which fetch:ffmpeg
+      # installs next to it for the tests. About 140 MB of an install.
+      filter: ["**/*", "!ffprobe*"]
     - from: resources/whisper/linux-${arch}
       to: whisper/linux-${arch}
 

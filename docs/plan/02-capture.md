@@ -116,15 +116,22 @@ audio-16k.wav      whisper input (16 kHz, mono, s16le)
 | Screen permission missing (mac) | `getMediaAccessStatus('screen')` / getDisplayMedia rejects | Blocking dialog, deep link, restart action |
 | Mic denied | NotAllowedError / status `denied` | Offer to record without the mic; deep link |
 | No system-audio support (Linux v1; on macOS only a guard, since Electron 45 needs macOS 13) | capability probe (cached per OS version) | System-audio switch disabled with an explanation (`linux-loopback-disabled`, `os-too-old`, `os-version-unknown`) |
-| Portal cancelled (Wayland) | NotAllowedError right after the pick | Return to idle silently |
+| Screen request refused or portal cancelled (Wayland) | `AbortError` from getDisplayMedia (main's display-media handler said no, or the portal was cancelled); `isScreenRefusal` in `src/main/capture/capture-window.ts` | Portal cancelled: return to idle silently. Otherwise say the screen could not be opened. Not a permission problem |
 | Low disk at start | `fs.statfs` | Warn below max(2 GB, ~10 min at the current bitrate); block below 500 MB |
 | Low disk while recording | statfs poll every 10 s + bitrate estimate | Warn when less than 10 min remains; below 200 MB stop gracefully and finalize |
 | ENOSPC / EIO on write | write rejection | Stop the recorders, fsync, state `error_disk`, recover after space is freed |
 | Encoder error | MediaRecorder `error` | Stop, keep the partial file, run recovery |
-| ffmpeg missing or fails | spawn error / non-zero exit + stderr tail | Keep the .part files; retry from the UI; log |
+| ffmpeg missing or fails | spawn error / non-zero exit + stderr tail; also exit 0 with `Output file is empty, nothing was encoded` (an input with header and tracks but no frame, `StderrDigest` in `src/main/ffmpeg/jobs.ts`) | Keep the .part files; retry from the UI; log |
 | Display removed / suspend | `screen` events, `powerMonitor` | Stop or auto-pause as in section 4 |
 
 Errors use the ARCH error-code scheme (`CAP_E_*`) and the structured logger. Log no PII; relativize paths.
+
+ffmpeg facts that the jobs rely on (`src/main/ffmpeg/jobs.ts`, `service.ts`):
+
+- `h264_mf` (Windows MP4 export) is two attempts: first with `-hw_encoding true`, which is what makes Media Foundation use the GPU's encoder instead of Microsoft's software one, then without it. Both get NV12: a hardware MFT refuses yuv420p ("format negotiation failed").
+- WebM cannot hold H.264, so a remux or a recovery of an H.264 recording writes `.mkv`; the output extension picks the muxer.
+- The jobs run at the app's priority. Below normal was tried for the export and dropped: with every core busy it took 5 to 80 s instead of under 2 s, and the stall watchdog took the silent process for a hung one.
+- The app ships `ffmpeg` only and never runs `ffprobe` (the package leaves it out, about 140 MB of a Windows x64 install); the tests use the `ffprobe` that `npm run fetch:ffmpeg` installs.
 
 ---
 

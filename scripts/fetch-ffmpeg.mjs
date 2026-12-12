@@ -1451,12 +1451,23 @@ export function parseVersionOutput(text) {
  * exit code 0, the pinned version, the pinned configure line, no --enable-gpl and no --enable-nonfree.
  * It runs the files that are there, so it also works on a package that was signed after the install.
  * Only a binary of this machine's own platform can run. `run` is for tests.
+ *
+ * `packaged`: `dir` is the resources/bin/<key> of a built app, which ships ffmpeg only (the app never
+ * runs ffprobe, CHANGE-REQUESTS "From CAP-07"). ffprobe is then not run, and finding it is a problem.
  */
-export async function smokeTest(platform, dir, { run = runVersion } = {}) {
+export async function smokeTest(platform, dir, { run = runVersion, packaged = false } = {}) {
   const problems = []
   const reports = []
   for (const binary of platform.binaries) {
     if (!/^(ffmpeg|ffprobe)(\.exe)?$/.test(binary.name)) continue
+    if (packaged && binary.name.startsWith('ffprobe')) {
+      if (existsSync(path.join(dir, binary.name))) {
+        problems.push(`${binary.name}: the package must not carry it (the app never runs ffprobe)`)
+      } else {
+        reports.push(`${binary.name}: left out of the package, as it should be`)
+      }
+      continue
+    }
     const result = await run(path.join(dir, binary.name), dir)
     const label = binary.name
     if (result.error !== undefined || result.code !== 0) {
@@ -1502,6 +1513,8 @@ Options:
   --smoke                run each installed binary with -version and check the output against the pin
                          (this machine's own platform only; --out can point at a packaged app's
                          resources/bin to check the package)
+  --package              with --smoke: --out is a packaged app, which ships ffmpeg only; ffprobe must
+                         be absent there
   --force                reinstall even if the installed files already match
   --download-only <dir>  verify the archive and keep it in <dir>; install nothing (to fill a mirror)
   --allow-missing        a target with no build in the pin (macOS) is a warning, not an error
@@ -1529,6 +1542,7 @@ export async function main(argv, io = {}) {
       all: { type: 'boolean', default: false },
       check: { type: 'boolean', default: false },
       smoke: { type: 'boolean', default: false },
+      package: { type: 'boolean', default: false },
       force: { type: 'boolean', default: false },
       'download-only': { type: 'string' },
       'allow-missing': { type: 'boolean', default: false },
@@ -1595,7 +1609,7 @@ export async function main(argv, io = {}) {
       continue
     }
     if (values.smoke) {
-      const result = await smokeTest(platform, path.join(out, key))
+      const result = await smokeTest(platform, path.join(out, key), { packaged: values.package })
       for (const line of result.reports) log(`${key}: ${line}`)
       for (const problem of result.problems) warn(`${key}: ${problem}`)
       if (!result.ok) failures++

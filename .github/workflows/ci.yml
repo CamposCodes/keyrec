@@ -326,13 +326,14 @@ jobs:
 
       # The binaries that ship, not the ones that were fetched: -version, the pinned version and
       # configure line, and no --enable-gpl or --enable-nonfree. It runs this machine's own CPU only.
-      - name: Run the packaged ffmpeg and ffprobe
+      # --package: the app ships ffmpeg only, and ffprobe must not be in it.
+      - name: Run the packaged ffmpeg
         env:
           RESOURCES: ${{ matrix.resources }}
           SMOKE_ARGS: ${{ matrix.smoke_args }}
         run: |
           read -r -a extra <<< "${SMOKE_ARGS}"
-          npm run fetch:ffmpeg -- --smoke --out "${RESOURCES}/bin" "${extra[@]}"
+          npm run fetch:ffmpeg -- --smoke --package --out "${RESOURCES}/bin" "${extra[@]}"
 
   audit:
     name: Audit (advisories, pins, lockfile)

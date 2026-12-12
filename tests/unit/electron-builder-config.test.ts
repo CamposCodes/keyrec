@@ -288,13 +288,13 @@ describe('electron-builder.yml', () => {
     })
 
     it.each(['win', 'mac', 'linux'] as const)(
-      'copies ffmpeg and whisper-cli of the target CPU only (%s)',
+      'copies ffmpeg (without ffprobe) and whisper-cli of the target CPU only (%s)',
       (name) => {
         const key = `${PLATFORM_KEY[name]}-\${arch}`
         const entries = section(name).extraResources as { from?: string; to?: string }[]
         expect(entries).toEqual(
           expect.arrayContaining([
-            { from: `resources/bin/${key}`, to: `bin/${key}` },
+            { from: `resources/bin/${key}`, to: `bin/${key}`, filter: ['**/*', '!ffprobe*'] },
             { from: `resources/whisper/${key}`, to: `whisper/${key}` },
           ]),
         )

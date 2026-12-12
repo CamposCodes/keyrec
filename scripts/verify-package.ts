@@ -291,6 +291,11 @@ export function verifyPackage(options: VerifyOptions): VerifyResult {
       }
     }
   }
+  // ffprobe stays out: the app never runs it (src/main/ffmpeg/locate.ts, electron-builder.yml).
+  check(
+    `resources/bin/${key} holds no ffprobe`,
+    !existsSync(join(resources, 'bin', key, `ffprobe${exe}`)),
+  )
   // Not covered by --allow-missing: the texts are in the repository and electron-builder copies the
   // whole licenses/ folder, so they are there even where a binary is not yet.
   for (const name of FFMPEG_LICENSE_FILES) {

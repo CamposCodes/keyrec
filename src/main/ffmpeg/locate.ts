@@ -30,7 +30,12 @@ import { createLogger, type Logger } from '../log'
 // controls the program that the app runs. The only way to run something else is the test override at
 // the end of this comment.
 //
-// What "found" means. Each program must be a regular file (a link is refused), at least `minBytes`
+// Only ffmpeg is required. The app never runs ffprobe (src/main/ffmpeg/service.ts), so a package
+// leaves it out (electron-builder.yml, about 140 MB of a Windows x64 install); `ffprobe` is still
+// returned, unchecked, for the tests and tools of a development checkout, where `npm run
+// fetch:ffmpeg` installs it next to ffmpeg.
+//
+// What "found" means. ffmpeg must be a regular file (a link is refused), at least `minBytes`
 // long, and executable where the platform has an execute bit. It is NOT hashed here, unlike
 // whisper-cli (src/main/transcription/binary.ts): electron-builder signs these programs again when the
 // app is signed (the Windows .exe files and every Mach-O file on macOS), so their bytes in a release are
@@ -332,6 +337,12 @@ export function createFfmpegLocator(deps: FfmpegLocatorDeps = {}): FfmpegLocator
     }
   }
 
+  // The folder of this machine's target, with nothing in it checked: where ffprobe would be.
+  function place(): Verified {
+    const target = ffmpegTargetKey(deps.platform ?? process.platform, deps.arch ?? process.arch)
+    return { target, dir: join(rootFolder(), target) }
+  }
+
   function bundled(found: Verified, tool: 'ffmpeg' | 'ffprobe'): LocatedTool {
     return {
       source: 'bundled',
@@ -347,13 +358,10 @@ export function createFfmpegLocator(deps: FfmpegLocatorDeps = {}): FfmpegLocator
   return {
     async locate() {
       const override: FfmpegBinaryOverride = deps.override ?? activeOverride ?? {}
-      const wanted = (['ffmpeg', 'ffprobe'] as const).filter((tool) => override[tool] === undefined)
       let found: Verified | undefined
-      if (wanted.length > 0) {
-        // A search that covered both tools is good for any call. With an override that covers one of
-        // them it must not be kept: the next call may need the other.
-        found = wanted.length === 2 ? (verified ??= await verify(wanted)) : await verify(wanted)
-      }
+      // Only ffmpeg is checked, and a good search is kept. ffprobe needs no more than the folder.
+      if (override.ffmpeg === undefined) found = verified ??= await verify(['ffmpeg'])
+      else if (override.ffprobe === undefined) found = place()
       const tool = (name: 'ffmpeg' | 'ffprobe'): LocatedTool => {
         const replacement = override[name]
         if (replacement !== undefined) return overridden(replacement)
