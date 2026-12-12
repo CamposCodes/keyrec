@@ -1380,13 +1380,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
         <div class="fbox"><div class="ovl">
           <div class="lbl" style="color:var(--text-3)">Menu · pill ⋯</div>
           <div class="menu menu--pill" role="menu" aria-label="Recording options">
-            <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic-off"/></svg>Mute mic<span class="k">⌘⇧U</span></button>
-            <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-volume-x"/></svg>Mute system</button>
-            <button type="button" class="mi is-hover" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-flag"/></svg>Add marker<span class="k">⌘⇧M</span></button>
+            <button type="button" class="mi" role="menuitem">Mute mic<span class="k">⌘⇧U</span></button>
+            <button type="button" class="mi" role="menuitem">Mute system</button>
+            <button type="button" class="mi is-hover" role="menuitem">Add marker<span class="k">⌘⇧M</span></button>
             <div class="msep" role="separator"></div>
-            <button type="button" class="mi" role="menuitemcheckbox" aria-checked="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chevrons-right-left"/></svg>Keep controls open<svg class="ic ic--chk" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></button>
+            <button type="button" class="mi" role="menuitemcheckbox" aria-checked="false">Keep controls open<svg class="ic ic--chk" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></button>
             <div class="msep" role="separator"></div>
-            <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg>Discard…</button>
+            <button type="button" class="mi" role="menuitem">Discard…</button>
           </div>
             <button type="button" class="mi" role="menuitem"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg>Discard</button>
           </div>
@@ -1926,9 +1926,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if (it === 'sep') { var s = document.createElement('div'); s.className = 'msep'; s.setAttribute('role', 'separator'); menu.appendChild(s); return; }
       var b = document.createElement('button'); b.type = 'button'; b.className = 'mi';
       if (it[5]) { b.setAttribute('role', 'menuitemcheckbox'); b.setAttribute('aria-checked', String(L.open)); } else b.setAttribute('role', 'menuitem');
-      b.innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-' + it[1] + '"/></svg>' + '<span></span>' + (it[2] ? '<span class="k"></span>' : '') +
+      /* no leading icons: the menu of Jornada 10 and DESIGN_SPEC 4.4 lists the words, as the app does (2026-12-12) */
+      b.innerHTML = '<span></span>' + (it[2] ? '<span class="k"></span>' : '') +
         (it[5] ? '<svg class="ic ic--chk" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>' : '');
-      b.children[1].textContent = it[0]; if (it[2]) b.children[2].textContent = it[2];
+      b.children[0].textContent = it[0]; if (it[2]) b.children[1].textContent = it[2];
       if (it[4]) b.disabled = true;
       b.addEventListener('click', function () { L.closeMenu(); it[3](); });
       menu.appendChild(b);

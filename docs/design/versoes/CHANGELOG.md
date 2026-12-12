@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v34 · 2026-12-12
+
+Protótipo: menu ⋯ da pílula sem ícones, como a Jornada 10, a spec 4.4 e o app
+
+Pasta: `versoes/v34/` · site offline: `versoes/v34/site/index.html`
+
 ## v33 · 2026-12-12
 
 Tela 04 Primeiro modelo construída no app (Windows e Linux): descrições do tiny e do small, loop Carregando no download, tamanhos arredondados para cima; quadro 09b no protótipo

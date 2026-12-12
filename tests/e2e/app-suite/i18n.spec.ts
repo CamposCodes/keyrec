@@ -152,3 +152,27 @@ test('I18N-04: the durations and counts of the Done view follow the locale', asy
   await popup.evaluate(() => window.keyrec.settings.set({ general: { language: 'pt-BR' } }))
   await expect(popup.getByText(/\d+:\d\d · \d+ palavras?$/)).toBeVisible()
 })
+
+// The first-run model screen of Windows and Linux (DESIGN_SPEC 4.9), with and without disk room:
+// the no-space state has the longest lines of the screen.
+for (const lowDisk of [false, true]) {
+  test.describe(`I18N-03: the first-run model screen${lowDisk ? ', small disk' : ''}`, () => {
+    test.use({
+      testConfig: {
+        ...windowsConfig('ok'),
+        firstRun: { model: 'ask' },
+        ...(lowDisk ? { faults: ['statfs:free=50MB'] } : {}),
+      },
+    })
+
+    for (const language of ['en', 'pt-BR'] as const) {
+      test(`no raw key and no text overflows (${language})`, async ({ popup, machine }) => {
+        await machine.waitFor('firstModel')
+        await useLanguage(popup, language)
+        if (lowDisk) await expect(popup.getByRole('alert')).toBeVisible()
+        expect(await rawKeys(popup)).toEqual([])
+        expect(await overflowing(popup)).toEqual([])
+      })
+    }
+  })
+}

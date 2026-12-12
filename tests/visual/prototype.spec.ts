@@ -42,6 +42,7 @@ const SCREENS = [
   'done',
   'settings',
   'permissions',
+  'firstmodel',
 ] as const
 
 test.describe.configure({ mode: 'serial' })

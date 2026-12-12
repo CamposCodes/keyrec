@@ -147,5 +147,27 @@ for (const theme of ['light', 'dark'] as const) {
         await checkAccessibility(popup)
       })
     })
+
+    test.describe(`${theme}, ${language}, first-run model`, () => {
+      test.use({
+        colorScheme: theme,
+        testConfig: {
+          ...windowsConfig('ok'),
+          firstRun: { model: 'ask' },
+          faults: ['statfs:free=50MB'],
+        },
+      })
+
+      test('the first-run model view meets the threshold, with its no-space note', async ({
+        popup,
+        machine,
+        checkAccessibility,
+      }) => {
+        await machine.waitFor('firstModel')
+        await useLanguage(popup, language)
+        await expect(popup.getByRole('alert')).toBeVisible()
+        await checkAccessibility(popup)
+      })
+    })
   }
 }
