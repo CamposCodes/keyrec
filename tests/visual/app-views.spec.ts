@@ -20,7 +20,15 @@ test.describe.configure({ mode: 'serial' })
 
 const REFERENCE = join(__dirname, 'reference', 'win32')
 // The clip length varies by a frame or two run to run: Done's summary caption is masked too.
-const MASK = ['[role="timer"]', '[role="meter"]', '.kr-done__head .kr-view__caption', 'time']
+// The no-space note of the first-run model screen names the drive of the profile (C:, E:...), which
+// is the machine's temp folder in a test run: its words are masked, its light is not.
+const MASK = [
+  '[role="timer"]',
+  '[role="meter"]',
+  '.kr-done__head .kr-view__caption',
+  'time',
+  '.kr-first-model__note > span',
+]
 
 type Shot = 'idle' | 'sources' | 'settings' | 'countdown' | 'recording' | 'paused' | 'done'
 
