@@ -220,7 +220,11 @@ export interface VersionRun {
 export declare function smokeTest(
   platform: PinPlatformAvailable,
   dir: string,
-  options?: { run?: (command: string, cwd: string) => Promise<VersionRun> },
+  options?: {
+    run?: (command: string, cwd: string) => Promise<VersionRun>
+    /** `dir` is a packaged app's bin/<key>: ffmpeg only, and ffprobe must be absent. */
+    packaged?: boolean
+  },
 ): Promise<{ ok: boolean; problems: string[]; reports: string[] }>
 
 export declare function main(

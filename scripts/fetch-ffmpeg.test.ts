@@ -2105,6 +2105,36 @@ describe('smokeTest and parseVersionOutput', () => {
     expect(result.ok).toBe(false)
     expect(result.problems[0]).toMatch(/ffmpeg\.exe: -version failed/)
   })
+
+  it('checks a package for ffmpeg only, and wants ffprobe left out of it', async () => {
+    const dir = await makeRoot()
+    const run = vi.fn(answering(() => banner('ffmpeg')))
+
+    const result = await smokeTest(platform, dir, { run, packaged: true })
+
+    expect(result).toMatchObject({ ok: true, problems: [] })
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(run.mock.calls[0]?.[0]).toBe(join(dir, 'ffmpeg.exe'))
+    expect(result.reports).toEqual([
+      `ffmpeg.exe: ${VERSION} (LGPL v3 or later)`,
+      'ffprobe.exe: left out of the package, as it should be',
+    ])
+  })
+
+  it('fails a package that still carries ffprobe', async () => {
+    const dir = await makeRoot()
+    await writeFile(join(dir, 'ffprobe.exe'), 'x')
+
+    const result = await smokeTest(platform, dir, {
+      run: answering(() => banner('ffmpeg')),
+      packaged: true,
+    })
+
+    expect(result.ok).toBe(false)
+    expect(result.problems).toEqual([
+      'ffprobe.exe: the package must not carry it (the app never runs ffprobe)',
+    ])
+  })
 })
 
 // ---------------------------------------------------------------------------------------------

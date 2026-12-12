@@ -308,6 +308,12 @@ describe('verifyPackage', () => {
     ).toContain('notice: resources/bin/win32-x64/ffmpeg.exe is missing (allowed for ffmpeg)')
   })
 
+  it('fails when ffprobe ships, which the app never runs', () => {
+    const fixture = makePackage({ platform: 'win32', arch: 'x64' })
+    put(join(fixture.resources, 'bin', 'win32-x64', 'ffprobe.exe'))
+    expect(failures(fixture)).toEqual(['resources/bin/win32-x64 holds no ffprobe'])
+  })
+
   it('fails when the binaries of another platform ship too', () => {
     const fixture = makePackage({ platform: 'linux', arch: 'x64' })
     put(join(fixture.resources, 'whisper', 'win32-x64', 'whisper-cli.exe'))

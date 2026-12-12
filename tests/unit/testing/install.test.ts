@@ -159,6 +159,17 @@ describe('installTestSeams', () => {
     expect(setFirstModelOverride).not.toHaveBeenCalled()
   })
 
+  it('fixes the OS language list of main only when the config names one, and lets go on dispose', () => {
+    const setSystemLanguagesOverride = vi.fn<(languages: readonly string[] | undefined) => void>()
+    installTestSeams(world({}, { setSystemLanguagesOverride }).deps).dispose()
+    expect(setSystemLanguagesOverride).not.toHaveBeenCalled()
+
+    installTestSeams(
+      world({ systemLanguages: ['pt-BR', 'en-US'] }, { setSystemLanguagesOverride }).deps,
+    ).dispose()
+    expect(setSystemLanguagesOverride.mock.calls).toEqual([[['pt-BR', 'en-US']], [undefined]])
+  })
+
   it('installs every seam with its defaults for an empty config, and publishes the bridge', () => {
     const w = world({})
     const session = installTestSeams(w.deps)

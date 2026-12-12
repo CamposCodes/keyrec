@@ -225,21 +225,18 @@ describe('locate', () => {
 
       expect(error.code).toBe(MISSING)
       expect(error.message).toBe(
-        'ffmpeg for linux-x64 cannot be used: ffmpeg is missing; ffprobe is missing. ' +
+        'ffmpeg for linux-x64 cannot be used: ffmpeg is missing. ' +
           'Reinstall the app, or in a development checkout run "npm run fetch:ffmpeg".',
       )
-      expect(error.details).toEqual({ target, problems: 2 })
+      expect(error.details).toEqual({ target, problems: 1 })
     })
 
-    it('a folder that lacks one of the two programs, and names it', async () => {
+    it('a folder that has ffprobe and no ffmpeg', async () => {
       const root = await makeRoot()
-      await install(root, 'win32-arm64', ['ffmpeg'])
+      await install(root, 'win32-arm64', ['ffprobe'])
       const locator = createFfmpegLocator(depsFor(root, 'win32-arm64'))
 
-      const error = await failureOf(locator.locate())
-
-      expect(error.message).toContain('ffprobe.exe is missing')
-      expect(error.message).not.toContain('ffmpeg.exe is missing')
+      expect((await failureOf(locator.locate())).message).toContain('ffmpeg.exe is missing')
     })
 
     it('a folder where a program should be', async () => {
@@ -274,7 +271,7 @@ describe('locate', () => {
       const message = (await failureOf(locator.locate())).message
 
       expect(message).toContain(`ffmpeg is only ${FAKE_BYTES.length} bytes, too small to be ffmpeg`)
-      expect(message).toContain(`ffprobe is only ${FAKE_BYTES.length} bytes`)
+      expect(message).not.toContain('ffprobe')
     })
 
     it('uses a floor of 1 MiB unless it is told another', async () => {
@@ -293,13 +290,10 @@ describe('locate', () => {
     it.skipIf(process.platform === 'win32')('a program that is not executable', async () => {
       const root = await makeRoot()
       const dir = await install(root, target)
-      await chmod(join(dir, 'ffprobe'), 0o644)
+      await chmod(join(dir, 'ffmpeg'), 0o644)
       const locator = createFfmpegLocator(depsFor(root, target))
 
-      const message = (await failureOf(locator.locate())).message
-
-      expect(message).toContain('ffprobe is not executable')
-      expect(message).not.toContain('ffmpeg is not executable')
+      expect((await failureOf(locator.locate())).message).toContain('ffmpeg is not executable')
     })
 
     it('a CPU or platform that has no build', async () => {
@@ -512,21 +506,33 @@ describe('the test override', () => {
     expect(found.target).toBe('linux-x64')
   })
 
-  it('still demands the program that it does not replace', async () => {
+  it('still demands ffmpeg when it replaces only ffprobe', async () => {
     const root = await makeRoot()
-    await install(root, 'linux-x64', ['ffmpeg'])
+    await install(root, 'linux-x64', ['ffprobe'])
     const locator = createFfmpegLocator(
       depsFor(root, 'linux-x64', { override: { ffprobe: { command: '/stubs/node' } } }),
     )
 
-    expect((await locator.locate()).ffprobe.source).toBe('override')
+    expect((await failureOf(locator.locate())).message).toContain('ffmpeg is missing')
+  })
+
+  it('needs no ffprobe, which a package leaves out, and points at where it would be', async () => {
+    const root = await makeRoot()
+    const dir = await install(root, 'win32-x64', ['ffmpeg'])
+    const locator = createFfmpegLocator(depsFor(root, 'win32-x64'))
+
+    const found = await locator.locate()
+
+    expect(found.ffmpeg.launch.command).toBe(join(dir, 'ffmpeg.exe'))
+    expect(found.ffprobe).toMatchObject({
+      source: 'bundled',
+      launch: { command: join(dir, 'ffprobe.exe') },
+    })
 
     const bare = createFfmpegLocator(
-      depsFor(root, 'linux-x64', { override: { ffmpeg: { command: '/stubs/node' } } }),
+      depsFor(root, 'win32-x64', { override: { ffmpeg: { command: '/stubs/node' } } }),
     )
-    const error = await failureOf(bare.locate())
-    expect(error.message).toContain('ffprobe is missing')
-    expect(error.message).not.toContain('ffmpeg is missing')
+    expect((await bare.locate()).ffprobe.launch.command).toBe(join(dir, 'ffprobe.exe'))
   })
 
   it('is the one set with setFfmpegBinaryOverride, until a locator has its own, or it is taken away', async () => {

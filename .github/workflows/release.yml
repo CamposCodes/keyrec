@@ -463,7 +463,7 @@ jobs:
       - name: Run the packaged ffmpeg
         env:
           RESOURCES: ${{ matrix.host_resources }}
-        run: npm run fetch:ffmpeg -- --smoke --out "${RESOURCES}/bin"
+        run: npm run fetch:ffmpeg -- --smoke --package --out "${RESOURCES}/bin"
 
       - name: Verify the Windows signatures (signtool verify /pa)
         if: matrix.os == 'windows' && steps.plan_windows.outputs.sign == 'true'

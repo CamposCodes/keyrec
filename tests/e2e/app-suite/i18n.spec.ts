@@ -72,6 +72,25 @@ test('I18N-01: switching to pt-BR at runtime updates the pop-up and the tray', a
   await expect(popup.getByRole('button', { name: 'Start recording' })).toBeVisible()
 })
 
+test.describe('I18N-05: the system language', () => {
+  test.use({ locale: 'pt-BR' })
+
+  test('a first launch on a pt-BR system speaks pt-BR in the pop-up and the tray', async ({
+    popup,
+    machine,
+    seams,
+  }) => {
+    await machine.waitFor('idle')
+    expect(await popup.evaluate(() => window.keyrec.settings.get())).toMatchObject({
+      general: { language: 'system' },
+    })
+    await expect(popup.getByRole('button', { name: 'Começar a gravar' })).toBeVisible()
+    await expect
+      .poll(async () => (await seams.tray.snapshot())[0]?.menu?.[0]?.label)
+      .toBe('Iniciar gravação')
+  })
+})
+
 test('I18N-02: a missing key fails check:i18n and the shipped locales pass it', () => {
   const run = (args: string[]) =>
     spawnSync(

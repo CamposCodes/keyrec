@@ -7,6 +7,7 @@ import { defineModule } from '../lifecycle'
 import { createLogger } from '../log'
 import { createSettingsService, setSettingsService } from '../services/settings'
 import { createElectronSettingsStore } from '../services/settings-store'
+import { systemLanguages } from '../services/systemLanguages'
 
 // Settings (STO-01). Starts the settings service, which reads `<userData>/config.json` (and migrates,
 // repairs or resets it if it has to: src/main/services/settings.ts), and registers it for the rest of
@@ -17,7 +18,8 @@ import { createElectronSettingsStore } from '../services/settings-store'
 //                        `prefers-color-scheme` query of every window follow the override (UI-01)
 //   general.language  -> the main-process translator (`i18n`, src/shared/i18n/instance.ts), which the
 //                        tray and the dialogs speak with. `system` means the OS language list, as
-//                        `app.getPreferredSystemLanguages()` gives it (PKG-03)
+//                        `app.getPreferredSystemLanguages()` gives it (PKG-03; a test fixes it with
+//                        `systemLanguages` of the test config, src/main/services/systemLanguages.ts)
 //
 // Both are applied before the windows are told, so a page that reacts to `settings.changed` finds the
 // native theme already changed. The pages are to apply the same two settings on their side
@@ -40,7 +42,7 @@ function applyTheme(theme: ThemeSetting): void {
 }
 
 function applyLanguage(language: LanguageSetting): void {
-  i18n.setLocale(resolveLocale(language, app.getPreferredSystemLanguages()))
+  i18n.setLocale(resolveLocale(language, systemLanguages()))
 }
 
 export default defineModule({

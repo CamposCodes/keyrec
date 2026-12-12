@@ -218,6 +218,11 @@ export const testConfigSchema = z.strictObject({
    * installed; `false` switches the seam off: the app reads the models folder, as in a release.
    */
   firstRun: seam(z.strictObject({ model: z.enum(['skip', 'ask']).optional() })),
+  /**
+   * The OS language list that main reads for the `system` app language (the tray and the dialogs).
+   * The fixtures pass the test's `locale`, so main speaks what `--lang` gives the pages.
+   */
+  systemLanguages: z.array(nonEmpty).min(1).optional(),
 })
 
 /** What a test writes: every field optional. */
