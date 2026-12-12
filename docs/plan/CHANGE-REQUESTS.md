@@ -2,7 +2,7 @@
 
 ## Reconferência 2026-12-12
 
-Os 75 itens que estavam pendentes foram lidos de novo contra o código da `main` (`b452a87`) e ganharam no fim um "Estado 2026-12-12". Resultado: 56 aplicados (o do ffprobe e as duas notas de 02-capture nesta reconferência), 3 obsoletos, 6 de fase 2, 5 parciais e 5 abertos. Os que valem para a v1 do Windows, por impacto: o atraso do vídeo sob carga e o deslocamento entre vídeo e áudio (CAP-09), os processos filhos sem Job Object (hard-kill), o canto do acrylic no Windows 11 (UI-04/UI-11), os testes (waitForTimeout, launchEnv, `locale` no TestConfig, SRT e VTT com modelo real, verify-manifest no nightly).
+Os 75 itens que estavam pendentes foram lidos de novo contra o código da `main` (`b452a87`) e ganharam no fim um "Estado 2026-12-12". Resultado: 59 aplicados (o do ffprobe, as duas notas de 02-capture e os três de testes nesta reconferência), 3 obsoletos, 6 de fase 2, 2 parciais e 5 abertos. Os que valem para a v1 do Windows, por impacto: o atraso do vídeo sob carga e o deslocamento entre vídeo e áudio (CAP-09), os processos filhos sem Job Object (hard-kill), o canto do acrylic no Windows 11 (UI-04/UI-11), e testes (`locale` no TestConfig, SRT e VTT com modelo real, verify-manifest no nightly).
 
 ## Resumo da reconferência 2026-12-04 (pacote V)
 
@@ -96,7 +96,7 @@ Agents share scratchpad and have overwritten/deleted each other's probe files. F
 - ARCH-14: settings deep links (x-apple.systempreferences:, ms-settings:) → call shell.openExternal directly with constants. — Estado 2026-12-04: aplicado, src/main/services/permissions.ts:86.
 - UI-07/UI-10: new external host needs EXTERNAL_LINK_HOSTS change; external links use target="_blank". — Estado 2026-12-04: aplicado, src/renderer/views/settings/AboutPanel.vue:54.
 - UI-05: windows only via factory; nobody else calls setWindowOpenHandler. — Estado 2026-12-04: aplicado, factory único.
-- TEST-03/06: fold launchEnv/assertBuilt copies into fixtures. TEST-02: network seam must not clash with webRequest.onBeforeRequest use in redirect test. — Estado 2026-12-04: pendente, fixtures de TEST-03 ainda com cópias de launchEnv; pacote P. Estado 2026-12-12: parcial, composite e prototype importam de tests/e2e/fixtures/build.ts; keycap.spec.ts e hardware.spec.ts ainda têm cópia própria.
+- TEST-03/06: fold launchEnv/assertBuilt copies into fixtures. TEST-02: network seam must not clash with webRequest.onBeforeRequest use in redirect test. — Estado 2026-12-04: pendente, fixtures de TEST-03 ainda com cópias de launchEnv; pacote P. Estado 2026-12-12: aplicado, as quatro galerias visuais importam launchEnv de tests/e2e/fixtures/build.ts.
 - ARCH-10 permissions.ts still defines APP_ORIGIN → import from protocol.ts (cleanup). — Estado 2026-12-04: aplicado, protocol.ts:16.
 - ARCH-08: app-protocol.spec.ts had 7 failures at that time — verify. — Estado 2026-12-04: aplicado (nota de referência), verificar no pacote A ao rodar E2E.
 
@@ -339,8 +339,8 @@ Agents share scratchpad and have overwritten/deleted each other's probe files. F
 ## From TEST-03
 - TEST-02: add `locale` to TestConfig patching getPreferredSystemLanguages()/getLocale(). — Estado 2026-12-04: pendente, locale no TestConfig ausente (src/main/testing/config.ts); pacote P. Estado 2026-12-12: aberto, testing/config.ts não tem locale.
 - UI-05/TEST-02: __keyrecTestPopup into KeyrecTestBridge (typed). — Estado 2026-12-04: aplicado, src/main/windows/test-handle.ts:18.
-- UI-05 popup-window.spec: multi-display position test fails (nearest display); remove waitForTimeout. — Estado 2026-12-04: pendente, waitForTimeout ainda em tests/e2e/recording-flow.spec.ts:36; pacote P. Estado 2026-12-12: parcial, ainda há waitForTimeout em recording-flow.spec.ts e recording/states.spec.ts.
-- UI-03/UI-03b visual specs: import launchEnv from tests/e2e/fixtures/build.ts. — Estado 2026-12-04: pendente, tests/visual/keycap e hardware ainda com launchEnv próprio (keycap.spec.ts:128); pacote P. Estado 2026-12-12: parcial, keycap.spec.ts e hardware.spec.ts ainda copiam launchEnv.
+- UI-05 popup-window.spec: multi-display position test fails (nearest display); remove waitForTimeout. — Estado 2026-12-04: pendente, waitForTimeout ainda em tests/e2e/recording-flow.spec.ts:36; pacote P. Estado 2026-12-12: aplicado; os dois waitForTimeout que restam são de propósito (recording-flow.spec.ts só com capturas pedidas por variável; recording/states.spec.ts segura DESCARTAR, que pede 600 ms). O teste da pílula na borda de baixo (popup-window.spec.ts) segue instável só no Linux, que é fase 2.
+- UI-03/UI-03b visual specs: import launchEnv from tests/e2e/fixtures/build.ts. — Estado 2026-12-04: pendente, tests/visual/keycap e hardware ainda com launchEnv próprio (keycap.spec.ts:128); pacote P. Estado 2026-12-12: aplicado, keycap.spec.ts e hardware.spec.ts importam launchEnv de tests/e2e/fixtures/build.ts.
 - TEST-06: xvfb-run -a; upload test-results/playwright-report; cache y4m keyed on catalog.json. — Estado 2026-12-04: pendente, pacote P. Estado 2026-12-12: aplicado, e2e.yml (cache do y4m recusado pela regra sem cache de dependências; o y4m é gerado no global-setup).
 - TEST-08: axe.ts extends test from ./app. Docs 05 §5.3/5.5 update fixtures list. — Estado 2026-12-04: pendente, pacote P. Estado 2026-12-12: aplicado, fixtures/axe.ts; 05-test-strategy.md.
 
