@@ -12,6 +12,7 @@ import { createServer as createNetServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createServer } from 'vite'
+import { launchEnv } from '../../e2e/fixtures/build'
 import { closeApp } from '../../e2e/fixtures/processes'
 import {
   angleAt,
@@ -171,15 +172,6 @@ async function freePort(): Promise<number> {
       })
     })
   })
-}
-
-// Our environment minus ELECTRON_RUN_AS_NODE, which turns the Electron binary into plain Node.
-function launchEnv(): Record<string, string> {
-  const env: Record<string, string> = {}
-  for (const [name, value] of Object.entries(process.env)) {
-    if (value !== undefined && name.toUpperCase() !== 'ELECTRON_RUN_AS_NODE') env[name] = value
-  }
-  return env
 }
 
 // ---------------------------------------------------------------------------------------------
