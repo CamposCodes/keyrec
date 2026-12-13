@@ -22,7 +22,7 @@ Antes de implementar ou mudar uma tela, veja o caminho que leva a ela: o grupo *
 4. **One family, two jobs.** Sora for everything people read, including the lowercase keycap legends; DM Mono for the timer, timestamps, sizes and shortcuts. Tracked uppercase micro labels (`label`) echo the tagline.
 5. **Motion has mass.** Springs for what the user touches, short ease-outs for what the system does, nothing over 400ms except the breathing light.
 6. **Calm while recording.** The pop-up collapses to a 280×48 pill (392×48 with the controls kept open) and only the recording light moves.
-7. **Native manners.** macOS vibrancy, Windows 11 Mica/Acrylic, a solid fallback (`surface-popup-solid`) on Linux.
+7. **Native manners.** macOS vibrancy; the solid surface (`surface-popup-solid`) on Windows and Linux, with no acrylic (2026-12-12).
 
 ## Voice
 

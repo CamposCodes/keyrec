@@ -12,16 +12,17 @@ import { IDLE_HEIGHT, PANEL_WIDTH } from './sizes'
 // What each choice rests on. The Electron 45.5.0 documentation and typings were read for it, and the
 // Windows rows were also run on a Windows 11 machine. macOS and Linux could not be run on the
 // machine that wrote this, so their rows rest on the documentation: the manual matrix of UI-05
-// (mac vibrancy, Win11 acrylic, Win10 fallback, Linux X11) is what confirms them.
+// (mac vibrancy, Windows 10 and 11, Linux X11) is what confirms them.
 //
 //   macOS     `vibrancy` blurs behind the window: 'hud' in the dark theme and 'popover' in the light
 //             one (DESIGN_SPEC 2.9), `visualEffectState: 'active'` so that it does not grey out when
 //             the window is not focused. The window is `transparent`, and `type: 'panel'` makes it
 //             float over fullscreen apps on every space, which the pill has to do.
-//   Windows   `backgroundMaterial: 'acrylic'` needs Windows 11 22H2 (build 22621) or later, a window
-//             that is not `transparent`, and a page and a window background that are transparent:
-//             the `backgroundColor` of alpha 0 is how the window itself is made see-through. An older
-//             build gets a `transparent` window and the solid colour.
+//   Windows   A `transparent` window and the solid colour, on every version (DESIGN_SPEC 2.9,
+//             2026-12-12). No `backgroundMaterial: 'acrylic'`: it needs a window that is not
+//             transparent, and Windows 11 draws its own frame around one. That frame is a 1px line in
+//             the accent colour of the system (pink or purple on some machines) and a corner of about
+//             8px, which left a grey wedge outside the 18px corner of the page.
 //   Linux     No native blur: a `transparent` window and the solid colour. Under Wayland an app
 //             cannot place its windows or keep them on top (Electron documents both).
 
@@ -37,42 +38,22 @@ export interface PlatformHost {
   readonly testBuild: boolean
 }
 
-/** Windows 11 22H2, the first build where `backgroundMaterial` works (Electron's documentation). */
-export const ACRYLIC_MIN_WINDOWS_BUILD = 22_621
-
-/** The build number of a Windows version string: `10.0.26200` is `26200`. */
-export function windowsBuildOf(systemVersion: string | undefined): number | undefined {
-  const match = /^\d+\.\d+\.(\d+)/.exec(systemVersion ?? '')
-  const build = match?.[1]
-  return build === undefined ? undefined : Number(build)
-}
-
 /**
  * The material that the page paints for this window (`WindowMaterial`, src/shared/windowMaterial.ts).
  * Main always has a window of ours around the page, so the answer is never `css`: that value is for a
  * page that is shown without one.
  *
- *   native  macOS vibrancy and Windows 11 22H2 acrylic
- *   solid   Linux, Windows 10, Windows 11 before 22H2, a Windows whose version could not be read,
- *           and every test build
+ *   native  macOS vibrancy
+ *   solid   Windows, Linux and every test build
  */
 export function windowMaterialFor(host: PlatformHost): Exclude<WindowMaterial, 'css'> {
-  if (host.testBuild) return 'solid'
-  if (host.platform === 'darwin') return 'native'
-  if (host.platform === 'win32') {
-    const build = windowsBuildOf(host.systemVersion)
-    return build !== undefined && build >= ACRYLIC_MIN_WINDOWS_BUILD ? 'native' : 'solid'
-  }
-  return 'solid'
+  return host.platform === 'darwin' && !host.testBuild ? 'native' : 'solid'
 }
 
 /** The macOS vibrancy for a theme (DESIGN_SPEC 2.9). */
 export function vibrancyFor(dark: boolean): 'hud' | 'popover' {
   return dark ? 'hud' : 'popover'
 }
-
-/** The window background that lets a Windows acrylic window show through. */
-export const TRANSPARENT_BACKGROUND = '#00000000'
 
 export const POPUP_TITLE = 'KEYREC'
 
@@ -117,14 +98,6 @@ export function popupWindowOptions(
       ...(material === 'native'
         ? { vibrancy: vibrancyFor(appearance.dark), visualEffectState: 'active' as const }
         : {}),
-    }
-  }
-  if (host.platform === 'win32' && material === 'native') {
-    return {
-      ...common,
-      transparent: false,
-      backgroundMaterial: 'acrylic',
-      backgroundColor: TRANSPARENT_BACKGROUND,
     }
   }
   return { ...common, transparent: true }

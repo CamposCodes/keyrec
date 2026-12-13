@@ -192,6 +192,8 @@ describe('Surface', () => {
       'color-mix(in srgb, var(--surface-popup-solid) 96%, transparent)',
     )
     expectValue(css, '.kr-surface--solid', 'backdrop-filter', 'none')
+    // The window ends at the surface: an outer shadow would only leave grey in the corners.
+    expectValue(css, '.kr-surface--solid', 'box-shadow', 'inset 0 0.5px 0 var(--border-popup)')
   })
 
   it('is fully opaque with reduced transparency', () => {

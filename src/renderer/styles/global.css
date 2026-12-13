@@ -72,7 +72,7 @@
   color-scheme: dark;
 }
 
-/* The window is transparent (vibrancy, acrylic): the Surface component paints the pop-up, so the
+/* The window is transparent (with vibrancy on macOS): the Surface component paints the pop-up, so the
    page itself never has a background. */
 html,
 body {

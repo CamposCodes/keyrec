@@ -129,7 +129,7 @@ import {
 // in by themselves, and a morph of the empty window would only show on a window with a native
 // material, as a growing box of glass. On Windows and Linux the window is also given a shape of
 // rectangles, the pill, the menu and the toasts (sizes.ts, `pillShape`, mirrored when it grows up),
-// so that the corners and the gaps neither draw (no acrylic there) nor take the clicks meant for the
+// so that the corners and the gaps neither draw nor take the clicks meant for the
 // app being recorded. macOS has no window shapes. A panel draws its menus and toasts inside itself
 // and is not changed.
 //

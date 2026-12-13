@@ -200,14 +200,15 @@ describe('starting', () => {
     expect(getPopup().windowMaterial).toBe('solid')
   })
 
-  it('tells the page that the blur is native on Windows 11, outside a test build', async () => {
+  it('makes a transparent window with the solid material on Windows 11, outside a test build', async () => {
     vi.stubEnv('MODE', 'production')
     restore.push(setPlatform('win32'), setSystemVersion('10.0.26200'))
 
     await popupModule.start?.()
 
-    expect(window().loads).toEqual(['app://keyrec/index.html?material=native'])
-    expect(asked[0]?.options).toMatchObject({ backgroundMaterial: 'acrylic', transparent: false })
+    expect(window().loads).toEqual(['app://keyrec/index.html?material=solid'])
+    expect(asked[0]?.options).toMatchObject({ transparent: true })
+    expect(asked[0]?.options).not.toHaveProperty('backgroundMaterial')
   })
 
   it('tells the page that the blur is solid on Windows 10', async () => {
