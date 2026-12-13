@@ -385,6 +385,13 @@ describe('Toast (DESIGN_SPEC 3.7)', () => {
     expectValue(css, '.kr-toast__icon', 'color', 'var(--text-secondary)')
   })
 
+  it('draws the [esc] hint as a 24px mini cap with the 10px legend of the sm cap (point 19)', () => {
+    // The sm cap is 32px with a 10px legend: zoom 0.75 makes it 24px, and 13.333px × 0.75 = 10px.
+    expectValue(css, '.kr-toast__esc', 'zoom', '0.75')
+    expectValue(css, '.kr-toast__esc', '--keycap-legend-size', '13.333px')
+    expectValue(css, '.kr-toast__esc', 'pointer-events', 'none')
+  })
+
   it('has the state light of 8px at left 12, top 17, aria-hidden in the markup', () => {
     expectValue(css, '.kr-toast__light', 'position', 'absolute')
     expectValue(css, '.kr-toast__light', 'inline-size', '8px')

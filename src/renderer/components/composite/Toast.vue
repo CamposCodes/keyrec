@@ -589,7 +589,7 @@ function onKeydown(event: KeyboardEvent): void {
   transform: scale(0.97);
 }
 
-/* The [esc] hint of a destructive confirmation (DESIGN_SPEC 3.7): a 20px mini cap, not focusable, at
+/* The [esc] hint of a destructive confirmation (DESIGN_SPEC 3.7): a 24px mini cap, not focusable, at
    the left of the row, then what Esc does, in text.secondary. */
 .kr-toast__hint {
   display: inline-flex;
@@ -600,10 +600,14 @@ function onKeydown(event: KeyboardEvent): void {
   font: 400 11px/14px var(--font-ui);
 }
 
-/* The mini cap is the system's sm cap (32px) drawn at 20px: zoom scales its box and its legend. */
+/* The mini cap is the system's sm cap (32px) drawn at 24px: zoom scales its box and its legend, and
+   the legend is set back to 10px (13.333 × 0.75), the sm cap's own. At 20px, with the legend scaled
+   down to 6px, it was hard to see (point 19, 2026-12-13). */
 .kr-toast__esc {
+  --keycap-legend-size: 13.333px;
+
   display: inline-flex;
-  zoom: 0.625;
+  zoom: 0.75;
   pointer-events: none;
 }
 
