@@ -27,12 +27,20 @@
   disabled      the pin cannot be switched
   unavailable   why the channel cannot be used here, already translated (the system audio on Linux in
                 v1): the pin is off and disabled, the meter is cut (empty bars crossed by a diagonal
-                stroke, named "Unavailable", as in Idle: DESIGN_SPEC 3.3, 4.1, 4.2) and the text
-                takes the place of the device, with no menu, in both layouts. The views choose the
-                words, so that the reason of capture.caps can be told in full
+                stroke in text.secondary, named "Unavailable", as in Idle: DESIGN_SPEC 3.3, 4.1, 4.2)
+                and the word "Unavailable" takes the place of the device, with no menu, in both
+                layouts (2026-12-14, point 8). The reason is its tooltip and describes the switch,
+                so that the reason of capture.caps can still be told in full
 
-  Off means: the pin down, the meter muted, no clip and no hint. The meter is a role="meter" and the
-  clip LED a role="img" named "Clipping" while it is lit.
+  The label is the <label> of the pin (2026-12-14, point 17): a click on MIC or SYSTEM flips the
+  channel as the pin does, through the pin itself, so there is one control for assistive technology
+  (the switch, named by `name`) and the keyboard reaches it only on the switch. Its hit area is at
+  least 24px, laid around the text without growing the layout box. A disabled pin leaves the label
+  inert.
+
+  Off means: the pin down, the meter empty and crossed by a grey stroke (text.tertiary, 2026-12-14,
+  point 8), no clip and no hint. The meter is a role="meter" and the clip LED a role="img" named
+  "Clipping" while it is lit.
 -->
 <script setup lang="ts">
 import { computed, ref, toRef, useId } from 'vue'
@@ -71,10 +79,12 @@ const deviceId = defineModel<string | null>('deviceId', { default: null })
 
 const t = useT()
 const noteId = useId()
+const switchId = useId()
 const menuOpen = ref(false)
 
 const isUnavailable = computed(() => props.unavailable !== undefined && props.unavailable !== '')
 const on = computed(() => enabled.value && !isUnavailable.value)
+const switchDisabled = computed(() => props.disabled || isUnavailable.value)
 
 const { level, peak, clipping, noSignal } = useChannelSignal({
   reading: toRef(props, 'reading'),
@@ -106,11 +116,20 @@ const note = computed(() => {
   return noSignal.value ? t('composite.sources.noSignal') : undefined
 })
 
-// The device slot: the reason when the channel cannot be used; in the compact row, also the hint.
-// Only the device name is cut with an ellipsis: a reason or a hint is read in full.
+// The device slot: the word "Unavailable" when the channel cannot be used (its reason is the
+// tooltip); in the compact row, also the hint. Only the device name is cut with an ellipsis: the
+// word or a hint is read in full.
 const replacesDevice = computed(
   () => isUnavailable.value || (props.layout === 'row' && note.value !== undefined),
 )
+const deviceSlot = computed(() => {
+  if (isUnavailable.value) return t('composite.sources.unavailable')
+  return replacesDevice.value ? note.value : shownName.value
+})
+const deviceTitle = computed(() => {
+  if (isUnavailable.value) return props.unavailable
+  return replacesDevice.value ? undefined : shownName.value
+})
 // The line under the device of a column, for the "No signal" hint only.
 const columnHint = computed(() =>
   props.layout === 'column' && !isUnavailable.value ? note.value : undefined,
@@ -127,13 +146,19 @@ function setEnabled(value: boolean): void {
 
 <template>
   <div class="kr-source-row" :class="`kr-source-row--${layout}`" role="group" :aria-label="name">
-    <span class="kr-source-row__label">{{ label }}</span>
+    <label
+      class="kr-source-row__label"
+      :class="{ 'is-disabled': switchDisabled }"
+      :for="switchId"
+      >{{ label }}</label
+    >
     <span class="kr-source-row__pin">
       <PinSwitch
+        :id="switchId"
         :model-value="on"
         :size="layout === 'column' ? 'md' : 'sm'"
         :label="name"
-        :disabled="disabled || isUnavailable"
+        :disabled="switchDisabled"
         :aria-describedby="isUnavailable ? noteId : undefined"
         @update:model-value="setEnabled"
       />
@@ -143,6 +168,7 @@ function setEnabled(value: boolean): void {
         :level="level"
         :peak="peak"
         :muted="!on"
+        :off="!on && !isUnavailable"
         :cut="isUnavailable"
         :label="
           isUnavailable
@@ -181,12 +207,12 @@ function setEnabled(value: boolean): void {
         </button>
       </template>
     </Menu>
-    <span v-else class="kr-source-row__device" :class="{ 'is-reason': isUnavailable }">
+    <span v-else class="kr-source-row__device" :class="{ 'is-unavailable': isUnavailable }">
       <span
         class="kr-source-row__device-name"
         :data-overflow="replacesDevice ? undefined : 'ellipsis'"
-        :title="replacesDevice ? undefined : shownName"
-        >{{ replacesDevice ? note : shownName }}</span
+        :title="deviceTitle"
+        >{{ deviceSlot }}</span
       >
     </span>
     <div v-if="columnHint !== undefined" class="kr-source-row__note" aria-hidden="true">
@@ -217,6 +243,33 @@ function setEnabled(value: boolean): void {
   letter-spacing: var(--type-label-tracking);
   text-align: center;
   text-transform: var(--type-label-transform);
+}
+
+/* The label flips the channel through its pin (point 17). Its hit area is 24px tall and 4px wider
+   than the text on each side (DESIGN_SPEC 6), around the text, so the layout box stays the line of
+   the label and the column does not grow. */
+.kr-source-row__label {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+}
+
+.kr-source-row__label::before {
+  content: '';
+  position: absolute;
+  inset-block: calc(50% - 12px);
+  inset-inline: calc(var(--space-2) * -1);
+  min-inline-size: 24px;
+}
+
+.kr-source-row__label.is-disabled {
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kr-source-row__label:not(.is-disabled):hover {
+    color: var(--text-primary);
+  }
 }
 
 .kr-source-row__pin {
@@ -276,12 +329,6 @@ function setEnabled(value: boolean): void {
   text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* The reason a column cannot be used is read in full: it wraps, centered, instead of an ellipsis. */
-.kr-source-row--column .kr-source-row__device.is-reason .kr-source-row__device-name {
-  text-align: center;
-  white-space: normal;
 }
 
 /* The anchor of the menu holds the device button. Capped at the width of the channel, so that a long

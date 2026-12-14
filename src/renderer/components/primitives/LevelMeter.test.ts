@@ -183,6 +183,44 @@ describe('cut (an unavailable input, DESIGN_SPEC 3.3)', () => {
   })
 })
 
+describe('off (a channel switched off, DESIGN_SPEC 3.3, 2026-12-14, point 8)', () => {
+  it('empties the bars and crosses them with the grey stroke, and says "Off"', async () => {
+    const { wrapper } = mountWithApp(LevelMeter, { props: { level: 0.9 } })
+    expect(wrapper.find('.kr-level-meter__cut').exists()).toBe(false)
+
+    await wrapper.setProps({ off: true })
+
+    expect(barsWith(wrapper, 'is-lit')).toEqual([])
+    expect(barsWith(wrapper, 'is-peak')).toEqual([])
+    expect(wrapper.classes()).toContain('kr-level-meter--off')
+    expect(wrapper.classes()).not.toContain('kr-level-meter--cut')
+    expect(wrapper.attributes('aria-valuetext')).toBe('Off')
+    expect(wrapper.attributes('aria-valuenow')).toBe('0')
+    const stroke = wrapper.get('.kr-level-meter__cut')
+    expect(stroke.attributes('aria-hidden')).toBe('true')
+    expect(stroke.findAll('path')).toHaveLength(2)
+
+    await wrapper.setProps({ off: false })
+    expect(wrapper.find('.kr-level-meter__cut').exists()).toBe(false)
+    expect(wrapper.attributes('aria-valuetext')).toBeUndefined()
+  })
+
+  it('gives way to cut: an unavailable input keeps the stroke of unavailable', () => {
+    const { wrapper } = mountWithApp(LevelMeter, { props: { off: true, cut: true, muted: true } })
+
+    expect(wrapper.classes()).toContain('kr-level-meter--cut')
+    expect(wrapper.classes()).not.toContain('kr-level-meter--off')
+    expect(wrapper.findAll('.kr-level-meter__cut')).toHaveLength(1)
+    expect(wrapper.attributes('aria-valuetext')).toBe('Muted')
+  })
+
+  it('says it in the language of the app', () => {
+    const { wrapper } = mountWithApp(LevelMeter, { props: { off: true }, locale: 'pt-BR' })
+
+    expect(wrapper.attributes('aria-valuetext')).toBe('Desligado')
+  })
+})
+
 describe('the peak-hold tick', () => {
   it('stays on the highest bar for 800 ms, then falls one bar every 100 ms down to the signal', async () => {
     const { wrapper } = mountWithApp(LevelMeter, { props: { level: 0 } })

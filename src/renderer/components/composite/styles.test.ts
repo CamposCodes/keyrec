@@ -195,17 +195,15 @@ describe('Menu (DESIGN_SPEC 3.6)', () => {
     expectValue(css, '.kr-menu__shortcut', 'color', 'var(--text-secondary)')
   })
 
-  it('fills the highlighted entry with `focus` at 100% and writes it in white, shortcut and icon too', () => {
-    expectValue(
-      css,
-      '.kr-menu__item:focus',
-      'background',
-      'color-mix(in srgb, var(--focus), var(--text-on-light) 28%)',
-    )
-    expectValue(css, '.kr-menu__item:focus', 'color', 'var(--text-on-color)')
+  it('fills the highlighted entry with the grey of a hovered list row, in the text colour (2026-12-14)', () => {
+    // surface.sunken, the hover of IconButton and of the device of a channel; no more focus blue.
+    expectValue(css, '.kr-menu__item:focus', 'background', 'var(--surface-sunken)')
+    expectValue(css, '.kr-menu__item:focus', 'color', 'var(--text-primary)')
     expectValue(css, '.kr-menu__item:focus', 'outline', 'none')
-    expectValue(css, '.kr-menu__item:focus .kr-menu__shortcut', 'color', 'inherit')
-    expectValue(css, '.kr-menu__item:focus .kr-menu__icon', 'color', 'inherit')
+    // The shortcut and the icon keep text.secondary: nothing turns white any more.
+    expectNoValue(css, '.kr-menu__item:focus .kr-menu__shortcut', 'color')
+    expectNoValue(css, '.kr-menu__item:focus .kr-menu__icon', 'color')
+    expect(css).not.toContain('--text-on-color')
   })
 
   it('lights an entry by its focus, not by :hover, so that the pointer and the keys cannot light two', () => {
@@ -254,6 +252,46 @@ describe('Menu (DESIGN_SPEC 3.6)', () => {
   it('only fades, over 120ms, with reduced motion', () => {
     expectValue(css, '.kr-menu', 'animation-duration', 'var(--duration-fade)', MOTION)
     expectValue(css, '.kr-menu', 'animation-timing-function', 'linear', MOTION)
+  })
+
+  describe('a Menu comes out of its button and goes back into it (2026-12-14)', () => {
+    it('scales about the centre of its button, and does not slide', () => {
+      expectValue(
+        css,
+        '.kr-menu.kr-menu--pop',
+        'transform-origin',
+        'var(--kr-menu-origin, top left)',
+      )
+      expectValue(css, '.kr-menu.kr-menu--pop', 'animation', 'none')
+      expectValue(css, '.kr-menu-pop-enter-from', 'opacity', '0')
+      expectValue(css, '.kr-menu-pop-enter-from', 'transform', 'scale(0.9)')
+      expectValue(css, '.kr-menu-pop-leave-to', 'opacity', '0')
+      expectValue(css, '.kr-menu-pop-leave-to', 'transform', 'scale(0.9)')
+    })
+
+    it('opens over duration.fast with easing.out and closes faster, over duration.instant with easing.in', () => {
+      expectValue(
+        css,
+        '.kr-menu-pop-enter-active',
+        'transition',
+        'opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out)',
+      )
+      expectValue(
+        css,
+        '.kr-menu-pop-leave-active',
+        'transition',
+        'opacity var(--duration-instant) var(--ease-in), transform var(--duration-instant) var(--ease-in)',
+      )
+    })
+
+    it('has no movement with reduced motion: a 120ms linear fade and no scale', () => {
+      for (const selector of ['.kr-menu-pop-enter-active', '.kr-menu-pop-leave-active']) {
+        expectValue(css, selector, 'transition', 'opacity var(--duration-fade) linear', MOTION)
+      }
+      for (const selector of ['.kr-menu-pop-enter-from', '.kr-menu-pop-leave-to']) {
+        expectValue(css, selector, 'transform', 'none', MOTION)
+      }
+    })
   })
 
   it('scrolls a long list with a 6px scrollbar that draws only its thumb', () => {
@@ -383,6 +421,11 @@ describe('Toast (DESIGN_SPEC 3.7)', () => {
       false,
     )
     expectValue(css, '.kr-toast__icon', 'color', 'var(--text-secondary)')
+  })
+
+  it('starts the text right after the light on a warning with no icon (point 20)', () => {
+    // One column: the title, the body and the action row (the [esc] hint too) start at 28.
+    expectValue(css, '.kr-toast--no-icon', 'grid-template-columns', 'minmax(0, 1fr)')
   })
 
   it('draws the [esc] hint as a 24px mini cap with the 10px legend of the sm cap (point 19)', () => {
@@ -871,6 +914,16 @@ describe('SourceRow (DESIGN_SPEC 3.4)', () => {
     expectValue(css, '.kr-source-row__label', 'letter-spacing', 'var(--type-label-tracking)')
     expectValue(css, '.kr-source-row__label', 'text-transform', 'var(--type-label-transform)')
     expectValue(css, '.kr-source-row__label', 'color', 'var(--text-secondary)')
+  })
+
+  it('gives the label a 24px hit area around its text, without growing the column (point 17)', () => {
+    expectValue(css, '.kr-source-row__label', 'position', 'relative')
+    expectValue(css, '.kr-source-row__label', 'cursor', 'pointer')
+    expectValue(css, '.kr-source-row__label::before', 'position', 'absolute')
+    expectValue(css, '.kr-source-row__label::before', 'inset-block', 'calc(50% - 12px)')
+    expectValue(css, '.kr-source-row__label::before', 'inset-inline', 'calc(var(--space-2) * -1)')
+    expectValue(css, '.kr-source-row__label::before', 'min-inline-size', '24px')
+    expectValue(css, '.kr-source-row__label.is-disabled', 'cursor', 'default')
   })
 
   it('sets the device at 11px in the secondary color, cut with an ellipsis in one line', () => {

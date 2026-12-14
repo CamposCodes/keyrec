@@ -87,6 +87,15 @@ export async function installFakeModel(userDataDir: string): Promise<void> {
   await file.close()
 }
 
+/**
+ * Collapses the pill's controls (`pill.controls` = `compact`: the 280×48 pill and its ⋯ menu). The pill
+ * opens with its controls kept open by default since point 18 (2026-12-14), so a spec about the ⋯ menu
+ * or the 280 pill asks for it first. Call it before the recording starts.
+ */
+export async function useCompactPill(popup: Page): Promise<void> {
+  await popup.evaluate(() => window.keyrec.settings.set({ pill: { controls: 'compact' } }))
+}
+
 /** Starts from Idle with the Start button and waits until it records. */
 /**
  * Starts collecting the `recording.warning` events the pop-up hears (Jornada 12). Returns the reader:

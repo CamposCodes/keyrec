@@ -65,7 +65,8 @@ ICONS = {
 # tone -> (state light, default icon); alerts and inline notes share it (DESIGN_SPEC 3.7, "lâmpada de painel", 2026-12-06).
 # The tone is a light with the pin-light recipe (3.5) in the meter colours, never a coloured stripe or icon:
 # info = unlit lens, success = meter-low, warning = meter-mid, danger = meter-high (blinks 3x when it lights, then steady).
-TONES = {'info': ('off', 'info'), 'success': ('ok', 'check'), 'warning': ('warn', 'alert'), 'danger': ('err', 'circle-x')}
+# A warning has no default icon and never draws the triangle: its amber light says it (point 20, 2026-12-14).
+TONES = {'info': ('off', 'info'), 'success': ('ok', 'check'), 'warning': ('warn', None), 'danger': ('err', 'circle-x')}
 
 
 def ic(name, style=''):
@@ -129,17 +130,20 @@ def wordmark(tag=False, led='off'):
     return f'<div class="{cls}" role="img" aria-label="KEYREC"><div class="caps">{caps}</div>{t}</div>'
 
 
-def meter(lit, n=12, muted=False, cut=False):
-    """cut=True: entrada indisponível. Barras vazias com um traço diagonal (não só apagado)."""
+def meter(lit, n=12, muted=False, cut=False, off=False):
+    """cut=True: entrada indisponível. Barras vazias com um traço diagonal em text.secondary (não só apagado).
+    off=True (2026-12-14, ponto 8): canal desligado. O mesmo traço, em cinza (text.tertiary); cut prevalece."""
     bars = ''
     for i in range(1, n + 1):
-        c = '' if muted or cut or i > lit else ('l' if i <= 8 else ('m' if i <= 11 else 'h'))
+        c = '' if muted or cut or off or i > lit else ('l' if i <= 8 else ('m' if i <= 11 else 'h'))
         bars += f'<b class="{c}"></b>'
-    if cut:
+    if cut or off:
         w = n * 3 + (n - 1) * 2
+        ink = 'var(--text-secondary)' if cut else 'var(--text-tertiary)'
         bars += (f'<svg viewBox="0 0 {w} 16" aria-hidden="true"><path d="M-1 15 {w + 1} 1" stroke="var(--surface-popup-solid)" stroke-width="4.5" fill="none"/>'
-                 f'<path d="M-1 15 {w + 1} 1" stroke="var(--text-secondary)" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>')
-        return f'<div class="meter cut" role="meter" aria-label="Unavailable" aria-valuenow="0" aria-valuemin="0" aria-valuemax="{n}">{bars}</div>'
+                 f'<path d="M-1 15 {w + 1} 1" stroke="{ink}" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>')
+        label = 'Unavailable' if cut else 'Off'
+        return f'<div class="meter cut" role="meter" aria-label="{label}" aria-valuenow="0" aria-valuemin="0" aria-valuemax="{n}">{bars}</div>'
     return f'<div class="meter" role="meter" aria-valuenow="{0 if muted else lit}" aria-valuemin="0" aria-valuemax="{n}">{bars}</div>'
 
 
@@ -230,9 +234,12 @@ def idle(h=None, source=('Screen', 'Display 1'), mic_on=True, sys_on=True, sys_d
         # controle + display lado a lado: [pino][medidor] formam um par na ponta direita da linha
         tg = hit(h, key, toggle(on, disabled, lbl), r=8, g=1, pos='t')
         lbl_color = 'color:var(--text-secondary);' if disabled else ''
-        return (f'<div style="display:flex;align-items:center;gap:8px"><span class="kr-label" style="width:28px;{lbl_color}">{lbl}</span>'
+        # 2026-12-14: o rótulo é o <label> do pino (ponto 17); indisponível diz "Unavailable" no lugar do dispositivo e
+        # desligado leva o traço cinza no medidor (ponto 8)
+        dev = 'Unavailable' if disabled else dev
+        return (f'<div style="display:flex;align-items:center;gap:8px"><label class="kr-label" style="width:28px;cursor:pointer;{lbl_color}">{lbl}</label>'
                 f'<span style="flex:1;min-width:0;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{dev}</span>'
-                f'<span style="display:flex;align-items:center;gap:8px">{tg}{meter(lit if on and not blocked else 0, muted=not on or blocked, cut=disabled)}</span></div>')
+                f'<span style="display:flex;align-items:center;gap:8px">{tg}{meter(lit if on and not blocked else 0, muted=blocked, cut=disabled, off=not on and not disabled)}</span></div>')
 
     rows = row('Mic', 6, mic_dev, 'mic', mic_on) + row('Sys', 3, sys_dev, 'sys', sys_on, sys_disabled)
     rec = hit(h, 'rec', kc('REC', 'lg red', disabled=rec_disabled), r=16, g=5)
@@ -391,15 +398,17 @@ def sources(h=None, mode='screen', sel=0, mic_on=True, sys_on=True, dev_menu=Fal
     def arow(eng, name, lit, key, on, open_=False, disabled=False):
         mark = 'color:var(--text-primary);' if open_ else ''
         if disabled:
-            dd = hit(h, key + '_dev', f'<span class="hw-sub">{name}</span>', r=6, g=2, pos='b')
+            # 2026-12-14 (ponto 8): só a palavra, o motivo vai para a dica do pino
+            dd = hit(h, key + '_dev', '<span class="hw-sub">Unavailable</span>', r=6, g=2, pos='b')
         else:
             # Um nome longo é cortado no fim, dentro da coluna, e a seta fica (spec 4.2, 2026-12-08).
             dd = hit(h, key + '_dev', f'<span class="hw-sub" style="display:flex;align-items:center;gap:2px;min-width:0;{mark}">'
                      f'<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{name}</span>'
                      f'{ic("down", "width:12px;height:12px;flex:none")}</span>', r=6, g=2, pos='b', style='max-width:100%;min-width:0')
         tg = hit(h, key, toggle(on, disabled, label=eng, md=True), r=10, g=1, pos='r')
-        return (f'<div class="hw-unit"><span class="hw-eng">{eng}</span>{tg}'
-                f'{meter(lit if on else 0, muted=not on, cut=disabled)}{dd}</div>')
+        # 2026-12-14: o medidor do MIC é ao vivo com Fontes aberta (ponto 6); desligado, traço cinza (ponto 8)
+        return (f'<div class="hw-unit"><label class="hw-eng" style="cursor:pointer">{eng}</label>{tg}'
+                f'{meter(lit if on else 0, cut=disabled, off=not on and not disabled)}{dd}</div>')
 
     overlay = ''
     if dev_menu:
@@ -559,7 +568,8 @@ def menu(h=None, mute_mic='Mute mic', mute_sys='Mute system', os='mac', keep=Fal
              ('marker', 'Add marker', shortcut('marker', os), 'dis' if paused else ''), '-',
              ('keep', keep_txt), '-',
              ('discard', 'Discard…')]
-    return menu_list(items, width=224, h=h)
+    # pill-menu: no drop shadow, which the pill window's shape would cut; a hairline inside (spec 4.4, 2026-12-14)
+    return menu_list(items, width=224, h=h, cls='pill-menu')
 
 
 def discard_confirm(h=None, time='12:47', width=None):
@@ -567,7 +577,7 @@ def discard_confirm(h=None, time='12:47', width=None):
     ("Keep recording", focused when it opens; esc does the same). DISCARD is the one key and is held 600 ms."""
     return toast('warning', 'Discard this recording?', f'{time} of video and audio will be deleted. Hold to discard.',
                  ['Discard'], h={'action': (h or {}).get('confirm'), 'close': (h or {}).get('keep')} if h else None,
-                 icon='alert', keycaps=True, close=True, close_label='Keep recording', hint='keeps', hold=True,
+                 keycaps=True, close=True, close_label='Keep recording', hint='keeps', hold=True,
                  role='alertdialog', width=width or pill_alert_w(), focus_close=True)
 
 
@@ -942,6 +952,9 @@ def toast(tone, title, desc, action=None, h=None, icon=None, keycaps=False, clos
     close: None = by rule (warning and danger with no decision get the ✕), True or False to force it.
     h keys: action (primary), action2 / action3 (text), close (the ✕)."""
     kind, default_icon = TONES[tone]
+    icon = icon or default_icon
+    if tone == 'warning' and icon == 'alert':
+        icon = None  # point 20: the amber light is the warning; the text starts right after it
     acts = action if isinstance(action, (list, tuple)) else ([action] if action else [])
     decision = keycaps and bool(acts)
     if close is None:
@@ -969,9 +982,9 @@ def toast(tone, title, desc, action=None, h=None, icon=None, keycaps=False, clos
         x = hit(h, 'close', f'<button class="iconbtn x" tabindex="-1" aria-label="{close_label}"{ring}>{ic("x")}</button>', r=8, g=0)
     role = role or ('alert' if (tone in ('warning', 'danger') or decision) else 'status')
     lab = f' aria-label="{title}"' if role == 'alertdialog' else ''
-    cls = 'toast' + (' has-x' if close else '') + (' blink' if tone == 'danger' else '')
+    cls = 'toast' + (' has-x' if close else '') + (' blink' if tone == 'danger' else '') + ('' if icon else ' no-ic')
     stays = 'control' if (close or acts) else 'timed'
-    return (f'<div class="{cls}" style="--w:{width or ALERT_W}px" role="{role}"{lab} data-stays="{stays}">{lamp(tone)}{ic(icon or default_icon)}'
+    return (f'<div class="{cls}" style="--w:{width or ALERT_W}px" role="{role}"{lab} data-stays="{stays}">{lamp(tone)}{ic(icon) if icon else ""}'
             f'<div class="tx"><b>{title}</b><p>{desc}</p>{act}</div>' + (f'<span class="corner">{x}</span>' if x else '') + '</div>')
 
 

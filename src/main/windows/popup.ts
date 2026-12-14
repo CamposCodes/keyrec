@@ -1,5 +1,6 @@
 import type { BrowserWindow, Display, Point, Rectangle } from 'electron'
 import {
+  DEFAULT_SETTINGS,
   MAX_DISPLAY_POSITIONS,
   type PillEdge,
   type ReadonlySettings,
@@ -386,8 +387,8 @@ export class PopupManager {
     try {
       return this.deps.settings().get().pill.controls
     } catch {
-      // Before the settings service exists (the `ready` phase), the pill is compact.
-      return 'compact'
+      // Before the settings service exists (the `ready` phase), the pill is as a new installation's.
+      return DEFAULT_SETTINGS.pill.controls
     }
   }
 

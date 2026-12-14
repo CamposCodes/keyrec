@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v37 · 2026-12-14
+
+Spec v1.6.11: MIC ao vivo em Fontes, canal desligado com traço cinza e indisponível com Unavailable, rótulos MIC/SYS clicáveis, pílula aberta por padrão, avisos sem triângulo, menu ⋯ sem sombra cortada e com hover cinza (pontos 6, 8, 17, 18, 20 e menu ⋯)
+
+Pasta: `versoes/v37/` · site offline: `versoes/v37/site/index.html`
+
 ## v36 · 2026-12-14
 
 Spec v1.6.10: Settings › Output com a pasta num poço e formato e qualidade em teclas latched (ponto 12, opção B do Gabriel)

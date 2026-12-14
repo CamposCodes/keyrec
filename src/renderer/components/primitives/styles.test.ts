@@ -304,6 +304,17 @@ describe('LevelMeter', () => {
     expectValue(css, '.kr-level-meter__bar.is-peak', 'opacity', '0.9')
     expectValue(css, '.kr-level-meter__bar', 'transition', 'none', MOTION)
   })
+
+  it('strokes an unavailable input in text.secondary and a channel that is off in text.tertiary (3.3, point 8)', () => {
+    expectValue(css, '.kr-level-meter__cut-line', 'stroke', 'var(--text-secondary)')
+    expectValue(
+      css,
+      '.kr-level-meter--off .kr-level-meter__cut-line',
+      'stroke',
+      'var(--text-tertiary)',
+    )
+    expectValue(css, '.kr-level-meter--off', 'position', 'relative')
+  })
 })
 
 describe('ProgressBar', () => {

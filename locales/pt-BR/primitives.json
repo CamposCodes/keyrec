@@ -5,6 +5,7 @@
   },
   "levelMeter": {
     "label": "Nível de áudio",
-    "muted": "Silenciado"
+    "muted": "Silenciado",
+    "off": "Desligado"
   }
 }
