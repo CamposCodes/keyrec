@@ -58,8 +58,17 @@ export interface TrayMenuActions {
 
 /** States in which a recording is running: Stop, Pause and no Settings. */
 const IN_SESSION: ReadonlySet<RecordingState> = new Set(['recording', 'paused'])
-/** States in which nothing can be started or stopped until the machine settles. */
-const BUSY: ReadonlySet<RecordingState> = new Set(['boot', 'stopping', 'finalizing'])
+/**
+ * States in which nothing can be started or stopped until the machine settles, or until the import of
+ * a video and its compact copy end (no recording while a copy is compacted, DESIGN_SPEC 5).
+ */
+const BUSY: ReadonlySet<RecordingState> = new Set([
+  'boot',
+  'stopping',
+  'finalizing',
+  'importing',
+  'compressing',
+])
 /** States from which the machine can open Settings. */
 const SETTINGS_FROM: ReadonlySet<RecordingState> = new Set([
   'idle',

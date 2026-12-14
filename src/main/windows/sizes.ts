@@ -189,7 +189,11 @@ export const POPUP_LAYOUTS: Readonly<Record<PopupState, PopupLayout>> = Object.f
   // panel for these two, and the processing panel is where the pill goes next.
   stopping: panel(PROCESSING_HEIGHT, { capturing: true }),
   finalizing: panel(PROCESSING_HEIGHT),
+  // The import of a video (copy, audio) and its compact copy: the processing panel too (DESIGN_SPEC
+  // 4.6), which does not hide when the person clicks elsewhere.
+  importing: panel(PROCESSING_HEIGHT),
   transcribing: panel(PROCESSING_HEIGHT),
+  compressing: panel(PROCESSING_HEIGHT),
   done: panel(480),
   // Not in the plan's table. An error shows a message and two buttons, which the processing panel
   // fits. UI-06 and UI-07, which draw it, ask for another height here if they need one.

@@ -28,6 +28,15 @@ type RecordingEvent =
   | { type: 'discarded' }
   /** The disk that blocked a start (`CAP_E_DISK_LOW`) has room again: Idle unlocks (3.7). */
   | { type: 'diskFreed' }
+  /** An outside video was accepted and its import starts (the "Import video" feature). */
+  | { type: 'importStarted'; importId: string }
+  /** The video is copied, its audio extracted and it is in the library. */
+  | { type: 'imported'; recordingId: string; wavPath: string | null; compress: boolean }
+  /** The import failed or was cancelled before the video was in the library: nothing was added. */
+  | { type: 'importFailed'; code: ErrorCode }
+  | { type: 'importCancelled' }
+  /** The compact copy of an imported video ended: saved, not made, failed or cancelled. */
+  | { type: 'compressionEnded' }
 
 interface RecordingContext {
   returnTo: NavigationState
@@ -56,6 +65,10 @@ interface RecordingContext {
    * finds Idle blocked again, until `diskFreed` (DESIGN_SPEC 3.7, Jornada 06).
    */
   diskBlocked: boolean
+  /** The import that runs (`importing`, then `transcribing` and `compressing` of it), or null. */
+  importId: string | null
+  /** The imported video gets a compact copy after its transcription. */
+  compressPending: boolean
 }
 
 const initialContext = (): RecordingContext => ({
@@ -72,7 +85,19 @@ const initialContext = (): RecordingContext => ({
   micMuted: false,
   systemMuted: false,
   diskBlocked: false,
+  importId: null,
+  compressPending: false,
 })
+
+/** An import starts: a session of its own, with nothing of the one before but the region and the disk. */
+const importStarted = assign<RecordingContext, RecordingEvent, undefined, RecordingEvent, never>(
+  ({ context, event }) => ({
+    ...initialContext(),
+    region: context.region,
+    diskBlocked: context.diskBlocked,
+    importId: (event as Extract<RecordingEvent, { type: 'importStarted' }>).importId,
+  }),
+)
 
 /**
  * Done for a recording of the library: its id, and nothing of the session that ended before. Only the
@@ -104,7 +129,10 @@ const openRecording = assign<RecordingContext, RecordingEvent, undefined, Record
 // a row of the library), from the states where nothing records.
 // Enter in the region overlay ("regionConfirmed") goes back to Sources with the area kept, and does not
 // start: the next start records that area. Idle keeps it too; "forgetRegion" (another source was
-// chosen) drops it. While a recording runs, "micMuted" and "systemMuted"
+// chosen) drops it. An import of an outside video ("importStarted", from the states where nothing
+// records) copies it and extracts its audio (`importing`), is transcribed like a recording, and a long
+// one is compacted after that (`compressing`); a CANCEL while it is transcribed ends the import there,
+// without the compact copy. While a recording runs, "micMuted" and "systemMuted"
 // follow the mutes of the pill (its mic button, the ⋯ menu, the controls kept open, the hotkey), and "discarded" (the recording was stopped and moved to the trash) returns to Idle.
 export const recordingMachine = setup({
   // XState infers action context and event payloads from this compile-time declaration.
@@ -171,6 +199,7 @@ export const recordingMachine = setup({
           actions: { type: 'rememberView', params: { view: 'idle' } },
         },
         openRecording: { target: 'done', actions: openRecording },
+        importStarted: { target: 'importing', actions: importStarted },
       },
     },
     sourceSelect: {
@@ -262,30 +291,77 @@ export const recordingMachine = setup({
         ],
       },
     },
+    importing: {
+      on: {
+        imported: [
+          {
+            guard: ({ event }) => event.wavPath !== null,
+            target: 'transcribing',
+            actions: assign(({ event }) => ({
+              recordingId: event.recordingId,
+              wavPath: event.wavPath,
+              compressPending: event.compress,
+            })),
+          },
+          {
+            guard: ({ event }) => event.compress,
+            target: 'compressing',
+            actions: assign(({ event }) => ({ recordingId: event.recordingId })),
+          },
+          { target: 'done', actions: assign(({ event }) => ({ recordingId: event.recordingId })) },
+        ],
+        importFailed: 'idle',
+        importCancelled: 'idle',
+      },
+    },
     transcribing: {
       on: {
-        transcribed: 'done',
-        cancelled: 'done',
-        notTranscribed: {
-          target: 'done',
-          actions: assign({ transcriptError: ({ event }) => event.code }),
-        },
+        transcribed: [
+          { guard: ({ context }) => context.compressPending, target: 'compressing' },
+          { target: 'done' },
+        ],
+        // CANCEL ends what is left of an import too: no compact copy.
+        cancelled: { target: 'done', actions: assign({ compressPending: false }) },
+        notTranscribed: [
+          {
+            guard: ({ context }) => context.compressPending,
+            target: 'compressing',
+            actions: assign({ transcriptError: ({ event }) => event.code }),
+          },
+          {
+            target: 'done',
+            actions: assign({ transcriptError: ({ event }) => event.code }),
+          },
+        ],
+      },
+    },
+    compressing: {
+      on: {
+        compressionEnded: { target: 'done', actions: assign({ compressPending: false }) },
       },
     },
     done: {
       on: {
         newRecording: 'idle',
         openRecording: { target: 'done', actions: openRecording },
+        importStarted: { target: 'importing', actions: importStarted },
         openSettings: {
           target: 'settings',
           actions: { type: 'rememberView', params: { view: 'done' } },
         },
       },
     },
-    error: { on: { back: 'idle', newRecording: 'idle' } },
+    error: {
+      on: {
+        back: 'idle',
+        newRecording: 'idle',
+        importStarted: { target: 'importing', actions: importStarted },
+      },
+    },
     settings: {
       on: {
         openRecording: { target: 'done', actions: openRecording },
+        importStarted: { target: 'importing', actions: importStarted },
         back: [
           { guard: ({ context }) => context.returnTo === 'sourceSelect', target: 'sourceSelect' },
           { guard: ({ context }) => context.returnTo === 'done', target: 'done' },

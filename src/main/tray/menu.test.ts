@@ -86,6 +86,19 @@ describe('tray menu', () => {
     expect(a.startStop).toHaveBeenCalled()
   })
 
+  it('importing and compressing: Start off, nothing records while a copy is compacted', () => {
+    for (const state of ['importing', 'compressing'] as const) {
+      const items = buildTrayMenu(
+        { state, hotkeys, recent: [], hasLastTranscript: true },
+        translator('en').t,
+        actions(),
+      )
+      expect(items[0]?.label, state).toBe('Start recording')
+      expect(items[0]?.enabled, state).toBe(false)
+      expect(items.find((item) => item.label === 'Settings…')?.enabled, state).toBe(false)
+    }
+  })
+
   it('speaks Portuguese', () => {
     const t = translator('pt-BR').t
     const items = buildTrayMenu(
@@ -110,6 +123,9 @@ describe('tray icon state', () => {
     expect(trayIconState('recording', false)).toBe('recording')
     expect(trayIconState('paused', true)).toBe('recording')
     expect(trayIconState('transcribing', false)).toBe('transcribing')
+    // The import of a video and its compact copy show the arc of work too (DESIGN_SPEC 5).
+    expect(trayIconState('importing', true)).toBe('transcribing')
+    expect(trayIconState('compressing', false)).toBe('transcribing')
   })
   it('blinks at 1.6 s, spins at 4 fps, stays still with reduced motion or paused', () => {
     expect(iconAnimation('recording', { paused: false, reducedMotion: false })).toEqual({
