@@ -18,7 +18,8 @@ vi.mock('../../modules/video-import', () => ({
   getVideoImportController: () => (module.ready ? controller : undefined),
 }))
 
-const { default: handlers, importDialogOptions } = await import('./video-import')
+const { default: handlers } = await import('./video-import')
+const { importDialogOptions } = await import('../../import/dialog')
 type Handler = (
   payload: undefined,
   ctx: { senderId: number; channel: string; senderUrl: string },

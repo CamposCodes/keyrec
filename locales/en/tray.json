@@ -3,7 +3,9 @@
     "idle": "KEYREC",
     "recording": "KEYREC: recording",
     "paused": "KEYREC: paused",
-    "transcribing": "KEYREC: transcribing"
+    "transcribing": "KEYREC: transcribing",
+    "importing": "KEYREC: importing",
+    "compressing": "KEYREC: compacting"
   },
   "menu": {
     "start": "Start recording",
@@ -13,6 +15,7 @@
     "recent": "Recent",
     "noRecent": "No recordings yet",
     "openLast": "Open last transcript",
+    "importVideo": "Import video…",
     "settings": "Settings…",
     "resetPosition": "Reset window position",
     "quit": "Quit KEYREC"

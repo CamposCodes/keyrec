@@ -5,6 +5,8 @@ import en from '../../../locales/en/tray.json'
 import pt from '../../../locales/pt-BR/tray.json'
 import { buildTrayMenu, trayTooltip, type TrayMenuActions } from './menu'
 import { formatElapsed, iconAnimation, trayIconState } from './state'
+import { RECORDING_STATES } from '../../shared/machine/states'
+import { IMPORT_FROM } from '../import/controller'
 
 vi.mock('electron', () => ({}))
 
@@ -21,6 +23,7 @@ const actions = (): TrayMenuActions => ({
   pause: vi.fn(),
   openRecent: vi.fn(),
   openLast: vi.fn(),
+  importVideo: vi.fn(),
   settings: vi.fn(),
   resetPosition: vi.fn(),
   quit: vi.fn(),
@@ -47,7 +50,7 @@ describe('tray menu', () => {
     },
   )
 
-  it('idle: the five items of the spec, Pause off, recent 5', () => {
+  it('idle: the items of the spec, Pause off, recent 5', () => {
     const items = buildTrayMenu(
       { state: 'idle', hotkeys, recent: [{ id: 'r1', title: 'meeting' }], hasLastTranscript: true },
       translator('en').t,
@@ -59,6 +62,7 @@ describe('tray menu', () => {
       '-',
       'Recent',
       'Open last transcript',
+      'Import video…',
       'Settings…',
       'Reset window position',
       '-',
@@ -67,6 +71,7 @@ describe('tray menu', () => {
     expect(items[0]?.accelerator).toBe(hotkeys.startStop)
     expect(items[1]?.enabled).toBe(false)
     expect(items[5]?.enabled).toBe(true)
+    expect(items[6]?.enabled).toBe(true)
     expect((items[3]?.submenu as { label: string }[])[0]?.label).toBe('meeting')
   })
 
@@ -80,10 +85,27 @@ describe('tray menu', () => {
     expect(items[0]?.label).toBe('Stop recording')
     expect(items[1]?.enabled).toBe(true)
     expect(items[5]?.enabled).toBe(false)
+    expect(items[6]?.enabled).toBe(false)
     expect(items[4]?.enabled).toBe(false)
     expect(items[3]?.enabled).toBe(false)
     ;(items[0]?.click as () => void)()
     expect(a.startStop).toHaveBeenCalled()
+  })
+
+  it.each(RECORDING_STATES)('Import video… is on in %s only where an import can start', (state) => {
+    const a = actions()
+    const items = buildTrayMenu(
+      { state, hotkeys, recent: [], hasLastTranscript: false },
+      translator('en').t,
+      a,
+    )
+    const item = items.find((entry) => entry.id === 'import-video')
+    expect(item?.label).toBe('Import video…')
+    expect(item?.enabled).toBe(IMPORT_FROM.has(state))
+    // Right after "Open last transcript" (DESIGN_SPEC 5, spec v1.6.14).
+    expect(items[items.indexOf(item ?? {}) - 1]?.id).toBe('open-last')
+    ;(item?.click as () => void)()
+    expect(a.importVideo).toHaveBeenCalledOnce()
   })
 
   it('importing and compressing: Start off, nothing records while a copy is compacted', () => {
@@ -113,6 +135,9 @@ describe('tray menu', () => {
     )
     expect(items.at(-1)?.label).toBe('Sair do KEYREC')
     expect(trayTooltip('transcribing', t)).toBe('KEYREC: transcrevendo')
+    expect(trayTooltip('importing', t)).toBe('KEYREC: importando')
+    expect(trayTooltip('compressing', t)).toBe('KEYREC: compactando')
+    expect(items.find((item) => item.id === 'import-video')?.label).toBe('Importar vídeo…')
   })
 })
 
