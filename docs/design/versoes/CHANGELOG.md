@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v39 · 2026-12-14
+
+Spec v1.6.13: em Fontes, o título segue o Voltar, 12 px depois dele, e a seta fica a 2 px da palavra (ponto 7)
+
+Pasta: `versoes/v39/` · site offline: `versoes/v39/site/index.html`
+
 ## v38 · 2026-12-14
 
 Spec v1.6.12: busca sem anel no foco (teclado escurece o fundo), C aceso e parado após a abertura, barra da região como pílula do app com esc e DONE (pontos 14, 15 e 10)
