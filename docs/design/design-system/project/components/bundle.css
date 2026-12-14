@@ -183,6 +183,7 @@ button{font-family:var(--font-ui)}
 .kc.red .led{display:none}
 .wordmark .kc.red .led,.cv .kc.red .led{display:block}
 .kc.red.lit,.kc.red.lit:hover:not(:disabled),[data-theme="dark"] .kc.red.lit{filter:brightness(1.35) saturate(1.4) drop-shadow(0 0 calc(var(--h)*.24) #ff2818) drop-shadow(0 0 calc(var(--h)*.55) rgba(255,40,24,.65));animation:kr-breathe var(--duration-pulse) ease-in-out infinite}
+.wordmark .kc.red.lit{animation:none}/* o c do wordmark no Idle: aceso e parado depois da abertura, sem kr-breathe (2026-12-14, ponto 15); piscar é só a pílula gravando */
 @keyframes kr-breathe{50%{filter:brightness(1) saturate(1.1) drop-shadow(0 0 3px rgba(255,40,24,.7)) drop-shadow(0 0 7px rgba(255,40,24,.3))}}
 .pill .timer.paused{animation:kr-blink var(--duration-pulse) ease-in-out infinite}
 @keyframes kr-blink{50%{opacity:.35}}

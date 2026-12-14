@@ -1,6 +1,6 @@
 <!--
   Idle (UI-06, DESIGN_SPEC 4.1, Jornada 05 v21): 360×236. Header with the compact Wordmark (no
-  tagline) and its opening (once per launch; then the C stays lit and breathing), ⚙ and ✕ 8px apart. The source summary is a light line, not a well: the icon of the
+  tagline) and its opening (once per launch; then the C stays lit and still), ⚙ and ✕ 8px apart. The source summary is a light line, not a well: the icon of the
   source kind (monitor, app-window, scan), "Kind · Name" and a chevron; it opens Sources. The MIC
   and SYS rows: label and device on the left, the pin beside its meter on the right. Footer:
   "Start recording" over the hotkey on the left, REC (lg red cap) at the right edge, where the

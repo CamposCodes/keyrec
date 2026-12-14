@@ -118,8 +118,9 @@ def wordmark(tag=False, led='off'):
     """K E Y R E C (docs/design/MARCA.md): só o c é colorido, as outras teclas são neutras.
     Regra do LED (v1.6): o LED do c só existe enquanto algo está sendo GRAVADO.
     led: 'off' (padrão: repouso, app aberto, materiais; tecla vermelha SEM LED) · 'blink' (gravando) ·
-    'lit' (cabeçalho do Idle depois da abertura, 2026-12-09: o c inteiro aceso, .kc.red.lit com o kr-breathe da
-    pílula; MARCA §6, DESIGN_SPEC 2.8 e 4.1; fonte da animação: docs/design/motion/abertura/abertura-idle.html).
+    'lit' (cabeçalho do Idle depois da abertura, 2026-12-09: o c inteiro aceso, .kc.red.lit; desde 2026-12-14,
+    ponto 15, aceso e PARADO, sem o kr-breathe da pílula (bundle.css: .wordmark .kc.red.lit); MARCA §6,
+    DESIGN_SPEC 2.8 e 4.1; fonte da animação: docs/design/motion/abertura/abertura-idle.html).
     Telas do app (todas, também Permissões e primeiro modelo, v21): só o compacto do cabeçalho,
     sem tagline, com teclas de 20 px. tag=True (wordmark completo com a tagline) fica para
     material de marca e marketing; nenhuma tela do app o usa."""
