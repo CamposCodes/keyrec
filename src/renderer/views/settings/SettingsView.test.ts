@@ -130,7 +130,13 @@ describe('SettingsView', () => {
       'base',
       'small',
     ])
-    expect(wrapper.get('[data-testid="output-dir"]').text()).toBe('/Users/ana/Movies/KEYREC')
+    // The folder in its well: the name first, the folder above it as the detail, the whole path
+    // on hover (DESIGN_SPEC 4.8, point 12).
+    expect(wrapper.get('[data-testid="output-dir-name"]').text()).toBe('KEYREC')
+    expect(wrapper.get('[data-testid="output-dir-parent"]').text()).toBe('/Users/ana/Movies')
+    expect(wrapper.get('[data-testid="output-dir"]').attributes('title')).toBe(
+      '/Users/ana/Movies/KEYREC',
+    )
   })
 
   it('writes each change at once: pins, the inverted pop-up switch and the model', async () => {
@@ -144,22 +150,35 @@ describe('SettingsView', () => {
     expect(set).toHaveBeenLastCalledWith({ transcription: { model: 'tiny' } })
   })
 
-  it('picks the file format and the quality of the capture', async () => {
+  it('picks the file format and the quality of the capture with latched keycaps (point 12)', async () => {
     const { wrapper, set } = setup()
     await flushPromises()
-    const select = (name: string) => {
-      const found = wrapper
-        .findAllComponents(Select)
-        .find((c) => c.attributes('data-setting') === name)
-      if (!found) throw new Error(`no ${name} select`)
-      return found
-    }
-    expect((select('format').props() as { modelValue: unknown }).modelValue).toBe('webm')
-    expect((select('quality').props() as { modelValue: unknown }).modelValue).toBe('high')
-    select('format').vm.$emit('update:modelValue', 'mp4')
+    const group = (name: string) => wrapper.get(`[data-setting="${name}"]`)
+    const caps = (name: string) => group(name).findAll('[role="radio"]')
+    const chosen = (name: string) =>
+      caps(name)
+        .filter((cap) => cap.attributes('aria-checked') === 'true')
+        .map((cap) => cap.attributes('data-value'))
+
+    expect(group('format').attributes('role')).toBe('radiogroup')
+    expect(group('format').attributes('aria-label')).toBe('File format')
+    expect(caps('format').map((cap) => cap.text())).toEqual(['WebM', 'MP4'])
+    expect(caps('quality').map((cap) => cap.text())).toEqual(['High', 'Medium', 'Low'])
+    expect(chosen('format')).toEqual(['webm'])
+    expect(chosen('quality')).toEqual(['high'])
+    // No select is left in the section.
+    expect(
+      wrapper.findAllComponents(Select).map((select) => select.attributes('data-setting')),
+    ).not.toContain('format')
+
+    await group('format').get('[data-value="mp4"]').trigger('click')
     expect(set).toHaveBeenLastCalledWith({ capture: { format: 'mp4' } })
-    select('quality').vm.$emit('update:modelValue', 'low')
+    await group('quality').get('[data-value="low"]').trigger('click')
     expect(set).toHaveBeenLastCalledWith({ capture: { quality: 'low' } })
+    // The cap already chosen writes nothing.
+    const calls = set.mock.calls.length
+    await group('quality').get('[data-value="low"]').trigger('click')
+    expect(set.mock.calls.length).toBe(calls)
   })
 
   it('hides Launch at login on Linux', async () => {
@@ -281,7 +300,8 @@ describe('SettingsView', () => {
     await wrapper.get('[data-testid="output-change"]').trigger('click')
     await flushPromises()
     expect(fake.keyrec.paths.chooseOutputDir).toHaveBeenCalledWith()
-    expect(wrapper.get('[data-testid="output-dir"]').text()).toBe('/Volumes/Work/KEYREC')
+    expect(wrapper.get('[data-testid="output-dir-name"]').text()).toBe('KEYREC')
+    expect(wrapper.get('[data-testid="output-dir-parent"]').text()).toBe('/Volumes/Work')
   })
 
   it('opens the library and about panels and comes back', async () => {
