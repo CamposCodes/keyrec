@@ -53,6 +53,8 @@ for (const theme of ['light', 'dark'] as const) {
         window.keyrec.settings.set({
           general: { countdownSec: 3 },
           transcription: { enabled: false, model: 'tiny-q5_1' },
+          // The ⋯ is the compact pill's: the controls are kept open by default (point 18).
+          pill: { controls: 'compact' },
         }),
       )
       await popup.getByRole('button', { name: 'Start recording' }).click()

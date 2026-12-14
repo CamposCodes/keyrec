@@ -26,6 +26,7 @@ export const GLOBAL_HOTKEY_ACTIONS: readonly HotkeyAction[] = HOTKEY_ACTIONS
 /**
  * How the pill shows its secondary controls (DESIGN_SPEC 4.4, `pill.controls`, 2026-12-06):
  * `compact` keeps them in the ⋯ menu, `expanded` ("Keep controls open") puts them in the pill's row.
+ * `expanded` is the default since 2026-12-14 (point 18).
  */
 export const PILL_CONTROLS = ['compact', 'expanded'] as const
 export type PillControls = (typeof PILL_CONTROLS)[number]

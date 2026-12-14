@@ -414,8 +414,17 @@ export interface HarnessOptions {
   readonly host?: PlatformHost
   readonly packaged?: boolean
   readonly displays?: Display[]
-  /** Settings that differ from the defaults. */
+  /**
+   * Settings that differ from the defaults. The harness's pill is compact (280×48, the pill most of
+   * the window rules are written for) unless `settings.pill` says otherwise or `newInstallation` is
+   * set.
+   */
   readonly settings?: SettingsPatch
+  /**
+   * Starts from the settings of a new installation, with no file at all: the pill then opens with
+   * its controls kept open (392×48, `pill.controls` defaults to `expanded` since point 18).
+   */
+  readonly newInstallation?: boolean
   readonly dark?: boolean
   readonly reducedMotion?: boolean
   /** The errors that `loadURL` of the first window the manager makes rejects with, in order. */
@@ -450,7 +459,9 @@ export function createHarness(options: HarnessOptions = {}): Harness {
   const clock = new ManualClock()
   const screen = new FakeScreen(options.displays ?? [PRIMARY])
   const settings = createMemorySettingsService(
-    options.settings === undefined ? {} : { settings: options.settings },
+    options.newInstallation === true
+      ? {}
+      : { settings: { pill: { controls: 'compact' }, ...options.settings } },
   )
   const log = createMemoryLogger('popup')
   const windows: FakeWindow[] = []

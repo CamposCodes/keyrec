@@ -16,6 +16,11 @@ import { expect, test } from './fixtures/app'
 import { fault } from './fixtures/faults'
 import { startRecording, useVideos, WIN } from './recording/helpers'
 
+/** The pill's controls collapsed (`pill.controls`), as this spec is written for the 280 pill. */
+const COMPACT_PILL = { pill: { controls: 'compact' } } as const
+
+test.use({ settingsFile: COMPACT_PILL })
+
 // The pop-up window (UI-05) in the real app: its bounds in every state, where a panel and the pill
 // go, what blur does, where the pill remembers to open, the missing application menu, and the load of
 // its page.
@@ -35,6 +40,9 @@ import { startRecording, useVideos, WIN } from './recording/helpers'
 //
 // The pill at the bottom edge (`window.pillEdge`) starts the app on a settings file that says so, and
 // its last test records for real, so that the page draws the ⋯ menu and a toast above the pill.
+//
+// The pill here is the compact one (280×48, with the ⋯ menu): every launch starts on a settings file
+// that collapses its controls, which are kept open by default since point 18 (2026-12-14).
 //
 // KEYREC_LOAD_TEST=1 also runs the last test, which starts the app on a machine that is kept busy.
 
@@ -281,7 +289,7 @@ function contentProtected(app: ElectronApplication): Promise<boolean> {
 async function pillAtTheBottom(userDataDir: string): Promise<void> {
   await writeFile(
     join(userDataDir, 'config.json'),
-    JSON.stringify({ schemaVersion: 1, window: { pillEdge: 'bottom' } }, null, 2),
+    JSON.stringify({ schemaVersion: 1, ...COMPACT_PILL, window: { pillEdge: 'bottom' } }, null, 2),
   )
 }
 

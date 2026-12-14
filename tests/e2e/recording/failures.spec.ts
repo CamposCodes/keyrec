@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
+import { PILL_OPEN_WIDTH } from '../../../src/main/windows/sizes'
 import { appDir, launchEnv } from '../fixtures/build'
 import { expect, test } from '../fixtures/app'
 import { fault } from '../fixtures/faults'
@@ -73,17 +74,20 @@ test.describe('recording faults', () => {
       .poll(warnings, { timeout: 15_000 })
       .toContainEqual(expect.objectContaining({ kind: 'micDisconnected' }))
     // The warning shows right under the pill (Jornada 12), with the struck microphone, as wide as the
-    // pill (DESIGN_SPEC 3.7): the pill's window grows down while it is there. A warning stays until
-    // its ✕ is used, and then the window goes back to 280x48.
+    // pill (DESIGN_SPEC 3.7; 392, the pill's controls are kept open by default since point 18): the
+    // pill's window grows down while it is there. A warning stays until its ✕ is used, and then the
+    // window goes back to 392x48.
     const toast = popup.locator('.kr-toast-host--pill .kr-toast', {
       hasText: 'Microphone disconnected',
     })
     await expect(toast).toBeVisible()
     await expect(toast.locator('svg.kr-toast__icon')).toHaveAttribute('data-icon', 'mic-off')
     await expect.poll(async () => (await popupSize(app))?.height ?? 0).toBeGreaterThan(48 + 12)
-    expect((await popupSize(app))?.width).toBe(280)
+    expect((await popupSize(app))?.width).toBe(PILL_OPEN_WIDTH)
     await toast.getByRole('button', { name: 'Dismiss' }).click()
-    await expect.poll(() => popupSize(app), { timeout: 10_000 }).toEqual({ width: 280, height: 48 })
+    await expect
+      .poll(() => popupSize(app), { timeout: 10_000 })
+      .toEqual({ width: PILL_OPEN_WIDTH, height: 48 })
     // Still recording, and still writing, after the microphone went away.
     const bytes = async () => (await manifests(workDir))[0]?.data.bytes ?? 0
     const before = await bytes()

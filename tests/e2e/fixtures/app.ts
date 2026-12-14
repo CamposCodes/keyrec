@@ -5,7 +5,7 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test'
-import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { AppSession, Run, findPopup, type TestConfig } from './launch'
@@ -28,6 +28,8 @@ import { createStubs, type Stubs } from './stubs'
 //   userDataDir   a profile of this test's own, in the OS temp folder. A test that fails keeps a copy
 //                 (without the Chromium caches) in its output folder, with the logs, the settings
 //                 file and the library database.
+//   settingsFile  an option: the settings file (`<userData>/config.json`, without its schemaVersion)
+//                 that the first launch reads. None by default: the settings of a new installation.
 //   testConfig    an option: what the test seams do (src/main/testing/config.ts). Every seam is on
 //                 with its defaults unless the config says `false`. Replaced as a whole by
 //                 `test.use`, not merged with the one of an outer `describe`.
@@ -88,6 +90,8 @@ interface TestFixtures {
 
 interface TestOptions {
   testConfig: TestConfig
+  /** The settings file the first launch reads (version 1, `schemaVersion` added), or none. */
+  settingsFile: Record<string, unknown> | undefined
 }
 
 /** What a failed test does not need in its copy of the profile: Chromium's caches. */
@@ -139,6 +143,7 @@ function withModelServer(url: string): (config: TestConfig) => TestConfig {
 
 export const test = base.extend<TestFixtures & TestOptions>({
   testConfig: [{}, { option: true }],
+  settingsFile: [undefined, { option: true }],
 
   // Playwright wants a destructuring pattern as the first parameter, even an empty one.
   // eslint-disable-next-line no-empty-pattern
@@ -160,9 +165,15 @@ export const test = base.extend<TestFixtures & TestOptions>({
     }
   },
 
-  userDataDir: async ({ workDir }, use) => {
+  userDataDir: async ({ workDir, settingsFile }, use) => {
     const dir = join(workDir, 'user-data')
     await mkdir(dir)
+    if (settingsFile !== undefined) {
+      await writeFile(
+        join(dir, 'config.json'),
+        JSON.stringify({ schemaVersion: 1, ...settingsFile }, null, 2),
+      )
+    }
     await use(dir)
   },
 
