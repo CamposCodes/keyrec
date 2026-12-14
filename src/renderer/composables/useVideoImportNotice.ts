@@ -1,5 +1,5 @@
 import { getCurrentInstance, onBeforeUnmount } from 'vue'
-import { isErrorCode } from '../../shared/errors'
+import type { ErrorCode } from '../../shared/errors-core'
 import type { ImportEnded } from '../../shared/ipc/video-import'
 import { useToasts } from '../components/composite/useToasts'
 import { useFormat, useT } from '../i18n'
@@ -26,8 +26,8 @@ export function useVideoImportNotice(
   const format = useFormat()
   const { show } = useToasts()
 
-  const reason = (code: string): string | undefined =>
-    isErrorCode(code) ? t(`errors.${code}`) : undefined
+  // From errors-core, not errors: the renderer bundle must not pull zod in (no `new Function`).
+  const reason = (code: ErrorCode): string => t(`errors.${code}`)
 
   const notify = (ended: ImportEnded): void => {
     switch (ended.outcome) {
@@ -39,25 +39,22 @@ export function useVideoImportNotice(
                 free: format.bytes(ended.freeBytes),
               })
             : undefined
-        const message = disk ?? reason(ended.code)
         show({
           tone: 'danger',
           title: t('views.import.refusedTitle'),
-          ...(message === undefined ? {} : { message }),
+          message: disk ?? reason(ended.code),
           close: true,
         })
         return
       }
-      case 'failed': {
-        const message = reason(ended.code)
+      case 'failed':
         show({
           tone: 'danger',
           title: t('views.import.failedTitle'),
-          ...(message === undefined ? {} : { message }),
+          message: reason(ended.code),
           close: true,
         })
         return
-      }
       case 'cancelled':
         show({ tone: 'info', title: t('views.import.cancelled') })
         return
