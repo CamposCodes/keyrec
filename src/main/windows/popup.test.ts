@@ -988,6 +988,67 @@ describe('the toasts under the pill (Jornada 12)', () => {
     expect(h.window.bounds).toEqual(bounds(820, 12, 280, 48))
   })
 
+  // Point 5 (2026-12-13): Windows keeps a shape in physical pixels, scaled as it is set. A shape set on
+  // a 125% display and kept on a 100% one cut the panel's alert in two, so a move to a display of
+  // another scale sends the same rectangles again.
+  describe('on displays of different scales', () => {
+    const SCALED = display(
+      1,
+      { x: 0, y: 0, width: 1920, height: 1080 },
+      { x: 0, y: 0, width: 1920, height: 1040 },
+      1.25,
+    )
+
+    it('shapes again a hidden window that shows on a display of another scale', () => {
+      const h = createHarness({ displays: [SCALED, RIGHT] })
+      h.manager.setState('idle')
+      h.startReady()
+      // The recovery alert of a start: its room opens before the window shows, on display 1.
+      h.manager.setPillSpace(toasts(70))
+      expect(h.window.callsLike('setShape')).toEqual(['setShape:360x236@0,0,328x72@16,248'])
+
+      h.screen.cursor = { x: 2000, y: 100 }
+      h.manager.show()
+
+      expect(h.window.bounds.x).toBeGreaterThanOrEqual(1920)
+      expect(h.window.callsLike('setShape')).toEqual([
+        'setShape:360x236@0,0,328x72@16,248',
+        'setShape:360x236@0,0,328x72@16,248',
+      ])
+    })
+
+    it('does not shape again a window that stays on displays of the same scale', () => {
+      const h = createHarness({ displays: [PRIMARY, RIGHT] })
+      h.manager.setState('idle')
+      h.startReady()
+      h.manager.setPillSpace(toasts(70))
+      h.screen.cursor = { x: 2000, y: 100 }
+      h.manager.show()
+
+      expect(h.window.callsLike('setShape')).toHaveLength(1)
+    })
+
+    it('shapes again a pill with its menu that a person drags to a display of another scale', () => {
+      const h = shownIn('recording', { displays: [SCALED, RIGHT] })
+      h.manager.setPillSpace({ menu: 96, toasts: 0 })
+      const shaped = h.window.callsLike('setShape')
+      expect(shaped).toHaveLength(1)
+
+      h.window.drag({ x: 2200, y: 100 })
+      h.clock.advance(MOVE_SETTLE_MS)
+
+      expect(h.window.callsLike('setShape')).toEqual([...shaped, ...shaped])
+    })
+
+    it('leaves a plain rectangle alone wherever it goes', () => {
+      const h = shownIn('recording', { displays: [SCALED, RIGHT] })
+      h.window.drag({ x: 2200, y: 100 })
+      h.clock.advance(MOVE_SETTLE_MS)
+
+      expect(h.window.callsLike('setShape')).toEqual([])
+    })
+  })
+
   it('grows a panel down for its alerts, 12px under it and 328 wide (DESIGN_SPEC 3.7)', () => {
     const h = shownIn('idle')
     const before = h.window.bounds

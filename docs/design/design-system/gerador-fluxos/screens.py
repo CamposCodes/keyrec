@@ -713,6 +713,19 @@ def _keys(h, key, label, combo, recording=False, warn=''):
     return (f'<div style="display:flex;align-items:center;gap:8px;min-height:36px"><span style="flex:1">{label}</span>{field}</div>{w}')
 
 
+# The five hotkey rows (36 px) and the 4 px gaps above them: what a collapsed HOTKEYS takes away (spec 4.8).
+HOTKEYS_ROWS_H = 5 * 36 + 5 * 4
+
+
+def _disclosure(label, open_):
+    """A section label that is a disclosure button (spec 4.8, 2026-12-13): the label at the left, the chevron of the
+    selects at the right, turned 180° when open."""
+    turn = 'transform:rotate(180deg);' if open_ else ''
+    return (f'<span class="kr-label" role="button" aria-expanded="{"true" if open_ else "false"}" '
+            f'style="display:flex;align-items:center;justify-content:space-between;min-height:16px">{label}'
+            f'{ic("down", f"width:14px;height:14px;color:var(--text-secondary);{turn}")}</span>')
+
+
 def _row(label, ctl, min_h=28):
     return (f'<div style="display:flex;align-items:center;gap:8px;min-height:{min_h}px">'
             f'<span style="flex:1;min-width:0">{label}</span>{ctl}</div>')
@@ -725,10 +738,17 @@ def _link_row(h, key, label, value):
 
 
 def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause='', translate=False, sel='base',
-             small='get', medium='dl', large='get', msgs=None, overlay='', warn_start='', os='mac'):
-    """view: 'top', 'bottom' (scrolled to the end) or an int scroll offset in px.
-    msgs: {model name: (caption, tone)} shown under a model row."""
+             small='get', medium='dl', large='get', msgs=None, overlay='', warn_start='', os='mac', keys_open=None):
+    """view: 'top', 'bottom' (scrolled to the end) or an int scroll offset in px, measured with HOTKEYS open.
+    msgs: {model name: (caption, tone)} shown under a model row.
+    keys_open: HOTKEYS is a disclosure that starts collapsed (2026-12-13, spec 4.8). None opens it when the card
+    is about a hotkey (a k_ marker, a hotkey being recorded or a warning), as the app opens it for a warning;
+    a collapsed section is HOTKEYS_ROWS_H shorter, and an int view moves up by as much, so what it shows stays put."""
     msgs = msgs or {}
+    if keys_open is None:
+        keys_open = rec_pause or bool(warn_pause or warn_start) or any(k.startswith('k_') for k in (h or {}))
+    if not keys_open and isinstance(view, int):
+        view = max(0, view - HOTKEYS_ROWS_H)
     back = f'<span style="display:flex;align-items:center;gap:2px;color:var(--text-secondary)">{ic("left")}Back</span>'
     back = hit(h, 'back', back, r=6, g=3, pos='t')
 
@@ -768,7 +788,7 @@ def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause=''
     # v21: 6 px entre as linhas de modelo, para as teclas GET não formarem uma peça contínua
     content = (f'<div style="display:flex;flex-direction:column;gap:6px"><span class="kr-label" style="margin-bottom:-2px">Model</span>{rows}</div>'
                f'<div style="{sec}">{_row("<span class=kr-label>Language</span>", lang)}{chk_row}</div>'
-               f'<div style="{sec}"><span class="kr-label">Hotkeys</span>{keys}</div>'
+               f'<div style="{sec}">{hit(h, "hotkeys", _disclosure("Hotkeys", keys_open), r=6, g=2, blk=True, pos="l")}{keys if keys_open else ""}</div>'
                f'<div style="{sec}"><span class="kr-label">Output</span>'
                f'{_row(folder_txt, change, 40)}'
                '<div style="display:flex;gap:16px;align-items:center">'

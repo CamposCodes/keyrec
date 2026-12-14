@@ -9,11 +9,16 @@
   github.com is the one external host the app may open (EXTERNAL_LINK_HOSTS of
   src/main/security/navigation.ts); the link is a target="_blank" anchor, which main's window-open
   handler hands to `shell.openExternal` after checking the host.
+
+  The header is a drag region, as in Settings (`kr-drag`, DESIGN_SPEC 4.8 and 5): Back and the link
+  stay clickable, the title and the empty space move the window.
 -->
 <script setup lang="ts">
 import { useT } from '../../i18n'
 import Icon from '../../components/composite/Icon.vue'
 import Wordmark from '../../components/keycap/Wordmark.vue'
+// The header is a drag region: its rules (.kr-drag) are the stylesheet of DragRegion.vue.
+import '../../components/primitives/DragRegion.vue'
 import type { Settings } from '../../../shared/settingsSchema'
 import { version } from '../../../../package.json'
 import '../../features/transcription/messages'
@@ -32,7 +37,7 @@ const t = useT()
 
 <template>
   <section class="kr-about" data-testid="about-panel">
-    <header class="kr-settings__header">
+    <header class="kr-settings__header kr-drag">
       <button type="button" class="kr-back" @click="emit('back')">
         <Icon name="chevron-left" />{{ t('settings.back') }}
       </button>

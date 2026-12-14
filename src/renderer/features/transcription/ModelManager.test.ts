@@ -1,5 +1,8 @@
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type DOMWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { parseRules } from '../../styles/cssTokens.testkit'
+import { styleOf } from '../../components/primitives/primitives.testkit'
+import modelManagerSfc from './ModelManager.vue?raw'
 import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
 import { createContractKeyrec } from '../../../../tests/component/helpers/fakeKeyrec'
 import type { ModelInfo } from '../../../shared/transcription/types'
@@ -39,6 +42,24 @@ function setup(selected = 'base') {
   const fake = createContractKeyrec({ models: { list: () => Promise.resolve(list) } })
   const mounted = mountWithApp(ModelManager, { keyrec: fake, props: { modelValue: selected } })
   return { ...mounted, fake }
+}
+
+/** The legend a cap shows, and the one it only reserves room for (the other cap's). */
+function legends(cap: Pick<DOMWrapper<Element>, 'get'>): { shown: string; spacer: string } {
+  const legend = cap.get('.kr-model__legend')
+  const spacer = legend.get('.kr-model__legend-spacer')
+  const shown = legend.findAll('span').find((span) => !span.classes('kr-model__legend-spacer'))
+  return { shown: shown?.text() ?? '', spacer: spacer.text() }
+}
+
+/** What the stylesheet of ModelManager.vue declares for one selector (no @media). */
+function declared(selector: string): ReadonlyMap<string, string> {
+  const merged = new Map<string, string>()
+  for (const rule of parseRules(styleOf(modelManagerSfc))) {
+    if (rule.media.length === 0 && rule.selectors.includes(selector))
+      for (const [name, value] of rule.declarations) merged.set(name, value)
+  }
+  return merged
 }
 
 function at(index: number): ModelInfo {
@@ -109,7 +130,7 @@ describe('ModelManager', () => {
           'keycap--static',
         ]),
       )
-      expect(cap.text()).toBe('OK')
+      expect(legends(cap)).toEqual({ shown: 'OK', spacer: 'Get' })
     }
     // The GET cap it replaces has the same size: sm wide.
     expect(wrapper.get('[data-model="small"] .keycap').classes()).toEqual(
@@ -120,6 +141,52 @@ describe('ModelManager', () => {
     expect(wrapper.find('[data-model="base"] .kr-model__delete').exists()).toBe(false)
     expect(wrapper.get('[data-model="tiny"] .kr-model__ok').classes()).toContain('has-delete')
     expect(wrapper.find('.kr-model__check').exists()).toBe(false)
+  })
+
+  it('lines up the cap column: OK and GET reserve the same two legends, in every language', async () => {
+    for (const locale of ['en', 'pt-BR'] as const) {
+      const fake = createContractKeyrec({ models: { list: () => Promise.resolve(list) } })
+      const { wrapper } = mountWithApp(ModelManager, {
+        keyrec: fake,
+        locale,
+        props: { modelValue: 'base' },
+      })
+      await flushPromises()
+      const [ok, get] = locale === 'en' ? ['OK', 'Get'] : ['OK', 'Baixar']
+      // OK (tiny, base) and GET (small) and the GET of a failed download (large-v3).
+      expect(legends(wrapper.get('[data-model="tiny"] .keycap'))).toEqual({
+        shown: ok,
+        spacer: get,
+      })
+      expect(legends(wrapper.get('[data-model="small"] .keycap'))).toEqual({
+        shown: get,
+        spacer: ok,
+      })
+      expect(legends(wrapper.get('[data-model="large-v3"] .keycap'))).toEqual({
+        shown: get,
+        spacer: ok,
+      })
+      // The spacer is hidden from assistive tech: the cap's name stays the GET label.
+      expect(
+        wrapper.get('[data-model="small"] .kr-model__legend-spacer').attributes('aria-hidden'),
+      ).toBe('true')
+      expect(wrapper.get('[data-model="small"] .keycap').attributes('aria-label')).toContain(
+        'small',
+      )
+      wrapper.unmount()
+    }
+  })
+
+  it('stacks both legends, and the OK and its delete ✕, in one grid cell (DESIGN_SPEC 4.8)', () => {
+    expect(declared('.kr-model__legend').get('display')).toBe('inline-grid')
+    expect(declared('.kr-model__legend > *').get('grid-area')).toBe('1 / 1')
+    expect(declared('.kr-model__legend-spacer').get('visibility')).toBe('hidden')
+    expect(declared('.kr-model__tail').get('display')).toBe('grid')
+    expect(declared('.kr-model__tail').get('justify-items')).toBe('end')
+    expect(declared('.kr-model__tail > *').get('grid-area')).toBe('1 / 1')
+    expect(declared('.kr-model__delete').get('justify-self')).toBe('center')
+    // On hover the OK is hidden, not removed, so the slot keeps its width.
+    expect(declared('.kr-model:hover .kr-model__ok.has-delete').get('visibility')).toBe('hidden')
   })
 
   it('downloads, cancels, deletes and selects through the bridge', async () => {
@@ -152,7 +219,7 @@ describe('ModelManager', () => {
     await flushPromises()
     expect(wrapper.get('[data-model="medium"]').attributes('data-state')).toBe('ok')
     // The finished download turns into the OK cap in the place of the bar.
-    expect(wrapper.get('[data-model="medium"] .keycap--green-glass').text()).toBe('OK')
+    expect(legends(wrapper.get('[data-model="medium"] .keycap--green-glass')).shown).toBe('OK')
     expect(wrapper.find('[data-model="medium"] .kr-model__progress').exists()).toBe(false)
   })
 })

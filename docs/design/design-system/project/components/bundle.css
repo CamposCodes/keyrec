@@ -151,6 +151,8 @@ body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:
 .kc.amber,[data-theme="dark"] .kc.amber{--cap:var(--kc-amber);--ink:#231600}
 /* OK (2026-12-08): a state, not an action (a downloaded model). Same size as GET (kc sm). Dark ink #0B2205: 6.5:1 on
    the mean of the dish (#73B12F), 5.5:1 on the raw pixels; the halo clears the switch mount seen through the glass */
+/* model rows (spec 4.8, 2026-12-13): OK and GET are one width, so the column of caps lines up */
+.model .kc.sm{min-width:48px}
 .kc.greenglass,[data-theme="dark"] .kc.greenglass{--cap:var(--kc-greenglass);--ink:#0b2205;cursor:default;pointer-events:none}
 .kc.greenglass>span{text-shadow:0 0 2px #73b12f,0 0 4px #73b12f,0 0 5px #73b12f}
 [data-theme="dark"] .kc.greenglass{--glow:rgba(155,225,93,.4)}
@@ -310,7 +312,7 @@ button{font-family:var(--font-ui)}
 @media (hover:hover) and (pointer:fine){.lk:hover{color:var(--text-primary)}}
 .well .lk{margin:0}
 .toast .hint{display:inline-flex;align-items:center;gap:6px;font:400 11px/14px var(--font-ui);color:var(--text-secondary)}
-.kc.mini{--h:20px;min-width:30px;padding:0 6px calc(var(--h)*.22);font-size:9px;font-weight:400;letter-spacing:.04em;cursor:default;pointer-events:none}
+.kc.mini{--h:24px;min-width:36px;padding:0 7px calc(var(--h)*.22);font-size:10px;font-weight:400;letter-spacing:.04em;cursor:default;pointer-events:none}
 /* segurar para apagar (Jornada 11): a face enche de baixo para cima em 600 ms, linear; soltar antes volta em 200 ms */
 .kc.hold .fill{position:absolute;z-index:0;inset:5% 8% 22% 8%;border-radius:calc(var(--h)*.18);pointer-events:none;
  background:color-mix(in srgb,var(--text-on-color) 34%,transparent);clip-path:inset(100% 0 0 0);transition:clip-path 200ms cubic-bezier(0.23,1,0.32,1)}
