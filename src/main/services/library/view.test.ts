@@ -20,6 +20,9 @@ const recording: Recording = {
   sourceKind: 'screen',
   sourceLabel: 'Display 1',
   thumbPath: join(dir, 'thumb.jpg'),
+  compactPath: null,
+  compactSize: null,
+  audioPath: null,
   status: 'finalized',
   transcript: {
     recordingId: 'rec-001',
@@ -71,6 +74,31 @@ describe('toLibraryRecording', () => {
     expect(text).not.toContain('filePath')
     expect(text).not.toContain('thumbPath')
     expect(text).not.toContain('jsonPath')
+  })
+
+  it('sends no path of an imported video either: not of its compact copy or its WAV', () => {
+    const imported: Recording = {
+      ...recording,
+      filePath: join(dir, 'aula 3.mov'),
+      container: 'mov',
+      sourceKind: 'import',
+      sourceLabel: 'aula 3.mov',
+      compactPath: join(dir, 'aula 3-compact.webm'),
+      compactSize: 1_234_567,
+      audioPath: join(dir, 'audio-16k.wav'),
+    }
+    const view = toLibraryRecording(imported)
+    const text = JSON.stringify(view)
+
+    expect(text).not.toContain(dir)
+    expect(text).not.toContain('compact')
+    expect(text).not.toContain('audio-16k')
+    expect(view).toMatchObject({
+      fileName: 'aula 3.mov',
+      sourceKind: 'import',
+      fileSize: 412_345_678,
+    })
+    expect(recordingSchema.safeParse(view).success).toBe(true)
   })
 
   it('makes something the strict schema of the contract accepts, with or without a transcript', () => {

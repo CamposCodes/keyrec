@@ -280,7 +280,7 @@ describe('what a response can carry', () => {
     expect(RECORDING_STATUSES).toEqual(['recording', 'finalized', 'missing', 'deleted'])
     expect(LIVE_RECORDING_STATUSES).toEqual(['recording', 'finalized', 'missing'])
     expect(AUDIO_TRACKS).toEqual(['mic', 'system'])
-    expect(SOURCE_KINDS).toEqual(['screen', 'window', 'region', 'audio'])
+    expect(SOURCE_KINDS).toEqual(['screen', 'window', 'region', 'audio', 'import'])
     expect(recordingSchema.safeParse({ ...recording, status: 'archived' }).success).toBe(false)
     // A deleted recording is a tombstone that stays in main: no response can carry one.
     expect(recordingSchema.safeParse({ ...recording, status: 'deleted' }).success).toBe(false)

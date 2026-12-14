@@ -278,13 +278,16 @@ export function finalPathOf(
 }
 
 // The types of file that KEYREC writes and a person may want to open from the library: the
-// recordings (video and audio), the transcripts and the thumbnail. `shell.openPath` runs whatever the
+// recordings (video and audio, and the imported videos: MOV and M4V too), the transcripts and the
+// thumbnail. `shell.openPath` runs whatever the
 // system associates with a file, so a script or a program is never one of them, even in the folder
 // that KEYREC manages.
 const OPENABLE_EXTENSIONS: ReadonlySet<string> = new Set([
   '.webm',
   '.mp4',
   '.mkv',
+  '.mov',
+  '.m4v',
   '.m4a',
   '.mp3',
   '.ogg',

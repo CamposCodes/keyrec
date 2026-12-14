@@ -489,6 +489,8 @@ describe('the names KEYREC writes', () => {
       '.webm',
       '.mp4',
       '.mkv',
+      '.mov',
+      '.m4v',
       '.wav',
       '.m4a',
       '.srt',

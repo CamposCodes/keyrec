@@ -72,6 +72,12 @@ export interface Recording {
   readonly sourceLabel: string | null
   /** Absolute path of the thumbnail. Never sent to a renderer. */
   readonly thumbPath: string | null
+  /** Absolute path of the compact WebM copy of an imported video, when one was made. Never sent to a renderer. */
+  readonly compactPath: string | null
+  /** Bytes of the compact copy, counted with the recording's. */
+  readonly compactSize: number | null
+  /** Absolute path of the 16 kHz WAV of the transcription, when one is registered. Never sent to a renderer. */
+  readonly audioPath: string | null
   readonly status: RecordingStatus
   readonly transcript: TranscriptInfo | null
 }
@@ -80,7 +86,7 @@ export interface RecordingPage {
   readonly items: readonly Recording[]
   /** Recordings that match the query, over all pages. */
   readonly total: number
-  /** Bytes of the files of the recordings that match the query, over all pages. */
+  /** Bytes of the files of the recordings that match the query, over all pages (compact copies included). */
   readonly totalBytes: number
 }
 
@@ -124,7 +130,7 @@ export interface LibraryInfo {
   /** Recordings that are not deleted. */
   readonly recordings: number
   readonly transcripts: number
-  /** Bytes of the files of the recordings that are not deleted. */
+  /** Bytes of the files of the recordings that are not deleted (compact copies included). */
   readonly totalFileBytes: number
 }
 
@@ -168,6 +174,9 @@ export const newRecordingSchema = z.object({
   sourceKind: sourceKindSchema.nullable().optional(),
   sourceLabel: optionalLabel,
   thumbPath: absolutePath.nullable().optional(),
+  compactPath: absolutePath.nullable().optional(),
+  compactSize: countSchema.nullable().optional(),
+  audioPath: absolutePath.nullable().optional(),
   /** Default: `finalized`. */
   status: liveStatusSchema.optional(),
 })
@@ -186,6 +195,9 @@ export const recordingPatchSchema = z.object({
   sourceKind: sourceKindSchema.nullable().optional(),
   sourceLabel: optionalLabel,
   thumbPath: absolutePath.nullable().optional(),
+  compactPath: absolutePath.nullable().optional(),
+  compactSize: countSchema.nullable().optional(),
+  audioPath: absolutePath.nullable().optional(),
   status: liveStatusSchema.optional(),
 })
 

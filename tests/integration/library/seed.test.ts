@@ -33,7 +33,7 @@ describe('the seeded library', () => {
     expect([count('finalized'), count('missing'), count('recording'), count('deleted')]).toEqual([
       16, 2, 1, 1,
     ])
-    expect(h.library.info()).toMatchObject({ schemaVersion: 1, recordings: 19, transcripts: 18 })
+    expect(h.library.info()).toMatchObject({ schemaVersion: 2, recordings: 19, transcripts: 18 })
     expect(h.library.listHistory()).toEqual([])
   })
 
@@ -140,6 +140,9 @@ describe('reading single recordings of the seed', () => {
       sourceKind: 'window',
       sourceLabel: 'Slides - lançamento.pptx',
       thumbPath: '/home/keyrec-test/Videos/KEYREC/2026-10/KEYREC_2026-10-07_12-00-00/thumb.jpg',
+      compactPath: null,
+      compactSize: null,
+      audioPath: null,
       status: 'finalized',
       transcript: {
         recordingId: id(7),
