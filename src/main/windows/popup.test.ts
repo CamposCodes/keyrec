@@ -1175,6 +1175,18 @@ describe('the controls kept open (DESIGN_SPEC 4.4, direction C, `pill.controls`)
     expect(h.window.bounds).toEqual(PILL_DEFAULT)
   })
 
+  it('opens a new installation with the controls kept open, 392x48 at the top centre (point 18)', () => {
+    const h = pill({ newInstallation: true })
+    expect(h.window.bounds).toEqual(bounds(764, 12, 392, 48))
+
+    // Collapsing it is remembered: the next recording starts compact.
+    h.settings.service.set({ pill: { controls: 'compact' } })
+    h.manager.setState('stopping')
+    h.manager.setState('recording')
+    expect(h.window.bounds).toEqual(PILL_DEFAULT)
+    expect(h.settings.store.content).toMatchObject({ pill: { controls: 'compact' } })
+  })
+
   it('starts the next recording as the last one ended', () => {
     const h = pill({ settings: { pill: { controls: 'expanded' } } })
     expect(h.window.bounds).toEqual(bounds(764, 12, 392, 48))

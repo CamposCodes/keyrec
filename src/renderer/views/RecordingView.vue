@@ -202,8 +202,8 @@ async function setExpanded(next: boolean): Promise<void> {
 function askDiscard(): void {
   if (discardToast !== undefined) return
   discardToast = show({
+    // No icon: a warning's amber light says it (DESIGN_SPEC 3.7, point 20).
     tone: 'warning',
-    icon: 'alert',
     title: t('capture.pill.discardTitle'),
     message: t('capture.pill.discardBody', { time: format.clock(elapsed.value) }),
     actionLabel: t('capture.pill.discardConfirm'),

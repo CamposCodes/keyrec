@@ -32,6 +32,8 @@ export interface UsePopupOptions {
   /** Make the pop-up at least as wide as its anchor, which is what the list of a select does. */
   readonly matchWidth?: boolean
   readonly onOutside?: (event: PointerEvent) => void
+  /** Runs after every placement (opening, resize, scroll), once the pop-up is where it shows. */
+  readonly onPlaced?: (popup: HTMLElement) => void
 }
 
 export interface UsePopup {
@@ -70,6 +72,7 @@ export function usePopup(options: UsePopupOptions): UsePopup {
     popup.scrollTop = scrolled
     popup.dataset.side = placement.side
     popup.dataset.align = placement.align
+    options.onPlaced?.(popup)
   }
 
   function onPointerDown(event: PointerEvent): void {

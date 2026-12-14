@@ -303,8 +303,10 @@ const COLORS: Record<Theme, Record<string, string>> = {
     secondary: 'rgb(94, 94, 99)',
     tertiary: 'rgb(138, 138, 143)',
     focus: 'rgb(47, 107, 255)',
-    // The highlighted entry of a menu or a list: focus with 28% of the dark ink (DESIGN_SPEC 3.6).
+    // The highlighted option of a list (Select): focus with 28% of the dark ink (DESIGN_SPEC 3.6).
     highlight: 'color(srgb 0.178824 0.348235 0.766118)',
+    // The highlighted entry of a menu: surface.sunken, the grey of a hovered row (3.6, 2026-12-14).
+    hover: 'rgba(0, 0, 0, 0.05)',
     success: 'rgb(52, 199, 89)',
     hairline: 'rgba(0, 0, 0, 0.08)',
   },
@@ -315,6 +317,7 @@ const COLORS: Record<Theme, Record<string, string>> = {
     tertiary: 'rgb(108, 108, 115)',
     focus: 'rgb(92, 139, 255)',
     highlight: 'color(srgb 0.305882 0.438588 0.766118)',
+    hover: 'rgba(255, 255, 255, 0.06)',
     success: 'rgb(48, 209, 88)',
     hairline: 'rgba(255, 255, 255, 0.08)',
   },
@@ -568,7 +571,7 @@ test.describe('Menu', () => {
   })
 
   for (const theme of THEMES) {
-    test(`${theme}: lights the entry that the keys are on with the highlight color, in white, one at a time`, async ({
+    test(`${theme}: lights the entry that the keys are on with the grey of a hovered row, in the text color, one at a time`, async ({
       gallery,
     }) => {
       const { page } = gallery
@@ -582,16 +585,18 @@ test.describe('Menu', () => {
       await page.keyboard.press('ArrowDown')
 
       await expect(items.nth(1)).toBeFocused()
-      expect(await css(items.nth(1), 'background-color')).toBe(COLORS[theme].highlight)
-      expect(await css(items.nth(1), 'color')).toBe(WHITE)
+      expect(await css(items.nth(1), 'background-color')).toBe(COLORS[theme].hover)
+      expect(await css(items.nth(1), 'color')).toBe(COLORS[theme].primary)
       for (const other of [0, 2, 3]) {
         expect(await css(items.nth(other), 'background-color'), `entry ${other}`).toBe(
           'rgba(0, 0, 0, 0)',
         )
       }
-      // The shortcut is white on the fill as well.
+      // The shortcut keeps text.secondary on the grey (2026-12-14: it was white on the blue).
       await page.keyboard.press('ArrowDown')
-      expect(await css(items.nth(2).locator('.kr-menu__shortcut'), 'color')).toBe(WHITE)
+      expect(await css(items.nth(2).locator('.kr-menu__shortcut'), 'color')).toBe(
+        COLORS[theme].secondary,
+      )
     })
   }
 
@@ -607,7 +612,7 @@ test.describe('Menu', () => {
     await items.nth(2).hover()
     await expect(items.nth(2)).toBeFocused()
     expect(await css(items.nth(1), 'background-color')).toBe('rgba(0, 0, 0, 0)')
-    expect(await css(items.nth(2), 'background-color')).toBe(COLORS.light.highlight)
+    expect(await css(items.nth(2), 'background-color')).toBe(COLORS.light.hover)
     // A disabled entry is not lit.
     await items.nth(3).hover()
     expect(await css(items.nth(3), 'background-color')).toBe('rgba(0, 0, 0, 0)')
@@ -651,7 +656,7 @@ test.describe('Menu', () => {
 
     const first = page.getByRole('menuitem', { name: 'Mute mic' })
     await expect(first).toBeFocused()
-    expect(await css(first, 'background-color')).toBe(COLORS.light.highlight)
+    expect(await css(first, 'background-color')).toBe(COLORS.light.hover)
     await page.keyboard.press('Escape')
     await expect(trigger).toBeFocused()
     expect(await trigger.evaluate((element) => element.matches(':focus-visible'))).toBe(true)
@@ -1078,9 +1083,19 @@ test.describe('Toast', () => {
         if (tone === 'info') expect(await css(light, 'box-shadow')).toBe('none')
         else expect(await css(light, 'box-shadow')).not.toBe('none')
         const icon = toast.locator('svg.kr-toast__icon')
+        if (tone === 'warning') {
+          // No triangle on a warning (point 20, 2026-12-14): the amber light says it, and the
+          // title starts right after the light, at 28.
+          await expect(icon).toHaveCount(0)
+          const title = await rect(toast.locator('.kr-toast__title'))
+          expect(title.x - box.x).toBeCloseTo(28, 0)
+          return
+        }
         expect((await rect(icon)).width).toBe(16)
         expect(await css(icon, 'color')).toBe(COLORS[theme].secondary)
         expect(await css(icon, 'margin-top')).toBe('1px')
+        const title = await rect(toast.locator('.kr-toast__title'))
+        expect(title.x - box.x).toBeCloseTo(52, 0)
       })
     }
 

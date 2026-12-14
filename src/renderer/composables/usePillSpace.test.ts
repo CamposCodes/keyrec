@@ -263,3 +263,16 @@ it('sends the latest height once the answer is in, not the first', async () => {
 
   expect(bridge.setPillSpace.mock.calls).toEqual([[ZERO], [{ menu: 0, toasts: 88 }]])
 })
+
+it('measures the menu without its opening scale: the layout height, not the scaled box (2026-12-14)', async () => {
+  const { bridge, menuScope } = mountSpace()
+  const scope = document.createElement('div')
+  // The first frame of the menu: scaled to 0.9, its box on screen is 108 of its 120px.
+  const menu = element({ value: 108 }, 'kr-menu')
+  Object.defineProperty(menu, 'offsetHeight', { configurable: true, value: 120 })
+  scope.append(menu)
+  menuScope.value = scope
+  await flushPromises()
+
+  expect(bridge.setPillSpace).toHaveBeenLastCalledWith({ menu: 120, toasts: 0 })
+})

@@ -723,6 +723,8 @@ describe('the pill menu (DESIGN_SPEC 4.4, Jornada 10)', () => {
       dialog: true,
       duration: 0,
     })
+    // No triangle: the warning's amber light says it (point 20).
+    expect(ask?.icon).toBeUndefined()
     // Asking again does not stack a second question.
     await pick(wrapper, 'Discard')
     expect(toasts.value).toHaveLength(1)
@@ -767,6 +769,16 @@ describe('the controls kept open (DESIGN_SPEC 4.4, direction C)', () => {
     ])
   })
 
+  it('opens with the controls kept open on the default settings (point 18)', async () => {
+    const { wrapper } = mountView(RecordingView, { state: 'recording' }, (fake) => {
+      fake.keyrec.settings.get.mockResolvedValue(DEFAULT_SETTINGS)
+    })
+    await flushPromises()
+    expect(wrapper.find('[role="group"][aria-label="More controls"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Collapse controls"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="More"]').exists()).toBe(false)
+  })
+
   it('mutes the system audio as a toggle, and disables Add marker while paused', async () => {
     const recording = mountView(RecordingView, { state: 'recording' }, expanded)
     await flushPromises()
@@ -786,7 +798,10 @@ describe('the controls kept open (DESIGN_SPEC 4.4, direction C)', () => {
   it('collapses back to the ⋯ with Collapse controls, not with Esc', async () => {
     const { wrapper, api } = mountView(RecordingView, { state: 'recording' }, (fake) => {
       expanded(fake)
-      fake.keyrec.settings.set.mockResolvedValue({ ...DEFAULT_SETTINGS })
+      fake.keyrec.settings.set.mockResolvedValue({
+        ...DEFAULT_SETTINGS,
+        pill: { controls: 'compact' },
+      })
     })
     await flushPromises()
     await wrapper.get('.kr-pill').trigger('keydown', { key: 'Escape' })

@@ -42,7 +42,7 @@
     "pillEdge": "bottom"
   },
   "pill": {
-    "controls": "expanded"
+    "controls": "compact"
   },
   "updates": {
     "channel": "beta",

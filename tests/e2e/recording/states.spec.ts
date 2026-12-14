@@ -12,6 +12,7 @@ import {
   popupWindow,
   snapshot,
   startRecording,
+  useCompactPill,
   useVideos,
   windows,
 } from './helpers'
@@ -320,7 +321,7 @@ test.describe('recording', () => {
     expect(await manifests(workDir)).toHaveLength(0)
   })
 
-  test('SM-12 the countdown ends in the 280x48 pill at the top centre', async ({
+  test('SM-12 the countdown ends in the pill at the top centre, 392x48 with its controls kept open by default (point 18)', async ({
     app,
     popup,
     machine,
@@ -328,7 +329,8 @@ test.describe('recording', () => {
     await startRecording(popup, machine)
     await expect
       .poll(async () => (await popupWindow(app, popup)).bounds)
-      .toMatchObject({ width: 280, height: 48 })
+      .toMatchObject({ width: 392, height: 48 })
+    await expect(popup.getByRole('button', { name: 'Collapse controls' })).toBeVisible()
     const { bounds } = await popupWindow(app, popup)
     const area = await app.evaluate(
       ({ screen }, b) => screen.getDisplayMatching(b).workArea,
@@ -343,6 +345,7 @@ test.describe('recording', () => {
     popup,
     machine,
   }) => {
+    await useCompactPill(popup)
     await startRecording(popup, machine)
     await expect.poll(() => popupSize(app)).toEqual({ width: 280, height: 48 })
     await popup.getByRole('button', { name: 'More', exact: true }).click()
@@ -382,6 +385,7 @@ test.describe('recording', () => {
     workDir,
     machine,
   }) => {
+    await useCompactPill(popup)
     await startRecording(popup, machine)
     // Driven by keyboard here (the menu button pattern); the test above uses the pointer.
     const more = popup.getByRole('button', { name: 'More', exact: true })

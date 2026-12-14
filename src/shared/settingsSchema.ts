@@ -32,7 +32,7 @@ export * from './settingsVocabulary'
 //   hotkeys        startStop, pause, marker, micMute, showHide
 //   storage        outputDir, retentionDays, maxLibraryGB
 //   window         positions (per display), pillEdge
-//   pill           controls (compact or expanded: "Keep controls open" of the pill, DESIGN_SPEC 4.4)
+//   pill           controls (expanded by default, or compact: "Keep controls open" of the pill, DESIGN_SPEC 4.4)
 //   updates        channel, autoDownload
 //
 // Every field has a default, written next to it. A file that lacks a field, or a whole group, loads
@@ -219,10 +219,12 @@ const windowShape = {
 const pillShape = {
   /**
    * "Keep controls open" of the pill's ⋯ (DESIGN_SPEC 4.4): `expanded` puts Mute system, Add marker
-   * and Discard… in the pill's row and widens it to 392. The next recording starts the way the last
-   * one ended; "Reset window position" does not change it. Settings has no control for it.
+   * and Discard… in the pill's row and widens it to 392. The pill starts expanded (point 18,
+   * 2026-12-14); the next recording starts the way the last one ended, so collapsing it is
+   * remembered. "Reset window position" does not change it. Settings has no control for it. Only the
+   * default changed, with no migration: a file that already says `compact` keeps it.
    */
-  controls: z.enum(PILL_CONTROLS).default('compact'),
+  controls: z.enum(PILL_CONTROLS).default('expanded'),
 }
 
 const updatesShape = {

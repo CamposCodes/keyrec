@@ -275,7 +275,7 @@ describe('repairSettings', () => {
       },
       storage: { outputDir: '/home/ana/KEYREC', retentionDays: null, maxLibraryGB: null },
       window: { positions: { '1': { x: 10, y: 20 } }, pillEdge: 'top' },
-      pill: { controls: 'compact' },
+      pill: { controls: 'expanded' },
       updates: { channel: 'beta', autoDownload: true },
     })
   })
