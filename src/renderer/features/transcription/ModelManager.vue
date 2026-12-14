@@ -8,6 +8,12 @@
   marks the chosen one, and the chosen row keeps its OK cap (DESIGN_SPEC 4.8). A downloaded model
   that is not chosen shows a delete ✕ in place of its OK on hover and on focus.
 
+  The cap column lines up (2026-12-13, DESIGN_SPEC 4.8): OK and GET are one size, in every row and
+  every language. A cap is as wide as its legend, and "ok" is narrower than "get" (much narrower
+  than "baixar"), so each cap holds both legends in one grid cell and hides the other one: every
+  cap is as wide as the wider legend, and the caps share both edges, not only the right one. The
+  delete ✕ is centred on the place of the OK, which stays there, hidden, to keep the width.
+
   OK is a state, not an action: there is nothing to do with a model that is already on disk (the row
   chooses it, the ✕ deletes it). So the cap is decorative (no button, no focus stop, no press) and
   the span around it names the state for assistive tech ("tiny downloaded", role img).
@@ -121,9 +127,14 @@ watch(
               role="img"
               :aria-label="t('transcription.models.downloadedLabel', { name: model.name })"
             >
-              <Keycap variant="green-glass" size="sm" wide decorative>{{
-                t('transcription.models.ok')
-              }}</Keycap>
+              <Keycap variant="green-glass" size="sm" wide decorative>
+                <span class="kr-model__legend">
+                  <span>{{ t('transcription.models.ok') }}</span>
+                  <span class="kr-model__legend-spacer" aria-hidden="true">{{
+                    t('transcription.models.get')
+                  }}</span>
+                </span>
+              </Keycap>
             </span>
             <IconButton
               v-if="model.name !== selected"
@@ -162,8 +173,14 @@ watch(
                   })
             "
             @click="store.download(model.name)"
-            >{{ t('transcription.models.get') }}</Keycap
           >
+            <span class="kr-model__legend">
+              <span>{{ t('transcription.models.get') }}</span>
+              <span class="kr-model__legend-spacer" aria-hidden="true">{{
+                t('transcription.models.ok')
+              }}</span>
+            </span>
+          </Keycap>
         </span>
       </div>
       <p v-if="errorText(model)" class="kr-model__error" role="status">
@@ -236,26 +253,40 @@ watch(
   white-space: nowrap;
 }
 .kr-model__tail {
-  display: flex;
-  justify-content: flex-end;
+  /* One grid cell: the OK cap and the delete ✕ that replaces it on hover lie on top of each other,
+     so the slot keeps the width of the cap and nothing in the row moves. */
+  display: grid;
+  justify-items: end;
   align-items: center;
-  /* The width of the OK cap (sm wide, min 48), so the delete ✕ that replaces it on hover moves
-     nothing in the row. */
-  min-inline-size: 48px;
+}
+.kr-model__tail > * {
+  grid-area: 1 / 1;
 }
 .kr-model__ok {
   display: flex;
 }
 .kr-model__delete {
   display: none;
+  justify-self: center;
 }
 .kr-model:hover .kr-model__ok.has-delete,
 .kr-model:focus-within .kr-model__ok.has-delete {
-  display: none;
+  visibility: hidden;
 }
 .kr-model:hover .kr-model__delete,
 .kr-model:focus-within .kr-model__delete {
   display: grid;
+}
+/* Both legends in one cell, the other one hidden: OK and GET take the width of the wider one. */
+.kr-model__legend {
+  display: inline-grid;
+  justify-items: center;
+}
+.kr-model__legend > * {
+  grid-area: 1 / 1;
+}
+.kr-model__legend-spacer {
+  visibility: hidden;
 }
 .kr-model__progress {
   display: flex;
