@@ -18,6 +18,7 @@ from kit import CSS as KIT_CSS  # noqa: E402
 import decisoes_fontes as DEC  # noqa: E402
 import decisoes_modelo as DEC_MODELO  # noqa: E402
 import decisoes_rodape as DEC_RODAPE  # noqa: E402
+import decisoes_saida as DEC_SAIDA  # noqa: E402  (ponto 12, 2026-12-13)
 # rodadas 1 e 2 da abertura (propostas_abertura.py e propostas_abertura2.py) saíram da página em 2026-12-09;
 # os arquivos ficam no disco como histórico. A abertura decidida em 2026-12-09 é PC.final() (fonte:
 # motion/abertura/abertura-idle.html); a G antiga, PC.section(), fica no arquivo sem renderizar. O filme
@@ -125,8 +126,8 @@ addEventListener('resize',fit);fit();
 
 def build():
     # a alavanca vem do próprio screens.toggle e do bundle.css (seção "pino: alavanca de lado V3")
-    cards = [PC.final(), CG.section(), flow_section(), DEC_RODAPE.section(), DEC.section(), DEC_MODELO.section()]
-    links = ['<a href="#abertura-escolhida"><b>Abertura</b></a>', '<a href="#contagem"><b>Contagem 3, 2, 1</b></a>', '<a href="#fluxo"><b>Ordem das telas</b></a>', '<a href="#decisoes-rodape"><b>Decidido: rodapé de Fontes</b></a>', '<a href="#decisoes"><b>Decisões em Fontes</b></a>', '<a href="#decisoes-modelo"><b>Decisão em Modelos</b></a>']
+    cards = [DEC_SAIDA.section(), PC.final(), CG.section(), flow_section(), DEC_RODAPE.section(), DEC.section(), DEC_MODELO.section()]
+    links = ['<a href="#decisoes-saida"><b>Em aberto: Output (ponto 12)</b></a>', '<a href="#abertura-escolhida"><b>Abertura</b></a>', '<a href="#contagem"><b>Contagem 3, 2, 1</b></a>', '<a href="#fluxo"><b>Ordem das telas</b></a>', '<a href="#decisoes-rodape"><b>Decidido: rodapé de Fontes</b></a>', '<a href="#decisoes"><b>Decisões em Fontes</b></a>', '<a href="#decisoes-modelo"><b>Decisão em Modelos</b></a>']
     for name in NAMES:
         fn, subtitle = J.CARDS[name]
         anchor = name.lower()
