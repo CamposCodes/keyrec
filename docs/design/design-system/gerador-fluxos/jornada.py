@@ -238,7 +238,7 @@ def j06_idle_avisos():
               'Aviso', items=[('D', 'RETRY (a tecla, azul)'), ('E', 'Record without mic (texto): grava só o áudio do sistema'), ('F', '✕ “Not now”: fecha sem gravar')])
     b += gap()
     b += step('', 'Áudio do sistema indisponível',
-              ['O pino fica desativado e o medidor mostra um corte: barras vazias com um traço diagonal, diferente de “desligado” (só apagado). O motivo ocupa o lugar do nome do dispositivo.'],
+              ['O pino fica desativado e o medidor mostra um corte: barras vazias com um traço diagonal, em text.secondary, e a palavra “Unavailable” no lugar do nome do dispositivo; o motivo vai para a dica do pino. Desligado leva o mesmo traço em cinza claro e mantém o nome (2026-12-14, ponto 8).'],
               idle(sys_on=False, sys_disabled=True, sys_dev='Needs macOS 13 or later'), '05 · Idle · SYS indisponível',
               alt='No Linux sem suporte: “Not available on this system”.')
     b += gap()
@@ -293,7 +293,7 @@ def j07_sources():
     b += gap()
     b += step('', 'Áudio do sistema indisponível',
               ['Igual ao Idle: o pino fica desativado e o medidor mostra o corte, barras vazias com um traço diagonal '
-               '(“Unavailable” para o leitor de tela), diferente de “desligado” (só apagado). O motivo ocupa o lugar do dispositivo, sem ▾.'],
+               '(“Unavailable” para o leitor de tela), e a palavra “Unavailable” no lugar do dispositivo, sem ▾; o motivo vai para a dica do pino. Desligado leva o traço em cinza claro (2026-12-14, ponto 8).'],
               sources({'asys': 'H'}, sys_on=False, sys_disabled=True, sys_dev='Needs macOS 13 or later'), '07 · Sources · SYS indisponível',
               items=[('H', 'pino desativado e medidor cortado')], alt='No Linux sem suporte: “Not available on this system”.')
     b += path('Linha da fonte no <b>05 Idle</b>.', '<b>05 Idle</b> (DONE ou Back). Com REGION, <b>08 Região</b>.')
@@ -338,7 +338,7 @@ def j09_contagem():
 # ====================================================================== 10 gravando
 def j10_gravando():
     b = head(kicker(10), 'Gravando: a pílula',
-             'O pop-up vira uma pílula de 280×48. Não há ponto vermelho: a tecla ■ acesa é a luz de gravação e o botão de parar. '
+             'O pop-up vira a pílula, aberta (392×48) por padrão desde 2026-12-14 e lembrando a última escolha; encolhida tem 280×48. Não há ponto vermelho: a tecla ■ acesa é a luz de gravação e o botão de parar. '
              'Só essa luz pulsa. Controles principais nas pontas: II à esquerda e ■ à direita, onde o olho termina; o ⋯ logo depois do II, e a leitura (tempo, medidor e o mudo do microfone) no meio. Por padrão a pílula não aparece no vídeo.',
              [('Tamanho:', '280×48 · aberta 392×48'), ('Atalhos:', '⌘⇧R para · ⌘⇧P pausa · ⌘⇧M marca · ⌘⇧U mudo')])
     b += step('', 'Controles', ['Nas pontas, os controles: II (pausa) à esquerda e ■ (parar, a luz de gravação) à direita. No meio, o ⋯ e a leitura: tempo em DM Mono, um medidor de 8 barras que junta microfone e sistema e, 4 px depois dele, o mudo do microfone.'],
@@ -367,7 +367,7 @@ def j10_gravando():
               pill({'sys': 'J', 'marker': 'K', 'discard': 'L', 'collapse': 'M'}, expanded=True), '10 · Gravando · aberta 392×48',
               items=[('J', 'Mute system: alterna'), ('K', 'Add marker (⌘⇧M)'), ('L', 'Discard…: pede confirmação (11)'),
                      ('M', 'Collapse controls: volta a 280 e o foco vai ao ⋯')],
-              alt='A escolha fica salva (pill.controls) e a próxima gravação começa igual. Esc não recolhe.')
+              alt='É o padrão (2026-12-14, ponto 18). A escolha fica salva (pill.controls) e a próxima gravação começa igual. Esc não recolhe.')
     b += gap()
     b += step('', 'Aberta, microfone e sistema mudos', ['Os dois botões afundados; o medidor fica no estado mudo.'],
               pill(expanded=True, mic='muted', sys_='muted'), '10 · Gravando · aberta, tudo mudo')
