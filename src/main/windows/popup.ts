@@ -884,9 +884,7 @@ export class PopupManager {
     if (this.deps.host.platform === 'darwin') return
     const rects = pillShape(this.stateLayout(), this.underPill, this.growth)
     const key =
-      rects.length === 0
-        ? undefined
-        : `${String(this.scaleOf(win))}:${JSON.stringify(rects)}`
+      rects.length === 0 ? undefined : `${String(this.scaleOf(win))}:${JSON.stringify(rects)}`
     if (key === this.shape) return
     this.shape = key
     win.setShape(rects)
