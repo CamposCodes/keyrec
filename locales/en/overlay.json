@@ -12,7 +12,7 @@
   },
   "bar": {
     "label": "Selected area",
-    "cancel": "Cancel",
+    "cancel": "Esc, cancel",
     "done": "Done"
   },
   "announce": {

@@ -178,7 +178,7 @@ describe('opening', () => {
     ])
     expect(bar(wrapper).attributes('aria-label')).toBe('Área selecionada')
     expect(bar(wrapper).get('[data-testid="region-cancel"]').attributes('aria-label')).toBe(
-      'Cancelar',
+      'Esc, cancelar',
     )
     expect(bar(wrapper).get('[data-testid="region-confirm"]').text()).toBe('Pronto')
     expect(status(wrapper)).toMatch(/^Seleção de região\./u)
@@ -448,7 +448,7 @@ describe('the bar of the box (point 10)', () => {
     const cancelCap = group.get('[data-testid="region-cancel"]')
     const confirmCap = group.get('[data-testid="region-confirm"]')
     expect(cancelCap.element.tagName).toBe('BUTTON')
-    expect(cancelCap.attributes('aria-label')).toBe('Cancel')
+    expect(cancelCap.attributes('aria-label')).toBe('Esc, cancel')
     expect(cancelCap.attributes('aria-keyshortcuts')).toBe('Escape')
     expect(cancelCap.text()).toBe('Esc')
     expect(cancelCap.classes()).toEqual(
