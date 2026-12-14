@@ -28,6 +28,10 @@
   --ease-out, and not at all under reduced motion. The state is not remembered: Settings opens with
   the section collapsed, unless a hotkey needs attention (a clash, a conflict, an invalid
   combination); then it opens by itself, so its warning caption is never out of sight.
+
+  The header is a drag region (`kr-drag`, the rules of DragRegion.vue; DESIGN_SPEC 4.8 and 5), like
+  the headers of Idle and Sources: the title and the empty space move the window, Back stays
+  clickable. The Library and About panels do the same with their own headers.
 -->
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, shallowRef, useId, watch } from 'vue'
@@ -37,6 +41,8 @@ import Select from '../../components/composite/Select.vue'
 import Knob from '../../components/hardware/Knob.vue'
 import PinSwitch from '../../components/hardware/PinSwitch.vue'
 import Keycap from '../../components/keycap/Keycap.vue'
+// The header is a drag region: its rules (.kr-drag) are the stylesheet of DragRegion.vue.
+import '../../components/primitives/DragRegion.vue'
 import type { SelectOption } from '../../components/composite/types'
 import type { KnobOption } from '../../components/hardware/types'
 import { useTheme } from '../../composables/useTheme'
@@ -322,7 +328,7 @@ const librarySummary = computed(() =>
       @save="save"
     />
     <template v-else>
-      <header class="kr-settings__header">
+      <header class="kr-settings__header kr-drag">
         <button type="button" class="kr-back" data-testid="settings-back" @click="emit('back')">
           <Icon name="chevron-left" />{{ t('settings.back') }}
         </button>

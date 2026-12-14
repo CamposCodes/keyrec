@@ -4,6 +4,7 @@ import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
 import { createContractKeyrec } from '../../../../tests/component/helpers/fakeKeyrec'
 import type { LibraryRecording } from '../../../shared/ipc/library'
 import Menu from '../../components/composite/Menu.vue'
+import { effectiveRegion } from '../../components/primitives/primitives.testkit'
 import { settingsSchema, type Settings } from '../../../shared/settingsSchema'
 import LibraryPanel from './LibraryPanel.vue'
 import { groupOf, groupRecordings } from './groups'
@@ -114,6 +115,18 @@ describe('LibraryPanel', () => {
     const { wrapper } = mountWithApp(LibraryPanel, { keyrec: fake, props: { shortcut: '⌘⇧R' } })
     await flushPromises()
     expect(wrapper.get('.kr-library__header').text()).toMatch(/250 · 3(\.0)? GB/)
+  })
+
+  it('moves the window from its header, never from Back or the search field (DESIGN_SPEC 4.8, 5)', async () => {
+    const { wrapper } = setup([recording('meeting', Date.now())])
+    await flushPromises()
+    expect(effectiveRegion(wrapper.get('.kr-library__header').element)).toBe('drag')
+    expect(effectiveRegion(wrapper.get('.kr-library__title').element)).toBe('drag')
+    expect(effectiveRegion(wrapper.get('.kr-library__summary').element)).toBe('drag')
+    expect(effectiveRegion(wrapper.get('.kr-library__header .kr-back').element)).toBe('no-drag')
+    // The search field sits under the header, outside the region: typing never grabs the window.
+    expect(effectiveRegion(wrapper.get('[data-testid="library-search"]').element)).toBe('none')
+    expect(effectiveRegion(wrapper.get('.kr-library__search').element)).toBe('none')
   })
 
   it('searches the transcripts and marks the hit', async () => {

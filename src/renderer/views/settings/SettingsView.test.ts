@@ -7,7 +7,7 @@ import type { HotkeysSnapshot } from '../../../shared/ipc/hotkeys'
 import type { ModelInfo } from '../../../shared/transcription/types'
 import SettingsView from './SettingsView.vue'
 import Select from '../../components/composite/Select.vue'
-import { styleOf } from '../../components/primitives/primitives.testkit'
+import { effectiveRegion, styleOf } from '../../components/primitives/primitives.testkit'
 import { parseRules } from '../../styles/cssTokens.testkit'
 import settingsViewSfc from './SettingsView.vue?raw'
 
@@ -293,6 +293,16 @@ describe('SettingsView', () => {
     await wrapper.get('.kr-library .kr-back').trigger('click')
     await wrapper.get('[data-testid="open-about"]').trigger('click')
     expect(wrapper.get('[data-testid="about-panel"]').text()).toContain('KEYREC')
+  })
+
+  it('moves the window from its header, like Idle and Sources, and Back stays a button', async () => {
+    const { wrapper } = setup()
+    await flushPromises()
+    expect(effectiveRegion(wrapper.get('.kr-settings__header').element)).toBe('drag')
+    expect(effectiveRegion(wrapper.get('.kr-settings__title').element)).toBe('drag')
+    expect(effectiveRegion(wrapper.get('[data-testid="settings-back"]').element)).toBe('no-drag')
+    // Only the header: the list under it scrolls and its controls are never a handle.
+    expect(effectiveRegion(wrapper.get('.kr-settings__scroll').element)).toBe('none')
   })
 
   it('emits back', async () => {
