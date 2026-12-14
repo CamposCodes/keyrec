@@ -94,7 +94,7 @@ def section():
            '(o nome lido primeiro, o caminho como detalhe) e mantém CHANGE no mesmo ponto. Em C, a mudança é menor e a '
            'seção fica coerente com Language.</p>')
     head = ('<header class="fx-head"><span class="kr-label">Decisões</span><h2>Settings: a seção Output (ponto 12)</h2>'
-            '<p>Três layouts para a seção. A é o de hoje; B e C existem só nesta página até a escolha. Nada muda no app '
-            'antes dela.</p></header>')
+            '<p><b>Decidido em 2026-12-14: B</b> (o Gabriel seguiu a recomendação). B está no app, na spec 4.8 (v1.6.10) e '
+            'nas telas 17 e 18; A e C ficam aqui como registro.</p></header>')
     return (f'<div class="card dec" id="decisoes-saida"><div class="fx" lang="pt-BR">{head}{"".join(qs)}'
             f'<div class="dec-q">{why}</div></div></div>')
