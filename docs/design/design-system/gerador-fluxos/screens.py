@@ -726,6 +726,25 @@ def _disclosure(label, open_):
             f'{ic("down", f"width:14px;height:14px;color:var(--text-secondary);{turn}")}</span>')
 
 
+def _choice(h, key, options, on):
+    """Teclas de escolha lado a lado (KeycapChoice, spec 4.8): sm wide, a escolhida latched com o LED verde,
+    como as de modo de Fontes. Cada tecla tem o marcador <key>_<legenda> (ex.: f_mp4)."""
+    caps = ''.join(hit(h, f'{key}_{o.lower()}', kc(o, 'sm wide', led=(i == on), extra=' aria-pressed="true"' if i == on else ''),
+                       r=11, g=2, pos='t')
+                   for i, o in enumerate(options))
+    return f'<span role="radiogroup" style="display:flex;gap:6px">{caps}</span>'
+
+
+def _folder_well(change):
+    """A pasta de saída num poço (spec 4.8, 2026-12-14): ícone, o nome em Sora, a pasta de cima em DM Mono e CHANGE
+    dentro, à direita."""
+    name = '<b style="font:500 13px/16px var(--font-ui);color:var(--text-primary)">KEYREC</b>'
+    path = '<span style="font:400 11px/14px var(--font-mono);color:var(--text-secondary)">~/Movies</span>'
+    return (f'<div class="well" style="flex-direction:row;align-items:center;gap:10px;min-height:48px;box-sizing:border-box;'
+            f'padding:6px 6px 6px 12px">{ic("folder", "color:var(--text-secondary);flex:none")}'
+            f'<span style="flex:1;min-width:0;display:grid;gap:2px">{name}{path}</span>{change}</div>')
+
+
 def _row(label, ctl, min_h=28):
     return (f'<div style="display:flex;align-items:center;gap:8px;min-height:{min_h}px">'
             f'<span style="flex:1;min-width:0">{label}</span>{ctl}</div>')
@@ -769,9 +788,11 @@ def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause=''
             _keys(h, 'k_marker', 'Marker', shortcut_keys('marker', os)) +
             _keys(h, 'k_mute', 'Mute mic', shortcut_keys('mute', os)) +   # 2026-12-06: mudo do microfone
             _keys(h, 'k_show', 'Show / Hide', shortcut_keys('show', os)))
+    # Output (2026-12-14, ponto 12, opção B do Gabriel): a pasta num poço com CHANGE dentro; formato e
+    # qualidade como teclas latched, uma linha cada (eram seletores)
     change = hit(h, 'change', kc('CHANGE', 'sm'), r=11, g=3, pos='l')
-    fmt = hit(h, 'format', select('MP4', open_='fmt' in overlay), r=8, g=3, pos='t')
-    qual = hit(h, 'quality', select('High'), r=8, g=3, pos='t')
+    fmt = hit(h, 'format', _choice(h, 'f', ['WebM', 'MP4'], 1), r=8, g=3, pos='l')
+    qual = hit(h, 'quality', _choice(h, 'q', ['High', 'Medium', 'Low'], 0), r=8, g=3, pos='l')
 
     def grow(key, label, ctl, round_=999, min_h=28):
         return _row(label, hit(h, key, ctl, r=round_, g=3, pos='l'), min_h)
@@ -784,16 +805,13 @@ def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause=''
                + hit(h, 'theme', f'<div class="hw-unit" style="width:148px;padding-top:4px"><span class="hw-eng">Theme</span>{knob("Theme", ["Auto", "Light", "Dark"], 0)}</div>', r=12, g=2, pos='tr')
                + '</div>')
     sec = 'display:flex;flex-direction:column;gap:4px'
-    folder_txt = f'<span style="{MONO_SM};color:var(--text-secondary)">~/Movies/KEYREC</span>'
     # v21: 6 px entre as linhas de modelo, para as teclas GET não formarem uma peça contínua
     content = (f'<div style="display:flex;flex-direction:column;gap:6px"><span class="kr-label" style="margin-bottom:-2px">Model</span>{rows}</div>'
                f'<div style="{sec}">{_row("<span class=kr-label>Language</span>", lang)}{chk_row}</div>'
                f'<div style="{sec}">{hit(h, "hotkeys", _disclosure("Hotkeys", keys_open), r=6, g=2, blk=True, pos="l")}{keys if keys_open else ""}</div>'
                f'<div style="{sec}"><span class="kr-label">Output</span>'
-               f'{_row(folder_txt, change, 40)}'
-               '<div style="display:flex;gap:16px;align-items:center">'
-               f'<span style="display:flex;gap:8px;align-items:center"><span style="color:var(--text-secondary)">Format</span>{fmt}</span>'
-               f'<span style="display:flex;gap:8px;align-items:center"><span style="color:var(--text-secondary)">Quality</span>{qual}</span></div></div>'
+               f'{_folder_well(change)}'
+               f'{_row("Format", fmt, 36)}{_row("Quality", qual, 36)}</div>'
                f'<div style="{sec}"><span class="kr-label">General</span>{general}</div>'
                f'<div style="{sec}"><span class="kr-label">Library</span>{_link_row(h, "library", "Recordings", "14 · 3.2 GB")}</div>'
                f'<div style="{sec}"><span class="kr-label">About</span>{_link_row(h, "about", "KEYREC", "1.0.0")}</div>')

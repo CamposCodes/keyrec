@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v36 · 2026-12-14
+
+Spec v1.6.10: Settings › Output com a pasta num poço e formato e qualidade em teclas latched (ponto 12, opção B do Gabriel)
+
+Pasta: `versoes/v36/` · site offline: `versoes/v36/site/index.html`
+
 ## v35 · 2026-12-14
 
 Spec v1.6.9: atalhos de Settings recolhíveis, coluna OK/GET alinhada, cabeçalhos de Settings, Biblioteca e Sobre arrastam, dica [esc] de 24 px, forma da janela refeita em outra escala (pontos 5, 9, 11, 16 e 19); proposta da seção Output na revisão

@@ -8,8 +8,10 @@
     HOTKEYS    Start / Stop, Pause / Resume, Marker, Mute mic, Show / Hide as small keycaps; a click
                records a new combination, and a clash shows a warning caption under its row. The
                section starts collapsed (2026-12-13): its label is a disclosure button
-    OUTPUT     the output folder and CHANGE (main shows the folder dialog: paths.chooseOutputDir),
-               then the file format (WebM / MP4) and the video quality
+    OUTPUT     the output folder in a well, its name read first and the folder above it in DM Mono,
+               with CHANGE inside (main shows the folder dialog: paths.chooseOutputDir); then the
+               file format (WebM / MP4) and the video quality as latched keycaps (KeycapChoice), one
+               row each (2026-12-14, point 12: they were selects)
     GENERAL    Launch at login and Hide pop-up in capture (pins at the right), App language, and
                the Countdown and Theme knobs side by side
     LIBRARY    Recordings, with the count and size: opens the library panel
@@ -41,6 +43,7 @@ import Select from '../../components/composite/Select.vue'
 import Knob from '../../components/hardware/Knob.vue'
 import PinSwitch from '../../components/hardware/PinSwitch.vue'
 import Keycap from '../../components/keycap/Keycap.vue'
+import KeycapChoice from '../../components/keycap/KeycapChoice.vue'
 // The header is a drag region: its rules (.kr-drag) are the stylesheet of DragRegion.vue.
 import '../../components/primitives/DragRegion.vue'
 import type { SelectOption } from '../../components/composite/types'
@@ -57,6 +60,7 @@ import { useSettings } from './useSettings'
 import { decodeIpcError } from '../../../shared/ipc-error'
 import type { HotkeysSnapshot } from '../../../shared/ipc/hotkeys'
 import type { OutputDirInfo } from '../../../shared/ipc/paths'
+import { splitFolder } from './outputFolder'
 import { LOCALE_NAMES, resolveLocale, type LanguageSetting } from '../../../shared/i18n/locales'
 import {
   COUNTDOWN_SECONDS,
@@ -232,6 +236,8 @@ async function chooseOutputDir(): Promise<void> {
   }
 }
 
+const outputFolder = computed(() => splitFolder(outputDir.value?.path ?? ''))
+
 // ---- capture: the file a recording ends as and its bit rate
 const formatOptions: SelectOption<OutputFormat>[] = [
   { value: 'webm', label: 'WebM' },
@@ -239,8 +245,8 @@ const formatOptions: SelectOption<OutputFormat>[] = [
 ]
 const captureFormat = computed({
   get: (): OutputFormat => settings.value?.capture.format ?? 'webm',
-  set: (value: OutputFormat | null | undefined) => {
-    if (value) void save({ capture: { format: value } })
+  set: (value: OutputFormat) => {
+    if (value !== settings.value?.capture.format) void save({ capture: { format: value } })
   },
 })
 const qualityOptions = computed<SelectOption<VideoQuality>[]>(() => [
@@ -250,8 +256,8 @@ const qualityOptions = computed<SelectOption<VideoQuality>[]>(() => [
 ])
 const captureQuality = computed({
   get: (): VideoQuality => settings.value?.capture.quality ?? 'high',
-  set: (value: VideoQuality | null | undefined) => {
-    if (value) void save({ capture: { quality: value } })
+  set: (value: VideoQuality) => {
+    if (value !== settings.value?.capture.quality) void save({ capture: { quality: value } })
   },
 })
 
@@ -413,13 +419,20 @@ const librarySummary = computed(() =>
 
         <section class="kr-settings__section">
           <h2 class="t-label kr-settings__label">{{ t('settings.sections.output') }}</h2>
-          <div class="kr-settings__row kr-settings__row--tall">
-            <span
-              class="t-mono kr-settings__folder"
-              data-testid="output-dir"
-              data-overflow="ellipsis"
-              >{{ outputDir?.path ?? '' }}</span
-            >
+          <div class="kr-settings__folder-well" data-testid="output-dir" :title="outputDir?.path">
+            <Icon name="folder" :size="16" class="kr-settings__folder-icon" />
+            <span class="kr-settings__folder-text">
+              <span class="kr-settings__folder-name" data-testid="output-dir-name">{{
+                outputFolder.name
+              }}</span>
+              <span
+                v-if="outputFolder.parent"
+                class="t-mono kr-settings__folder"
+                data-testid="output-dir-parent"
+                data-overflow="ellipsis"
+                >{{ outputFolder.parent }}</span
+              >
+            </span>
             <Keycap
               size="sm"
               wide
@@ -432,29 +445,23 @@ const librarySummary = computed(() =>
           <p v-if="outputError" class="kr-settings__alert" role="alert">
             <Icon name="alert" :size="12" class="kr-settings__alert-icon" />{{ outputError }}
           </p>
-          <div class="kr-settings__row">
+          <div class="kr-settings__row kr-settings__row--tall">
             <span class="kr-settings__row-label">{{ t('settings.output.format') }}</span>
-            <div class="kr-settings__select">
-              <Select
-                v-model="captureFormat"
-                :options="formatOptions"
-                :label="t('settings.output.format')"
-                align="end"
-                data-setting="format"
-              />
-            </div>
+            <KeycapChoice
+              v-model="captureFormat"
+              :options="formatOptions"
+              :label="t('settings.output.format')"
+              data-setting="format"
+            />
           </div>
-          <div class="kr-settings__row">
+          <div class="kr-settings__row kr-settings__row--tall">
             <span class="kr-settings__row-label">{{ t('settings.output.quality') }}</span>
-            <div class="kr-settings__select">
-              <Select
-                v-model="captureQuality"
-                :options="qualityOptions"
-                :label="t('settings.output.quality')"
-                align="end"
-                data-setting="quality"
-              />
-            </div>
+            <KeycapChoice
+              v-model="captureQuality"
+              :options="qualityOptions"
+              :label="t('settings.output.quality')"
+              data-setting="quality"
+            />
           </div>
         </section>
 
@@ -709,10 +716,46 @@ const librarySummary = computed(() =>
   flex: 1;
   min-inline-size: 0;
 }
+/* The output folder (DESIGN_SPEC 4.8, 2026-12-14): a well, the surface.sunken of the transcript
+   and of Permissions, with the folder icon, the name in Sora, the folder above it in DM Mono, cut at
+   the start when it does not fit, and CHANGE inside at the right. */
+.kr-settings__folder-well {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  min-block-size: 48px;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(var(--surface-sunken), var(--surface-sunken)), var(--surface-well-base);
+  box-shadow: var(--shadow-well);
+  outline: var(--outline-contrast);
+  outline-offset: -1px;
+}
+.kr-settings__folder-icon {
+  flex: none;
+  color: var(--text-secondary);
+}
+.kr-settings__folder-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.kr-settings__folder-name {
+  overflow: hidden;
+  font: 500 13px/16px var(--font-ui);
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .kr-settings__folder {
   overflow: hidden;
   flex: 1;
   min-inline-size: 0;
+  font-size: 11px;
+  line-height: 14px;
   color: var(--text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;

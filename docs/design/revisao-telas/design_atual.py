@@ -127,7 +127,7 @@ addEventListener('resize',fit);fit();
 def build():
     # a alavanca vem do próprio screens.toggle e do bundle.css (seção "pino: alavanca de lado V3")
     cards = [DEC_SAIDA.section(), PC.final(), CG.section(), flow_section(), DEC_RODAPE.section(), DEC.section(), DEC_MODELO.section()]
-    links = ['<a href="#decisoes-saida"><b>Em aberto: Output (ponto 12)</b></a>', '<a href="#abertura-escolhida"><b>Abertura</b></a>', '<a href="#contagem"><b>Contagem 3, 2, 1</b></a>', '<a href="#fluxo"><b>Ordem das telas</b></a>', '<a href="#decisoes-rodape"><b>Decidido: rodapé de Fontes</b></a>', '<a href="#decisoes"><b>Decisões em Fontes</b></a>', '<a href="#decisoes-modelo"><b>Decisão em Modelos</b></a>']
+    links = ['<a href="#decisoes-saida"><b>Output (ponto 12, decidido: B)</b></a>', '<a href="#abertura-escolhida"><b>Abertura</b></a>', '<a href="#contagem"><b>Contagem 3, 2, 1</b></a>', '<a href="#fluxo"><b>Ordem das telas</b></a>', '<a href="#decisoes-rodape"><b>Decidido: rodapé de Fontes</b></a>', '<a href="#decisoes"><b>Decisões em Fontes</b></a>', '<a href="#decisoes-modelo"><b>Decisão em Modelos</b></a>']
     for name in NAMES:
         fn, subtitle = J.CARDS[name]
         anchor = name.lower()

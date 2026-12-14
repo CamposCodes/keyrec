@@ -872,3 +872,114 @@ test.describe('under load', () => {
     await expectSize(app, 360, 236, 'idle')
   })
 })
+
+// =============================================================================================
+
+/** One shape the window gave Windows, with the scale of the display it was on at that moment. */
+interface SentShape {
+  readonly rects: readonly { x: number; y: number; width: number; height: number }[]
+  readonly scale: number
+}
+
+/**
+ * Makes the main process believe that the window's display has the scale `scale`: the display that
+ * `screen.getDisplayMatching` returns is the real one, with another scale factor. This is how a test
+ * with one monitor stands for the machine of point 5 (2026-12-13), a 125% display beside a 100% one.
+ */
+function simulateScale(app: ElectronApplication, scale: number): Promise<void> {
+  return app.evaluate(({ screen }, next) => {
+    type Matching = Electron.Screen['getDisplayMatching']
+    const saved = Reflect.get(globalThis, '__keyrecRealDisplayMatching') as Matching | undefined
+    const real = saved ?? screen.getDisplayMatching.bind(screen)
+    Reflect.set(globalThis, '__keyrecRealDisplayMatching', real)
+    screen.getDisplayMatching = (rectangle) => ({ ...real(rectangle), scaleFactor: next })
+  }, scale)
+}
+
+/** Records every `setShape` of the window from now on, with the scale of its display then. */
+function recordShapes(app: ElectronApplication): Promise<void> {
+  return app.evaluate(({ screen }) => {
+    const win = (Reflect.get(globalThis, '__keyrecTestPopup') as Handle).getWindow()
+    if (win === undefined) throw new Error('no pop-up window')
+    const sent: SentShape[] = []
+    Reflect.set(globalThis, '__keyrecSentShapes', sent)
+    const original = win.setShape.bind(win)
+    win.setShape = (rects) => {
+      sent.push({ rects, scale: screen.getDisplayMatching(win.getContentBounds()).scaleFactor })
+      original(rects)
+    }
+  })
+}
+
+function sentShapes(app: ElectronApplication): Promise<SentShape[]> {
+  return app.evaluate(() => [...(Reflect.get(globalThis, '__keyrecSentShapes') as SentShape[])])
+}
+
+test.describe('the shape on displays of different scales (point 5, simulated)', () => {
+  test.skip(PLATFORM === 'darwin', 'macOS draws the window as it is; the app sets no shape there')
+
+  test('a panel with an alert, hidden on a 125% display and shown on a 100% one, sends its shape again', async ({
+    app,
+  }) => {
+    await waitUntilShown(app)
+    await setState(app, 'idle')
+    await expectSize(app, 360, IDLE_HEIGHT, 'idle')
+    await simulateScale(app, 1.25)
+    await recordShapes(app)
+
+    // The alert under the panel: the window is two rectangles, set at 125%.
+    await room(app, { menu: 0, toasts: 70 })
+    await expectSize(app, 360, IDLE_HEIGHT + 12 + 72, 'idle with an alert')
+    await expect.poll(async () => (await sentShapes(app)).length).toBeGreaterThan(0)
+    const first = (await sentShapes(app)).at(-1)
+    expect(first?.scale).toBe(1.25)
+    expect(first?.rects).toHaveLength(2)
+
+    // Hidden there, shown on the 100% display: the same rectangles again, now at 100%.
+    await call(app, 'hide')
+    await simulateScale(app, 1)
+    await call(app, 'show')
+    await waitUntilShown(app)
+    await expect
+      .poll(async () => (await sentShapes(app)).at(-1)?.scale, {
+        message: 'the shape is sent again on the display of another scale',
+      })
+      .toBe(1)
+    expect((await sentShapes(app)).at(-1)?.rects).toEqual(first?.rects)
+
+    // Hidden and shown again on the same display: nothing more to send.
+    const count = (await sentShapes(app)).length
+    await call(app, 'hide')
+    await call(app, 'show')
+    await waitUntilShown(app)
+    await letTimePass(app, RESIZE_DURATION_MS + 200)
+    expect(await sentShapes(app)).toHaveLength(count)
+  })
+
+  test('the pill with its menu open, dragged to a display of another scale, sends its shape again', async ({
+    app,
+  }) => {
+    test.skip(WAYLAND, 'Wayland does not let an app place its windows')
+    await waitUntilShown(app)
+    await setState(app, 'recording')
+    await expectSize(app, PILL_WIDTH, 48, 'recording')
+    await simulateScale(app, 1.25)
+    await recordShapes(app)
+    await room(app, { menu: 95, toasts: 0 })
+    await expectSize(app, PILL_WIDTH, 48 + 8 + 96, 'recording with the menu open')
+    await expect.poll(async () => (await sentShapes(app)).at(-1)?.scale).toBe(1.25)
+    const open = (await sentShapes(app)).at(-1)
+    expect(open?.rects).toHaveLength(2)
+
+    // Dragged onto the 100% display: once the move settles, the shape follows the new scale.
+    await simulateScale(app, 1)
+    const { content } = await windowInfo(app)
+    await drag(app, { x: content.x - 120, y: content.y + 60 })
+    await expect
+      .poll(async () => (await sentShapes(app)).at(-1)?.scale, {
+        message: 'the shape is sent again after the drag',
+      })
+      .toBe(1)
+    expect((await sentShapes(app)).at(-1)?.rects).toEqual(open?.rects)
+  })
+})

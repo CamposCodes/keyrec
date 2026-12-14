@@ -565,9 +565,11 @@ def j18_settings_ajustes():
     b += step('', 'Atalho em conflito', ['Quando outro app já usa a combinação, a linha ganha a legenda de aviso.'],
               settings(view=262, medium='get', warn_start='In use by another app. Pick another combo.'), '18 · Settings · conflito')
     b += gap()
-    b += step('', 'Formato de saída', ['MP4 ou WebM. A qualidade usa o mesmo tipo de lista: High, Medium ou Low.'],
-              settings({'fmp4': 'E'}, view=492, medium='get', overlay=format_menu(top=FORMAT_TOP)), '18 · Settings · formato',
-              items=[('E', 'MP4 (padrão da spec)')])
+    b += step('', 'Saída: pasta, formato e qualidade', ['A pasta fica num poço: o nome em destaque, a pasta de cima embaixo e CHANGE '
+               'dentro. Formato e qualidade são teclas, como as de modo de Fontes: a escolhida fica afundada com a luz verde, '
+               'e um clique troca (2026-12-14, ponto 12).'],
+              settings({'change': 'E', 'f_mp4': 'F', 'q_medium': 'G'}, view=492, medium='get'), '18 · Settings · saída',
+              items=[('E', 'CHANGE: abre o seletor de pastas'), ('F', 'MP4, o escolhido'), ('G', 'outra qualidade: um clique')])
     b += gap()
     b += step('', 'Downloads de modelo', ['Baixando, sem espaço e arquivo corrompido. O ✕ cancela e a linha volta a GET.'],
               settings({'cancel_small': 'F'}, small='dl', medium='getdis', large='get',
