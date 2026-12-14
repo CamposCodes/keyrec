@@ -117,13 +117,13 @@ describe('making the window', () => {
     expect(h.windows).toHaveLength(1)
     expect(h.created[0]).toMatchObject({
       frame: false,
-      transparent: false,
-      backgroundMaterial: 'acrylic',
+      transparent: true,
     })
+    expect(h.created[0]).not.toHaveProperty('backgroundMaterial')
     expect(h.window.isVisible()).toBe(false)
     expect(h.window.callsLike('show')).toEqual([])
-    expect(h.window.loads).toEqual(['app://keyrec/index.html?material=native'])
-    expect(h.manager.windowMaterial).toBe('native')
+    expect(h.window.loads).toEqual(['app://keyrec/index.html?material=solid'])
+    expect(h.manager.windowMaterial).toBe('solid')
     expect(h.manager.getWindow()).toBe(h.window.asWindow())
   })
 
@@ -1710,7 +1710,7 @@ describe('closing', () => {
     expect(h.window).not.toBe(first)
     expect(h.manager.getWindow()).toBe(h.window.asWindow())
     expect(h.manager.isVisible()).toBe(false)
-    expect(h.window.loads).toEqual(['app://keyrec/index.html?material=native'])
+    expect(h.window.loads).toEqual(['app://keyrec/index.html?material=solid'])
     expect(h.log.records.find((record) => record.level === 'warn')?.msg).toBe(
       'The pop-up window was closed from the inside, so a new one is made',
     )

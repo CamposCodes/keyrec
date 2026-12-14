@@ -56,7 +56,7 @@ Companion file: `docs/design/tokens.json` (W3C Design Tokens format). If this do
    The timer uses tabular numerals so the digits never jitter.
 5. **Motion has mass.** Use springs for anything the user touches and short ease-outs for anything the system does. No animation runs longer than 400ms, except the ambient REC pulse.
 6. **Calm while recording.** During capture the pop-up collapses to a small pill. The only thing that moves is the REC dot.
-7. **Native manners.** Use the macOS vibrancy material, Windows 11 Mica/Acrylic, and a solid fallback on Linux. Follow the OS light/dark setting by default.
+7. **Native manners.** Use the macOS vibrancy material, and the solid surface on Windows and Linux (2.9). Follow the OS light/dark setting by default.
 
 ---
 
@@ -278,8 +278,9 @@ Rules:
 ### 2.9 Blur and vibrancy
 
 - macOS: `vibrancy: 'hud'` (dark) or `'popover'` (light), with `visualEffectState: 'active'`.
-- Windows 11: `backgroundMaterial: 'acrylic'`.
-- Linux and older systems: `color.surface.popupSolid` at 0.96 opacity.
+- Windows (10 and 11) and Linux: a transparent window with `color.surface.popupSolid` at 0.96 opacity, and no system material.
+- No acrylic on Windows 11 (2026-12-12, approved by Gabriel; it was `backgroundMaterial: 'acrylic'`): acrylic needs an opaque window, and Windows draws its own frame around one: a 1 px line in the accent colour of the system, pink or purple on some machines, and a corner of about 8 px that left a grey wedge outside our 18 px corner. The only edge of the pop-up is its own.
+- In the solid form the panel and the pill have no outer shadow, only the inner 0.5 px top line: the window ends at the surface, so `shadow.popup` was cut off and left grey in the corners.
 - CSS fallback layer: `backdrop-filter: blur(30px) saturate(180%)`.
 - Noise overlay: 2% monochrome noise PNG over the surface to prevent banding (optional).
 

@@ -1,7 +1,6 @@
 import type { Menu, MenuItemConstructorOptions } from 'electron'
 import { describe, expect, it, vi } from 'vitest'
 import {
-  ACRYLIC_MIN_WINDOWS_BUILD,
   applicationMenuTemplate,
   devToolsAllowed,
   HIDDEN_START_FLAG,
@@ -10,10 +9,8 @@ import {
   platformTraits,
   popupWindowOptions,
   startsHidden,
-  TRANSPARENT_BACKGROUND,
   vibrancyFor,
   windowMaterialFor,
-  windowsBuildOf,
   type MenuLike,
   type PlatformHost,
 } from './platform'
@@ -23,45 +20,17 @@ import { LINUX_WAYLAND, LINUX_X11, MACOS, WINDOWS_10, WINDOWS_11 } from './windo
 // window options that go with it, what each platform's window calls can do, the application menu and
 // DevTools. All of it is a function of plain facts, so nothing here needs Electron.
 
-describe('windowsBuildOf', () => {
-  it.each([
-    ['10.0.26200', 26200],
-    ['10.0.22621', 22621],
-    ['10.0.19045', 19045],
-    ['10.0.22000.1234', 22000],
-  ])('reads the build of %s', (version, build) => {
-    expect(windowsBuildOf(version)).toBe(build)
-  })
-
-  it.each([[undefined], [''], ['10.0'], ['Windows 11'], ['10.x.1']])(
-    'cannot read a build from %j',
-    (version) => {
-      expect(windowsBuildOf(version)).toBeUndefined()
-    },
-  )
-})
-
 describe('the material of each platform', () => {
   it('is native for macOS vibrancy', () => {
     expect(windowMaterialFor(MACOS)).toBe('native')
   })
 
   it.each([
-    [26200, 'native'],
-    [26100, 'native'],
-    [22631, 'native'],
-    [ACRYLIC_MIN_WINDOWS_BUILD, 'native'],
-    [ACRYLIC_MIN_WINDOWS_BUILD - 1, 'solid'],
-    [22000, 'solid'],
-    [19045, 'solid'],
-    [10240, 'solid'],
-  ] as const)('is %s -> %s on Windows', (build, material) => {
-    expect(windowMaterialFor({ ...WINDOWS_11, systemVersion: `10.0.${build}` })).toBe(material)
-  })
-
-  it('is solid on a Windows whose version could not be read', () => {
-    expect(windowMaterialFor({ ...WINDOWS_11, systemVersion: undefined })).toBe('solid')
-    expect(windowMaterialFor({ ...WINDOWS_11, systemVersion: 'garbage' })).toBe('solid')
+    ['Windows 11', WINDOWS_11],
+    ['Windows 10', WINDOWS_10],
+    ['a Windows whose version could not be read', { ...WINDOWS_11, systemVersion: undefined }],
+  ])('is solid on %s: no acrylic (DESIGN_SPEC 2.9)', (_name, host) => {
+    expect(windowMaterialFor(host)).toBe('solid')
   })
 
   it.each([LINUX_X11, LINUX_WAYLAND, { ...LINUX_X11, platform: 'freebsd' }])(
@@ -140,21 +109,10 @@ describe('the window options of each platform', () => {
     expect(options).not.toHaveProperty('visualEffectState')
   })
 
-  it('give Windows 11 22H2 acrylic, which needs a window that is not transparent', () => {
-    const options = popupWindowOptions(WINDOWS_11, light)
-    expect(options).toMatchObject({
-      transparent: false,
-      backgroundMaterial: 'acrylic',
-      backgroundColor: TRANSPARENT_BACKGROUND,
-    })
-    expect(TRANSPARENT_BACKGROUND).toBe('#00000000')
-    expect(options).not.toHaveProperty('type')
-    expect(options).not.toHaveProperty('vibrancy')
-  })
-
   it.each([
+    // An opaque window would get the 1px accent line and the 8px corner of Windows 11 around the page.
+    ['Windows 11', WINDOWS_11],
     ['Windows 10', WINDOWS_10],
-    ['Windows 11 21H2', { ...WINDOWS_11, systemVersion: '10.0.22000' }],
     ['a Windows test build', { ...WINDOWS_11, testBuild: true }],
     ['Linux X11', LINUX_X11],
     ['Linux Wayland', LINUX_WAYLAND],

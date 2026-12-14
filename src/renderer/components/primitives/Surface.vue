@@ -15,10 +15,9 @@
     material="css"     The page blurs what is behind it: the tint plus the CSS fallback layer,
                        backdrop-filter blur(30px) saturate(180%). The default, and what a gallery or
                        a test page needs.
-    material="native"  macOS vibrancy or Windows 11 acrylic blurs behind the window. The page paints
-                       the tint only: a CSS blur over a transparent window would blur nothing and
-                       cost GPU time.
-    material="solid"   Linux and Windows 10 have no native blur: the solid surface colour at 96%
+    material="native"  macOS vibrancy blurs behind the window. The page paints the tint only: a CSS
+                       blur over a transparent window would blur nothing and cost GPU time.
+    material="solid"   Windows and Linux have no native blur: the solid surface colour at 96%
                        opacity (DESIGN_SPEC 2.9). Pick it wherever the window has no native material,
                        or the tint alone would leave the desktop showing through the text.
 
@@ -88,8 +87,11 @@ withDefaults(
   backdrop-filter: none;
 }
 
+/* No outer shadow: the window ends at the surface, so all that would show of it is what falls in the
+   corners outside the radius, as a grey remnant there (DESIGN_SPEC 2.9). */
 .kr-surface--solid {
   background: color-mix(in srgb, var(--surface-popup-solid) 96%, transparent);
+  box-shadow: inset 0 0.5px 0 var(--border-popup);
   backdrop-filter: none;
 }
 

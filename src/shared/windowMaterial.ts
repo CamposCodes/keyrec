@@ -5,9 +5,9 @@
 //   css     No window of ours shows the page (a gallery, a test page, a browser). The page blurs what
 //           is behind it with `backdrop-filter`. This is the value of a page that was never told, so
 //           it is also the default here.
-//   native  macOS vibrancy, or Windows 11 acrylic: the operating system blurs behind the window and
-//           the page paints only the tint.
-//   solid   Linux, Windows 10 and every test build, which have no native blur: the page paints the
+//   native  macOS vibrancy: the operating system blurs behind the window and the page paints only
+//           the tint.
+//   solid   Windows, Linux and every test build, which have no native blur: the page paints the
 //           solid surface colour at 96% opacity (docs/design/DESIGN_SPEC.md 2.9).
 //
 // Main chooses it (src/main/windows/platform.ts) and puts it in the query of the page URL it loads,
