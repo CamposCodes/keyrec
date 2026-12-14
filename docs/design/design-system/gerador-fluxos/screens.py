@@ -118,8 +118,9 @@ def wordmark(tag=False, led='off'):
     """K E Y R E C (docs/design/MARCA.md): só o c é colorido, as outras teclas são neutras.
     Regra do LED (v1.6): o LED do c só existe enquanto algo está sendo GRAVADO.
     led: 'off' (padrão: repouso, app aberto, materiais; tecla vermelha SEM LED) · 'blink' (gravando) ·
-    'lit' (cabeçalho do Idle depois da abertura, 2026-12-09: o c inteiro aceso, .kc.red.lit com o kr-breathe da
-    pílula; MARCA §6, DESIGN_SPEC 2.8 e 4.1; fonte da animação: docs/design/motion/abertura/abertura-idle.html).
+    'lit' (cabeçalho do Idle depois da abertura, 2026-12-09: o c inteiro aceso, .kc.red.lit; desde 2026-12-14,
+    ponto 15, aceso e PARADO, sem o kr-breathe da pílula (bundle.css: .wordmark .kc.red.lit); MARCA §6,
+    DESIGN_SPEC 2.8 e 4.1; fonte da animação: docs/design/motion/abertura/abertura-idle.html).
     Telas do app (todas, também Permissões e primeiro modelo, v21): só o compacto do cabeçalho,
     sem tagline, com teclas de 20 px. tag=True (wordmark completo com a tagline) fica para
     material de marca e marketing; nenhuma tela do app o usa."""
@@ -437,8 +438,12 @@ def sources(h=None, mode='screen', sel=0, mic_on=True, sys_on=True, dev_menu=Fal
 
 # ---------------------------------------------------------------- 02b Region overlay
 def region(h=None, size='640 × 400', width=576, height=300):
-    enter = hit(h, 'enter', kc('↵', 'sm'), r=11, g=3, pos='tl')
-    esc = hit(h, 'esc', kc('esc', 'sm'), r=11, g=3, pos='tr')
+    """Seleção de região (spec 4.2). Desde 2026-12-14 (ponto 10, decisão do Gabriel) a barra e a dica são a pílula do
+    app, no material do pop-up (.rg-bar/.rg-hint no bundle.css), e não mais as placas escuras: a barra pendurada 8 px
+    sob o canto inferior direito da caixa com o tamanho em DM Mono, um fio, a tecla esc pequena e o DONE de Fontes;
+    a dica no topo, centrada, com as teclas como mini teclas dos alertas. Linhas da caixa e mira seguem brancas e pretas."""
+    enter = hit(h, 'enter', kc('DONE', 'act'), r=12, g=3, pos='tr')
+    esc = hit(h, 'esc', kc('esc', 'sm'), r=11, g=3, pos='tl')
     x0, y0, bw, bh = 150, 56, 276, 160
     handles = ''
     for hx in (0, bw / 2, bw):
@@ -454,18 +459,19 @@ def region(h=None, size='640 × 400', width=576, height=300):
         move = (f'<span class="fx-hit" style="position:absolute;left:{bw / 2 - 40:.0f}px;top:{bh / 2 - 12:.0f}px;width:80px;height:24px;--r:6px;--g:0px">'
                 f'<i class="fx-badge tr">{h["move"]}</i></span>')
     box = (f'<div class="fx-clip-ok" style="position:absolute;left:{x0}px;top:{y0}px;width:{bw}px;height:{bh}px;box-sizing:border-box;background:rgba(255,255,255,.06);'
-           'border:1px solid #fff;box-shadow:0 0 0 .5px rgba(0,0,0,.5)">'
-           '<span style="position:absolute;left:8px;top:8px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.7);'
-           f'color:#fff;font:400 12px/18px var(--font-mono)">{size}</span>{handles}{move}</div>')
-    bar = ('<div style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;'
-           'padding:4px 12px 4px 8px;border-radius:999px;background:rgba(22,22,24,.86);color:#F2F2F4;font-size:12px;line-height:16px;white-space:nowrap">'
-           f'{enter}confirm<span style="width:4px"></span>{esc}cancel</div>')
+           f'border:1px solid #fff;box-shadow:0 0 0 .5px rgba(0,0,0,.5)">{handles}{move}</div>')
+    # a barra: o canto direito alinhado com o da caixa, 8 px abaixo dela
+    bar = (f'<div class="rg-bar" style="position:absolute;right:{width - x0 - bw}px;top:{y0 + bh + 8}px">'
+           f'<span class="rg-size">{size}</span><i class="rg-rule"></i>{esc}{enter}</div>')
+    hint = ('<div class="rg-hint" style="position:absolute;left:50%;top:16px;transform:translateX(-50%)">Drag to select<span>·</span>'
+            '<span class="kc mini" aria-hidden="true"><span>enter</span></span>confirm<span>·</span>'
+            '<span class="kc mini" aria-hidden="true"><span>esc</span></span>cancel</div>')
     # the desktop behind is a flat stand-in (OS context, not KEYREC interface)
     return (f'<div style="position:relative;width:{width}px;height:{height}px;border-radius:8px;overflow:visible;background:#2B3242">'
             '<div style="position:absolute;left:24px;top:24px;width:200px;height:120px;border-radius:6px;background:#3A4357"></div>'
             '<div style="position:absolute;right:32px;top:40px;width:180px;height:200px;border-radius:6px;background:#354056"></div>'
             '<div style="position:absolute;inset:0;border-radius:8px;background:rgba(0,0,0,.45)"></div>'
-            f'{box}{bar}</div>')
+            f'{box}{bar}{hint}</div>')
 
 
 # ---------------------------------------------------------------- 03 Countdown (360x220)

@@ -9,10 +9,16 @@
     arrow keys              move the box by 1 DIP, or 10 with Shift. With Alt they resize it instead
                             (the right and bottom edges), so that it can be done with no pointer.
     Enter, or a double click    confirm.          Escape, or a right click    cancel.
+    the bar of the box          DONE confirms, esc cancels (a click, or Space on the focused cap).
+
+  The bar (point 10, 2026-12-14) is the pill of the app hung from the box: the popup's material and
+  border, the size in DM Mono, the small esc cap and the DONE cap of Sources. The hint at the top of
+  the window is the same material, with the keys as mini caps. Both follow the light or dark theme of
+  the system; the lines of the box and the crosshair stay white and black over any screen.
 
   The page measures in DIP of its window and says what it selected ("this rectangle"). It does not say
   which display it is on or how big a pixel is: main knows its own window and display, and makes the
-  region from the rectangle (src/main/capture/region.ts). The size chip shows the same arithmetic, from
+  region from the rectangle (src/main/capture/region.ts). The size in the bar shows the same arithmetic, from
   the same functions (src/shared/capture/region.ts), so that it shows what will be recorded: physical
   pixels, on even numbers.
 
@@ -23,6 +29,7 @@
 -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import Keycap from '../renderer/components/keycap/Keycap.vue'
 import { useT } from '../renderer/i18n/index.ts'
 import {
   containFit,
@@ -39,8 +46,9 @@ import {
 import type { OverlayCancelReason, OverlaySetup } from '../shared/ipc/overlay'
 import { useOverlayBridge } from './bridge'
 import {
+  barAnchor,
+  barPlacement,
   beginDrag,
-  chipPlacement,
   clampInside,
   CLICK_SIZE,
   cursorFor,
@@ -154,12 +162,26 @@ const chipText = computed(() =>
   region.value === undefined ? '' : `${region.value.width} × ${region.value.height}`,
 )
 
-const chipClasses = computed(() => {
-  const placement = rect.value === null ? undefined : chipPlacement(rect.value, bounds.value)
+const placement = computed(() =>
+  rect.value === null ? undefined : barPlacement(rect.value, bounds.value),
+)
+
+const barClasses = computed(() => ({
+  'kr-region__bar--above': placement.value?.vertical === 'above',
+  'kr-region__bar--inside': placement.value?.vertical === 'inside',
+  'kr-region__bar--start': placement.value?.horizontal === 'start',
+}))
+
+/** The bar hangs from a corner of the box: placed at it, and pulled back by its own size. */
+const barStyle = computed(() => {
+  const box = rect.value
+  const where = placement.value
+  if (box === null || where === undefined) return undefined
+  const anchor = barAnchor(box, where)
   return {
-    'kr-region__chip--inside': placement?.vertical === 'inside',
-    'kr-region__chip--end': placement?.horizontal === 'end',
-    'kr-region__chip--invalid': !valid.value,
+    left: `${anchor.x}px`,
+    top: `${anchor.y}px`,
+    transform: `translate(${anchor.fromEnd ? '-100%' : '0'}, ${anchor.fromBottom ? '-100%' : '0'})`,
   }
 })
 
@@ -307,7 +329,16 @@ function cancel(reason: OverlayCancelReason): void {
   void overlay.cancel({ reason })
 }
 
+/** Whether a key went to one of the caps of the bar, which Enter and Space press themselves. */
+function fromBarCap(event: KeyboardEvent): boolean {
+  return event.target instanceof Element && event.target.closest('.kr-region__bar button') !== null
+}
+
 function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Enter' && fromBarCap(event)) {
+    // Enter on esc cancels and Enter on DONE confirms: the cap's own click does it.
+    return
+  }
   if (event.key === 'Enter') {
     event.preventDefault()
     if (!event.repeat) confirm()
@@ -410,9 +441,6 @@ onBeforeUnmount(() => {
       :style="boxStyle"
       aria-hidden="true"
     >
-      <span data-testid="region-chip" class="kr-region__chip" :class="chipClasses">{{
-        chipText
-      }}</span>
       <i
         v-for="handle in HANDLES"
         :key="handle"
@@ -420,13 +448,53 @@ onBeforeUnmount(() => {
         :class="`kr-region__handle--${handle}`"
       ></i>
     </div>
+    <div
+      v-if="rect !== null"
+      data-testid="region-bar"
+      class="kr-region__bar"
+      :class="barClasses"
+      :style="barStyle"
+      role="group"
+      :aria-label="t('overlay.bar.label')"
+      @pointerdown.stop
+      @dblclick.stop
+    >
+      <span
+        data-testid="region-chip"
+        class="kr-region__chip"
+        :class="{ 'kr-region__chip--invalid': !valid }"
+        >{{ chipText }}</span
+      >
+      <i class="kr-region__divider" aria-hidden="true"></i>
+      <Keycap
+        size="sm"
+        compact
+        data-testid="region-cancel"
+        :aria-label="t('overlay.bar.cancel')"
+        aria-keyshortcuts="Escape"
+        @click="cancel('pointer')"
+        >{{ t('overlay.hint.escKey') }}</Keycap
+      >
+      <Keycap
+        size="act"
+        data-testid="region-confirm"
+        :disabled="!valid"
+        aria-keyshortcuts="Enter"
+        @click="confirm"
+        >{{ t('overlay.bar.done') }}</Keycap
+      >
+    </div>
     <p data-testid="region-hint" class="kr-region__hint" aria-hidden="true">
       <span>{{ t('overlay.hint.drag') }}</span>
       <span>·</span>
-      <kbd class="kr-region__key">{{ t('overlay.hint.enterKey') }}</kbd>
+      <span class="kr-region__key"
+        ><Keycap size="sm" decorative>{{ t('overlay.hint.enterKey') }}</Keycap></span
+      >
       <span>{{ t('overlay.hint.confirm') }}</span>
       <span>·</span>
-      <kbd class="kr-region__key">{{ t('overlay.hint.escKey') }}</kbd>
+      <span class="kr-region__key"
+        ><Keycap size="sm" decorative>{{ t('overlay.hint.escKey') }}</Keycap></span
+      >
       <span>{{ t('overlay.hint.cancel') }}</span>
     </p>
     <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>

@@ -1,7 +1,7 @@
 // The opening of the Idle header (chosen on 2026-12-09, slowed down on 2026-12-10): once per
 // launch, the first time Idle shows, a beat runs along K E Y R E and lands on the C, which sinks
-// like a pressed key, turns red at the bottom of the press, lights up and starts the breathing of
-// the recording light.
+// like a pressed key, turns red at the bottom of the press and lights up. Then it stays lit and
+// still (point 15, 2026-12-14): the breathing of the recording light is the pill's, not Idle's.
 //
 // The motion is copied from the source of truth, docs/design/revisao-telas/propostas_abertura3.py,
 // `mkSlow()`. The stage there is the compact header ×6 (`ZF`), so every distance here is the
@@ -15,8 +15,8 @@
 //   0.550              bottom of the press: the white sprite is cut to the red one under a blur
 //                      that peaks at 0.67px, 30ms either side
 //   0.740              the C lights up: the lit state of the Keycap, 120ms
-//   0.860              the breathing of the recording light (Keycap's `lit`, 1.6s), for as long as
-//                      Idle is on screen
+//   0.860              the light is up: the C stays lit and still for as long as Idle is on
+//                      screen (no breathing, no blink)
 //
 // Only transform and filter move, through the Web Animations API on the outer element of each cap
 // (the inner one belongs to Keycap's own press and hover transitions). The curves are springs, so
@@ -32,8 +32,8 @@ export const OPENING_MS = {
   cBottom: 550,
   /** The C lights up. */
   lit: 740,
-  /** The breathing starts. */
-  breathe: 860,
+  /** The light is up: the C stays lit and still from here on. */
+  settled: 860,
   /** Length of the sampled keyframes; every spring has settled by then. */
   total: 1400,
 } as const

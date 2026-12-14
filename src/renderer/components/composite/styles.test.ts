@@ -634,9 +634,22 @@ describe('TranscriptView (DESIGN_SPEC 3.8)', () => {
     expectValue(css, '.kr-transcript__search', 'box-shadow', '0 0 0 0.5px var(--border-hairline)')
   })
 
-  it('draws the focus ring around the whole field while the input has the focus', () => {
-    expectValue(css, '.kr-transcript__search:focus-within', 'outline', '2px solid var(--focus)')
-    expectValue(css, '.kr-transcript__search:focus-within', 'outline-offset', '2px')
+  it('draws no ring on the focus: a focus from the keyboard darkens the fill one sunken step (point 14)', () => {
+    expectNoValue(css, '.kr-transcript__search:focus-within', 'outline')
+    expectValue(
+      css,
+      '.kr-transcript__search.is-keyboard-focus',
+      'background-image',
+      'linear-gradient(var(--surface-sunken), var(--surface-sunken))',
+    )
+    // Windows High Contrast keeps the system's outline.
+    expectValue(
+      css,
+      '.kr-transcript__search:focus-within',
+      'outline',
+      '2px solid Highlight',
+      FORCED_COLORS,
+    )
   })
 
   it('sets the typed text in type.body and the placeholder in the tertiary color', () => {

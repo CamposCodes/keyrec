@@ -68,7 +68,7 @@ test('pictures of the selection, the frame and the still frame', async ({ app })
     JSON.stringify(selection.map(({ width, height }) => ({ width, height }))),
   )
 
-  // A small box near the top left: the chip goes inside it, and the box is too small to record.
+  // A small box near the top left: the bar hangs under it, and the box is too small to record (DONE waits).
   await withBox.mouse.move(40, 20)
   await withBox.mouse.down()
   await withBox.mouse.move(60, 40, { steps: 3 })

@@ -33,6 +33,7 @@ function templateOf(sfc: string): string {
 }
 
 const rules = parseRules(overlayCss)
+const REDUCED_TRANSPARENCY = '(prefers-reduced-transparency: reduce)'
 
 /** What the rules for `selector` declare, merged in source order, outside any @media. */
 function declared(selector: string, media?: string): ReadonlyMap<string, string> {
@@ -142,15 +143,14 @@ describe('the colours of the overlay', () => {
       palette.set(name, normalizeValue(value))
     }
     const reference = normalizeValue(prototype)
-    // The dim layer is `.18`, the dim outside the box `.34`, the black outer line `.7`, the crosshair `.55`,
-    // the chip `.82` and the hint `.78`: the prototype writes them without the leading zero.
+    // The dim layer is `.18`, the dim outside the box `.34`, the black outer line `.7` and the crosshair
+    // `.55`: the prototype writes them without the leading zero. The chip and the hint left the
+    // prototype's dark plates for the app's pill (point 10, 2026-12-14), below.
     const wants: readonly [string, string][] = [
       ['--region-scrim', 'rgba(0,0,0,.18)'],
       ['--region-dim', 'rgba(0,0,0,.34)'],
       ['--region-outline', 'rgba(0,0,0,.7)'],
       ['--region-crosshair', 'rgba(255,255,255,.55)'],
-      ['--region-chip-surface', 'rgba(20,20,22,.82)'],
-      ['--region-hint-surface', 'rgba(20,20,22,.78)'],
     ]
     for (const [name, inPrototype] of wants) {
       const expected = normalizeValue(inPrototype)
@@ -161,6 +161,12 @@ describe('the colours of the overlay', () => {
     }
     // White comes from the one white of the tokens.
     expect(palette.get('--region-line')).toBe('var(--text-on-color)')
+    // The bar and the hint are the solid pop-up of Windows (Surface.vue, "solid").
+    expect(palette.get('--region-surface')).toBe(
+      normalizeValue('color-mix(in srgb, var(--surface-popup-solid) 96%, transparent)'),
+    )
+    expect(palette.has('--region-chip-surface')).toBe(false)
+    expect(palette.has('--region-hint-surface')).toBe(false)
   })
 })
 
@@ -196,34 +202,68 @@ describe('the selection (DESIGN_SPEC 4.2 and the prototype)', () => {
     expectValue('.kr-region__line', 'background', 'var(--region-crosshair)')
   })
 
-  it('puts the size chip above the top-left corner of the box, in DM Mono, 500, 11px', () => {
-    expectValue('.kr-region__chip', 'top', '-26px')
-    expectValue('.kr-region__chip', 'left', '0')
-    expectValue('.kr-region__chip', 'padding', '3px 7px')
-    expectValue('.kr-region__chip', 'font', '500 11px/14px var(--font-mono)')
-    expectValue('.kr-region__chip', 'background', 'var(--region-chip-surface)')
-    expectValue('.kr-region__chip', 'border-radius', 'var(--radius-xs)')
-    expectValue('.kr-region__chip', 'white-space', 'nowrap')
+  it("hangs the bar of the box as the app's pill: 48 tall, pill radius, padding 0 16, gap 8 (point 10)", () => {
+    expectValue('.kr-region__bar', 'position', 'absolute')
+    expectValue('.kr-region__bar', 'display', 'flex')
+    expectValue('.kr-region__bar', 'align-items', 'center')
+    expectValue('.kr-region__bar', 'block-size', '48px')
+    expectValue('.kr-region__bar', 'padding', '0 var(--space-6)')
+    expectValue('.kr-region__bar', 'gap', 'var(--space-4)')
+    expectValue('.kr-region__bar', 'border-radius', 'var(--radius-pill)')
+    expectValue('.kr-region__bar > *', 'flex', 'none')
+  })
+
+  it('draws the bar and the hint in the material, border and shadow of the pop-up', () => {
+    for (const selector of ['.kr-region__bar', '.kr-region__hint']) {
+      expectValue(selector, 'background', 'var(--region-surface)')
+      expectValue(selector, 'outline', 'var(--outline-contrast)')
+      expectValue(selector, 'outline-offset', '-1px')
+      // UI on a surface: the user's palette applies under forced colors, unlike the lines of the box.
+      expectValue(selector, 'forced-color-adjust', 'auto')
+      expectValue(selector, 'background', 'var(--surface-popup-solid)', REDUCED_TRANSPARENCY)
+    }
+    expectValue(
+      '.kr-region__bar',
+      'box-shadow',
+      'var(--shadow-popup), inset 0 0.5px 0 var(--border-popup)',
+    )
+    expectValue(
+      '.kr-region__hint',
+      'box-shadow',
+      'var(--shadow-menu), inset 0 0.5px 0 var(--border-popup)',
+    )
+    expectValue('.kr-region__bar', 'color', 'var(--text-primary)')
+    expectValue('.kr-region__bar', 'cursor', 'default')
+  })
+
+  it('sets the size in type.mono (DM Mono), tabular, in the warning colour when it is too small', () => {
+    expectValue('.kr-region__chip', 'font', 'var(--type-mono)')
     expectValue('.kr-region__chip', 'font-variant-numeric', 'tabular-nums')
-  })
-
-  it('keeps the chip on screen: inside the box at the top, at the right edge at the right', () => {
-    expectValue('.kr-region__chip--inside', 'top', '6px')
-    expectValue('.kr-region__chip--inside', 'left', '6px')
-    expectValue('.kr-region__chip--end', 'right', '0')
-    expectValue('.kr-region__chip--end', 'left', 'auto')
-    expectValue('.kr-region__chip--inside.kr-region__chip--end', 'right', '6px')
+    expectValue('.kr-region__chip', 'color', 'var(--text-primary)')
     expectValue('.kr-region__chip--invalid', 'color', 'var(--warning)')
+    expect(stripComments(tokensCss)).toMatch(/--type-mono:\s*400 12px\/18px var\(--font-mono\)/)
   })
 
-  it('has the hint at the bottom centre, a pill, in the UI font, and not in the way of the pointer', () => {
-    expectValue('.kr-region__hint', 'bottom', '22px')
+  it('splits the size from the caps with the 1x16 hairline of the pill', () => {
+    expectValue('.kr-region__divider', 'inline-size', '1px')
+    expectValue('.kr-region__divider', 'block-size', '16px')
+    expectValue('.kr-region__divider', 'background', 'var(--border-hairline)')
+  })
+
+  it('has the hint at the top centre, a pill 32 tall, in type.caption, not in the way of the pointer', () => {
+    expectValue('.kr-region__hint', 'top', 'var(--space-6)')
     expectValue('.kr-region__hint', 'left', '50%')
     expectValue('.kr-region__hint', 'transform', 'translateX(-50%)')
-    expectValue('.kr-region__hint', 'padding', '6px 12px')
+    expectValue('.kr-region__hint', 'block-size', '32px')
     expectValue('.kr-region__hint', 'border-radius', 'var(--radius-pill)')
-    expectValue('.kr-region__hint', 'font', '500 12px/16px var(--font-ui)')
+    expectValue('.kr-region__hint', 'font', 'var(--type-caption)')
+    expectValue('.kr-region__hint', 'color', 'var(--text-secondary)')
     expectValue('.kr-region__hint', 'pointer-events', 'none')
+  })
+
+  it('draws the keys of the hint as the mini caps of the alerts: the sm cap at 75%', () => {
+    expectValue('.kr-region__key', 'zoom', '0.75')
+    expectValue('.kr-region__key', '--keycap-legend-size', '13.333px')
   })
 
   it('has eight handles on the edges and corners of the box, which are not targets themselves', () => {

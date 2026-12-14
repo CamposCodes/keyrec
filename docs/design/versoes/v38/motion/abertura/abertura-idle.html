@@ -1,0 +1,180 @@
+<!doctype html>
+<!--
+  KEYREC · Abertura vigente (decisão do Gabriel, 2026-12-09): a batida na fileira do wordmark do Idle.
+  "Essa abertura final desenvolvida, eu quero que ela seja a abertura inicial do programa. E eu vou ficar com ela."
+
+  FONTE desta abertura. Desde 2026-12-10 (v27, spec 1.6.6) vale a versão "mais lenta", sem tremida, aprovada pelo
+  Gabriel: revisao-telas/propostas_abertura3.py, mkSlow() (o loop Carregando segue o Gl), convertida de px do palco
+  (×6) para px reais do cabeçalho.
+  Regras: MARCA.md §6 e DESIGN_SPEC.md §2.8 e §4.1. O filme "Teclado aceso" (modules/, film/) é histórico desde
+  2026-12-09.
+
+  Onde: cabeçalho do Idle, na fileira do wordmark compacto (teclas de 20 px, vão de 3 px), a cada inicialização do
+  app, sem tela cheia.
+    0,000 s  o Idle abre com o c branco (face neutra); a batida corre a fileira: k e y r e partem a 0,00 / 0,09 /
+             0,18 / 0,27 / 0,36 s; cada uma avança 2,5 px em 100 ms (ease-out forte cubic-bezier(.23,1,.32,1),
+             chega sem velocidade) e volta em mola de 420 ms, bounce 0 (amortecimento crítico). Sem squash.
+    0,450 s  o c recebe a batida: anda 4 px (100 ms, ease-out forte; volta em mola 450 ms, bounce 0) e afunda 2 px
+             (press de 100 ms em cubic-bezier(.23,1,.32,1), volta em mola 360 ms, bounce 0; scale .97 e a sombra
+             do .kc pressionado)
+    0,550 s  no fundo do press, troca do sprite white para o red num corte, sob blur de até 0,67 px (triângulo de ±30 ms)
+    0,740 s  o c acende: .kc.red.lit, rampa linear até 0,86 s
+    0,860 s  entra o kr-breathe de 1,6 s, sem fim (bundle.css 179–183; prototype/index.html 908–910)
+  Movimento reduzido: fileira parada, c vermelho aceso fixo (animation:none), como na pílula.
+  Carregando (download e aquecimento do Whisper): ciclo de 1,4 s; cada tecla avança 2 px (o c 1,5 px), 80 ms depois
+  da anterior (empurrão de 90 ms, mola 500 ms, bounce .10); o c fica vermelho liso e nunca acende. Reduzido: as
+  teclas não andam, a opacidade das brancas desce até .65 em onda (seno de 450 ms).
+  Ressalva: o c vermelho piscando é o sinal de "gravando" (MARCA §2); usá-lo na abertura foi escolha do Gabriel.
+
+  Sprites: ../../keycaps/white.webp e red.webp (o mesmo caminho vale num snapshot versoes/vN/motion/abertura/).
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KEYREC · Abertura (Idle)</title>
+<style>
+:root{--kc-white:url(../../keycaps/white.webp);--kc-red:url(../../keycaps/red.webp);color-scheme:dark}
+body{margin:0;padding:32px 24px;background:#0e0e10;color:#ececee;font:300 14px/22px Sora,system-ui,sans-serif}
+h1{font:500 22px/28px Sora,system-ui,sans-serif;margin:0 0 8px}
+p{max-width:70ch;margin:0 0 14px;color:#a8a8ae}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:20px}
+.box{position:relative;overflow:hidden;background:#151517;border-radius:12px;contain:paint}
+.big{width:900px;height:220px}
+.real{width:360px;height:56px;border-radius:18px}
+.world{position:absolute;left:0;top:0}
+.cap{position:absolute;left:0;top:0;will-change:transform,filter}
+.face{position:absolute;inset:0;background-size:100% 100%;background-repeat:no-repeat}
+.face.w{background-image:var(--kc-white)}
+.face.r{background-image:var(--kc-red);opacity:0}
+.cap span{position:absolute;left:0;right:0;top:0;bottom:22%;display:grid;place-items:center;font-family:Sora,sans-serif;font-weight:400;line-height:1;letter-spacing:.1em;text-transform:lowercase;color:#1c1c1f}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:16px;font-size:13px}
+.ctl button{font:500 13px/18px Sora,sans-serif;border:0;border-radius:8px;padding:8px 14px;min-height:36px;cursor:pointer;background:rgba(255,255,255,.1);color:inherit}
+.ctl button[aria-pressed="true"]{background:#2F6BFF;color:#fff}
+.ctl button:focus-visible,.ctl input:focus-visible{outline:2px solid #2F6BFF;outline-offset:2px}
+.ctl label{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+.t{font:400 12px/16px "DM Mono",monospace;min-width:64px}
+.lab{font-size:12px;color:#a8a8ae;margin-top:6px}
+</style>
+</head>
+<body>
+<h1>Abertura: a batida na fileira do Idle</h1>
+<p>Vigente desde 2026-12-09 (decisão do Gabriel). A cada inicialização, no cabeçalho do Idle: a batida corre k e y r e,
+o c afunda, troca de branco para vermelho no fundo do press, acende e pisca sem parar, como o [■] da pílula gravando.</p>
+<div class="row">
+  <div><div class="box big" id="big" role="img" aria-label="A batida corre a fileira keyrec; o c afunda, fica vermelho, acende e pisca"><div class="world"></div></div>
+    <div class="lab">×6 · 1 px real = 6 px aqui</div></div>
+  <div><div class="box real" id="real" role="img" aria-label="O mesmo movimento no tamanho real do cabeçalho do Idle"><div class="world"></div></div>
+    <div class="lab">Tamanho real · teclas de 20 px, vão de 3 px</div></div>
+</div>
+<div class="ctl">
+  <button type="button" id="again">Ver de novo</button>
+  <button type="button" id="rate" aria-pressed="false">¼×</button>
+  <label><input type="radio" name="cut" value="boot" checked> Abertura</label>
+  <label><input type="radio" name="cut" value="load"> Carregando</label>
+  <label><input type="checkbox" id="rm"> Movimento reduzido</label>
+  <span class="t" id="t">0,00 s</span>
+</div>
+<script>
+/* Funções puras em t (segundos desde a abertura do Idle). caps = 6 teclas montadas por cap(); s = px por px real. */
+var KR_ABERTURA = (function () {
+  function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function seg(t, a, b) { return clamp((t - a) / (b - a)); }
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function bez(x1, y1, x2, y2) { return function (x) { if (x <= 0) return 0; if (x >= 1) return 1; var t = x;
+    for (var i = 0; i < 12; i++) { var u = 1 - t, cx = 3 * x1 * t * u * u + 3 * x2 * t * t * u + t * t * t - x, d = 3 * x1 * u * u + 6 * (x2 - x1) * t * u + 3 * (1 - x2) * t * t; if (Math.abs(cx) < 1e-5 || Math.abs(d) < 1e-6) break; t = clamp(t - cx / d); }
+    var v = 1 - t; return 3 * y1 * t * v * v + 3 * y2 * t * t * v + t * t * t; }; }
+  var OUT = bez(.23, 1, .32, 1), EIO = bez(.42, 0, .58, 1);       /* easing.outStrong; ease-in-out do kr-breathe */
+  function C3(u) { return 1 - Math.pow(1 - clamp(u), 3); }       /* ease-out cúbico */
+  /* mola por duração e bounce (como o SwiftUI): amortecimento 1 − bounce, ω = 2π/duração */
+  function spr(u, d, b) { if (u <= 0) return 0; var w = 2 * Math.PI / d, z = 1 - b; if (z >= 1) return 1 - (1 + w * u) * Math.exp(-w * u);
+    var wd = w * Math.sqrt(1 - z * z); return 1 - Math.exp(-z * w * u) * (Math.cos(wd * u) + z * w / wd * Math.sin(wd * u)); }
+  function push(u, rise, A, sd, sb) { return u <= 0 ? 0 : u < rise ? A * C3(u / rise) : A * (1 - spr(u - rise, sd, sb)); }
+  /* abertura: ida em ease-out forte (chega com velocidade zero), volta em mola */
+  function pushO(u, rise, A, sd, sb) { return u <= 0 ? 0 : u < rise ? A * OUT(u / rise) : A * (1 - spr(u - rise, sd, sb)); }
+  function press(u, down, sd, sb) { return u <= 0 ? 0 : u < down ? OUT(u / down) : 1 - spr(u - down, sd, sb); }
+  var PER = 1.6;                                                   /* duration.pulse */
+  function breath(u) { var ph = ((u % PER) + PER) % PER / PER; return ph < .5 ? EIO(ph * 2) : 1 - EIO((ph - .5) * 2); }
+
+  /* tempos (s) e distâncias (px reais) */
+  var T = { stagger: .09, cHit: .45, swap: .55, lit0: .74, lit1: .86, end: .86,
+    push: 2.5, pushRise: .10, pushSpr: .42, pushBounce: 0,
+    cPush: 4, cRise: .10, cSpr: .45, cBounce: 0,
+    depth: 2, pressDown: .10, pressSpr: .36, pressBounce: 0, pressScale: .03,
+    blur: 4 / 6, blurHalf: .03,
+    load: { period: 1.4, stagger: .08, push: 2, cPush: 1.5, rise: .09, spr: .5, bounce: .1, dim: .35, dimLen: .45 } };
+
+  function cap(parent, ch, size) {
+    var c = document.createElement('div'); c.className = 'cap'; c.style.cssText = 'width:' + size + 'px;height:' + size + 'px';
+    var fw = document.createElement('div'); fw.className = 'face w'; var fr = document.createElement('div'); fr.className = 'face r';
+    var sp = document.createElement('span'); sp.textContent = ch; sp.style.fontSize = (size * .4) + 'px';
+    c.appendChild(fw); c.appendChild(fr); c.appendChild(sp); parent.appendChild(c);
+    return { el: c, fw: fw, fr: fr, span: sp, size: size };
+  }
+  function place(c, x, y, sx, sy) { c.el.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) scale(' + (sx || 1).toFixed(4) + ',' + (sy || 1).toFixed(4) + ')'; }
+  function redden(c, r) { c.fr.style.opacity = r ? '1' : '0'; c.fw.style.opacity = r ? '0' : '1'; c.span.style.color = r ? '#fff' : '#1c1c1f'; }
+  /* sombra da face branca: no press ela encolhe como na .kc pressionada (0 6px 7px → 0 1px 1px, base de 128 px) */
+  function shade(c, P) { c.fw.style.filter = 'brightness(' + (1 - .07 * P).toFixed(3) + ') drop-shadow(0 ' + (c.size * (6 - 5 * P) / 128).toFixed(2) + 'px ' + (c.size * (7 - 6 * P) / 128).toFixed(2) + 'px rgba(0,0,0,.42))'; }
+  /* .kc.red.lit (L = quanto está aceso) e kr-breathe (e = 0 no pico, 1 no vale aos 50 %); halo em proporção da tecla
+     (pílula: 30 px, vale 3 e 7 px; aceso .24h e .55h) */
+  function lit(c, L, e, P) { var h = c.size, f = function (x) { return x.toFixed(3); }; P = P || 0;
+    c.fr.style.filter = 'brightness(' + f(lerp(1, lerp(1.35, 1, e), L) * (1 - .07 * P)) + ') saturate(' + f(lerp(1, lerp(1.4, 1.1, e), L)) + ') ' +
+      'drop-shadow(0 ' + f(h * (6 - 5 * P) / 128) + 'px ' + f(h * (7 - 6 * P) / 128) + 'px rgba(0,0,0,' + f(.42 * (1 - L)) + ')) ' +
+      'drop-shadow(0 0 ' + f(lerp(.24 * h, 3 * h / 30, e)) + 'px rgba(255,40,24,' + f(lerp(1, .7, e) * L) + ')) ' +
+      'drop-shadow(0 0 ' + f(lerp(.55 * h, 7 * h / 30, e)) + 'px rgba(255,40,24,' + f(lerp(.65, .3, e) * L) + '))'; }
+
+  /* a abertura: slot(i) dá o centro x da tecla i em repouso; y o centro; s = px de tela por px real */
+  function boot(caps, t, reduced, slot, y, s) {
+    var c = caps[5], i;
+    for (i = 0; i < 6; i++) { caps[i].el.style.filter = 'none'; caps[i].el.style.opacity = '1'; }
+    if (reduced) { for (i = 0; i < 6; i++) { place(caps[i], slot(i), y); shade(caps[i], 0); } redden(c, 1); lit(c, 1, 0, 0); return; }
+    for (i = 0; i < 5; i++) {
+      var u = t < 0 ? -1 : t - T.stagger * i, dx = pushO(u, T.pushRise, T.push * s, T.pushSpr, T.pushBounce);
+      place(caps[i], slot(i) + dx, y); shade(caps[i], 0);           /* sem squash */
+    }
+    var uc = t < 0 ? -1 : t - T.cHit, cx = pushO(uc, T.cRise, T.cPush * s, T.cSpr, T.cBounce),
+      P = t < 0 ? 0 : press(t - T.cHit, T.pressDown, T.pressSpr, T.pressBounce);
+    place(c, slot(5) + cx, y + T.depth * s * P, 1 - T.pressScale * P, 1 - T.pressScale * P);
+    redden(c, t >= T.swap); shade(c, P);
+    var br = t < 0 ? 0 : T.blur * s * Math.max(0, 1 - Math.abs(t - T.swap) / T.blurHalf);
+    c.el.style.filter = br > .05 ? 'blur(' + br.toFixed(2) + 'px)' : 'none';
+    var L = t < 0 ? 0 : seg(t, T.lit0, T.lit1);
+    lit(c, L, t > T.lit1 ? breath(t - T.lit1) : 0, P);
+  }
+  /* carregando: loop, o c vermelho liso, sem acender */
+  function load(caps, t, reduced, slot, y, s) {
+    var o = T.load, ph = ((t % o.period) + o.period) % o.period;
+    redden(caps[5], 1); lit(caps[5], 0, 0, 0);
+    for (var i = 0; i < 6; i++) { var u = ph - o.stagger * i; caps[i].el.style.filter = 'none';
+      if (reduced) { place(caps[i], slot(i), y); caps[i].el.style.opacity = (i < 5 ? 1 - o.dim * (u > 0 && u < o.dimLen ? Math.sin(Math.PI * u / o.dimLen) : 0) : 1).toFixed(3); continue; }
+      var dx = push(u, o.rise, (i < 5 ? o.push : o.cPush) * s, o.spr, o.bounce), q = u >= .08 && u < .14 ? Math.sin(Math.PI * (u - .08) / .06) : 0;
+      place(caps[i], slot(i) + dx, y, 1 - .015 * q, 1 + .005 * q); caps[i].el.style.opacity = '1'; if (i < 5) shade(caps[i], 0); }
+  }
+  return { T: T, cap: cap, boot: boot, load: load, breath: breath };
+})();
+
+(function () {
+  var A = KR_ABERTURA, mq = matchMedia('(prefers-reduced-motion: reduce)'), rmBox = document.getElementById('rm');
+  function stage(id, s, x0, y) {
+    var w = document.querySelector('#' + id + ' .world'), K = 20 * s, G = 3 * s;
+    var caps = 'keyrec'.split('').map(function (ch) { var c = A.cap(w, ch, K); c.el.style.margin = (-K / 2) + 'px 0 0 ' + (-K / 2) + 'px'; return c; });
+    return { caps: caps, s: s, y: y, slot: function (i) { return x0 + K / 2 + (K + G) * i; } };
+  }
+  /* ×6 centrado no palco de 900 px; real: 16 px de padding, como o cabeçalho do pop-up */
+  var big = stage('big', 6, (900 - (6 * 120 + 5 * 18)) / 2, 110), real = stage('real', 1, 16, 28);
+  var t = -.45, last = null, rate = 1, cut = 'boot';
+  function reduced() { return mq.matches || rmBox.checked; }
+  function draw() { [big, real].forEach(function (st) { A[cut](st.caps, t, reduced(), st.slot, st.y, st.s); });
+    document.getElementById('t').textContent = Math.max(0, t).toFixed(2).replace('.', ',') + ' s'; }
+  function tick(ts) { if (last !== null && !(reduced() && cut === 'boot')) t += (ts - last) / 1000 * rate; last = ts; draw(); requestAnimationFrame(tick); }
+  document.getElementById('again').addEventListener('click', function () { t = -.45; draw(); });
+  document.getElementById('rate').addEventListener('click', function (e) { rate = rate === 1 ? .25 : 1; e.currentTarget.setAttribute('aria-pressed', String(rate < 1)); });
+  document.querySelectorAll('input[name="cut"]').forEach(function (r) { r.addEventListener('change', function () { if (r.checked) { cut = r.value; t = cut === 'boot' ? -.45 : 0; draw(); } }); });
+  rmBox.addEventListener('change', draw);
+  /* conferência: #t=0.3 para parar a abertura num instante */
+  var m = /t=([\d.]+)/.exec(location.hash); if (m) { t = parseFloat(m[1]); rate = 0; }
+  draw(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

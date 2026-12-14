@@ -30,6 +30,7 @@ import type { Settings } from '../../../shared/settingsSchema'
 import { exportTxt } from '../../../shared/transcription/export/txt'
 import { groupRecordings } from './groups'
 import { useLanguageMenu } from '../../features/transcription/languageMenu'
+import { useKeyboardFocus } from '../../composables/useKeyboardFocus'
 import '../../features/transcription/messages'
 
 export type LibraryApi = {
@@ -53,6 +54,12 @@ const props = withDefaults(
 const emit = defineEmits<{ back: [] }>()
 
 const t = useT()
+// The search field marks a focus that came from the keyboard (DESIGN_SPEC 6, point 14).
+const {
+  keyboardFocus: searchKeyboardFocus,
+  onFocus: onSearchFocus,
+  onBlur: onSearchBlur,
+} = useKeyboardFocus()
 const format = useFormat()
 const { show } = useToasts()
 const api = (): LibraryApi => props.api ?? window.keyrec
@@ -252,7 +259,7 @@ function setMenu(id: string, open: boolean): void {
             })
       }}</span>
     </header>
-    <label class="kr-library__search">
+    <label class="kr-library__search" :class="{ 'is-keyboard-focus': searchKeyboardFocus }">
       <Icon name="search" class="kr-library__search-icon" />
       <input
         v-model="query"
@@ -260,6 +267,8 @@ function setMenu(id: string, open: boolean): void {
         :placeholder="t('settings.library.search')"
         :aria-label="t('settings.library.search')"
         data-testid="library-search"
+        @focus="onSearchFocus"
+        @blur="onSearchBlur"
       />
     </label>
 
@@ -415,8 +424,17 @@ function setMenu(id: string, open: boolean): void {
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
 }
-.kr-library__search:focus-within {
-  box-shadow: inset 0 0 0 1px var(--focus);
+/* No ring on the field (DESIGN_SPEC 6, point 14): a focus from the keyboard darkens the fill one
+   step of surface.sunken; a click shows the caret only. Windows High Contrast keeps the system's
+   outline, which a fill in Canvas could not replace. */
+.kr-library__search.is-keyboard-focus {
+  background-image: linear-gradient(var(--surface-sunken), var(--surface-sunken));
+}
+@media (forced-colors: active) {
+  .kr-library__search:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 .kr-library__search-icon {
   flex: none;

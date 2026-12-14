@@ -1,9 +1,10 @@
 /*
  * The region overlay page (CAP-08): the selection over the live screen (or over a still frame under
  * Wayland), and the thin frame that is drawn around the region while it is recorded. DESIGN_SPEC 4.2:
- * a full-screen crosshair, a selection box with a 1px white border and a 0.5px black outer line, a mono
- * size chip in the top-left, and a hint. The prototype (docs/design/prototype/index.html, ".region")
- * is the reference for every number below.
+ * a full-screen crosshair, a selection box with a 1px white border and a 0.5px black outer line, the bar
+ * of the box (the size in DM Mono, esc and DONE) and the hint. The prototype
+ * (docs/design/prototype/index.html, ".region") is the reference for the lines and the dim; the bar and
+ * the hint are the app's own pill (point 10, 2026-12-14): the popup's material and border, its keycaps.
  *
  * tokens.css and global.css are loaded before this file (src/overlay/main.ts). They give the fonts, the
  * transparent page background and the `sr-only` class.
@@ -22,8 +23,9 @@
   --region-scrim: rgba(0, 0, 0, 0.18);
   --region-dim: rgba(0, 0, 0, 0.34);
   --region-crosshair: rgba(255, 255, 255, 0.55);
-  --region-chip-surface: rgba(20, 20, 22, 0.82);
-  --region-hint-surface: rgba(20, 20, 22, 0.78);
+  /* The material of the bar and the hint: the solid pop-up of Windows (Surface.vue, "solid"), so it
+     follows the theme like the pop-up does. */
+  --region-surface: color-mix(in srgb, var(--surface-popup-solid) 96%, transparent);
   --region-letterbox: #000000;
   --region-handle-size: 7px;
 }
@@ -175,61 +177,95 @@ body {
   top: 50%;
 }
 
-/* The size in pixels of what is recorded, in DM Mono, above the top-left corner of the box. */
-.kr-region__chip {
+/* ==========================================================================================
+   The bar of the box and the hint: the app's pill (Surface.vue form="pill", DESIGN_SPEC 4.4)
+   ========================================================================================== */
+
+/* The bar hangs from a corner of the box (barAnchor in ./selection.ts places it and pulls it back by
+   its own size): the size, a hairline, esc and DONE. 48 tall, padding 0 16 at both ends, gap 8, the
+   pop-up's material, top highlight and shadow, a 1px outline under increased contrast. */
+.kr-region__bar {
   position: absolute;
-  left: 0;
-  top: -26px;
-  padding: 3px 7px;
-  border-radius: var(--radius-xs);
-  background: var(--region-chip-surface);
-  color: var(--text-on-color);
-  font: 500 11px/14px var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  block-size: 48px;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--region-surface);
+  box-shadow:
+    var(--shadow-popup),
+    inset 0 0.5px 0 var(--border-popup);
+  outline: var(--outline-contrast);
+  outline-offset: -1px;
+  color: var(--text-primary);
   white-space: nowrap;
+  cursor: default;
+  /* UI on a surface, not a drawing: it takes the user's palette under forced colors. */
+  forced-color-adjust: auto;
 }
 
-/* No room above the box: the chip goes inside it, and keeps to the right edge if it is at the right. */
-.kr-region__chip--inside {
-  top: 6px;
-  left: 6px;
+.kr-region__bar > * {
+  flex: none;
 }
 
-.kr-region__chip--end {
-  left: auto;
-  right: 0;
+/* The size in physical pixels of what is recorded: type.mono (DM Mono 12/18), tabular. */
+.kr-region__chip {
+  min-inline-size: 9ch;
+  color: var(--text-primary);
+  font: var(--type-mono);
+  letter-spacing: var(--type-mono-tracking);
+  font-variant-numeric: tabular-nums;
 }
 
-.kr-region__chip--inside.kr-region__chip--end {
-  right: 6px;
-}
-
-/* A box that is too small to record: Enter does nothing, and the chip says so by its colour. */
+/* A box that is too small to record: DONE waits, disabled, and the size says why by its colour. */
 .kr-region__chip--invalid {
   color: var(--warning);
 }
 
+/* The 1 x 16 hairline of the pill's controls (DESIGN_SPEC 4.4). */
+.kr-region__divider {
+  inline-size: 1px;
+  block-size: 16px;
+  background: var(--border-hairline);
+}
+
+/* The instruction, at the top centre: the same material, 32 tall, the keys as mini caps. */
 .kr-region__hint {
   position: absolute;
   left: 50%;
-  bottom: 22px;
+  top: var(--space-6);
   display: flex;
-  align-items: baseline;
-  gap: 0.4em;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  block-size: 32px;
   margin: 0;
-  padding: 6px 12px;
+  padding: 0 var(--space-5) 0 var(--space-6);
   border-radius: var(--radius-pill);
-  background: var(--region-hint-surface);
-  color: var(--text-on-color);
-  font: 500 12px/16px var(--font-ui);
+  background: var(--region-surface);
+  box-shadow:
+    var(--shadow-menu),
+    inset 0 0.5px 0 var(--border-popup);
+  outline: var(--outline-contrast);
+  outline-offset: -1px;
+  color: var(--text-secondary);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-tracking);
   white-space: nowrap;
   transform: translateX(-50%);
   pointer-events: none;
+  forced-color-adjust: auto;
 }
 
+/* The mini cap of the alerts (Toast.vue, "[esc] keeps"): the sm cap (32px) drawn at 24px, its legend
+   set back to the sm cap's 10px. Decorative: the hint is a picture of the keys. */
 .kr-region__key {
-  font: inherit;
-  font-weight: 700;
+  --keycap-legend-size: 13.333px;
+
+  display: inline-flex;
+  zoom: 0.75;
 }
 
 /* ==========================================================================================
@@ -254,5 +290,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .kr-region {
     animation: none;
+  }
+}
+
+/* As the pop-up: fully solid when the system asks for less transparency (DESIGN_SPEC 6). */
+@media (prefers-reduced-transparency: reduce) {
+  .kr-region__bar,
+  .kr-region__hint {
+    background: var(--surface-popup-solid);
   }
 }

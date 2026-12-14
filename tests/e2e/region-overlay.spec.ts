@@ -307,6 +307,10 @@ test.describe('the overlays of a selection', () => {
     await expect(withBox.getByTestId('region-hint')).toContainText('Drag to select')
     await expect(withBox.getByTestId('region-hint')).toContainText('Enter')
     await expect(withBox.getByTestId('region-chip')).toHaveText(/^\d+ × \d+$/u)
+    // The bar of the box (point 10): the size, esc and DONE, as buttons.
+    const bar = withBox.getByRole('group', { name: 'Selected area' })
+    await expect(bar.getByRole('button', { name: 'Esc, cancel' })).toBeVisible()
+    await expect(bar.getByRole('button', { name: 'Done' })).toBeEnabled()
     expect(await withBox.title()).toBe('Select a region')
     expect(await withBox.locator('html').getAttribute('lang')).toBe('en')
 

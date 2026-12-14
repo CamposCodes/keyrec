@@ -7,18 +7,18 @@
   <Wordmark />                      with the tagline
   <Wordmark :tagline="false" />     the caps only
 
-  <Wordmark compact opening />      the Idle header: the opening, then the C lit and breathing
+  <Wordmark compact opening />      the Idle header: the opening, then the C lit and still
   <Wordmark compact loading />      a download or a warm-up: the calm Loading loop, the C red, unlit
 
   The whole mark is one image for assistive technology, named "KEYREC, Transcription & recording".
   Its caps are decorative Keycaps, so nothing inside it can take the focus.
 
   `opening` (Idle only, 2026-12-09): once per launch, the first time the mark is on screen, a beat
-  runs along the caps and the C, white until then, sinks, turns red and lights up; then it breathes
-  with the recording light of the pill (Keycap's `lit`) for as long as the mark is shown. Later
-  mounts in the same launch show the C lit and breathing at once. Under reduced motion there is no
-  beat and no breathing: the C is red and lit, steady (Keycap stops the breathing). The motion and
-  its source are in wordmarkOpening.ts. It is decoration: the caps are aria-hidden and take no
+  runs along the caps and the C, white until then, sinks, turns red and lights up; then it stays
+  lit and still for as long as the mark is shown (point 15, 2026-12-14: it does not breathe, since a
+  blinking red C is the recording light of the pill). Later mounts in the same launch show the C lit
+  at once. Under reduced motion there is no beat: the C is red and lit from the start, the same
+  steady light. The motion and its source are in wordmarkOpening.ts. It is decoration: the caps are aria-hidden and take no
   pointer, so nothing waits for it.
 
   `loading` (2026-12-11, DESIGN_SPEC 2.8): while it is true the caps play the Loading loop of
@@ -106,7 +106,7 @@ function play(): void {
     cIgniting.value = true
     cLit.value = true
   })
-  at(OPENING_MS.breathe, () => {
+  at(OPENING_MS.settled, () => {
     cIgniting.value = false
   })
   at(OPENING_MS.total, () => {
@@ -258,9 +258,14 @@ const label = computed(() =>
   --duration-press: 60ms;
 }
 
-/* The C lights up in 120ms (the lit filter as a transition), and only then breathes. */
-.wordmark .wordmark__c--igniting :deep(.keycap__cap) {
+/* The C of the mark never breathes (point 15, 2026-12-14): lit, it is the peak of Keycap's light,
+   steady, as under reduced motion. A blinking red C means recording, and that is the pill's. */
+.wordmark .wordmark__c :deep(.keycap__cap) {
   animation: none;
+}
+
+/* The C lights up in 120ms (the lit filter as a transition). */
+.wordmark .wordmark__c--igniting :deep(.keycap__cap) {
   transition: filter var(--duration-fade) linear;
 }
 
