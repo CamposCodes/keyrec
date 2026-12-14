@@ -78,6 +78,8 @@ body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:
 .well>*{flex-shrink:0}
 .search{display:flex;align-items:center;gap:var(--space-3);height:28px;padding:0 var(--space-4);border-radius:var(--radius-sm);background:var(--surface-raised);color:var(--text-tertiary)}
 .search .ic{color:var(--text-secondary)}
+.search.kbd-focus{background-image:linear-gradient(var(--surface-sunken),var(--surface-sunken))}/* foco de busca (2026-12-14, ponto 14): sem anel nem borda azul; pelo teclado o fundo ganha mais um degrau de surface.sunken, pelo mouse só o cursor de texto (spec 6) */
+@media (forced-colors:active){.search:focus-within{outline:2px solid Highlight;outline-offset:2px}}
 .seg{display:grid;grid-template-columns:64px 1fr;gap:var(--space-5);padding:2px 4px;border-radius:var(--radius-xs);font:300 13px/20px var(--font-ui)}
 .seg time{font:400 12px/20px var(--font-mono);color:var(--text-tertiary)}
 .seg.active{background:rgba(47,107,255,.08)}

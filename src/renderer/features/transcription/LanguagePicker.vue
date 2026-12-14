@@ -11,6 +11,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useFormat, useLocale, useT } from '../../i18n'
 import Icon from '../../components/composite/Icon.vue'
+import { useKeyboardFocus } from '../../composables/useKeyboardFocus'
 import { LANGUAGE_AUTO, WHISPER_LANGUAGES } from '../../../shared/transcription/languages'
 import type { TranscriptionLanguage } from '../../../shared/transcription/types'
 import './messages'
@@ -19,6 +20,12 @@ const props = withDefaults(defineProps<{ disabled?: boolean }>(), { disabled: fa
 const model = defineModel<TranscriptionLanguage>({ required: true })
 
 const t = useT()
+// The search field marks a focus that came from the keyboard (DESIGN_SPEC 6, point 14).
+const {
+  keyboardFocus: searchKeyboardFocus,
+  onFocus: onSearchFocus,
+  onBlur: onSearchBlur,
+} = useKeyboardFocus()
 const format = useFormat()
 const { locale } = useLocale()
 const id = useId()
@@ -179,7 +186,7 @@ function indexOf(row: Row): number {
       <Icon name="chevron-down" class="kr-lang__chevron" />
     </button>
     <div v-if="open" class="kr-lang__menu" @keydown="onKey">
-      <label class="kr-lang__search">
+      <label class="kr-lang__search" :class="{ 'is-keyboard-focus': searchKeyboardFocus }">
         <Icon name="search" class="kr-lang__search-icon" />
         <input
           ref="search"
@@ -192,6 +199,8 @@ function indexOf(row: Row): number {
           :aria-activedescendant="options.length > 0 ? optionId(active) : undefined"
           :placeholder="t('transcription.language.search')"
           :aria-label="t('transcription.language.search')"
+          @focus="onSearchFocus"
+          @blur="onSearchBlur"
         />
       </label>
       <ul
@@ -296,9 +305,17 @@ function indexOf(row: Row): number {
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
 }
-/* The input drops its own outline, so the field shows the focus (DESIGN_SPEC 6). */
-.kr-lang__search:focus-within {
-  box-shadow: inset 0 0 0 1px var(--focus);
+/* The input drops its own outline and the field draws no ring (DESIGN_SPEC 6, point 14): a focus
+   from the keyboard darkens the fill one step of surface.sunken; a click shows the caret only.
+   Windows High Contrast keeps the system's outline. */
+.kr-lang__search.is-keyboard-focus {
+  background-image: linear-gradient(var(--surface-sunken), var(--surface-sunken));
+}
+@media (forced-colors: active) {
+  .kr-lang__search:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 .kr-lang__search-icon {
   flex: none;
