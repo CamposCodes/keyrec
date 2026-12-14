@@ -581,6 +581,67 @@ describe('the probe job (`-c copy -t 0 -f null -`)', () => {
   })
 })
 
+describe('the compressVp9 job (`-c:v libvpx-vp9`)', () => {
+  const compress = (input: string, output: string): string[] => [
+    ...COMMON,
+    '-f',
+    'mov,mp4,m4a,3gp,3g2,mj2',
+    '-i',
+    input,
+    '-c:v',
+    'libvpx-vp9',
+    '-crf',
+    '31',
+    '-b:v',
+    '0',
+    ...PROGRESS,
+    '-f',
+    'webm',
+    output,
+  ]
+
+  it('is told from remux by its encoder, and writes a quarter of the bytes of its input', async () => {
+    const dir = await makeTmpDir()
+    const callsFile = dir.join('calls.jsonl')
+    const input = join(MEDIA, 'import-speech.mp4')
+    const output = dir.join('aula-compact.webm.tmp')
+
+    const run = await runStub('ffmpeg', compress(input, output), { callsFile })
+
+    expect(run.code).toBe(0)
+    expect(statSync(output).size).toBe(Math.round(statSync(input).size / 4))
+    expect(run.stdout).toContain(`total_size=${Math.round(statSync(input).size / 4)}`)
+    expect(run.stdout).toContain('out_time_us=11000000')
+    expect((await readCalls(callsFile)).map((call) => call.job)).toEqual(['compressVp9'])
+  })
+
+  it('writes STUB_COMPRESS_RATIO of its input, past the end with zeros', async () => {
+    const dir = await makeTmpDir()
+    const input = join(MEDIA, 'import-speech.mp4')
+    const output = dir.join('aula-compact.webm')
+
+    await runStub('ffmpeg', compress(input, output), { env: { STUB_COMPRESS_RATIO: '1.25' } })
+
+    expect(statSync(output).size).toBe(Math.round(statSync(input).size * 1.25))
+  })
+
+  it('fails in mode fail:compressVp9, and not in fail:remux', async () => {
+    const dir = await makeTmpDir()
+    const input = join(MEDIA, 'import-speech.mp4')
+
+    const failed = await runStub('ffmpeg', compress(input, dir.join('a.webm')), {
+      mode: 'fail:compressVp9',
+    })
+    const other = await runStub('ffmpeg', compress(input, dir.join('b.webm')), {
+      mode: 'fail:remux',
+    })
+
+    expect(failed.code).not.toBe(0)
+    expect(existsSync(dir.join('a.webm'))).toBe(false)
+    expect(other.code).toBe(0)
+  })
+})
+
 describe('what ffmpeg says about itself', () => {
   const version = read(FFMPEG, 'version.txt')
 

@@ -68,8 +68,8 @@
       "committed": true,
       "text": true,
       "description": "Fake ffmpeg executable (TEST-04) that prints canned version, encoder and progress output so the FFmpeg wrapper can be tested without the real binary.",
-      "bytes": 18838,
-      "sha256": "dbe582035be45bc5aba25ac850843aef72357ef4be26d40873207a4a04a4777e",
+      "bytes": 19839,
+      "sha256": "5f463a6320237f92a39896a4bdb47de828d70ef2cc72c29236e25527267529ef",
       "source": "Hand-written for KEYREC (TEST-04)",
       "license": "MIT (this repository)"
     },

@@ -11,7 +11,7 @@ import {
   type FfmpegService,
   type FfmpegServiceDeps,
 } from '../../../src/main/ffmpeg/service'
-import type { FfmpegProgress } from '../../../src/main/ffmpeg/jobs'
+import { planCompression, type FfmpegProgress } from '../../../src/main/ffmpeg/jobs'
 import { isKeyrecError, type ErrorCode } from '../../../src/shared/errors'
 import { createMemoryLogger, type MemoryLogger } from '../../../src/main/log'
 import {
@@ -795,5 +795,122 @@ describe('probe: what a file that KEYREC did not write holds', () => {
     expect(argv.slice(input0 - 2, input0)).toEqual(['-f', 'mov,mp4,m4a,3gp,3g2,mj2'])
     expect(argv.indexOf('-codec_whitelist')).toBeGreaterThan(-1)
     expect(argv.indexOf('-codec_whitelist')).toBeLessThan(input0)
+  })
+})
+
+describe('compressVp9: the compact copy of a long imported video', () => {
+  async function imported(h: Harness): Promise<string> {
+    return h.dir.write('2026-12-14 aula/aula.mp4', await readFile(`${MEDIA}/import-speech.mp4`))
+  }
+
+  async function planOf(h: Harness, input: string) {
+    return planCompression(
+      await h.service.probe({ input, inputFormat: 'mp4', decoders: 'import' }),
+      4,
+    )
+  }
+
+  it('writes the copy under its name, with progress against the length it was given', async () => {
+    const h = await harness({ mode: 'progress' })
+    const input = await imported(h)
+    const output = join(dirname(input), 'aula-compact.webm')
+    const seen: FfmpegProgress[] = []
+
+    const result = await h.service.compressVp9({
+      input,
+      output,
+      inputFormat: 'mp4',
+      decoders: 'import',
+      durationHintMs: 11_000,
+      plan: await planOf(h, input),
+      onProgress: (progress) => seen.push(progress),
+    })
+
+    const original = (await stat(input)).size
+    expect(result).toMatchObject({ job: 'compressVp9', output, bytes: Math.round(original / 4) })
+    expect(await exists(`${output}.tmp`)).toBe(false)
+    expect(seen.map((progress) => progress.fraction)).toEqual([0.2, 0.4, 0.6, 0.8, 1])
+    expect(seen.at(-1)?.bytes).toBe(Math.round(original / 4))
+    const argv = (await jobCalls(h)).find((call) => call.job === 'compressVp9')?.argv ?? []
+    expect(argv.slice(argv.indexOf('-c:v'), argv.indexOf('-c:v') + 2)).toEqual([
+      '-c:v',
+      'libvpx-vp9',
+    ])
+    expect(argv).toContain('-codec_whitelist')
+  })
+
+  it('STUB_COMPRESS_RATIO makes the copy as big as it says, for the test of a copy not worth keeping', async () => {
+    const h = await harness({ env: { STUB_COMPRESS_RATIO: '1.5' } })
+    const input = await imported(h)
+    const seen: FfmpegProgress[] = []
+
+    const result = await h.service.compressVp9({
+      input,
+      output: join(dirname(input), 'aula-compact.webm'),
+      inputFormat: 'mp4',
+      plan: await planOf(h, input),
+      onProgress: (progress) => seen.push(progress),
+    })
+
+    expect(result.bytes).toBe(Math.round((await stat(input)).size * 1.5))
+    expect(seen.at(-1)?.bytes).toBe(result.bytes)
+  })
+
+  it('slow: a cancel stops it and leaves nothing behind', async () => {
+    const h = await harness({ mode: 'slow', env: { STUB_SLOW_MS: '20000' } })
+    const input = await imported(h)
+    const output = join(dirname(input), 'aula-compact.webm')
+    const plan = await planOf(h, input)
+    const controller = new AbortController()
+
+    const work = h.service.compressVp9({
+      input,
+      output,
+      inputFormat: 'mp4',
+      plan,
+      signal: controller.signal,
+      onProgress: () => {
+        controller.abort()
+      },
+    })
+
+    expect(isFfmpegCancelled(await failureOf(work))).toBe(true)
+    expect(await exists(output)).toBe(false)
+    expect(await exists(`${output}.tmp`)).toBe(false)
+  })
+
+  it('fail:compressVp9 fails the copy only, and keeps the original', async () => {
+    const h = await harness({ mode: 'fail:compressVp9' })
+    const input = await imported(h)
+    const plan = await planOf(h, input)
+
+    const error = await failureOf(
+      h.service.compressVp9({
+        input,
+        output: join(dirname(input), 'aula-compact.webm'),
+        inputFormat: 'mp4',
+        plan,
+      }),
+    )
+
+    expect(codeOf(error)).toBe('CAP_E_FFMPEG_FAILED')
+    expect((error as Error).message).not.toContain(h.dir.path)
+    expect((await stat(input)).size).toBe((await stat(`${MEDIA}/import-speech.mp4`)).size)
+  })
+
+  it('refuses a plan that makes no sense, before ffmpeg runs', async () => {
+    const h = await harness()
+    const input = await imported(h)
+    const plan = await planOf(h, input)
+    const calls = (await readCalls(h.callsFile)).length
+
+    await expect(
+      h.service.compressVp9({
+        input,
+        output: join(dirname(input), 'aula-compact.webm'),
+        plan: { ...plan, crf: 99 },
+      }),
+    ).rejects.toThrow(RangeError)
+    expect(await readCalls(h.callsFile)).toHaveLength(calls)
   })
 })

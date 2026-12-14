@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { KeyrecError } from '../../shared/errors'
 import {
   blamesInput,
+  compressVp9Args,
   DEFAULT_MP4_FPS,
   exitCodeText,
   exportMp4Args,
@@ -19,6 +20,7 @@ import {
   MP4_QUALITY_SETTINGS,
   parseEncoderList,
   planJobPaths,
+  planCompression,
   planMp4Encoders,
   parseInputListing,
   probeArgs,
@@ -35,6 +37,8 @@ import {
   wav16kDurationMs,
   type CommandPlan,
   type EncoderAttempt,
+  type MediaProbe,
+  type ProbedVideoStream,
   type Mp4Plan,
 } from './jobs'
 import { FFMPEG_JOBS as FAULT_FFMPEG_JOBS } from '../testing/seams/faults'
@@ -139,7 +143,14 @@ describe('planJobPaths', () => {
   })
 
   it('lists the jobs the stub and the faults seam know', () => {
-    expect([...FFMPEG_JOBS]).toEqual(['remux', 'recover', 'wav16k', 'exportMp4', 'probe'])
+    expect([...FFMPEG_JOBS]).toEqual([
+      'remux',
+      'recover',
+      'wav16k',
+      'exportMp4',
+      'probe',
+      'compressVp9',
+    ])
     expect([...FAULT_FFMPEG_JOBS]).toEqual([...FFMPEG_JOBS])
   })
 })
@@ -1018,5 +1029,269 @@ describe('parseInputListing', () => {
         '[in#0 @ 0000020000000000] Error opening input: Invalid data found when processing input',
       ]),
     ).toBeUndefined()
+  })
+})
+
+describe('planCompression', () => {
+  const picture = (video: Partial<ProbedVideoStream>, audioChannels: (number | null)[] = [2]) =>
+    ({
+      demuxer: 'mov,mp4,m4a,3gp,3g2,mj2',
+      durationMs: 7_200_000,
+      bitRateKbps: 4000,
+      video: [
+        {
+          index: 0,
+          codec: 'h264',
+          width: 1920,
+          height: 1080,
+          fps: 30,
+          pixelFormat: 'yuv420p',
+          rotation: 0,
+          color: null,
+          isDefault: true,
+          ...video,
+        },
+      ],
+      audio: audioChannels.map((channels, index) => ({
+        index: index + 1,
+        codec: 'aac',
+        sampleRate: 48_000,
+        channels,
+        isDefault: index === 0,
+      })),
+      otherStreams: 0,
+    }) satisfies MediaProbe
+
+  it.each([
+    [640, 360, 640, 360, 33],
+    [854, 480, 854, 480, 33],
+    [1280, 720, 1280, 720, 32],
+    [1920, 1080, 1920, 1080, 31],
+    [2560, 1440, 1920, 1080, 31],
+    [3840, 2160, 1920, 1080, 31],
+    [2048, 1536, 1920, 1440, 24],
+    [1080, 1920, 1080, 1920, 31],
+  ])('%ix%i comes out %ix%i at CRF %i', (width, height, outWidth, outHeight, crf) => {
+    const plan = planCompression(picture({ width, height }), 8)
+
+    expect(plan).toMatchObject({ width: outWidth, height: outHeight, crf })
+    expect(plan.scale).toBe(outWidth !== width)
+  })
+
+  it('swaps the sides of a picture that the display matrix turns, before it limits them', () => {
+    expect(planCompression(picture({ width: 3840, height: 2160, rotation: -90 }), 8)).toMatchObject(
+      { width: 1080, height: 1920, scale: true },
+    )
+    expect(planCompression(picture({ width: 1280, height: 720, rotation: 90 }), 8)).toMatchObject({
+      width: 720,
+      height: 1280,
+      scale: false,
+    })
+    expect(planCompression(picture({ width: 1280, height: 720, rotation: 180 }), 8)).toMatchObject({
+      width: 1280,
+      height: 720,
+    })
+  })
+
+  it('makes odd sides even, and never makes a picture larger', () => {
+    expect(planCompression(picture({ width: 641, height: 361 }), 8)).toMatchObject({
+      width: 640,
+      height: 360,
+      scale: true,
+    })
+    expect(planCompression(picture({ width: 320, height: 180 }), 8)).toMatchObject({
+      width: 320,
+      height: 180,
+      scale: false,
+    })
+  })
+
+  it.each([
+    [60, 30, 240],
+    [59.94, 30, 240],
+    [50, 30, 240],
+    [30, null, 240],
+    [29.97, null, 240],
+    [25, null, 200],
+    [24, null, 192],
+    [null, null, 240],
+  ])('%s fps: made at %s, a key frame every %i frames', (fps, out, keyframes) => {
+    expect(planCompression(picture({ fps }), 8)).toMatchObject({
+      fps: out,
+      keyframeInterval: keyframes,
+    })
+  })
+
+  it('keeps 10 bits in profile 2, with the colour of the input', () => {
+    const color = { space: 'bt2020nc', primaries: 'bt2020', transfer: 'smpte2084' }
+
+    expect(
+      planCompression(picture({ pixelFormat: 'yuv420p10le', codec: 'hevc', color }), 8),
+    ).toMatchObject({ pixelFormat: 'yuv420p10le', profile: 2, color })
+    expect(planCompression(picture({ pixelFormat: 'p010le' }), 8)).toMatchObject({ profile: 2 })
+    expect(planCompression(picture({ pixelFormat: 'yuvj420p' }), 8)).toMatchObject({
+      pixelFormat: 'yuv420p',
+      profile: 0,
+    })
+  })
+
+  it('makes every audio track Opus: 96k for mono, 128k for stereo, 5.1 mixed down to stereo', () => {
+    expect(planCompression(picture({}, [1, 2, 6, null]), 8).audio).toEqual([
+      { bitrateKbps: 96, channels: null },
+      { bitrateKbps: 128, channels: null },
+      { bitrateKbps: 128, channels: 2 },
+      { bitrateKbps: 128, channels: 2 },
+    ])
+    expect(planCompression(picture({}, []), 8).audio).toEqual([])
+  })
+
+  it.each([
+    [1, 2],
+    [2, 2],
+    [4, 3],
+    [8, 7],
+    [16, 8],
+    [64, 8],
+  ])('%i cores: %i threads, one left for the rest of the machine', (cores, threads) => {
+    expect(planCompression(picture({}), cores).threads).toBe(threads)
+  })
+
+  it('refuses an input with no video, or no size', () => {
+    expect(() => planCompression({ ...picture({}), video: [] }, 8)).toThrow(RangeError)
+    expect(() => planCompression(picture({ width: null }), 8)).toThrow(RangeError)
+  })
+})
+
+describe('compressVp9Args', () => {
+  const plan = {
+    input: 'C:\\Users\\Ana\\KEYREC\\2026-12-14\\aula.mp4',
+    tmp: 'C:\\Users\\Ana\\KEYREC\\2026-12-14\\aula-compact.webm.tmp',
+    container: 'webm',
+    inputFormat: 'mp4',
+    decoders: 'import',
+  } as const
+
+  it('re-encodes the first video and every audio track, at constant quality, in one pass', () => {
+    const compression = planCompression(
+      {
+        demuxer: 'mov,mp4,m4a,3gp,3g2,mj2',
+        durationMs: 7_200_000,
+        bitRateKbps: 8000,
+        video: [
+          {
+            index: 0,
+            codec: 'h264',
+            width: 3840,
+            height: 2160,
+            fps: 60,
+            pixelFormat: 'yuv420p',
+            rotation: 0,
+            color: null,
+            isDefault: true,
+          },
+        ],
+        audio: [
+          { index: 1, codec: 'aac', sampleRate: 48_000, channels: 6, isDefault: true },
+          { index: 2, codec: 'aac', sampleRate: 48_000, channels: 1, isDefault: false },
+        ],
+        otherStreams: 1,
+      },
+      8,
+    )
+
+    expect(compressVp9Args({ ...plan, compression })).toEqual([
+      ...COMMON,
+      '-format_whitelist',
+      'mov,mp4,m4a,3gp,3g2,mj2',
+      '-codec_whitelist',
+      IMPORT_DECODER_WHITELIST.join(','),
+      '-f',
+      'mov,mp4,m4a,3gp,3g2,mj2',
+      '-i',
+      plan.input,
+      '-map',
+      '0:v:0',
+      '-map',
+      '0:a?',
+      '-sn',
+      '-dn',
+      '-map_metadata',
+      '-1',
+      '-map_chapters',
+      '-1',
+      '-vf',
+      'fps=30,scale=1920:1080:flags=lanczos',
+      '-c:v',
+      'libvpx-vp9',
+      '-deadline',
+      'good',
+      '-cpu-used',
+      '4',
+      '-row-mt',
+      '1',
+      '-tile-columns',
+      '2',
+      '-threads',
+      '7',
+      '-crf',
+      '31',
+      '-b:v',
+      '0',
+      '-g',
+      '240',
+      '-pix_fmt',
+      'yuv420p',
+      '-c:a',
+      'libopus',
+      '-vbr',
+      'on',
+      '-application',
+      'audio',
+      '-b:a:0',
+      '128k',
+      '-ac:a:0',
+      '2',
+      '-b:a:1',
+      '96k',
+      '-progress',
+      'pipe:1',
+      '-f',
+      'webm',
+      plan.tmp,
+    ])
+  })
+
+  it('has no -vf when nothing changes, and says profile 2 and the colour of a 10-bit input', () => {
+    const args = compressVp9Args({
+      ...plan,
+      compression: {
+        width: 1920,
+        height: 1080,
+        scale: false,
+        fps: null,
+        crf: 31,
+        pixelFormat: 'yuv420p10le',
+        profile: 2,
+        color: { space: 'bt2020nc', primaries: 'bt2020', transfer: 'arib-std-b67' },
+        keyframeInterval: 200,
+        threads: 3,
+        audio: [],
+      },
+    })
+
+    expect(args).not.toContain('-vf')
+    expect(args).not.toContain('-c:a')
+    expect(args.slice(args.indexOf('-pix_fmt'), args.indexOf('-progress'))).toEqual([
+      '-pix_fmt',
+      'yuv420p10le',
+      '-profile:v',
+      '2',
+      '-color_primaries',
+      'bt2020',
+      '-color_trc',
+      'arib-std-b67',
+      '-colorspace',
+      'bt2020nc',
+    ])
   })
 })

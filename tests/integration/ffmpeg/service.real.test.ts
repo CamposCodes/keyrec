@@ -11,6 +11,7 @@ import {
   type FfmpegLaunch,
   type FfmpegLocation,
 } from '../../../src/main/ffmpeg/locate'
+import { planCompression } from '../../../src/main/ffmpeg/jobs'
 import { createFfmpegService, type FfmpegService } from '../../../src/main/ffmpeg/service'
 import { createMemoryLogger } from '../../../src/main/log'
 import { isKeyrecError, type KeyrecError } from '../../../src/shared/errors'
@@ -760,6 +761,58 @@ describe('the real ffmpeg', () => {
         sample_rate: '16000',
         channels: 1,
       })
+    },
+  )
+
+  it(
+    'compressVp9: a WebM with VP9 and Opus, the picture turned upright, from an imported MOV',
+    { tags: ['real-binary'] },
+    async () => {
+      const { service } = await realTools()
+      const { folder: where } = await folder()
+      const input = join(MEDIA, 'import-speech.mov')
+      const output = join(where, 'aula-compact.webm')
+      const plan = planCompression(
+        await service.probe({ input, inputFormat: 'mp4', decoders: 'import' }),
+        4,
+      )
+
+      const result = await service.compressVp9({
+        input,
+        output,
+        inputFormat: 'mp4',
+        decoders: 'import',
+        plan,
+      })
+
+      expect(plan).toMatchObject({ width: 360, height: 640, scale: false, crf: 33 })
+      expect(result.bytes).toBeGreaterThan(0)
+      const made = await probe(output)
+      expect(made.format.format_name).toBe('matroska,webm')
+      expect(made.streams.map((stream) => stream.codec_name)).toEqual(['vp9', 'opus'])
+      expect(made.streams[0]).toMatchObject({ width: 360, height: 640, pix_fmt: 'yuv420p' })
+      expect(Number(made.format.duration)).toBeGreaterThan(10.5)
+    },
+  )
+
+  it(
+    'compressVp9: a 10-bit input stays 10 bits, and both audio tracks are kept',
+    { tags: ['real-binary'] },
+    async () => {
+      const { service } = await realTools()
+      const { folder: where } = await folder()
+      const input = join(MEDIA, 'import-speech.mkv')
+      const output = join(where, 'aula-compact.webm')
+      const plan = planCompression(
+        await service.probe({ input, inputFormat: 'webm', decoders: 'import' }),
+        4,
+      )
+
+      await service.compressVp9({ input, output, inputFormat: 'webm', decoders: 'import', plan })
+
+      const made = await probe(output)
+      expect(made.streams.map((stream) => stream.codec_name)).toEqual(['vp9', 'opus', 'opus'])
+      expect(made.streams[0]?.pix_fmt).toBe('yuv420p10le')
     },
   )
 })

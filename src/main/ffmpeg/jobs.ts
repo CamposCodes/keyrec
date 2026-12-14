@@ -16,6 +16,8 @@ import { KeyrecError } from '../../shared/errors'
 //   wav16k     the audio track as 16 kHz mono signed 16-bit PCM in a WAV file: what whisper.cpp reads
 //              (TRX-06, absorbed here). `track` picks one of the audio streams of the input.
 //   exportMp4  an H.264 + AAC MP4 for sharing, by the best encoder the machine has (see below).
+//   compressVp9 the compact copy of a long imported video: WebM with VP9 (constant quality, one pass)
+//              and Opus, at most 1920 on the long side and 30 fps (see `planCompression`).
 //   probe      what an input holds (container, length, streams, codecs), read from the `Input #0` listing
 //              that ffmpeg prints on stderr: `-c copy -t 0 -f null -` reads the headers and stops. It is
 //              how the video import (src/main/import) sees a file it did not write; there is no ffprobe.
@@ -58,7 +60,14 @@ import { KeyrecError } from '../../shared/errors'
 // This file stays free of Electron imports and of syntax that Node's type stripping rejects (no enums,
 // no parameter properties), so scripts and tests can load it as plain Node.
 
-export const FFMPEG_JOBS = ['remux', 'recover', 'wav16k', 'exportMp4', 'probe'] as const
+export const FFMPEG_JOBS = [
+  'remux',
+  'recover',
+  'wav16k',
+  'exportMp4',
+  'probe',
+  'compressVp9',
+] as const
 
 export type FfmpegJobKind = (typeof FFMPEG_JOBS)[number]
 
@@ -170,6 +179,7 @@ const OUTPUT_CONTAINERS: Readonly<Record<FfmpegJobKind, Readonly<Record<string, 
   exportMp4: { '.mp4': 'mp4' },
   // The probe writes no file (`-f null -`), so it has no path to plan.
   probe: {},
+  compressVp9: { '.webm': 'webm' },
 }
 
 export interface JobPaths {
@@ -498,6 +508,174 @@ export function exportMp4Args(plan: Mp4Plan): string[] {
     `${plan.audioKbps}k`,
     '-movflags',
     '+faststart',
+    ...writeOutput(plan),
+  ]
+}
+
+// --- compressVp9 ----------------------------------------------------------------------------
+
+/** The long side of the compact copy is at most this; a smaller picture is never made larger. */
+export const COMPACT_MAX_LONG_SIDE = 1920
+/** Above this many frames per second the compact copy is made at COMPACT_FPS. */
+export const COMPACT_FPS_LIMIT = 31
+export const COMPACT_FPS = 30
+/** Seconds between key frames, so that a player can seek. */
+export const COMPACT_KEYFRAME_SECONDS = 8
+
+/**
+ * The constant quality of VP9 by the short side of the picture it makes (Google's table for VP9 video
+ * on demand): a smaller picture needs a lower number less.
+ */
+export const COMPACT_CRF_BY_SHORT_SIDE: readonly (readonly [maxShortSide: number, crf: number])[] =
+  [
+    [480, 33],
+    [720, 32],
+    [1080, 31],
+    [Number.POSITIVE_INFINITY, 24],
+  ]
+
+/** One audio track of the compact copy: Opus at this rate, made stereo when it has more than two channels. */
+export interface CompactAudioTrack {
+  readonly bitrateKbps: 96 | 128
+  /** `2` to mix it down to stereo, `null` to keep its channels (mono or stereo). */
+  readonly channels: 2 | null
+}
+
+/** How the compact copy of an input is made: `planCompression` from the probe of the input. */
+export interface CompressionPlan {
+  /** The sides of the picture as it is shown (after the rotation of the display matrix), even. */
+  readonly width: number
+  readonly height: number
+  /** Is the picture scaled (or cropped by a pixel to make its sides even)? */
+  readonly scale: boolean
+  /** The frame rate it is made at, or `null` to keep the one of the input (and its timestamps). */
+  readonly fps: number | null
+  readonly crf: number
+  readonly pixelFormat: 'yuv420p' | 'yuv420p10le'
+  /** VP9 profile 2 for 10 bits, 0 otherwise. */
+  readonly profile: 0 | 2
+  /** The colour of an HDR or wide-gamut input, copied so that a player shows it as it was. */
+  readonly color: ProbedVideoStream['color']
+  /** Frames between key frames. */
+  readonly keyframeInterval: number
+  readonly threads: number
+  /** One per audio stream of the input, in order. */
+  readonly audio: readonly CompactAudioTrack[]
+}
+
+const even = (value: number): number => Math.max(2, 2 * Math.floor(value / 2))
+
+/**
+ * The compact copy of a probed input, for a machine with `cores` logical processors. Throws a RangeError
+ * for an input with no video stream or no picture size (the import refuses those before).
+ */
+export function planCompression(probe: MediaProbe, cores: number): CompressionPlan {
+  const video = probe.video[0]
+  if (video?.width == null || video.height == null || video.width <= 0 || video.height <= 0) {
+    throw new RangeError('The compact copy needs a video stream with a picture size')
+  }
+  const turned = Math.abs(video.rotation) % 180 === 90
+  const shownWidth = turned ? video.height : video.width
+  const shownHeight = turned ? video.width : video.height
+  const factor = Math.min(1, COMPACT_MAX_LONG_SIDE / Math.max(shownWidth, shownHeight))
+  const width = even(Math.round(shownWidth * factor))
+  const height = even(Math.round(shownHeight * factor))
+  const fps = video.fps !== null && video.fps > COMPACT_FPS_LIMIT ? COMPACT_FPS : null
+  const shortSide = Math.min(width, height)
+  const crf =
+    COMPACT_CRF_BY_SHORT_SIDE.find(([maxShortSide]) => shortSide <= maxShortSide)?.[1] ?? 24
+  const tenBits = /(?:10|12)(?:le|be)?$|^p01[02]/.test(video.pixelFormat ?? '')
+  return {
+    width,
+    height,
+    scale: width !== shownWidth || height !== shownHeight,
+    fps,
+    crf,
+    pixelFormat: tenBits ? 'yuv420p10le' : 'yuv420p',
+    profile: tenBits ? 2 : 0,
+    color: video.color,
+    keyframeInterval: Math.round((fps ?? video.fps ?? COMPACT_FPS) * COMPACT_KEYFRAME_SECONDS),
+    threads: Math.min(8, Math.max(2, Math.floor(cores) - 1)),
+    audio: probe.audio.map((track) =>
+      track.channels === 1
+        ? { bitrateKbps: 96, channels: null }
+        : { bitrateKbps: 128, channels: track.channels === 2 ? null : 2 },
+    ),
+  }
+}
+
+export interface CompressPlan extends CommandPlan {
+  readonly compression: CompressionPlan
+}
+
+/**
+ * The first video stream and every audio stream, re-encoded: VP9 at constant quality in one pass
+ * (`-crf` with `-b:v 0`), `-deadline good -cpu-used 4` with row multithreading, and Opus. Subtitles,
+ * data, chapters and the metadata of the input are left out.
+ */
+export function compressVp9Args(plan: CompressPlan): string[] {
+  const { compression } = plan
+  const filters = [
+    ...(compression.fps === null ? [] : [`fps=${compression.fps}`]),
+    ...(compression.scale
+      ? [`scale=${compression.width}:${compression.height}:flags=lanczos`]
+      : []),
+  ]
+  const color =
+    compression.color === null
+      ? []
+      : [
+          '-color_primaries',
+          compression.color.primaries,
+          '-color_trc',
+          compression.color.transfer,
+          '-colorspace',
+          compression.color.space,
+        ]
+  const audio = compression.audio.flatMap((track, index) => [
+    `-b:a:${index}`,
+    `${track.bitrateKbps}k`,
+    ...(track.channels === null ? [] : [`-ac:a:${index}`, String(track.channels)]),
+  ])
+  return [
+    ...COMMON_FLAGS,
+    ...readInput(plan),
+    '-map',
+    '0:v:0',
+    '-map',
+    '0:a?',
+    '-sn',
+    '-dn',
+    '-map_metadata',
+    '-1',
+    '-map_chapters',
+    '-1',
+    ...(filters.length === 0 ? [] : ['-vf', filters.join(',')]),
+    '-c:v',
+    'libvpx-vp9',
+    '-deadline',
+    'good',
+    '-cpu-used',
+    '4',
+    '-row-mt',
+    '1',
+    '-tile-columns',
+    '2',
+    '-threads',
+    String(compression.threads),
+    '-crf',
+    String(compression.crf),
+    '-b:v',
+    '0',
+    '-g',
+    String(compression.keyframeInterval),
+    '-pix_fmt',
+    compression.pixelFormat,
+    ...(compression.profile === 2 ? ['-profile:v', '2'] : []),
+    ...color,
+    ...(compression.audio.length === 0
+      ? []
+      : ['-c:a', 'libopus', '-vbr', 'on', '-application', 'audio', ...audio]),
     ...writeOutput(plan),
   ]
 }

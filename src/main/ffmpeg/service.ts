@@ -13,6 +13,7 @@ import {
 } from './locate'
 import {
   blamesInput,
+  compressVp9Args,
   DEFAULT_INPUT_FORMAT,
   DEFAULT_MP4_FPS,
   ENCODERS_ARGS,
@@ -40,6 +41,7 @@ import {
   wav16kArgs,
   wav16kDurationMs,
   type CommandPlan,
+  type CompressionPlan,
   type DecoderPolicy,
   type EncoderAttempt,
   type FfmpegJobKind,
@@ -58,6 +60,7 @@ import {
 //   await ffmpeg.wav16k({ input: '<dir>/audio.part.webm', output: '<dir>/audio-16k.wav', onProgress, signal })
 //   await ffmpeg.recover({ input, output })                    // a file that a crash cut short
 //   await ffmpeg.exportMp4({ input, output, quality: 'high' })
+//   await ffmpeg.compressVp9({ input, output, inputFormat: 'mp4', decoders: 'import', plan })
 //   const probe = await ffmpeg.probe({ input, inputFormat: 'mp4', decoders: 'import' })   // what a file holds
 //
 // What a job does, in order. It checks its paths (absolute, the right extension, not its own input) and
@@ -107,6 +110,7 @@ import {
 
 // What a caller of the service needs to name, from one place.
 export type {
+  CompressionPlan,
   DecoderPolicy,
   EncoderAttempt,
   FfmpegJobKind,
@@ -270,6 +274,12 @@ export type ExportMp4Options = JobFiles &
      * where to say no if that matters; the export then needs an encoder of the OS.
      */
     readonly softwareFallback?: boolean
+  }
+
+export type CompressVp9Options = JobFiles &
+  RunOptions & {
+    /** How the copy is made: `planCompression` of the probe of the input. */
+    readonly plan: CompressionPlan
   }
 
 export interface FfmpegJobResult {
@@ -625,6 +635,33 @@ export class FfmpegService {
           }),
         }))
       },
+    })
+  }
+
+  /**
+   * The compact copy of a long video: WebM with VP9 and Opus, as `plan` says (`planCompression`). It
+   * takes about as long as the video plays on an ordinary machine, so it reports its progress and is
+   * cancelled like any other job; whoever runs it decides when a copy that grows too big is not worth it.
+   */
+  async compressVp9(options: CompressVp9Options): Promise<FfmpegJobResult> {
+    const { plan } = options
+    checkInteger('plan.width', plan.width, 2, 16_384)
+    checkInteger('plan.height', plan.height, 2, 16_384)
+    checkInteger('plan.crf', plan.crf, 0, 63)
+    checkInteger('plan.threads', plan.threads, 1, 64)
+    checkInteger('plan.keyframeInterval', plan.keyframeInterval, 1, 10_000)
+    return this.start({
+      ...this.baseSpec('compressVp9', options),
+      copies: false,
+      attempts: (paths) =>
+        Promise.resolve([
+          {
+            args: compressVp9Args({
+              ...this.commandPlan(paths, options.inputFormat, options.decoders),
+              compression: plan,
+            }),
+          },
+        ]),
     })
   }
 

@@ -15,6 +15,10 @@
 //   recover    the same, with `-fflags` naming genpts or discardcorrupt
 //   wav16k     an output that is WAV (`.wav` or `-f wav`)
 //   exportMp4  an output that is MP4 (`.mp4` or `-f mp4`)
+//   compressVp9 a video encoder that is libvpx-vp9 (checked before remux and recover): it writes the
+//              first bytes of its input, STUB_COMPRESS_RATIO of them (default 0.25; above 1 the rest is
+//              zeros), and its `-progress` blocks count those bytes. Its media time is the 11 s of the
+//              import fixtures.
 //   probe      an output that is `-f null` (to `-`): it prints the `Input #0` listing of a real run of
 //              the pinned build (tests/fixtures/ffmpeg/input-listing), chosen by STUB_PROBE_LISTING (the
 //              name of a file there, `video-only`) or by the extension of the input (.mp4 and .m4v mp4,
@@ -53,10 +57,8 @@
 
 import {
   appendFileSync,
-  copyFileSync,
   existsSync,
   readFileSync,
-  statSync,
   writeFileSync,
 } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
@@ -98,6 +100,7 @@ const JOBS = {
   recover: { source: 'sample.webm', durationUs: 3_000_000, video: true, quality: '-1.0' },
   wav16k: { source: 'speech-16k-mono.wav', durationUs: 11_000_000, video: false, quality: '' },
   exportMp4: { source: 'sample.mp4', durationUs: 3_000_000, video: true, quality: '-0.0' },
+  compressVp9: { source: null, durationUs: 11_000_000, video: true, quality: '0.0' },
 }
 
 /** What ffmpeg prints for the address of a context in a log line. */
@@ -153,6 +156,7 @@ function inferJob(parsed) {
   if (container === 'wav') return 'wav16k'
   if (container === 'mp4') return 'exportMp4'
   if (container === 'webm') {
+    if (videoEncoderOf(parsed) === 'libvpx-vp9') return 'compressVp9'
     return /discardcorrupt|genpts/.test(parsed.options.get('-fflags') ?? '') ? 'recover' : 'remux'
   }
   return undefined
@@ -179,6 +183,15 @@ function demuxerOf(input) {
     default:
       return 'matroska,webm'
   }
+}
+
+/** What compressVp9 writes: the first STUB_COMPRESS_RATIO of the bytes of its input. */
+function compactOf(input) {
+  const original = readFileSync(input)
+  const ratio = Number(process.env.STUB_COMPRESS_RATIO ?? '0.25')
+  const size = Math.max(1, Math.round(original.length * (Number.isFinite(ratio) ? ratio : 0.25)))
+  if (size <= original.length) return original.subarray(0, size)
+  return Buffer.concat([original, Buffer.alloc(size - original.length)])
 }
 
 /** The capture of tests/fixtures/ffmpeg/input-listing that the probe of `input` prints. */
@@ -407,14 +420,17 @@ async function main() {
   }
 
   const spec = JOBS[job]
-  const source = join(MEDIA_DIR, spec.source)
-  const bytes = statSync(source).size
+  const content =
+    job === 'compressVp9'
+      ? compactOf(inputs[0] ?? '')
+      : readFileSync(join(MEDIA_DIR, spec.source))
+  const bytes = content.length
   const target = options.get('-progress')
   const block = (done, end) =>
     progressBlock({ spec, done, bytes, elapsedMs: Date.now() - started, end })
 
   if (mode.name === 'ok') {
-    copyFileSync(source, output)
+    writeFileSync(output, content)
     await sendProgress(target, block(1, true))
     exitWith(0)
   }
@@ -422,7 +438,7 @@ async function main() {
   // progress and slow: blocks over time, and an output file that grows.
   const steps = mode.name === 'slow' ? 20 : 5
   const pause = mode.name === 'slow' ? numberFromEnv('STUB_SLOW_MS', 5000) / steps : 40
-  const partOf = (done) => readFileSync(source).subarray(0, Math.floor(bytes * done))
+  const partOf = (done) => content.subarray(0, Math.floor(bytes * done))
   writeFileSync(output, partOf(Math.min(1, PARTIAL_BYTES / bytes)))
 
   let quit = false
@@ -454,7 +470,7 @@ async function main() {
       await sendProgress(target, block((step - 1) / steps, true))
       exitWith(0)
     }
-    if (step === steps) copyFileSync(source, output)
+    if (step === steps) writeFileSync(output, content)
     await sendProgress(target, block(step / steps, step === steps))
   }
   exitWith(0)
