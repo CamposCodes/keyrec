@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v40 · 2026-12-14
+
+Spec v1.6.14: importar vídeo (Biblioteca e menu do ícone), etapas IMPORTING e COMPACTING no Processing
+
+Pasta: `versoes/v40/` · site offline: `versoes/v40/site/index.html`
+
 ## v39 · 2026-12-14
 
 Spec v1.6.13: em Fontes, o título segue o Voltar, 12 px depois dele, e a seta fica a 2 px da palavra (ponto 7)
