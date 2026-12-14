@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v38 · 2026-12-14
+
+Spec v1.6.12: busca sem anel no foco (teclado escurece o fundo), C aceso e parado após a abertura, barra da região como pílula do app com esc e DONE (pontos 14, 15 e 10)
+
+Pasta: `versoes/v38/` · site offline: `versoes/v38/site/index.html`
+
 ## v37 · 2026-12-14
 
 Spec v1.6.11: MIC ao vivo em Fontes, canal desligado com traço cinza e indisponível com Unavailable, rótulos MIC/SYS clicáveis, pílula aberta por padrão, avisos sem triângulo, menu ⋯ sem sombra cortada e com hover cinza (pontos 6, 8, 17, 18, 20 e menu ⋯)
