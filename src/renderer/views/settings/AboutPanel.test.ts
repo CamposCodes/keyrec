@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
 import { createContractKeyrec } from '../../../../tests/component/helpers/fakeKeyrec'
 import { DEFAULT_SETTINGS } from '../../../shared/settingsSchema'
+import { effectiveRegion } from '../../components/primitives/primitives.testkit'
 import AboutPanel from './AboutPanel.vue'
 
 // The About panel (journey screen 20) with manual updates: the version, and a link to the Releases
@@ -24,6 +25,14 @@ describe('AboutPanel', () => {
     })
     expect(new URL(link.attributes('href') ?? '').hostname).toBe('github.com')
     for (const call of Object.values(fake.keyrec.updates)) expect(call).not.toHaveBeenCalled()
+  })
+
+  it('moves the window from its header, and Back stays a button (DESIGN_SPEC 4.8, 5)', () => {
+    const { wrapper } = mountWithApp(AboutPanel, { props: { settings: DEFAULT_SETTINGS } })
+    expect(effectiveRegion(wrapper.get('.kr-settings__header').element)).toBe('drag')
+    expect(effectiveRegion(wrapper.get('.kr-settings__title').element)).toBe('drag')
+    expect(effectiveRegion(wrapper.get('.kr-back').element)).toBe('no-drag')
+    expect(effectiveRegion(wrapper.get('[data-testid="about-releases"]').element)).toBe('none')
   })
 
   it('says it in Portuguese too', () => {

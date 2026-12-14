@@ -9,6 +9,10 @@
   Concluído"), which loads its transcript. ⋯ opens the actions (Jornada 19): open the transcript
   (the same Done), open the video, copy the transcript (`trx.get` then `clipboard.writeText`), show it in its folder, transcribe again, move to the Trash (never a delete). At the foot,
   "Open recordings folder". Before the first recording, an empty state.
+
+  The header (Back, the title and the count) is a drag region, as in Settings (`kr-drag`, the rules
+  of DragRegion.vue; DESIGN_SPEC 4.8 and 5): Back stays clickable. The search field sits under the
+  header, outside the region, so it is never a handle.
 -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
@@ -16,6 +20,8 @@ import { useFormat, useT } from '../../i18n'
 import Icon from '../../components/composite/Icon.vue'
 import Menu from '../../components/composite/Menu.vue'
 import IconButton from '../../components/primitives/IconButton.vue'
+// The header is a drag region: its rules (.kr-drag) are the stylesheet of DragRegion.vue.
+import '../../components/primitives/DragRegion.vue'
 import { useToasts } from '../../components/composite/useToasts'
 import type { MenuEntry } from '../../components/composite/types'
 import type { KeyrecApi } from '../../../shared/ipc/core'
@@ -230,7 +236,7 @@ function setMenu(id: string, open: boolean): void {
 
 <template>
   <section class="kr-library" data-testid="library-panel">
-    <header class="kr-library__header">
+    <header class="kr-library__header kr-drag">
       <div class="kr-library__title-row">
         <button type="button" class="kr-back" @click="emit('back')">
           <Icon name="chevron-left" />{{ t('settings.back') }}

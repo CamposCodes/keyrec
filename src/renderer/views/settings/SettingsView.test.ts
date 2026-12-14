@@ -1,4 +1,4 @@
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
 import { createContractKeyrec } from '../../../../tests/component/helpers/fakeKeyrec'
@@ -7,6 +7,9 @@ import type { HotkeysSnapshot } from '../../../shared/ipc/hotkeys'
 import type { ModelInfo } from '../../../shared/transcription/types'
 import SettingsView from './SettingsView.vue'
 import Select from '../../components/composite/Select.vue'
+import { effectiveRegion, styleOf } from '../../components/primitives/primitives.testkit'
+import { parseRules } from '../../styles/cssTokens.testkit'
+import settingsViewSfc from './SettingsView.vue?raw'
 
 function snapshot(platform: HotkeysSnapshot['platform'] = 'darwin'): HotkeysSnapshot {
   const entry = (accelerator: string) => ({ accelerator, state: 'registered' as const })
@@ -54,7 +57,11 @@ const models: ModelInfo[] = [
   },
 ]
 
-function setup(platform: HotkeysSnapshot['platform'] = 'darwin', locale: 'en' | 'pt-BR' = 'en') {
+function setup(
+  platform: HotkeysSnapshot['platform'] = 'darwin',
+  locale: 'en' | 'pt-BR' = 'en',
+  hotkeysStatus: HotkeysSnapshot = snapshot(platform),
+) {
   let current: Settings = structuredClone(DEFAULT_SETTINGS as Settings)
   if (locale === 'pt-BR') current.general.language = 'pt-BR'
   const set = vi.fn((patch: Partial<Record<keyof Settings, object>>) => {
@@ -67,7 +74,7 @@ function setup(platform: HotkeysSnapshot['platform'] = 'darwin', locale: 'en' | 
   const fake = createContractKeyrec({
     settings: { get: () => Promise.resolve(current), set },
     hotkeys: {
-      status: () => Promise.resolve(snapshot(platform)),
+      status: () => Promise.resolve(hotkeysStatus),
       suspend: () => Promise.resolve(snapshot(platform)),
       resume: () => Promise.resolve(snapshot(platform)),
     },
@@ -86,6 +93,22 @@ function setup(platform: HotkeysSnapshot['platform'] = 'darwin', locale: 'en' | 
   })
   const mounted = mountWithApp(SettingsView, { keyrec: fake, locale })
   return { ...mounted, set, fake }
+}
+
+/** What the stylesheet of SettingsView.vue declares for one selector, under one @media or none. */
+function declared(selector: string, media?: string): ReadonlyMap<string, string> {
+  const merged = new Map<string, string>()
+  for (const rule of parseRules(styleOf(settingsViewSfc))) {
+    const sameMedia = media === undefined ? rule.media.length === 0 : rule.media[0] === media
+    if (sameMedia && rule.selectors.includes(selector))
+      for (const [name, value] of rule.declarations) merged.set(name, value)
+  }
+  return merged
+}
+
+/** Opens the HOTKEYS section, which starts collapsed (DESIGN_SPEC 4.8). */
+async function openHotkeys(wrapper: VueWrapper): Promise<void> {
+  await wrapper.get('[data-testid="hotkeys-toggle"]').trigger('click')
 }
 
 describe('SettingsView', () => {
@@ -148,6 +171,7 @@ describe('SettingsView', () => {
   it('records a hotkey and shows the clash caption when main refuses a duplicate', async () => {
     const { wrapper, set } = setup('win32')
     await flushPromises()
+    await openHotkeys(wrapper)
     const pause = wrapper.get('[data-hotkey="pause"] .kr-hotkey__field')
     expect(pause.findAll('.keycap').map((cap) => cap.text())).toEqual(['Ctrl', 'Shift', 'P'])
     set.mockRejectedValueOnce(new Error('STO_E_SETTINGS_INVALID: hotkeys.pause'))
@@ -164,6 +188,7 @@ describe('SettingsView', () => {
   it('Esc cancels the recording of a hotkey and keeps the old one', async () => {
     const { wrapper, set } = setup('darwin')
     await flushPromises()
+    await openHotkeys(wrapper)
     await wrapper.get('[data-hotkey="marker"] .kr-hotkey__field').trigger('click')
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }))
     await flushPromises()
@@ -174,6 +199,80 @@ describe('SettingsView', () => {
         .findAll('.keycap')
         .map((cap) => cap.text()),
     ).toEqual(['⌘', '⇧', 'M'])
+  })
+
+  it('starts with the hotkeys collapsed, a disclosure button that opens and closes them', async () => {
+    const { wrapper } = setup()
+    await flushPromises()
+    const toggle = wrapper.get('[data-testid="hotkeys-toggle"]')
+    const region = wrapper.get('[data-testid="hotkeys-region"]')
+    // The label is the button, inside the h2, and it points at the rows it shows.
+    expect(toggle.element.tagName).toBe('BUTTON')
+    expect(toggle.element.parentElement?.tagName).toBe('H2')
+    expect(toggle.attributes('type')).toBe('button')
+    expect(toggle.text()).toBe('Hotkeys')
+    expect(toggle.find('svg').exists()).toBe(true)
+    expect(toggle.attributes('aria-controls')).toBe(region.attributes('id'))
+    expect(region.attributes('role')).toBe('region')
+    expect(region.attributes('aria-labelledby')).toBe(toggle.attributes('id'))
+    // Collapsed: the rows are there but inert, so Tab skips them.
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(region.attributes()).toHaveProperty('inert')
+    expect(wrapper.get('.kr-settings__section--hotkeys').classes()).not.toContain('is-open')
+    expect(wrapper.findAll('[data-hotkey]')).toHaveLength(5)
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(region.attributes()).not.toHaveProperty('inert')
+    expect(wrapper.get('.kr-settings__section--hotkeys').classes()).toContain('is-open')
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(region.attributes()).toHaveProperty('inert')
+  })
+
+  it('animates the hotkeys with the motion tokens, and not at all under reduced motion', () => {
+    const closed = declared('.kr-settings__collapsible')
+    const open = declared('.kr-settings__section--hotkeys.is-open .kr-settings__collapsible')
+    expect(closed.get('grid-template-rows')).toBe('0fr')
+    expect(closed.get('visibility')).toBe('hidden')
+    expect(closed.get('transition')).toContain(
+      'grid-template-rows var(--duration-base) var(--ease-out)',
+    )
+    expect(open.get('grid-template-rows')).toBe('1fr')
+    expect(open.get('visibility')).toBe('visible')
+    expect(declared('.kr-settings__disclosure-chevron').get('transition')).toBe(
+      'transform var(--duration-base) var(--ease-out)',
+    )
+    expect(
+      declared('.kr-settings__section--hotkeys.is-open .kr-settings__disclosure-chevron').get(
+        'transform',
+      ),
+    ).toBe('rotate(180deg)')
+    for (const selector of [
+      '.kr-settings__collapsible',
+      '.kr-settings__section--hotkeys.is-open .kr-settings__collapsible',
+      '.kr-settings__disclosure-chevron',
+    ])
+      expect(declared(selector, '(prefers-reduced-motion: reduce)').get('transition')).toBe('none')
+    // The hit area of the header button (DESIGN_SPEC 6).
+    expect(declared('.kr-settings__disclosure').get('min-block-size')).toBe('28px')
+  })
+
+  it('opens the hotkeys by itself when one needs attention, so the warning shows', async () => {
+    const status = snapshot('win32')
+    const conflicted: HotkeysSnapshot = {
+      ...status,
+      hotkeys: {
+        ...status.hotkeys,
+        marker: { accelerator: DEFAULT_SETTINGS.hotkeys.marker, state: 'conflict' },
+      },
+    }
+    const { wrapper } = setup('win32', 'en', conflicted)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="hotkeys-toggle"]').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('[data-testid="hotkeys-region"]').attributes()).not.toHaveProperty('inert')
+    expect(wrapper.find('[data-hotkey="marker"] .kr-hotkey__caption').exists()).toBe(true)
   })
 
   it('CHANGE asks main for the folder and never sends a path', async () => {
@@ -194,6 +293,16 @@ describe('SettingsView', () => {
     await wrapper.get('.kr-library .kr-back').trigger('click')
     await wrapper.get('[data-testid="open-about"]').trigger('click')
     expect(wrapper.get('[data-testid="about-panel"]').text()).toContain('KEYREC')
+  })
+
+  it('moves the window from its header, like Idle and Sources, and Back stays a button', async () => {
+    const { wrapper } = setup()
+    await flushPromises()
+    expect(effectiveRegion(wrapper.get('.kr-settings__header').element)).toBe('drag')
+    expect(effectiveRegion(wrapper.get('.kr-settings__title').element)).toBe('drag')
+    expect(effectiveRegion(wrapper.get('[data-testid="settings-back"]').element)).toBe('no-drag')
+    // Only the header: the list under it scrolls and its controls are never a handle.
+    expect(effectiveRegion(wrapper.get('.kr-settings__scroll').element)).toBe('none')
   })
 
   it('emits back', async () => {
