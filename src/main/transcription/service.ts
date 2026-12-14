@@ -21,6 +21,7 @@ import {
   type TrxStartRequest,
   type WhisperLanguage,
 } from '../../shared/transcription/types'
+import { inputFormatOfContainer, type DecoderPolicy, type InputFormat } from '../ffmpeg/jobs'
 import type { Logger } from '../log'
 import type { DownloadableFile } from '../models/manifest'
 import type { LibraryService, Recording } from '../services/library'
@@ -82,6 +83,10 @@ export interface TranscriptionServiceDeps {
     wav16k(options: {
       input: string
       output: string
+      /** The demuxer of the container of the recording: MP4 and MOV are not WebM. */
+      inputFormat?: InputFormat
+      /** `import` for an imported video: ffmpeg may use only the decoders of the import. */
+      decoders?: DecoderPolicy
       durationHintMs?: number
       signal?: AbortSignal
       onProgress?: (progress: { fraction: number | null }) => void
@@ -458,14 +463,26 @@ export class TranscriptionService {
     }
   }
 
+  /**
+   * The 16 kHz WAV of the recording: the one the job was given, the one registered with the
+   * recording, the one next to it, or a new one made from the recording's own file (never from the
+   * compact copy of an imported video, whose sound was encoded again), read with the demuxer of its
+   * container.
+   */
   private async audioOf(job: JobRecord, dir: string, signal: AbortSignal): Promise<string> {
+    const { recording } = job
     if (job.wavPath !== null && (await exists(job.wavPath))) return job.wavPath
+    if (recording.audioPath !== null && (await exists(recording.audioPath))) {
+      return recording.audioPath
+    }
     const sidecar = join(dir, WAV_FILE)
     if (await exists(sidecar)) return sidecar
     this.progress(job, 'extracting', null)
     const result = await this.deps.ffmpeg.wav16k({
-      input: job.recording.filePath,
+      input: recording.filePath,
       output: sidecar,
+      inputFormat: inputFormatOfContainer(recording.container),
+      ...(recording.sourceKind === 'import' ? { decoders: 'import' as const } : {}),
       ...(job.recording.durationMs > 0 ? { durationHintMs: job.recording.durationMs } : {}),
       signal,
       onProgress: ({ fraction }) => {
