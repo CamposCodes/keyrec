@@ -23,6 +23,15 @@ import PausedView from './PausedView.vue'
 import SourceSelectView from './SourceSelectView.vue'
 import TranscribingView from './TranscribingView.vue'
 import { VIEW_FILES, formOf, viewFor } from './index'
+import type { OpenMicMeter } from '../composables/micMeter'
+
+// The microphone test of Sources (point 6) opens no real microphone here: jsdom has none.
+const micTest = vi.hoisted(() => ({ open: vi.fn<OpenMicMeter>(), stop: vi.fn() }))
+vi.mock('../composables/micMeter', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../composables/micMeter')>()),
+  openMicMeter: micTest.open,
+}))
+micTest.open.mockImplementation(() => Promise.resolve({ stop: micTest.stop }))
 
 // UI-06, UI-07: the views with a fake bridge; the snapshot is provided as the recording plugin does.
 
@@ -278,6 +287,111 @@ describe('Sources', () => {
       expect(api.recording.chooseSource).not.toHaveBeenCalled()
       await wrapper.findAll('.kr-thumb')[1]?.trigger('click')
       expect(api.recording.chooseSource).toHaveBeenCalledWith({ kind: 'screen', id: 'screen:2:0' })
+    })
+  })
+
+  describe('the live MIC meter (2026-12-14, point 6)', () => {
+    afterEach(() => {
+      micTest.open.mockClear()
+      micTest.stop.mockClear()
+    })
+
+    const consent = (status: PermissionsSnapshot['microphone']['status']): PermissionsSnapshot => ({
+      platform: 'win32',
+      microphone: { status, action: status === 'granted' ? 'none' : 'settings' },
+      screen: { status: 'granted', action: 'none' },
+      relaunchRequired: false,
+      notes: [],
+    })
+
+    function withMic(
+      micEnabled: boolean,
+      micDeviceId: string | null = 'usb-1',
+      status: PermissionsSnapshot['microphone']['status'] = 'granted',
+    ) {
+      return (fake: ReturnType<typeof createContractKeyrec>) => {
+        fake.keyrec.settings.get.mockResolvedValue({
+          ...DEFAULT_SETTINGS,
+          capture: { ...DEFAULT_SETTINGS.capture, micEnabled, micDeviceId },
+        })
+        fake.keyrec.permissions.status.mockResolvedValue(consent(status))
+      }
+    }
+
+    it('measures the chosen microphone while Sources is shown, with no button, and lets it go when the view goes', async () => {
+      const { wrapper } = mountView(SourceSelectView, { state: 'sourceSelect' }, withMic(true))
+      await flushPromises()
+
+      expect(micTest.open).toHaveBeenCalledTimes(1)
+      expect(micTest.open.mock.calls[0]?.[0]).toBe('usb-1')
+      const mic = wrapper.get('[role="group"][aria-label="Microphone"]')
+      expect(mic.get('[role="meter"]').attributes('aria-valuenow')).toBe('0')
+      micTest.open.mock.calls[0]?.[1]({ rms: -24, peak: -12 })
+      await flushPromises()
+      expect(mic.get('[role="meter"]').attributes('aria-valuenow')).toBe('58')
+      // The system audio is not measured outside a recording: its meter stays still.
+      const system = wrapper.get('[role="group"][aria-label="System audio"]')
+      expect(system.get('[role="meter"]').attributes('aria-valuenow')).toBe('0')
+
+      wrapper.unmount()
+      expect(micTest.stop).toHaveBeenCalledTimes(1)
+    })
+
+    it('opens the default microphone when none is chosen, as the capture does', async () => {
+      mountView(SourceSelectView, { state: 'sourceSelect' }, withMic(true, null))
+      await flushPromises()
+
+      expect(micTest.open.mock.calls[0]?.[0]).toBeNull()
+    })
+
+    it('measures nothing while the microphone is off', async () => {
+      mountView(SourceSelectView, { state: 'sourceSelect' }, withMic(false))
+      await flushPromises()
+
+      expect(micTest.open).not.toHaveBeenCalled()
+    })
+
+    it('opens no microphone the OS has not let the app use, so it never prompts, and starts once it does', async () => {
+      const { fake } = mountView(
+        SourceSelectView,
+        { state: 'sourceSelect' },
+        withMic(true, 'usb-1', 'not-determined'),
+      )
+      await flushPromises()
+      expect(micTest.open).not.toHaveBeenCalled()
+
+      fake.emit('permissions.onChanged', consent('granted'))
+      await flushPromises()
+      expect(micTest.open).toHaveBeenCalledTimes(1)
+
+      fake.emit('permissions.onChanged', consent('denied'))
+      await flushPromises()
+      expect(micTest.stop).toHaveBeenCalledTimes(1)
+    })
+
+    it('measures where the OS cannot say (unknown, Linux)', async () => {
+      mountView(SourceSelectView, { state: 'sourceSelect' }, withMic(true, null, 'unknown'))
+      await flushPromises()
+
+      expect(micTest.open).toHaveBeenCalledTimes(1)
+    })
+
+    it('stops before a countdown starts from Sources (a start with an area kept)', async () => {
+      const snapshot = ref<RecordingSnapshot>({ ...BOOT_SNAPSHOT, state: 'sourceSelect' })
+      const fake = createContractKeyrec()
+      withMic(true)(fake)
+      const { wrapper } = mountWithApp(SourceSelectView, {
+        keyrec: fake,
+        global: { provide: { [recordingSnapshotKey as symbol]: snapshot } },
+      })
+      await flushPromises()
+      expect(micTest.open).toHaveBeenCalledTimes(1)
+
+      snapshot.value = { ...snapshot.value, state: 'countdown' }
+      await flushPromises()
+
+      expect(micTest.stop).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
     })
   })
 
