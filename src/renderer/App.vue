@@ -9,7 +9,8 @@
 
   The ⋯ menu of the pill (DESIGN_SPEC 4.4, Jornada 10) opens under the ⋯: 224 wide, 8px under the
   pill and 44px from its left edge (`pill_menu` of jornada.py, PILL_MENU_* of
-  src/main/windows/sizes.ts). The rules at the end put it there.
+  src/main/windows/sizes.ts), with no drop shadow, which the window's shape would cut. The rules at
+  the end put it there.
 
   Main grows the window to hold the menu and the toasts while they show, and shrinks it back
   (usePillSpace). The pill stays 280×48 (392×48 with the controls kept open) at the top centre of the window either way, unless main says
@@ -164,7 +165,12 @@ const open = computed(() => form.value === 'pill' && settings.value?.pill.contro
  * natural height. usePopup.ts places a menu against its
  * button and inside the window, which is only 48px tall when the menu opens: these rules win over
  * that placement (the !important beats its inline style) until main has grown the window, and keep
- * the menu where the design draws it after.
+ * the menu where the design draws it after. It comes out of the ⋯ itself (Menu.vue aims its scale at
+ * the button, under the pill or over it).
+ *
+ * No drop shadow (DESIGN_SPEC 4.4, 2026-12-14): main shapes the window to the menu's own box
+ * (PILL_MENU_* of src/main/windows/sizes.ts), so shadow.menu was cut at the window's edge. A hairline
+ * inside the box takes its place and fits in the room the window makes.
  */
 .kr-surface.kr-surface--pill .kr-menu {
   left: calc(50% - var(--size-pill-width) / 2 + 44px) !important;
@@ -172,14 +178,14 @@ const open = computed(() => form.value === 'pill' && settings.value?.pill.contro
   inline-size: 224px;
   min-inline-size: 0;
   max-height: none !important;
-  animation-name: kr-popup-in;
+  box-shadow: inset 0 0 0 1px var(--border-hairline);
 }
 
 /*
  * A pill in the lower half of its work area grows up (src/main/windows/popup.ts, "Room under the
  * pill"): the pill keeps its place on screen at the bottom centre of the taller window, and the menu
  * and the toasts open above it, mirrored: the toasts 12px above the pill, the menu 8px above it, still
- * 44px from the pill's left edge, sliding in from below.
+ * 44px from the pill's left edge, and still coming out of the ⋯, now under it.
  */
 .kr-surface.kr-surface--pill.kr-surface--up {
   position: absolute;
@@ -195,6 +201,5 @@ const open = computed(() => form.value === 'pill' && settings.value?.pill.contro
 .kr-surface.kr-surface--pill.kr-surface--up .kr-menu {
   top: auto !important;
   bottom: calc(var(--size-pill-height) + var(--space-4)) !important;
-  animation-name: kr-popup-in-up;
 }
 </style>

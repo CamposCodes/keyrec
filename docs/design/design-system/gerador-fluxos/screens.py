@@ -560,7 +560,8 @@ def menu(h=None, mute_mic='Mute mic', mute_sys='Mute system', os='mac', keep=Fal
              ('marker', 'Add marker', shortcut('marker', os), 'dis' if paused else ''), '-',
              ('keep', keep_txt), '-',
              ('discard', 'Discard…')]
-    return menu_list(items, width=224, h=h)
+    # pill-menu: no drop shadow, which the pill window's shape would cut; a hairline inside (spec 4.4, 2026-12-14)
+    return menu_list(items, width=224, h=h, cls='pill-menu')
 
 
 def discard_confirm(h=None, time='12:47', width=None):

@@ -30,8 +30,14 @@
   button. Disabled entries are skipped. The pointer opens the menu with nothing chosen: moving over
   an entry highlights it, which is moving the focus to it, so there is one highlight at a time.
 
-  The highlighted entry is filled with the `focus` color, in white (macOS style). The shortcut on the
-  right is a hint for the eyes: it is aria-hidden, and `keyshortcuts` says it to assistive technology.
+  The highlighted entry is filled with the grey of a hovered row of the app's lists (`surface.sunken`,
+  2026-12-14), in the text colour; it was the `focus` blue in white. The shortcut on the right is a
+  hint for the eyes: it is aria-hidden, and `keyshortcuts` says it to assistive technology.
+
+  Motion (DESIGN_SPEC 2.8, 3.6, 2026-12-14). The menu comes out of its button and goes back into it:
+  scale and opacity about the centre of the button (`--kr-menu-origin`, written once it is placed,
+  wherever that is: under the button, over it, or where the pill puts it), over duration.fast with
+  easing.out, and back in duration.instant with easing.in. Reduced motion: a fade, no scale.
 
   The menu is a `popover` in the top layer, placed by usePopup.ts. It cannot leave its window: the
   recording pill is 48px tall, so a menu from the pill needs a window that is taller while it is open.
@@ -70,7 +76,23 @@ usePopup({
   onOutside: () => {
     close(false)
   },
+  onPlaced: aimAtTrigger,
 })
+
+/**
+ * Where the menu comes out of and goes back into: the centre of its button, in the menu's own box.
+ * The menu's place is its layout box (`offsetLeft`/`offsetTop` of a fixed box, which leave its
+ * transform out), so a menu caught in the middle of its scale still aims at the button. It holds
+ * wherever the menu went, above or under the button, and where a host's rules put it (the pill's ⋯
+ * menu, which App.vue places under or over the pill).
+ */
+function aimAtTrigger(menu: HTMLElement): void {
+  const button = anchor.value?.getBoundingClientRect()
+  if (button === undefined) return
+  const x = Math.round(button.left + button.width / 2 - menu.offsetLeft)
+  const y = Math.round(button.top + button.height / 2 - menu.offsetTop)
+  menu.style.setProperty('--kr-menu-origin', `${String(x)}px ${String(y)}px`)
+}
 
 // ---------------------------------------------------------------------------------------------
 // the entries, as the template draws them
@@ -325,46 +347,48 @@ function onMenuLeave(): void {
 <template>
   <span ref="anchor" class="kr-menu-anchor">
     <slot name="trigger" :attrs="triggerAttrs" :open="open" />
-    <div
-      v-if="open"
-      :id="menuId"
-      ref="popup"
-      class="kr-menu"
-      role="menu"
-      popover="manual"
-      tabindex="-1"
-      :aria-label="label"
-      @keydown="onMenuKeydown"
-      @pointerleave="onMenuLeave"
-    >
-      <template v-for="row in rows" :key="row.key">
-        <div v-if="row.separator" class="kr-menu__separator" role="separator" />
-        <button
-          v-else
-          type="button"
-          class="kr-menu__item"
-          :role="row.role"
-          tabindex="-1"
-          :aria-checked="row.checked"
-          :aria-disabled="row.disabled ? 'true' : undefined"
-          :aria-keyshortcuts="row.keyshortcuts"
-          @click="choose(row, $event)"
-          @pointermove="onItemEnter"
-        >
-          <span v-if="hasChecks" class="kr-menu__check" aria-hidden="true">
-            <Icon v-if="row.checked === true" name="check" :size="14" />
-          </span>
-          <Icon v-if="row.icon !== undefined" class="kr-menu__icon" :name="row.icon" :size="14" />
-          <span class="kr-menu__label">{{ row.label }}</span>
-          <span v-if="row.checkAtEnd" class="kr-menu__check-end" aria-hidden="true">
-            <Icon v-if="row.checked === true" name="check" :size="13" />
-          </span>
-          <span v-if="row.shortcut !== undefined" class="kr-menu__shortcut" aria-hidden="true">{{
-            row.shortcut
-          }}</span>
-        </button>
-      </template>
-    </div>
+    <Transition name="kr-menu-pop">
+      <div
+        v-if="open"
+        :id="menuId"
+        ref="popup"
+        class="kr-menu kr-menu--pop"
+        role="menu"
+        popover="manual"
+        tabindex="-1"
+        :aria-label="label"
+        @keydown="onMenuKeydown"
+        @pointerleave="onMenuLeave"
+      >
+        <template v-for="row in rows" :key="row.key">
+          <div v-if="row.separator" class="kr-menu__separator" role="separator" />
+          <button
+            v-else
+            type="button"
+            class="kr-menu__item"
+            :role="row.role"
+            tabindex="-1"
+            :aria-checked="row.checked"
+            :aria-disabled="row.disabled ? 'true' : undefined"
+            :aria-keyshortcuts="row.keyshortcuts"
+            @click="choose(row, $event)"
+            @pointermove="onItemEnter"
+          >
+            <span v-if="hasChecks" class="kr-menu__check" aria-hidden="true">
+              <Icon v-if="row.checked === true" name="check" :size="14" />
+            </span>
+            <Icon v-if="row.icon !== undefined" class="kr-menu__icon" :name="row.icon" :size="14" />
+            <span class="kr-menu__label">{{ row.label }}</span>
+            <span v-if="row.checkAtEnd" class="kr-menu__check-end" aria-hidden="true">
+              <Icon v-if="row.checked === true" name="check" :size="13" />
+            </span>
+            <span v-if="row.shortcut !== undefined" class="kr-menu__shortcut" aria-hidden="true">{{
+              row.shortcut
+            }}</span>
+          </button>
+        </template>
+      </div>
+    </Transition>
   </span>
 </template>
 
@@ -452,6 +476,35 @@ function onMenuLeave(): void {
   }
 }
 
+/*
+ * A Menu comes out of its button and goes back into it (DESIGN_SPEC 2.8 and 3.6, 2026-12-14): scale
+ * and opacity about the centre of the button, which Menu.vue writes to --kr-menu-origin once the menu
+ * is placed. In over duration.fast with easing.out, out over duration.instant with easing.in (leaving
+ * is quicker than arriving). The list of a Select keeps the slide above.
+ */
+.kr-menu.kr-menu--pop {
+  transform-origin: var(--kr-menu-origin, top left);
+  animation: none;
+}
+
+.kr-menu-pop-enter-active {
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.kr-menu-pop-leave-active {
+  transition:
+    opacity var(--duration-instant) var(--ease-in),
+    transform var(--duration-instant) var(--ease-in);
+}
+
+.kr-menu-pop-enter-from,
+.kr-menu-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.9);
+}
+
 /* An entry: 26px, radius.sm, 8px of side padding, type.body (DESIGN_SPEC 3.6). */
 .kr-menu__item {
   display: flex;
@@ -515,22 +568,16 @@ function onMenuLeave(): void {
 }
 
 /*
- * The highlighted entry, whether the pointer or the keys put it there: the `focus` color at 100%
- * with white text, the shortcut too (DESIGN_SPEC 3.6, macOS style). It is the :focus of the entry,
- * not :hover, so that the pointer and the keys cannot light two entries at once. The default
- * outline is not wanted: the fill is the ring.
+ * The highlighted entry, whether the pointer or the keys put it there: the grey of a hovered row of
+ * the app's lists (`surface.sunken`, as IconButton and the device of a channel), in the text colour;
+ * the icon and the shortcut stay text.secondary (DESIGN_SPEC 3.6, 2026-12-14; it was the focus blue
+ * in white). It is the :focus of the entry, not :hover, so that the pointer and the keys cannot light
+ * two entries at once. The default outline is not wanted: the fill is the ring.
  */
 .kr-menu__item:focus {
   outline: none;
-  /* White on the focus blue itself is 4.499:1 in light and 3.3:1 in dark (UI-11): 28% of the dark
-     ink clears 4.5:1 in both. */
-  background: color-mix(in srgb, var(--focus), var(--text-on-light) 28%);
-  color: var(--text-on-color);
-}
-
-.kr-menu__item:focus .kr-menu__icon,
-.kr-menu__item:focus .kr-menu__shortcut {
-  color: inherit;
+  background: var(--surface-sunken);
+  color: var(--text-primary);
 }
 
 /* 1px hairline with 4px above and below (DESIGN_SPEC 3.6). A border and no background: Windows High
@@ -545,6 +592,17 @@ function onMenuLeave(): void {
   .kr-menu {
     animation-duration: var(--duration-fade);
     animation-timing-function: linear;
+  }
+
+  /* No scale: the menu fades in and out over 120ms, linear (DESIGN_SPEC 6). */
+  .kr-menu-pop-enter-active,
+  .kr-menu-pop-leave-active {
+    transition: opacity var(--duration-fade) linear;
+  }
+
+  .kr-menu-pop-enter-from,
+  .kr-menu-pop-leave-to {
+    transform: none;
   }
 }
 

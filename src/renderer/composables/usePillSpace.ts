@@ -42,8 +42,17 @@ interface PillSpaceTargets {
 
 export const PILL_MENU_SELECTOR = '.kr-menu'
 
-const heightOf = (element: Element | null | undefined): number =>
-  element == null ? 0 : Math.max(0, Math.ceil(element.getBoundingClientRect().height))
+/**
+ * The height an element takes, transform left out: the menu opens scaled from 0.9 (Menu.vue, 2026-12-14),
+ * and the box on screen of that first frame would give main a window 10% too short, which no resize
+ * would correct (a transform is not a resize). `offsetHeight` is the layout height; the box on screen
+ * covers what it rounds down.
+ */
+const heightOf = (element: Element | null | undefined): number => {
+  if (element == null) return 0
+  const layout = element instanceof HTMLElement ? element.offsetHeight : 0
+  return Math.max(0, layout, Math.ceil(element.getBoundingClientRect().height))
+}
 
 export interface Space {
   readonly menu: number
