@@ -9,6 +9,13 @@
   of Idle records it, as for every source. The area holds through DONE, Back and Idle until another
   source is chosen (another display's tile is one: it goes to SCREEN).
 
+  The MIC meter is live while Sources is shown and the microphone is on (2026-12-14, point 6): the
+  pop-up measures the chosen microphone with no button (useMicMonitor), and stops when the view goes
+  (Back, DONE, a countdown, Settings, REGION) or the pop-up hides, and opens only a microphone the
+  OS already lets the app use, so it never prompts. Nothing is recorded. The SYSTEM
+  meter stays still: the system audio only comes with a screen capture, which main grants to the
+  capture window alone.
+
   What the snapshot gives of the area is its rectangle in physical pixels of its display, and not
   which display or how big it is (they stay in main, recording-snapshot.ts). Until it carries them,
   the area is drawn on the first display, against the size of the display this window is on: right
@@ -17,11 +24,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import type { CaptureSource } from '../../shared/ipc/capture-sources'
+import type { PermissionsSnapshot } from '../../shared/ipc/permissions'
 import Icon from '../components/composite/Icon.vue'
 import SourcePicker from '../components/composite/SourcePicker.vue'
 import type { AudioChannel, AudioDevice, SourceRegionPreview } from '../components/composite/types'
 import Keycap from '../components/keycap/Keycap.vue'
 import type { SourceKind } from '../components/keycap/types'
+import { useMicMonitor } from '../composables/useMicMonitor'
 import { useRecording } from '../composables/useRecording'
 import { usePopupContext } from '../composables/usePopupContext'
 import { unavailableReason } from '../composables/unavailable'
@@ -101,12 +110,41 @@ function onSelect(kind: SourceKind): void {
 }
 
 const sysReason = computed(() => unavailableReason(t, caps.value))
+// The microphone test (point 6): the device the capture would open, measured while it is on. The
+// OS consent comes first (docs/plan/01 section 5): the test only opens a microphone the OS already
+// lets the app use (`unknown` where it cannot say, Linux), so it never brings up a consent dialog.
+const micConsent = ref(false)
+function readConsent(permissions: PermissionsSnapshot): void {
+  const { status } = permissions.microphone
+  micConsent.value = status === 'granted' || status === 'unknown'
+}
+let stopConsent: (() => void) | undefined
+onMounted(() => {
+  stopConsent = window.keyrec.permissions.onChanged(readConsent)
+  window.keyrec.permissions
+    .status()
+    .then(readConsent)
+    .catch(() => undefined)
+})
+onUnmounted(() => {
+  stopConsent?.()
+})
+const micReading = useMicMonitor({
+  active: computed(
+    () =>
+      snapshot.value.state === 'sourceSelect' &&
+      settings.value?.capture.micEnabled === true &&
+      micConsent.value,
+  ),
+  deviceId: computed(() => settings.value?.capture.micDeviceId ?? null),
+})
 const mic = computed<AudioChannel>({
   get: () => ({
     enabled: settings.value?.capture.micEnabled ?? true,
     deviceId: settings.value?.capture.micDeviceId ?? microphones.value[0]?.id ?? null,
     devices: microphones.value,
     deviceName: t('capture.idle.defaultMic'),
+    reading: micReading.value,
   }),
   set: (next) => {
     void update({ capture: { micEnabled: next.enabled, micDeviceId: next.deviceId } })

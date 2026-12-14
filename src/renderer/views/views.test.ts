@@ -23,6 +23,15 @@ import PausedView from './PausedView.vue'
 import SourceSelectView from './SourceSelectView.vue'
 import TranscribingView from './TranscribingView.vue'
 import { VIEW_FILES, formOf, viewFor } from './index'
+import type { OpenMicMeter } from '../composables/micMeter'
+
+// The microphone test of Sources (point 6) opens no real microphone here: jsdom has none.
+const micTest = vi.hoisted(() => ({ open: vi.fn<OpenMicMeter>(), stop: vi.fn() }))
+vi.mock('../composables/micMeter', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../composables/micMeter')>()),
+  openMicMeter: micTest.open,
+}))
+micTest.open.mockImplementation(() => Promise.resolve({ stop: micTest.stop }))
 
 // UI-06, UI-07: the views with a fake bridge; the snapshot is provided as the recording plugin does.
 
@@ -98,11 +107,68 @@ describe('Idle', () => {
     const sys = wrapper.get('[aria-label="System audio"]')
     expect(sys.attributes('disabled')).toBeDefined()
     expect(sys.attributes('aria-checked')).toBe('false')
-    expect(wrapper.text()).toContain('Not available on this system')
-    expect(wrapper.find('.kr-level-meter__cut').exists()).toBe(true)
+    // The word in place of the device (2026-12-14, point 8); the reason is its tooltip and describes
+    // the pin.
+    const device = wrapper.get('.kr-idle__device.is-unavailable')
+    expect(device.text()).toBe('Unavailable')
+    expect(device.attributes('title')).toBe('Not available on this system')
+    const description = wrapper.get(`#${sys.attributes('aria-describedby') ?? ''}`)
+    expect(description.text()).toBe('Not available on this system')
     expect(wrapper.find('[role="meter"].kr-level-meter--cut').attributes('aria-label')).toBe(
       'Unavailable',
     )
+    expect(wrapper.find('.kr-level-meter--off').exists()).toBe(false)
+  })
+
+  it('flips MIC and SYS by their labels, the <label>s of the pins (point 17)', async () => {
+    const { wrapper, api } = mountView(IdleView, { state: 'idle' }, (fake) => {
+      fake.keyrec.settings.set.mockResolvedValue({ ...DEFAULT_SETTINGS })
+    })
+    await flushPromises()
+    const labels = wrapper.findAll('label.kr-idle__tag')
+    expect(labels.map((label) => label.text())).toEqual(['Mic', 'Sys'])
+    const mic = wrapper.get('[role="switch"][aria-label="Microphone"]')
+    const sys = wrapper.get('[role="switch"][aria-label="System audio"]')
+    expect(labels[0]?.attributes('for')).toBe(mic.attributes('id'))
+    expect(labels[1]?.attributes('for')).toBe(sys.attributes('id'))
+
+    await labels[0]?.trigger('click')
+    expect(api.settings.set).toHaveBeenLastCalledWith({ capture: { micEnabled: false } })
+    await labels[1]?.trigger('click')
+    expect(api.settings.set).toHaveBeenLastCalledWith({ capture: { systemAudioEnabled: false } })
+    // One control per channel: the labels are not buttons and take no focus.
+    expect(wrapper.findAll('[role="switch"]')).toHaveLength(2)
+    expect(labels.every((label) => label.attributes('tabindex') === undefined)).toBe(true)
+  })
+
+  it('leaves the SYS label inert when the system audio is unavailable', async () => {
+    const { wrapper, api } = mountView(IdleView, { state: 'idle' }, (fake) => {
+      fake.keyrec.capture.getCapabilities.mockResolvedValue(CAPS_LINUX)
+    })
+    await flushPromises()
+    const sysLabel = wrapper.findAll('label.kr-idle__tag')[1]
+    expect(sysLabel?.classes()).toContain('is-disabled')
+    await sysLabel?.trigger('click')
+    expect(api.settings.set).not.toHaveBeenCalled()
+  })
+
+  it('crosses the meter of a channel that is off with the grey stroke, not the cut (point 8)', async () => {
+    const { wrapper } = mountView(IdleView, { state: 'idle' }, (fake) => {
+      fake.keyrec.settings.get.mockResolvedValue({
+        ...DEFAULT_SETTINGS,
+        capture: { ...DEFAULT_SETTINGS.capture, micEnabled: false },
+      })
+    })
+    await flushPromises()
+    const meters = wrapper.findAll('[role="meter"]')
+    expect(meters[0]?.classes()).toContain('kr-level-meter--off')
+    expect(meters[0]?.attributes('aria-valuetext')).toBe('Off')
+    expect(meters[1]?.classes()).not.toContain('kr-level-meter--off')
+    expect(wrapper.find('.kr-level-meter--cut').exists()).toBe(false)
+    expect(wrapper.findAll('.kr-idle__device').map((device) => device.text())).toEqual([
+      'Default microphone',
+      'System Audio',
+    ])
   })
 
   it('veils everything but ✕ when the disk is too full, in Portuguese too', () => {
@@ -224,12 +290,119 @@ describe('Sources', () => {
     })
   })
 
+  describe('the live MIC meter (2026-12-14, point 6)', () => {
+    afterEach(() => {
+      micTest.open.mockClear()
+      micTest.stop.mockClear()
+    })
+
+    const consent = (status: PermissionsSnapshot['microphone']['status']): PermissionsSnapshot => ({
+      platform: 'win32',
+      microphone: { status, action: status === 'granted' ? 'none' : 'settings' },
+      screen: { status: 'granted', action: 'none' },
+      relaunchRequired: false,
+      notes: [],
+    })
+
+    function withMic(
+      micEnabled: boolean,
+      micDeviceId: string | null = 'usb-1',
+      status: PermissionsSnapshot['microphone']['status'] = 'granted',
+    ) {
+      return (fake: ReturnType<typeof createContractKeyrec>) => {
+        fake.keyrec.settings.get.mockResolvedValue({
+          ...DEFAULT_SETTINGS,
+          capture: { ...DEFAULT_SETTINGS.capture, micEnabled, micDeviceId },
+        })
+        fake.keyrec.permissions.status.mockResolvedValue(consent(status))
+      }
+    }
+
+    it('measures the chosen microphone while Sources is shown, with no button, and lets it go when the view goes', async () => {
+      const { wrapper } = mountView(SourceSelectView, { state: 'sourceSelect' }, withMic(true))
+      await flushPromises()
+
+      expect(micTest.open).toHaveBeenCalledTimes(1)
+      expect(micTest.open.mock.calls[0]?.[0]).toBe('usb-1')
+      const mic = wrapper.get('[role="group"][aria-label="Microphone"]')
+      expect(mic.get('[role="meter"]').attributes('aria-valuenow')).toBe('0')
+      micTest.open.mock.calls[0]?.[1]({ rms: -24, peak: -12 })
+      await flushPromises()
+      expect(mic.get('[role="meter"]').attributes('aria-valuenow')).toBe('58')
+      // The system audio is not measured outside a recording: its meter stays still.
+      const system = wrapper.get('[role="group"][aria-label="System audio"]')
+      expect(system.get('[role="meter"]').attributes('aria-valuenow')).toBe('0')
+
+      wrapper.unmount()
+      expect(micTest.stop).toHaveBeenCalledTimes(1)
+    })
+
+    it('opens the default microphone when none is chosen, as the capture does', async () => {
+      mountView(SourceSelectView, { state: 'sourceSelect' }, withMic(true, null))
+      await flushPromises()
+
+      expect(micTest.open.mock.calls[0]?.[0]).toBeNull()
+    })
+
+    it('measures nothing while the microphone is off', async () => {
+      mountView(SourceSelectView, { state: 'sourceSelect' }, withMic(false))
+      await flushPromises()
+
+      expect(micTest.open).not.toHaveBeenCalled()
+    })
+
+    it('opens no microphone the OS has not let the app use, so it never prompts, and starts once it does', async () => {
+      const { fake } = mountView(
+        SourceSelectView,
+        { state: 'sourceSelect' },
+        withMic(true, 'usb-1', 'not-determined'),
+      )
+      await flushPromises()
+      expect(micTest.open).not.toHaveBeenCalled()
+
+      fake.emit('permissions.onChanged', consent('granted'))
+      await flushPromises()
+      expect(micTest.open).toHaveBeenCalledTimes(1)
+
+      fake.emit('permissions.onChanged', consent('denied'))
+      await flushPromises()
+      expect(micTest.stop).toHaveBeenCalledTimes(1)
+    })
+
+    it('measures where the OS cannot say (unknown, Linux)', async () => {
+      mountView(SourceSelectView, { state: 'sourceSelect' }, withMic(true, null, 'unknown'))
+      await flushPromises()
+
+      expect(micTest.open).toHaveBeenCalledTimes(1)
+    })
+
+    it('stops before a countdown starts from Sources (a start with an area kept)', async () => {
+      const snapshot = ref<RecordingSnapshot>({ ...BOOT_SNAPSHOT, state: 'sourceSelect' })
+      const fake = createContractKeyrec()
+      withMic(true)(fake)
+      const { wrapper } = mountWithApp(SourceSelectView, {
+        keyrec: fake,
+        global: { provide: { [recordingSnapshotKey as symbol]: snapshot } },
+      })
+      await flushPromises()
+      expect(micTest.open).toHaveBeenCalledTimes(1)
+
+      snapshot.value = { ...snapshot.value, state: 'countdown' }
+      await flushPromises()
+
+      expect(micTest.stop).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+  })
+
   it('explains the disabled system audio', async () => {
     const { wrapper } = mountView(SourceSelectView, { state: 'sourceSelect' }, (fake) => {
       fake.keyrec.capture.getCapabilities.mockResolvedValue(CAPS_LINUX)
     })
     await flushPromises()
-    expect(wrapper.text()).toContain('Not available on this system')
+    const system = wrapper.get('[role="group"][aria-label="System audio"]')
+    expect(system.get('.kr-source-row__device').text()).toBe('Unavailable')
+    expect(system.text()).toContain('Not available on this system')
   })
 })
 
