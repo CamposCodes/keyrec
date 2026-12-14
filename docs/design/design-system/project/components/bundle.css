@@ -151,6 +151,8 @@ body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:
 .kc.amber,[data-theme="dark"] .kc.amber{--cap:var(--kc-amber);--ink:#231600}
 /* OK (2026-12-08): a state, not an action (a downloaded model). Same size as GET (kc sm). Dark ink #0B2205: 6.5:1 on
    the mean of the dish (#73B12F), 5.5:1 on the raw pixels; the halo clears the switch mount seen through the glass */
+/* model rows (spec 4.8, 2026-12-13): OK and GET are one width, so the column of caps lines up */
+.model .kc.sm{min-width:48px}
 .kc.greenglass,[data-theme="dark"] .kc.greenglass{--cap:var(--kc-greenglass);--ink:#0b2205;cursor:default;pointer-events:none}
 .kc.greenglass>span{text-shadow:0 0 2px #73b12f,0 0 4px #73b12f,0 0 5px #73b12f}
 [data-theme="dark"] .kc.greenglass{--glow:rgba(155,225,93,.4)}

@@ -531,9 +531,11 @@ def j17_settings():
              'o item Settings do menu do ícone fica desativado (02).',
              [('Tamanho:', '360×520, rola'), ('Some ao clicar fora:', 'não')])
     b += step('', 'Topo: modelo, idioma e atalhos', ['Modelos com a tecla verde OK já estão no computador; GET baixa e, ao terminar, vira OK no mesmo lugar. '
-               'OK é estado, não ação: não se aperta. O rádio azul marca o modelo escolhido.'],
-              settings({'row_base': 'A', 'get_small': 'B', 'language': 'C', 'k_start': 'D'}, medium='dl'), '17 · Settings · topo',
-              items=[('A', 'modelo escolhido'), ('B', 'GET: baixa'), ('C', 'idioma (lista em 18)'), ('D', 'clique para gravar outro atalho')])
+               'OK é estado, não ação: não se aperta. O rádio azul marca o modelo escolhido. Os atalhos começam recolhidos: '
+               'o rótulo HOTKEYS abre e fecha a seção, e ela se abre sozinha quando um atalho tem aviso.'],
+              settings({'row_base': 'A', 'get_small': 'B', 'language': 'C', 'hotkeys': 'D'}, medium='dl'), '17 · Settings · topo',
+              items=[('A', 'modelo escolhido'), ('B', 'GET: baixa'), ('C', 'idioma (lista em 18)'),
+                     ('D', 'HOTKEYS: abre os atalhos (lista em 18)')])
     b += states('Rolado até o fim')
     b += step('', 'Saída, geral, biblioteca e sobre', ['Pasta, formato e qualidade; pinos, idioma do app e os knobs; os atalhos para a biblioteca e o Sobre.'],
               settings({'change': 'E', 'countdown': 'F', 'library': 'G', 'about': 'H'}, view='bottom', medium='get'),
