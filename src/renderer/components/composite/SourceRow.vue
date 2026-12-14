@@ -32,6 +32,12 @@
                 layouts (2026-12-14, point 8). The reason is its tooltip and describes the switch,
                 so that the reason of capture.caps can still be told in full
 
+  The label is the <label> of the pin (2026-12-14, point 17): a click on MIC or SYSTEM flips the
+  channel as the pin does, through the pin itself, so there is one control for assistive technology
+  (the switch, named by `name`) and the keyboard reaches it only on the switch. Its hit area is at
+  least 24px, laid around the text without growing the layout box. A disabled pin leaves the label
+  inert.
+
   Off means: the pin down, the meter empty and crossed by a grey stroke (text.tertiary, 2026-12-14,
   point 8), no clip and no hint. The meter is a role="meter" and the clip LED a role="img" named
   "Clipping" while it is lit.
@@ -73,10 +79,12 @@ const deviceId = defineModel<string | null>('deviceId', { default: null })
 
 const t = useT()
 const noteId = useId()
+const switchId = useId()
 const menuOpen = ref(false)
 
 const isUnavailable = computed(() => props.unavailable !== undefined && props.unavailable !== '')
 const on = computed(() => enabled.value && !isUnavailable.value)
+const switchDisabled = computed(() => props.disabled || isUnavailable.value)
 
 const { level, peak, clipping, noSignal } = useChannelSignal({
   reading: toRef(props, 'reading'),
@@ -138,13 +146,19 @@ function setEnabled(value: boolean): void {
 
 <template>
   <div class="kr-source-row" :class="`kr-source-row--${layout}`" role="group" :aria-label="name">
-    <span class="kr-source-row__label">{{ label }}</span>
+    <label
+      class="kr-source-row__label"
+      :class="{ 'is-disabled': switchDisabled }"
+      :for="switchId"
+      >{{ label }}</label
+    >
     <span class="kr-source-row__pin">
       <PinSwitch
+        :id="switchId"
         :model-value="on"
         :size="layout === 'column' ? 'md' : 'sm'"
         :label="name"
-        :disabled="disabled || isUnavailable"
+        :disabled="switchDisabled"
         :aria-describedby="isUnavailable ? noteId : undefined"
         @update:model-value="setEnabled"
       />
@@ -229,6 +243,33 @@ function setEnabled(value: boolean): void {
   letter-spacing: var(--type-label-tracking);
   text-align: center;
   text-transform: var(--type-label-transform);
+}
+
+/* The label flips the channel through its pin (point 17). Its hit area is 24px tall and 4px wider
+   than the text on each side (DESIGN_SPEC 6), around the text, so the layout box stays the line of
+   the label and the column does not grow. */
+.kr-source-row__label {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+}
+
+.kr-source-row__label::before {
+  content: '';
+  position: absolute;
+  inset-block: calc(50% - 12px);
+  inset-inline: calc(var(--space-2) * -1);
+  min-inline-size: 24px;
+}
+
+.kr-source-row__label.is-disabled {
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kr-source-row__label:not(.is-disabled):hover {
+    color: var(--text-primary);
+  }
 }
 
 .kr-source-row__pin {

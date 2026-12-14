@@ -7,7 +7,9 @@
   primary action sits (DESIGN_SPEC 3.1). A channel that is off has its meter crossed by a grey
   stroke; an unavailable system audio (capture.caps) disables the pin, cuts the meter (the stroke in
   text.secondary) and puts the word "Unavailable" in place of the device name, with the reason as
-  its tooltip and as the description of the pin (2026-12-14, point 8).
+  its tooltip and as the description of the pin (2026-12-14, point 8). The MIC and SYS labels are
+  the <label>s of their pins: a click on one flips the channel as the pin does (point 17), with the
+  pin as the one control for assistive technology and the keyboard.
 -->
 <script setup lang="ts">
 import { computed, onMounted, shallowRef, useId } from 'vue'
@@ -30,6 +32,8 @@ const { settings, caps, update } = usePopupContext()
 const sources = shallowRef<readonly CaptureSource[]>([])
 const levels = useLevels()
 const sysReasonId = useId()
+const micSwitchId = useId()
+const sysSwitchId = useId()
 
 onMounted(() => {
   window.keyrec.sources
@@ -113,10 +117,16 @@ function setSys(on: boolean): void {
       </button>
 
       <div class="kr-idle__row">
-        <span class="kr-view__label kr-idle__tag">{{ t('capture.idle.mic') }}</span>
+        <label
+          class="kr-view__label kr-idle__tag"
+          :class="{ 'is-disabled': blocked }"
+          :for="micSwitchId"
+          >{{ t('capture.idle.mic') }}</label
+        >
         <span class="kr-idle__device">{{ t('capture.idle.defaultMic') }}</span>
         <span class="kr-idle__pair">
           <PinSwitch
+            :id="micSwitchId"
             :model-value="micOn"
             size="sm"
             :label="t('capture.idle.micName')"
@@ -134,7 +144,12 @@ function setSys(on: boolean): void {
       </div>
 
       <div class="kr-idle__row" :class="{ 'is-unavailable': sysReason !== null }">
-        <span class="kr-view__label kr-idle__tag">{{ t('capture.idle.sys') }}</span>
+        <label
+          class="kr-view__label kr-idle__tag"
+          :class="{ 'is-disabled': blocked || sysReason !== null }"
+          :for="sysSwitchId"
+          >{{ t('capture.idle.sys') }}</label
+        >
         <span
           class="kr-idle__device"
           :class="{ 'is-unavailable': sysReason !== null }"
@@ -146,6 +161,7 @@ function setSys(on: boolean): void {
         <span v-if="sysReason !== null" :id="sysReasonId" class="sr-only">{{ sysReason }}</span>
         <span class="kr-idle__pair">
           <PinSwitch
+            :id="sysSwitchId"
             :model-value="sysOn"
             size="sm"
             :label="t('capture.idle.sysName')"
@@ -250,8 +266,30 @@ function setSys(on: boolean): void {
 }
 
 .kr-idle__tag {
+  position: relative;
   inline-size: 28px;
   flex: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* The label flips its channel through the pin (point 17): a hit area 24px tall and 4px wider than
+   the label on each side (DESIGN_SPEC 6), laid around it so the row keeps its layout. */
+.kr-idle__tag::before {
+  content: '';
+  position: absolute;
+  inset-block: calc(50% - 12px);
+  inset-inline: calc(var(--space-2) * -1);
+}
+
+.kr-idle__tag.is-disabled {
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kr-idle__tag:not(.is-disabled):hover {
+    color: var(--text-primary);
+  }
 }
 
 .kr-idle__row.is-unavailable .kr-idle__tag {

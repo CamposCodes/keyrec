@@ -111,6 +111,38 @@ describe('Idle', () => {
     expect(wrapper.find('.kr-level-meter--off').exists()).toBe(false)
   })
 
+  it('flips MIC and SYS by their labels, the <label>s of the pins (point 17)', async () => {
+    const { wrapper, api } = mountView(IdleView, { state: 'idle' }, (fake) => {
+      fake.keyrec.settings.set.mockResolvedValue({ ...DEFAULT_SETTINGS })
+    })
+    await flushPromises()
+    const labels = wrapper.findAll('label.kr-idle__tag')
+    expect(labels.map((label) => label.text())).toEqual(['Mic', 'Sys'])
+    const mic = wrapper.get('[role="switch"][aria-label="Microphone"]')
+    const sys = wrapper.get('[role="switch"][aria-label="System audio"]')
+    expect(labels[0]?.attributes('for')).toBe(mic.attributes('id'))
+    expect(labels[1]?.attributes('for')).toBe(sys.attributes('id'))
+
+    await labels[0]?.trigger('click')
+    expect(api.settings.set).toHaveBeenLastCalledWith({ capture: { micEnabled: false } })
+    await labels[1]?.trigger('click')
+    expect(api.settings.set).toHaveBeenLastCalledWith({ capture: { systemAudioEnabled: false } })
+    // One control per channel: the labels are not buttons and take no focus.
+    expect(wrapper.findAll('[role="switch"]')).toHaveLength(2)
+    expect(labels.every((label) => label.attributes('tabindex') === undefined)).toBe(true)
+  })
+
+  it('leaves the SYS label inert when the system audio is unavailable', async () => {
+    const { wrapper, api } = mountView(IdleView, { state: 'idle' }, (fake) => {
+      fake.keyrec.capture.getCapabilities.mockResolvedValue(CAPS_LINUX)
+    })
+    await flushPromises()
+    const sysLabel = wrapper.findAll('label.kr-idle__tag')[1]
+    expect(sysLabel?.classes()).toContain('is-disabled')
+    await sysLabel?.trigger('click')
+    expect(api.settings.set).not.toHaveBeenCalled()
+  })
+
   it('crosses the meter of a channel that is off with the grey stroke, not the cut (point 8)', async () => {
     const { wrapper } = mountView(IdleView, { state: 'idle' }, (fake) => {
       fake.keyrec.settings.get.mockResolvedValue({

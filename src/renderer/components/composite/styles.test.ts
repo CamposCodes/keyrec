@@ -873,6 +873,16 @@ describe('SourceRow (DESIGN_SPEC 3.4)', () => {
     expectValue(css, '.kr-source-row__label', 'color', 'var(--text-secondary)')
   })
 
+  it('gives the label a 24px hit area around its text, without growing the column (point 17)', () => {
+    expectValue(css, '.kr-source-row__label', 'position', 'relative')
+    expectValue(css, '.kr-source-row__label', 'cursor', 'pointer')
+    expectValue(css, '.kr-source-row__label::before', 'position', 'absolute')
+    expectValue(css, '.kr-source-row__label::before', 'inset-block', 'calc(50% - 12px)')
+    expectValue(css, '.kr-source-row__label::before', 'inset-inline', 'calc(var(--space-2) * -1)')
+    expectValue(css, '.kr-source-row__label::before', 'min-inline-size', '24px')
+    expectValue(css, '.kr-source-row__label.is-disabled', 'cursor', 'default')
+  })
+
   it('sets the device at 11px in the secondary color, cut with an ellipsis in one line', () => {
     expectValue(css, '.kr-source-row__device', 'font', 'var(--type-caption)')
     expectValue(css, '.kr-source-row__device', 'color', 'var(--text-secondary)')

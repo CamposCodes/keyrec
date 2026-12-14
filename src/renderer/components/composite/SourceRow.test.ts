@@ -236,6 +236,53 @@ describe('SourceRow: the pin', () => {
   })
 })
 
+describe('SourceRow: the label flips the channel (2026-12-14, point 17)', () => {
+  const label = (wrapper: VueWrapper) => wrapper.get('label.kr-source-row__label')
+
+  it('is the <label> of the pin, so a click on MIC turns the channel off and on', async () => {
+    const { wrapper } = mountRow({ enabled: true })
+
+    expect(label(wrapper).attributes('for')).toBe(pin(wrapper).attributes('id'))
+    await label(wrapper).trigger('click')
+    expect(wrapper.emitted('update:enabled')?.at(-1)).toEqual([false])
+
+    await wrapper.setProps({ enabled: false })
+    await label(wrapper).trigger('click')
+    expect(wrapper.emitted('update:enabled')?.at(-1)).toEqual([true])
+  })
+
+  it('does it in the compact row too', async () => {
+    const { wrapper } = mountRow({ layout: 'row', enabled: true })
+
+    await label(wrapper).trigger('click')
+    expect(wrapper.emitted('update:enabled')?.at(-1)).toEqual([false])
+  })
+
+  it('adds no control: one switch, named by the channel, and the label out of the tab order', () => {
+    const { wrapper } = mountRow({ devices: [] })
+
+    expect(wrapper.findAll('button')).toHaveLength(1)
+    expect(wrapper.findAll('[role="switch"]')).toHaveLength(1)
+    expect(pin(wrapper).attributes('aria-label')).toBe('Microphone')
+    expect(label(wrapper).attributes('tabindex')).toBeUndefined()
+    expect(label(wrapper).attributes('role')).toBeUndefined()
+  })
+
+  it('does nothing while the pin cannot be switched, and says so to the pointer', async () => {
+    const disabled = mountRow({ disabled: true }).wrapper
+    await label(disabled).trigger('click')
+    expect(disabled.emitted('update:enabled')).toBeUndefined()
+    expect(label(disabled).classes()).toContain('is-disabled')
+
+    const unavailable = mountRow({ unavailable: 'Not available on this system' }).wrapper
+    await label(unavailable).trigger('click')
+    expect(unavailable.emitted('update:enabled')).toBeUndefined()
+    expect(label(unavailable).classes()).toContain('is-disabled')
+
+    expect(label(mountRow().wrapper).classes()).not.toContain('is-disabled')
+  })
+})
+
 describe('SourceRow: the device menu', () => {
   it('opens a menu of the devices, one radio entry each, with the chosen one checked', async () => {
     const { wrapper } = mountRow()
