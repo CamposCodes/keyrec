@@ -1686,8 +1686,12 @@ test.describe('SourcePicker', () => {
     const system = quiet.getByRole('group', { name: 'System audio' })
     await expect(system.getByRole('switch')).toBeDisabled()
     await expect(system.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
-    // The reason takes the place of the device name, read in full.
-    await expect(system.locator('.kr-source-row__device.is-reason')).toHaveText(
+    // The word "Unavailable" takes the place of the device name (2026-12-14, point 8); the reason
+    // is its tooltip.
+    const device = system.locator('.kr-source-row__device.is-unavailable')
+    await expect(device).toHaveText('Unavailable')
+    await expect(device.locator('.kr-source-row__device-name')).toHaveAttribute(
+      'title',
       'System audio is not available on Linux in this version.',
     )
   })

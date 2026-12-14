@@ -98,11 +98,36 @@ describe('Idle', () => {
     const sys = wrapper.get('[aria-label="System audio"]')
     expect(sys.attributes('disabled')).toBeDefined()
     expect(sys.attributes('aria-checked')).toBe('false')
-    expect(wrapper.text()).toContain('Not available on this system')
-    expect(wrapper.find('.kr-level-meter__cut').exists()).toBe(true)
+    // The word in place of the device (2026-12-14, point 8); the reason is its tooltip and describes
+    // the pin.
+    const device = wrapper.get('.kr-idle__device.is-unavailable')
+    expect(device.text()).toBe('Unavailable')
+    expect(device.attributes('title')).toBe('Not available on this system')
+    const description = wrapper.get(`#${sys.attributes('aria-describedby') ?? ''}`)
+    expect(description.text()).toBe('Not available on this system')
     expect(wrapper.find('[role="meter"].kr-level-meter--cut').attributes('aria-label')).toBe(
       'Unavailable',
     )
+    expect(wrapper.find('.kr-level-meter--off').exists()).toBe(false)
+  })
+
+  it('crosses the meter of a channel that is off with the grey stroke, not the cut (point 8)', async () => {
+    const { wrapper } = mountView(IdleView, { state: 'idle' }, (fake) => {
+      fake.keyrec.settings.get.mockResolvedValue({
+        ...DEFAULT_SETTINGS,
+        capture: { ...DEFAULT_SETTINGS.capture, micEnabled: false },
+      })
+    })
+    await flushPromises()
+    const meters = wrapper.findAll('[role="meter"]')
+    expect(meters[0]?.classes()).toContain('kr-level-meter--off')
+    expect(meters[0]?.attributes('aria-valuetext')).toBe('Off')
+    expect(meters[1]?.classes()).not.toContain('kr-level-meter--off')
+    expect(wrapper.find('.kr-level-meter--cut').exists()).toBe(false)
+    expect(wrapper.findAll('.kr-idle__device').map((device) => device.text())).toEqual([
+      'Default microphone',
+      'System Audio',
+    ])
   })
 
   it('veils everything but ✕ when the disk is too full, in Portuguese too', () => {
@@ -229,7 +254,9 @@ describe('Sources', () => {
       fake.keyrec.capture.getCapabilities.mockResolvedValue(CAPS_LINUX)
     })
     await flushPromises()
-    expect(wrapper.text()).toContain('Not available on this system')
+    const system = wrapper.get('[role="group"][aria-label="System audio"]')
+    expect(system.get('.kr-source-row__device').text()).toBe('Unavailable')
+    expect(system.text()).toContain('Not available on this system')
   })
 })
 

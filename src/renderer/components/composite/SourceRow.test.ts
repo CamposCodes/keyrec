@@ -173,12 +173,14 @@ describe('SourceRow: the column of Sources', () => {
     expect(button.attributes('aria-label')).toContain(long)
   })
 
-  it('gives a plain device name its full text as a tooltip, and a reason none', () => {
+  it('gives a plain device name its full text as a tooltip, and an unavailable channel its reason', () => {
     const plain = mountRow({ devices: [], deviceId: null, deviceName: 'System Audio' }).wrapper
     expect(plain.get('.kr-source-row__device-name').attributes('title')).toBe('System Audio')
 
     const reason = mountRow({ unavailable: 'Not available on this system' }).wrapper
-    expect(reason.get('.kr-source-row__device-name').attributes('title')).toBeUndefined()
+    expect(reason.get('.kr-source-row__device-name').attributes('title')).toBe(
+      'Not available on this system',
+    )
   })
 })
 
@@ -314,11 +316,22 @@ describe('SourceRow: the meter', () => {
     expect(meter(wrapper).attributes('aria-valuenow')).toBe('0')
   })
 
-  it('is muted, with all its bars off, while the channel is off', () => {
+  it('is empty and crossed by the grey stroke of off while the channel is off (point 8)', () => {
     const { wrapper } = mountRow({ enabled: false, reading: normal })
 
-    expect(meter(wrapper).attributes('aria-valuetext')).toBe('Muted')
+    expect(meter(wrapper).attributes('aria-valuetext')).toBe('Off')
     expect(wrapper.findAll('.kr-level-meter__bar.is-lit')).toHaveLength(0)
+    expect(meter(wrapper).classes()).toContain('kr-level-meter--off')
+    expect(meter(wrapper).classes()).not.toContain('kr-level-meter--cut')
+    expect(meter(wrapper).find('.kr-level-meter__cut').exists()).toBe(true)
+    // Off is not unavailable: the device keeps its name.
+    expect(wrapper.get('.kr-source-row__device').text()).toContain('MacBook Pro Microphone')
+  })
+
+  it('has no stroke while the channel is on', () => {
+    const { wrapper } = mountRow({ enabled: true, reading: normal })
+
+    expect(meter(wrapper).find('.kr-level-meter__cut').exists()).toBe(false)
   })
 })
 
@@ -430,11 +443,14 @@ describe('SourceRow: a channel that cannot be used here', () => {
     expect(pin(wrapper).attributes('disabled')).toBeDefined()
   })
 
-  it('says why in place of the device, with no menu, and ties the switch to the words', () => {
+  it('says "Unavailable" in place of the device, with no menu, and ties the switch to the reason', () => {
     const { wrapper } = mountRow({ unavailable: EXPLANATION })
 
-    // As in Idle (DESIGN_SPEC 4.2): the reason takes the place of the device, read in full.
-    expect(wrapper.get('.kr-source-row__device').text()).toBe(EXPLANATION)
+    // As in Idle (DESIGN_SPEC 4.2, 2026-12-14, point 8): the word takes the place of the device,
+    // so that it never reads as merely off; the reason is its tooltip.
+    expect(wrapper.get('.kr-source-row__device').text()).toBe('Unavailable')
+    expect(wrapper.get('.kr-source-row__device').classes()).toContain('is-unavailable')
+    expect(wrapper.get('.kr-source-row__device-name').attributes('title')).toBe(EXPLANATION)
     expect(wrapper.get('.kr-source-row__device-name').attributes('data-overflow')).toBeUndefined()
     expect(deviceButton(wrapper).exists()).toBe(false)
     // The explanation is not a hint: no line under it, no warning icon.
@@ -452,25 +468,28 @@ describe('SourceRow: a channel that cannot be used here', () => {
 
     // The cut of Idle (DESIGN_SPEC 3.3): empty bars crossed by a diagonal stroke, named Unavailable.
     expect(meter(wrapper).classes()).toContain('kr-level-meter--cut')
+    expect(meter(wrapper).classes()).not.toContain('kr-level-meter--off')
     expect(meter(wrapper).find('.kr-level-meter__cut').exists()).toBe(true)
     expect(meter(wrapper).attributes('aria-label')).toBe('Unavailable')
     expect(meter(wrapper).attributes('aria-valuetext')).toBe('Muted')
     expect(wrapper.findAll('.kr-level-meter__bar.is-lit')).toHaveLength(0)
     expect(led(wrapper).classes()).not.toContain('is-lit')
     expect(note(wrapper).exists()).toBe(false)
-    expect(wrapper.get('.kr-source-row__device').text()).toBe(EXPLANATION)
+    expect(wrapper.get('.kr-source-row__device').text()).toBe('Unavailable')
   })
 
-  it('names the cut meter in the language of the app', () => {
+  it('names the cut meter, and says the word, in the language of the app', () => {
     const { wrapper } = mountRow({ unavailable: EXPLANATION, locale: 'pt-BR' })
 
     expect(meter(wrapper).attributes('aria-label')).toBe('Indisponível')
+    expect(wrapper.get('.kr-source-row__device').text()).toBe('Indisponível')
   })
 
   it('takes the place of the device text in the compact row', () => {
     const { wrapper } = mountRow({ layout: 'row', unavailable: EXPLANATION })
 
-    expect(wrapper.get('.kr-source-row__device').text()).toBe(EXPLANATION)
+    expect(wrapper.get('.kr-source-row__device').text()).toBe('Unavailable')
+    expect(live(wrapper).text()).toBe(EXPLANATION)
     expect(meter(wrapper).find('.kr-level-meter__cut').exists()).toBe(true)
   })
 

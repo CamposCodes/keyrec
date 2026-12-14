@@ -27,12 +27,14 @@
   disabled      the pin cannot be switched
   unavailable   why the channel cannot be used here, already translated (the system audio on Linux in
                 v1): the pin is off and disabled, the meter is cut (empty bars crossed by a diagonal
-                stroke, named "Unavailable", as in Idle: DESIGN_SPEC 3.3, 4.1, 4.2) and the text
-                takes the place of the device, with no menu, in both layouts. The views choose the
-                words, so that the reason of capture.caps can be told in full
+                stroke in text.secondary, named "Unavailable", as in Idle: DESIGN_SPEC 3.3, 4.1, 4.2)
+                and the word "Unavailable" takes the place of the device, with no menu, in both
+                layouts (2026-12-14, point 8). The reason is its tooltip and describes the switch,
+                so that the reason of capture.caps can still be told in full
 
-  Off means: the pin down, the meter muted, no clip and no hint. The meter is a role="meter" and the
-  clip LED a role="img" named "Clipping" while it is lit.
+  Off means: the pin down, the meter empty and crossed by a grey stroke (text.tertiary, 2026-12-14,
+  point 8), no clip and no hint. The meter is a role="meter" and the clip LED a role="img" named
+  "Clipping" while it is lit.
 -->
 <script setup lang="ts">
 import { computed, ref, toRef, useId } from 'vue'
@@ -106,11 +108,20 @@ const note = computed(() => {
   return noSignal.value ? t('composite.sources.noSignal') : undefined
 })
 
-// The device slot: the reason when the channel cannot be used; in the compact row, also the hint.
-// Only the device name is cut with an ellipsis: a reason or a hint is read in full.
+// The device slot: the word "Unavailable" when the channel cannot be used (its reason is the
+// tooltip); in the compact row, also the hint. Only the device name is cut with an ellipsis: the
+// word or a hint is read in full.
 const replacesDevice = computed(
   () => isUnavailable.value || (props.layout === 'row' && note.value !== undefined),
 )
+const deviceSlot = computed(() => {
+  if (isUnavailable.value) return t('composite.sources.unavailable')
+  return replacesDevice.value ? note.value : shownName.value
+})
+const deviceTitle = computed(() => {
+  if (isUnavailable.value) return props.unavailable
+  return replacesDevice.value ? undefined : shownName.value
+})
 // The line under the device of a column, for the "No signal" hint only.
 const columnHint = computed(() =>
   props.layout === 'column' && !isUnavailable.value ? note.value : undefined,
@@ -143,6 +154,7 @@ function setEnabled(value: boolean): void {
         :level="level"
         :peak="peak"
         :muted="!on"
+        :off="!on && !isUnavailable"
         :cut="isUnavailable"
         :label="
           isUnavailable
@@ -181,12 +193,12 @@ function setEnabled(value: boolean): void {
         </button>
       </template>
     </Menu>
-    <span v-else class="kr-source-row__device" :class="{ 'is-reason': isUnavailable }">
+    <span v-else class="kr-source-row__device" :class="{ 'is-unavailable': isUnavailable }">
       <span
         class="kr-source-row__device-name"
         :data-overflow="replacesDevice ? undefined : 'ellipsis'"
-        :title="replacesDevice ? undefined : shownName"
-        >{{ replacesDevice ? note : shownName }}</span
+        :title="deviceTitle"
+        >{{ deviceSlot }}</span
       >
     </span>
     <div v-if="columnHint !== undefined" class="kr-source-row__note" aria-hidden="true">
@@ -276,12 +288,6 @@ function setEnabled(value: boolean): void {
   text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* The reason a column cannot be used is read in full: it wraps, centered, instead of an ellipsis. */
-.kr-source-row--column .kr-source-row__device.is-reason .kr-source-row__device-name {
-  text-align: center;
-  white-space: normal;
 }
 
 /* The anchor of the menu holds the device button. Capped at the width of the channel, so that a long

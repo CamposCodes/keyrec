@@ -4,11 +4,13 @@
   source kind (monitor, app-window, scan), "Kind · Name" and a chevron; it opens Sources. The MIC
   and SYS rows: label and device on the left, the pin beside its meter on the right. Footer:
   "Start recording" over the hotkey on the left, REC (lg red cap) at the right edge, where the
-  primary action sits (DESIGN_SPEC 3.1). An unavailable system audio (capture.caps) disables the
-  pin, cuts the meter and puts the reason in place of the device name.
+  primary action sits (DESIGN_SPEC 3.1). A channel that is off has its meter crossed by a grey
+  stroke; an unavailable system audio (capture.caps) disables the pin, cuts the meter (the stroke in
+  text.secondary) and puts the word "Unavailable" in place of the device name, with the reason as
+  its tooltip and as the description of the pin (2026-12-14, point 8).
 -->
 <script setup lang="ts">
-import { computed, onMounted, shallowRef } from 'vue'
+import { computed, onMounted, shallowRef, useId } from 'vue'
 import type { CaptureSource } from '../../shared/ipc/capture-sources'
 import Icon from '../components/composite/Icon.vue'
 import PinSwitch from '../components/hardware/PinSwitch.vue'
@@ -27,6 +29,7 @@ const { snapshot, send } = useRecording()
 const { settings, caps, update } = usePopupContext()
 const sources = shallowRef<readonly CaptureSource[]>([])
 const levels = useLevels()
+const sysReasonId = useId()
 
 onMounted(() => {
   window.keyrec.sources
@@ -124,6 +127,7 @@ function setSys(on: boolean): void {
             :level="levels.mic.level.value"
             :peak="levels.mic.peak.value"
             :muted="!micOn || blocked"
+            :off="!micOn"
             :label="t('capture.pill.level')"
           />
         </span>
@@ -131,21 +135,29 @@ function setSys(on: boolean): void {
 
       <div class="kr-idle__row" :class="{ 'is-unavailable': sysReason !== null }">
         <span class="kr-view__label kr-idle__tag">{{ t('capture.idle.sys') }}</span>
-        <span class="kr-idle__device" :class="{ 'is-reason': sysReason !== null }">{{
-          sysReason ?? t('capture.idle.systemAudio')
-        }}</span>
+        <span
+          class="kr-idle__device"
+          :class="{ 'is-unavailable': sysReason !== null }"
+          :title="sysReason ?? undefined"
+          >{{
+            sysReason === null ? t('capture.idle.systemAudio') : t('capture.unavailable.label')
+          }}</span
+        >
+        <span v-if="sysReason !== null" :id="sysReasonId" class="sr-only">{{ sysReason }}</span>
         <span class="kr-idle__pair">
           <PinSwitch
             :model-value="sysOn"
             size="sm"
             :label="t('capture.idle.sysName')"
             :disabled="blocked || sysReason !== null"
+            :aria-describedby="sysReason === null ? undefined : sysReasonId"
             @update:model-value="setSys"
           />
           <LevelMeter
             :level="levels.system.level.value"
             :peak="levels.system.peak.value"
             :muted="!sysOn || blocked"
+            :off="!sysOn && sysReason === null"
             :cut="sysReason !== null"
             :label="sysReason === null ? t('capture.pill.level') : t('capture.unavailable.label')"
           />

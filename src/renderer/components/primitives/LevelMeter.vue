@@ -14,9 +14,12 @@
   Bars are never animated by script. At most one timer runs, and only while a tick is held or falling.
 
   `muted` empties the bars. (The slashed icon of 3.3 belongs to the row that holds the meter.)
-  `cut` is an input that is not there (unavailable, 3.3): the bars are empty and a diagonal stroke
-  crosses them, so it never reads as merely off. The holder names it "Unavailable" through `label`;
-  Idle (4.1) and Sources (4.2) draw it the same way. The merged pill meter never takes it.
+  `off` is a channel that the person switched off (3.3, 2026-12-14, point 8): the bars are empty and
+  a grey diagonal stroke (`text.tertiary`) crosses them; its value reads "Off".
+  `cut` is an input that is not there (unavailable, 3.3): the bars are empty and a diagonal stroke in
+  `text.secondary` crosses them; it wins over `off`. The holder names it "Unavailable" through
+  `label`, and puts the word in place of the device, so that the two strokes are never confused;
+  Idle (4.1) and Sources (4.2) draw both the same way. The merged pill meter takes neither.
   `role="meter"`: the accessible value follows the lit bars, not each reading, so a screen reader is
   not flooded. The name comes from `label`, by default "Audio level".
 -->
@@ -34,12 +37,23 @@ const props = withDefaults(
     bars?: 8 | 12
     size?: 'sm' | 'lg'
     muted?: boolean
-    /** The input is unavailable: empty bars crossed by a diagonal stroke. */
+    /** The channel is switched off: empty bars crossed by a grey diagonal stroke. */
+    off?: boolean
+    /** The input is unavailable: empty bars crossed by a diagonal stroke. Wins over `off`. */
     cut?: boolean
     /** The accessible name. Default: "Audio level". */
     label?: string
   }>(),
-  { level: 0, peak: undefined, bars: 12, size: 'sm', muted: false, cut: false, label: undefined },
+  {
+    level: 0,
+    peak: undefined,
+    bars: 12,
+    size: 'sm',
+    muted: false,
+    off: false,
+    cut: false,
+    label: undefined,
+  },
 )
 
 const t = useT()
@@ -47,8 +61,15 @@ const t = useT()
 const zones = computed(() =>
   Array.from({ length: props.bars }, (_, index) => barZone(index, props.bars)),
 )
-// Muted or cut, the bars are empty whatever the signal says.
-const empty = computed(() => props.muted || props.cut)
+// Muted, off or cut, the bars are empty whatever the signal says.
+const empty = computed(() => props.muted || props.off || props.cut)
+// The stroke over the bars: the unavailable one, or the grey one of a channel that is off.
+const struck = computed(() => props.cut || props.off)
+const switchedOff = computed(() => props.off && !props.cut)
+const valueText = computed(() => {
+  if (switchedOff.value) return t('primitives.levelMeter.off')
+  return props.muted ? t('primitives.levelMeter.muted') : undefined
+})
 const lit = computed(() => (empty.value ? 0 : levelToBars(props.level, props.bars)))
 const peakTarget = computed(() => {
   if (empty.value) return 0
@@ -116,14 +137,18 @@ const cutPath = computed(() => `M-1 15 ${cutWidth.value + 1} 1`)
     class="kr-level-meter"
     :class="[
       `kr-level-meter--${size}`,
-      { 'kr-level-meter--muted': muted, 'kr-level-meter--cut': cut },
+      {
+        'kr-level-meter--muted': muted,
+        'kr-level-meter--off': switchedOff,
+        'kr-level-meter--cut': cut,
+      },
     ]"
     role="meter"
     :aria-label="name"
     aria-valuemin="0"
     aria-valuemax="100"
     :aria-valuenow="valueNow"
-    :aria-valuetext="muted ? t('primitives.levelMeter.muted') : undefined"
+    :aria-valuetext="valueText"
   >
     <span
       v-for="(zone, index) in zones"
@@ -135,7 +160,7 @@ const cutPath = computed(() => `M-1 15 ${cutWidth.value + 1} 1`)
       ]"
     />
     <svg
-      v-if="cut"
+      v-if="struck"
       class="kr-level-meter__cut"
       :viewBox="`0 0 ${cutWidth} 16`"
       preserveAspectRatio="none"
@@ -199,9 +224,10 @@ const cutPath = computed(() => `M-1 15 ${cutWidth.value + 1} 1`)
   opacity: 0.9;
 }
 
-/* Unavailable (3.3): a stroke from the bottom left to the top right, over a gap in the surface
-   colour so that it reads apart from the bars. */
-.kr-level-meter--cut {
+/* Unavailable or off (3.3): a stroke from the bottom left to the top right, over a gap in the
+   surface colour so that it reads apart from the bars. */
+.kr-level-meter--cut,
+.kr-level-meter--off {
   position: relative;
 }
 
@@ -226,6 +252,11 @@ const cutPath = computed(() => `M-1 15 ${cutWidth.value + 1} 1`)
   stroke: var(--text-secondary);
   stroke-width: 1.5;
   stroke-linecap: round;
+}
+
+/* Off (2026-12-14, point 8): the same stroke in the grey of decoration, lighter than unavailable. */
+.kr-level-meter--off .kr-level-meter__cut-line {
+  stroke: var(--text-tertiary);
 }
 
 @media (prefers-reduced-motion: reduce) {
