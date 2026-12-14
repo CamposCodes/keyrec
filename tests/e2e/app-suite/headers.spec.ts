@@ -55,10 +55,9 @@ async function open(
   state: 'sourceSelect' | 'settings',
 ): Promise<void> {
   await machine.waitFor('idle')
-  await popup.evaluate(
-    (command) => window.keyrec.recording.command(command),
-    state === 'sourceSelect' ? 'selectSource' : 'openSettings',
-  )
+  if (state === 'sourceSelect')
+    await popup.evaluate(() => window.keyrec.recording.command('selectSource'))
+  else await popup.evaluate(() => window.keyrec.recording.command('openSettings'))
   await machine.waitFor(state)
 }
 
