@@ -1,0 +1,7 @@
+{
+  "dialog": {
+    "title": "Import a video to transcribe",
+    "button": "Import",
+    "filter": "Videos (MP4, MOV, MKV, WebM)"
+  }
+}

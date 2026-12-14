@@ -4,6 +4,7 @@ import { realpath, rm, rmdir, stat } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
 import { basename, dirname, extname, join } from 'node:path'
 import { errorCodeOf, isKeyrecError, KeyrecError, type ErrorCode } from '../../shared/errors'
+import type { CompactOutcome, ImportStage } from '../../shared/ipc/video-import'
 import { STOP_BELOW_BYTES } from '../capture/disk-guard'
 import {
   inputFormatOfContainer,
@@ -64,19 +65,13 @@ import {
 // The log carries sizes, lengths, codecs and codes, never the name, the title or a path of a file
 // (the rule of src/main/transcription/service.ts).
 
-/** The stages of an import that the Processing view shows. The transcription has its own events. */
-export const IMPORT_STAGES = ['copying', 'extracting', 'compressing'] as const
-export type ImportStage = (typeof IMPORT_STAGES)[number]
-
-/** What `compress` made: the outcomes of the compact copy that the toasts tell. */
-export const COMPACT_OUTCOMES = [
-  'saved',
-  'not-needed',
-  'already-compact',
-  'failed',
-  'cancelled',
-] as const
-export type CompactOutcome = (typeof COMPACT_OUTCOMES)[number]
+// The stages and the outcomes of the compact copy are those of the IPC contract, which the views show.
+export {
+  COMPACT_OUTCOMES,
+  IMPORT_STAGES,
+  type CompactOutcome,
+  type ImportStage,
+} from '../../shared/ipc/video-import'
 
 export interface ImportProgress {
   readonly importId: string

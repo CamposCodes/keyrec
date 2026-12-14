@@ -3,6 +3,7 @@ import { recoverAll } from '../capture/recovery'
 import { noteRecovered } from '../capture/recovery-notice'
 import { emit } from '../ipc/router'
 import { getFfmpegService } from '../ffmpeg/service'
+import { cleanUpInterruptedImports } from '../import/recovery'
 import { defineModule } from '../lifecycle'
 import { createLogger } from '../log'
 import { getLibrary } from '../services/library'
@@ -18,9 +19,12 @@ import { getSettingsService } from '../services/settings'
 //      session is a leftover. What came back into the library is kept for the pop-up's notice
 //      (../capture/recovery-notice.ts) and announced with `library.recovered`, so that the pop-up
 //      shows the "Recording recovered" toast (Jornada 06);
-//   2. reconciliation: files that are gone are marked missing;
-//   3. retention: the policy of the settings, to the OS trash only;
-//   4. the old `library.corrupt-*.db` backups are pruned.
+//   2. interrupted video imports (src/main/import/recovery.ts): a copy or an audio extraction that
+//      did not end is removed, with its folder, and a compact copy that did not end is dropped (the
+//      original and its transcript stay);
+//   3. reconciliation: files that are gone are marked missing;
+//   4. retention: the policy of the settings, to the OS trash only;
+//   5. the old `library.corrupt-*.db` backups are pruned.
 // A failure is logged and stops nothing.
 
 const log = createLogger('library.maintenance')
@@ -43,6 +47,16 @@ async function upkeep(): Promise<void> {
     }
   } catch (error) {
     log.error('Crash recovery failed', { err: error })
+  }
+  try {
+    const cleaned = await cleanUpInterruptedImports(await paths.roots(), {
+      log: log.child('import-recovery'),
+      writeFileAtomic: (target, data) => paths.writeFileAtomic(target, data),
+    })
+    if (cleaned.length > 0)
+      log.info('Interrupted imports were cleaned up', { count: cleaned.length })
+  } catch (error) {
+    log.error('Interrupted imports could not be cleaned up', { err: error })
   }
   const library = getLibrary()
   if (library) {
