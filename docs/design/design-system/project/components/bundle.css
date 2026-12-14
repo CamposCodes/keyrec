@@ -320,6 +320,12 @@ button{font-family:var(--font-ui)}
 .well .lk{margin:0}
 .toast .hint{display:inline-flex;align-items:center;gap:6px;font:400 11px/14px var(--font-ui);color:var(--text-secondary)}
 .kc.mini{--h:24px;min-width:36px;padding:0 7px calc(var(--h)*.22);font-size:10px;font-weight:400;letter-spacing:.04em;cursor:default;pointer-events:none}
+/* Região (2026-12-14, ponto 10, spec 4.2): a barra da caixa e a dica são a pílula do app, no material do pop-up; o tamanho em DM Mono, um fio de 1x16, esc pequena (30) e o DONE de Fontes (act) */
+.rg-bar{display:flex;align-items:center;gap:var(--space-4);box-sizing:border-box;height:48px;padding:0 var(--space-6);border-radius:var(--radius-pill);background:color-mix(in srgb,var(--surface-popup-solid) 96%,transparent);box-shadow:var(--shadow-popup),inset 0 .5px 0 var(--border-popup);color:var(--text-primary);white-space:nowrap}
+.rg-bar>*{flex:none}.rg-bar .kc.sm{--h:30px}
+.rg-size{min-width:9ch;font:400 12px/18px var(--font-mono);font-variant-numeric:tabular-nums}
+.rg-rule{width:1px;height:16px;background:var(--border-hairline)}
+.rg-hint{display:flex;align-items:center;gap:var(--space-3);box-sizing:border-box;height:32px;padding:0 var(--space-5) 0 var(--space-6);border-radius:var(--radius-pill);background:color-mix(in srgb,var(--surface-popup-solid) 96%,transparent);box-shadow:var(--shadow-menu),inset 0 .5px 0 var(--border-popup);color:var(--text-secondary);font:400 11px/14px var(--font-ui);white-space:nowrap}
 /* segurar para apagar (Jornada 11): a face enche de baixo para cima em 600 ms, linear; soltar antes volta em 200 ms */
 .kc.hold .fill{position:absolute;z-index:0;inset:5% 8% 22% 8%;border-radius:calc(var(--h)*.18);pointer-events:none;
  background:color-mix(in srgb,var(--text-on-color) 34%,transparent);clip-path:inset(100% 0 0 0);transition:clip-path 200ms cubic-bezier(0.23,1,0.32,1)}

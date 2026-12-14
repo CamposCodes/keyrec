@@ -10,6 +10,11 @@
     "escKey": "Esc",
     "cancel": "cancel"
   },
+  "bar": {
+    "label": "Selected area",
+    "cancel": "Cancel",
+    "done": "Done"
+  },
   "announce": {
     "start": "Region selection. Drag to select an area, or use the arrow keys to move the box and Alt with the arrow keys to resize it. Press Enter to confirm, or Escape to cancel.",
     "size": "{width} by {height} pixels",

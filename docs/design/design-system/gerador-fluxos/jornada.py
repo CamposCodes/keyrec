@@ -304,12 +304,12 @@ def j07_sources():
 # ====================================================================== 08 região
 def j08_regiao():
     b = head(kicker(8), 'Região: recortar a área',
-             'Só aparece quando REGION está escolhido. A tela inteira escurece e você arrasta o retângulo; o tamanho aparece no canto.',
+             'Só aparece quando REGION está escolhido. A tela inteira escurece e você arrasta o retângulo; a barra sob a caixa mostra o tamanho.',
              [('Tamanho:', 'tela inteira'), ('Teclado:', '↵ confirma · esc cancela')])
     b += wide('', 'Arraste, ajuste e confirme',
-              ['As oito alças mudam o tamanho; arrastar por dentro move o retângulo. A barra de baixo confirma ou cancela.'],
+              ['As oito alças mudam o tamanho; arrastar por dentro move o retângulo. A barra sob a caixa, a pílula do app, mostra o tamanho em DM Mono e confirma (DONE) ou cancela (esc); a dica no topo lembra as teclas.'],
               region({'enter': 'A', 'esc': 'B', 'drag': 'C', 'move': 'D'}), '08 · Região · sobre a área de trabalho',
-              items=[('A', '↵ confirm'), ('B', 'esc cancel'), ('C', 'alça: muda o tamanho (as oito iguais)'), ('D', 'arrastar por dentro: move')],
+              items=[('A', 'DONE ou ↵: confirma'), ('B', 'esc: cancela'), ('C', 'alça: muda o tamanho (as oito iguais)'), ('D', 'arrastar por dentro: move')],
               alt='O fundo é uma área de trabalho de exemplo, não interface do KEYREC. No Wayland o portal do sistema escolhe a tela '
                   'e o recorte é feito sobre uma imagem parada; essa variante não está desenhada.')
     b += path('REGION em <b>07 Sources</b>.', '<b>07 Sources</b> com a região guardada.')
