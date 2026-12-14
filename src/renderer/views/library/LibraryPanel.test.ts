@@ -4,6 +4,7 @@ import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
 import { createContractKeyrec } from '../../../../tests/component/helpers/fakeKeyrec'
 import type { LibraryRecording } from '../../../shared/ipc/library'
 import Menu from '../../components/composite/Menu.vue'
+import { useToasts } from '../../components/composite/useToasts'
 import { effectiveRegion } from '../../components/primitives/primitives.testkit'
 import { settingsSchema, type Settings } from '../../../shared/settingsSchema'
 import LibraryPanel from './LibraryPanel.vue'
@@ -85,6 +86,30 @@ describe('LibraryPanel', () => {
       fake,
     }
   }
+
+  it('has Open recordings folder at the left and Import video… at the right of its footer', async () => {
+    const { wrapper, fake } = setup([])
+    await flushPromises()
+    const links = wrapper.get('.kr-library__footer').findAll('button')
+    expect(links.map((link) => link.text())).toEqual(['Open recordings folder', 'Import video…'])
+    // The dialog opens in main: the page sends nothing and gets no path.
+    await links[1]?.trigger('click')
+    expect(fake.keyrec.videoImport.chooseFile).toHaveBeenCalledWith()
+  })
+
+  it('says so when the import could not even ask for a file', async () => {
+    const { toasts, clear } = useToasts()
+    clear()
+    const { wrapper, fake } = setup([])
+    fake.keyrec.videoImport.chooseFile.mockRejectedValueOnce(new Error('IPC_E_NO_HANDLER'))
+    await flushPromises()
+    await wrapper.get('.kr-library__footer').findAll('button')[1]?.trigger('click')
+    await flushPromises()
+    expect(toasts.value.map((toast) => toast.title)).toEqual([
+      'That didn’t work. The file may have moved.',
+    ])
+    clear()
+  })
 
   it('lists recordings with words and language, or what is missing', async () => {
     const now = Date.now()

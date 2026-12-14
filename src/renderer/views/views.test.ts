@@ -847,6 +847,72 @@ describe('Transcribing', () => {
     expect(wrapper.text()).toContain('Saving video')
     expect(wrapper.text()).toContain('The transcript starts in a moment.')
   })
+  const importProgress = {
+    importId: 'imp-1',
+    recordingId: null,
+    stage: 'copying',
+    pct: 30,
+    fileName: 'Aula 3.mp4',
+    durationMs: 5_400_000,
+  } as const
+
+  it('importing: IMPORTING VIDEO then EXTRACTING AUDIO, the file and its length, CANCEL cancels the import', async () => {
+    const { wrapper, api, fake } = mountView(TranscribingView, { state: 'importing' })
+    await flushPromises()
+    fake.emit('videoImport.onProgress', importProgress)
+    await flushPromises()
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Importing video')
+    expect(wrapper.text()).toContain('Aula 3.mp4 · 1:30:00')
+    expect(wrapper.text()).toContain('30%')
+    expect(wrapper.text()).toContain('The original file is not changed.')
+    expect(wrapper.find('[aria-label="Import progress"]').exists()).toBe(true)
+
+    fake.emit('videoImport.onProgress', { ...importProgress, stage: 'extracting', pct: 80 })
+    await flushPromises()
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Extracting audio')
+    expect(wrapper.text()).toContain('80%')
+
+    const cancel = wrapper.get('[aria-label="Cancel the import. Nothing is added to the library."]')
+    expect(cancel.text()).toBe('Cancel')
+    await cancel.trigger('click')
+    expect(api.videoImport.cancel).toHaveBeenCalledOnce()
+    expect(api.trx.cancel).not.toHaveBeenCalled()
+  })
+
+  it('importing: a view that loads while it runs asks for the current progress', async () => {
+    const { wrapper } = mountView(TranscribingView, { state: 'importing' }, (fake) => {
+      fake.keyrec.videoImport.current.mockResolvedValue({ ...importProgress, pct: 55 })
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('55%')
+    expect(wrapper.text()).toContain('Aula 3.mp4')
+  })
+
+  it('compressing: COMPACTING VIDEO, WebM · VP9 + Opus, the time left, and what is kept', async () => {
+    const { wrapper, api, fake } = mountView(TranscribingView, {
+      state: 'compressing',
+      recordingId: RID,
+    })
+    await flushPromises()
+    fake.emit('videoImport.onProgress', {
+      ...importProgress,
+      recordingId: RID,
+      stage: 'compressing',
+      pct: 40,
+      etaMs: 3_600_000,
+    })
+    await flushPromises()
+    expect(wrapper.get('[aria-live="polite"]').text()).toBe('Compacting video')
+    expect(wrapper.text()).toContain('WebM · VP9 + Opus')
+    expect(wrapper.text()).toContain('~1:00:00 left')
+    expect(wrapper.text()).toContain('The transcript is saved. The original stays as it is.')
+    expect(wrapper.text()).not.toContain('whisper')
+    expect(wrapper.find('[aria-label="Compacting progress"]').exists()).toBe(true)
+    await wrapper
+      .get('[aria-label="Cancel compacting. The original and the transcript are kept."]')
+      .trigger('click')
+    expect(api.videoImport.cancel).toHaveBeenCalledOnce()
+  })
 })
 
 describe('Done', () => {

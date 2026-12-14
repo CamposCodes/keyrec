@@ -80,6 +80,7 @@
     "searchError": "The search didn’t run. Try again.",
     "retry": "Try again",
     "openFolder": "Open recordings folder",
+    "importVideo": "Import video…",
     "actionFailed": "That didn’t work. The file may have moved.",
     "retranscribing": "Transcribing again…"
   },

@@ -80,6 +80,7 @@
     "searchError": "A busca não rodou. Tente de novo.",
     "retry": "Tentar de novo",
     "openFolder": "Abrir pasta de gravações",
+    "importVideo": "Importar vídeo…",
     "actionFailed": "Não deu certo. O arquivo pode ter mudado de lugar.",
     "retranscribing": "Transcrevendo de novo…"
   },

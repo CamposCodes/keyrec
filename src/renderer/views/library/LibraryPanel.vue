@@ -39,6 +39,7 @@ export type LibraryApi = {
   trx: Pick<KeyrecApi['trx'], 'start' | 'get'>
   clipboard: Pick<KeyrecApi['clipboard'], 'writeText'>
   recording: Pick<KeyrecApi['recording'], 'openRecording'>
+  videoImport: Pick<KeyrecApi['videoImport'], 'chooseFile'>
 }
 
 const props = withDefaults(
@@ -227,6 +228,18 @@ async function openDone(item: LibraryRecording): Promise<void> {
   }
 }
 
+/**
+ * "Import video…" (spec v1.6.14): the file dialog opens in main and the page never gets a path. A
+ * refusal, a failure and the end of the import come as alerts (useVideoImportNotice).
+ */
+async function importVideo(): Promise<void> {
+  try {
+    await api().videoImport.chooseFile()
+  } catch {
+    show({ tone: 'danger', title: t('settings.library.actionFailed') })
+  }
+}
+
 async function openFolder(): Promise<void> {
   try {
     await api().paths.openOutputDir()
@@ -384,6 +397,9 @@ function setMenu(id: string, open: boolean): void {
     <footer class="kr-library__footer">
       <button type="button" class="kr-link" @click="openFolder">
         <Icon name="folder" />{{ t('settings.library.openFolder') }}
+      </button>
+      <button type="button" class="kr-link" @click="importVideo">
+        <Icon name="file-video-camera" />{{ t('settings.library.importVideo') }}
       </button>
     </footer>
   </section>
@@ -606,7 +622,7 @@ function setMenu(id: string, open: boolean): void {
 }
 .kr-library__footer {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   padding-block-start: var(--space-2);
 }
 </style>
