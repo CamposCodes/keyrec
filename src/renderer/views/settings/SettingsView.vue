@@ -5,8 +5,9 @@
 
     MODEL      the model manager (TRX-11): 32px rows, OK / GET / bar + % + ✕
     LANGUAGE   the transcription language (search, recent, all 99) and Translate to English (pin)
-    HOTKEYS    Start / Stop, Pause / Resume, Marker, Show / Hide as small keycaps; a click records a
-               new combination, and a clash shows a warning caption under its row
+    HOTKEYS    Start / Stop, Pause / Resume, Marker, Mute mic, Show / Hide as small keycaps; a click
+               records a new combination, and a clash shows a warning caption under its row. The
+               section starts collapsed (2026-12-13): its label is a disclosure button
     OUTPUT     the output folder and CHANGE (main shows the folder dialog: paths.chooseOutputDir),
                then the file format (WebM / MP4) and the video quality
     GENERAL    Launch at login and Hide pop-up in capture (pins at the right), App language, and
@@ -19,9 +20,17 @@
   sends the machine back to the screen it came from.
 
   Launch at login is hidden on Linux, where Electron has no login item (src/main/modules/login-item.ts).
+
+  The HOTKEYS disclosure (DESIGN_SPEC 4.8, 2.8 and 6): the section label is a <button> inside the
+  <h2>, with aria-expanded and aria-controls pointing at the rows (a role="region" it labels), and
+  the chevron of the selects turned 180° when open. The rows are `inert` while collapsed, so Tab
+  skips them. The height animates with `grid-template-rows` 0fr to 1fr over --duration-base and
+  --ease-out, and not at all under reduced motion. The state is not remembered: Settings opens with
+  the section collapsed, unless a hotkey needs attention (a clash, a conflict, an invalid
+  combination); then it opens by itself, so its warning caption is never out of sight.
 -->
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, useId, watch } from 'vue'
 import { useFormat, useLocale, useT } from '../../i18n'
 import Icon from '../../components/composite/Icon.vue'
 import Select from '../../components/composite/Select.vue'
@@ -185,6 +194,23 @@ function hotkeyCaption(action: HotkeyAction): string | undefined {
   return undefined
 }
 
+// The disclosure: collapsed when Settings opens, open by itself when a hotkey has a warning. The
+// region's `inert` is bound as `true` or nothing: a plain `false` would be written as the attribute
+// inert="false" wherever the element has no `inert` property, and the attribute alone means inert.
+const hotkeysOpen = ref(false)
+const hotkeysToggleId = useId()
+const hotkeysRegionId = useId()
+const hotkeysNeedAttention = computed(() =>
+  HOTKEY_ACTIONS.some((action) => hotkeyCaption(action) !== undefined),
+)
+watch(
+  hotkeysNeedAttention,
+  (needed) => {
+    if (needed) hotkeysOpen.value = true
+  },
+  { immediate: true },
+)
+
 // ---- output
 async function chooseOutputDir(): Promise<void> {
   outputError.value = undefined
@@ -332,21 +358,51 @@ const librarySummary = computed(() =>
           </div>
         </section>
 
-        <section class="kr-settings__section">
-          <h2 class="t-label kr-settings__label">{{ t('settings.sections.hotkeys') }}</h2>
-          <HotkeyField
-            v-for="action in HOTKEY_ACTIONS"
-            :key="action"
-            :data-hotkey="action"
-            :label="t(HOTKEY_LABELS[action])"
-            :accelerator="settings.hotkeys[action]"
-            :platform="platform"
-            :caption="hotkeyCaption(action)"
-            @change="(accelerator: string) => changeHotkey(action, accelerator)"
-          />
-          <p v-if="status?.notes.includes('wayland-portal')" class="t-caption kr-settings__note">
-            {{ t('settings.hotkeys.wayland') }}
-          </p>
+        <section
+          class="kr-settings__section kr-settings__section--hotkeys"
+          :class="{ 'is-open': hotkeysOpen }"
+        >
+          <h2 class="t-label kr-settings__label">
+            <button
+              :id="hotkeysToggleId"
+              type="button"
+              class="kr-settings__disclosure"
+              :aria-expanded="hotkeysOpen"
+              :aria-controls="hotkeysRegionId"
+              data-testid="hotkeys-toggle"
+              @click="hotkeysOpen = !hotkeysOpen"
+            >
+              <span>{{ t('settings.sections.hotkeys') }}</span>
+              <Icon name="chevron-down" :size="14" class="kr-settings__disclosure-chevron" />
+            </button>
+          </h2>
+          <div
+            :id="hotkeysRegionId"
+            class="kr-settings__collapsible"
+            role="region"
+            :aria-labelledby="hotkeysToggleId"
+            :inert="hotkeysOpen ? undefined : true"
+            data-testid="hotkeys-region"
+          >
+            <div class="kr-settings__collapsible-content">
+              <HotkeyField
+                v-for="action in HOTKEY_ACTIONS"
+                :key="action"
+                :data-hotkey="action"
+                :label="t(HOTKEY_LABELS[action])"
+                :accelerator="settings.hotkeys[action]"
+                :platform="platform"
+                :caption="hotkeyCaption(action)"
+                @change="(accelerator: string) => changeHotkey(action, accelerator)"
+              />
+              <p
+                v-if="status?.notes.includes('wayland-portal')"
+                class="t-caption kr-settings__note"
+              >
+                {{ t('settings.hotkeys.wayland') }}
+              </p>
+            </div>
+          </div>
         </section>
 
         <section class="kr-settings__section">
@@ -553,6 +609,81 @@ const librarySummary = computed(() =>
 .kr-settings__label {
   margin: 0;
   color: var(--text-secondary);
+}
+/* HOTKEYS, a disclosure (DESIGN_SPEC 4.8). The label is the button, the whole width of the row and
+   28px tall (the hit area of DESIGN_SPEC 6); the focus ring is the global :focus-visible one. */
+.kr-settings__section--hotkeys {
+  gap: 0;
+}
+.kr-settings__disclosure {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 28px;
+  /* 28px tall around the 12px line of the label, which stays where it was. */
+  margin-block: calc(-1 * var(--space-4));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.kr-settings__disclosure:hover {
+  color: var(--text-primary);
+}
+.kr-settings__disclosure-chevron {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+.kr-settings__section--hotkeys.is-open .kr-settings__disclosure-chevron {
+  transform: rotate(180deg);
+}
+/* The rows: a one-row grid that goes from 0fr to 1fr, so the height animates to the height of the
+   content, whatever it is. Hidden once closed (visibility waits for the end of the animation);
+   inert in the markup, so Tab never lands in a closed section. */
+.kr-settings__collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--duration-base) var(--ease-out),
+    visibility 0s linear var(--duration-base);
+}
+.kr-settings__section--hotkeys.is-open .kr-settings__collapsible {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--duration-base) var(--ease-out),
+    visibility 0s linear 0s;
+}
+.kr-settings__collapsible-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-block-size: 0;
+  /* Clips the rows while the height moves, but not the 2px focus ring and its 2px offset. */
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+/* The gap under the label, inside the part that collapses, so a closed section leaves none. */
+.kr-settings__collapsible-content > :first-child {
+  margin-block-start: var(--space-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kr-settings__collapsible,
+  .kr-settings__section--hotkeys.is-open .kr-settings__collapsible,
+  .kr-settings__disclosure-chevron {
+    transition: none;
+  }
 }
 .kr-settings__row {
   display: flex;
