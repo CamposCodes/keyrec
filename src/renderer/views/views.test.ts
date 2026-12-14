@@ -550,6 +550,8 @@ describe('the pill menu (DESIGN_SPEC 4.4, Jornada 10)', () => {
       dialog: true,
       duration: 0,
     })
+    // No triangle: the warning's amber light says it (point 20).
+    expect(ask?.icon).toBeUndefined()
     // Asking again does not stack a second question.
     await pick(wrapper, 'Discard')
     expect(toasts.value).toHaveLength(1)

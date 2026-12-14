@@ -385,6 +385,11 @@ describe('Toast (DESIGN_SPEC 3.7)', () => {
     expectValue(css, '.kr-toast__icon', 'color', 'var(--text-secondary)')
   })
 
+  it('starts the text right after the light on a warning with no icon (point 20)', () => {
+    // One column: the title, the body and the action row (the [esc] hint too) start at 28.
+    expectValue(css, '.kr-toast--no-icon', 'grid-template-columns', 'minmax(0, 1fr)')
+  })
+
   it('draws the [esc] hint as a 24px mini cap with the 10px legend of the sm cap (point 19)', () => {
     // The sm cap is 32px with a 10px legend: zoom 0.75 makes it 24px, and 13.333px × 0.75 = 10px.
     expectValue(css, '.kr-toast__esc', 'zoom', '0.75')

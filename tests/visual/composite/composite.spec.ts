@@ -1078,9 +1078,19 @@ test.describe('Toast', () => {
         if (tone === 'info') expect(await css(light, 'box-shadow')).toBe('none')
         else expect(await css(light, 'box-shadow')).not.toBe('none')
         const icon = toast.locator('svg.kr-toast__icon')
+        if (tone === 'warning') {
+          // No triangle on a warning (point 20, 2026-12-14): the amber light says it, and the
+          // title starts right after the light, at 28.
+          await expect(icon).toHaveCount(0)
+          const title = await rect(toast.locator('.kr-toast__title'))
+          expect(title.x - box.x).toBeCloseTo(28, 0)
+          return
+        }
         expect((await rect(icon)).width).toBe(16)
         expect(await css(icon, 'color')).toBe(COLORS[theme].secondary)
         expect(await css(icon, 'margin-top')).toBe('1px')
+        const title = await rect(toast.locator('.kr-toast__title'))
+        expect(title.x - box.x).toBeCloseTo(52, 0)
       })
     }
 

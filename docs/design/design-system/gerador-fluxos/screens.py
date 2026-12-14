@@ -65,7 +65,8 @@ ICONS = {
 # tone -> (state light, default icon); alerts and inline notes share it (DESIGN_SPEC 3.7, "lâmpada de painel", 2026-12-06).
 # The tone is a light with the pin-light recipe (3.5) in the meter colours, never a coloured stripe or icon:
 # info = unlit lens, success = meter-low, warning = meter-mid, danger = meter-high (blinks 3x when it lights, then steady).
-TONES = {'info': ('off', 'info'), 'success': ('ok', 'check'), 'warning': ('warn', 'alert'), 'danger': ('err', 'circle-x')}
+# A warning has no default icon and never draws the triangle: its amber light says it (point 20, 2026-12-14).
+TONES = {'info': ('off', 'info'), 'success': ('ok', 'check'), 'warning': ('warn', None), 'danger': ('err', 'circle-x')}
 
 
 def ic(name, style=''):
@@ -567,7 +568,7 @@ def discard_confirm(h=None, time='12:47', width=None):
     ("Keep recording", focused when it opens; esc does the same). DISCARD is the one key and is held 600 ms."""
     return toast('warning', 'Discard this recording?', f'{time} of video and audio will be deleted. Hold to discard.',
                  ['Discard'], h={'action': (h or {}).get('confirm'), 'close': (h or {}).get('keep')} if h else None,
-                 icon='alert', keycaps=True, close=True, close_label='Keep recording', hint='keeps', hold=True,
+                 keycaps=True, close=True, close_label='Keep recording', hint='keeps', hold=True,
                  role='alertdialog', width=width or pill_alert_w(), focus_close=True)
 
 
@@ -942,6 +943,9 @@ def toast(tone, title, desc, action=None, h=None, icon=None, keycaps=False, clos
     close: None = by rule (warning and danger with no decision get the ✕), True or False to force it.
     h keys: action (primary), action2 / action3 (text), close (the ✕)."""
     kind, default_icon = TONES[tone]
+    icon = icon or default_icon
+    if tone == 'warning' and icon == 'alert':
+        icon = None  # point 20: the amber light is the warning; the text starts right after it
     acts = action if isinstance(action, (list, tuple)) else ([action] if action else [])
     decision = keycaps and bool(acts)
     if close is None:
@@ -969,9 +973,9 @@ def toast(tone, title, desc, action=None, h=None, icon=None, keycaps=False, clos
         x = hit(h, 'close', f'<button class="iconbtn x" tabindex="-1" aria-label="{close_label}"{ring}>{ic("x")}</button>', r=8, g=0)
     role = role or ('alert' if (tone in ('warning', 'danger') or decision) else 'status')
     lab = f' aria-label="{title}"' if role == 'alertdialog' else ''
-    cls = 'toast' + (' has-x' if close else '') + (' blink' if tone == 'danger' else '')
+    cls = 'toast' + (' has-x' if close else '') + (' blink' if tone == 'danger' else '') + ('' if icon else ' no-ic')
     stays = 'control' if (close or acts) else 'timed'
-    return (f'<div class="{cls}" style="--w:{width or ALERT_W}px" role="{role}"{lab} data-stays="{stays}">{lamp(tone)}{ic(icon or default_icon)}'
+    return (f'<div class="{cls}" style="--w:{width or ALERT_W}px" role="{role}"{lab} data-stays="{stays}">{lamp(tone)}{ic(icon) if icon else ""}'
             f'<div class="tx"><b>{title}</b><p>{desc}</p>{act}</div>' + (f'<span class="corner">{x}</span>' if x else '') + '</div>')
 
 

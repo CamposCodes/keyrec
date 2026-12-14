@@ -12,7 +12,9 @@
   title         one short line, in body-strong
   message       what else there is to say, in caption. Optional
   icon          the icon of the subject (`hard-drive`, `mic-off`), when the level's own one
-                (TOAST_ICONS) says less. Always in text.secondary
+                (TOAST_ICONS) says less. Always in text.secondary. A warning never draws the
+                triangle (`alert`), its own or asked for: the amber light says it (point 20), and
+                with no icon the text starts right after the light
   action-label  the legend of the one key: the primary action, the system's small key (sm, 32px) at
                 the far right of the action row, blue. Optional
   action-deletes  the key deletes something: red instead of blue
@@ -46,11 +48,12 @@
   elsewhere. Most toasts are not made by hand: ToastHost.vue shows the ones that useToasts() raises.
 
   Semantics. info and success are role="status" (polite); warning, danger and any decision (an
-  alert with the key) are role="alert". The light and the icon are aria-hidden.
+  alert with the key) are role="alert". The light and the icon are aria-hidden: the level is told by
+  the role and the words, never by the colour alone (a warning has no icon at all, point 20).
 
   The look (DESIGN_SPEC 3.7): surface.raised, radius.md, shadow.menu, padding 12 (at the bottom 8
   under a key row, 6 under a text-only row, so the visible gap stays 12). Light 8px at left 12 top 17,
-  icon 16px at left 28 top 13, text from 52; the ✕ (28×28, 14px glyph) at top 7 right 8, and 24px
+  icon 16px at left 28 top 13, text from 52 (from 28 on a warning, which has no icon); the ✕ (28×28, 14px glyph) at top 7 right 8, and 24px
   kept free at the right of the title and the body when it is there. The width is the host's
   (--kr-toast-width, 328 by default: the panel's content edges).
 
@@ -69,9 +72,9 @@ import Icon from './Icon.vue'
 import type { IconName } from './icons.ts'
 import {
   TOAST_HOLD_MS,
-  TOAST_ICONS,
   toastClosesByDefault,
   toastDurationByDefault,
+  toastIcon,
   type ToastTone,
 } from './types.ts'
 
@@ -124,8 +127,9 @@ const duration = computed(
   () => props.duration ?? toastDurationByDefault({ ...controls.value, close: closes.value }),
 )
 
-// The icon says which one it is (data-icon), so that a test can tell the disk from the alert.
-const iconName = computed<IconName>(() => props.icon ?? TOAST_ICONS[props.tone])
+// The icon says which one it is (data-icon), so that a test can tell the disk from the alert. A
+// warning with no subject has none: its light is amber already (point 20).
+const iconName = computed<IconName | null>(() => toastIcon(props.tone, props.icon))
 
 const role = computed(() =>
   props.dialog
@@ -275,6 +279,7 @@ function onKeydown(event: KeyboardEvent): void {
         'kr-toast--has-key': hasKey,
         'kr-toast--has-text': hasText && !hasKey,
         'kr-toast--welcome': welcome,
+        'kr-toast--no-icon': !welcome && iconName === null,
       },
     ]"
     :role="role"
@@ -287,7 +292,12 @@ function onKeydown(event: KeyboardEvent): void {
   >
     <Wordmark v-if="welcome" compact class="kr-toast__wordmark" />
     <span v-if="!welcome" class="kr-toast__light" aria-hidden="true" />
-    <Icon v-if="!welcome" class="kr-toast__icon" :name="iconName" :data-icon="iconName" />
+    <Icon
+      v-if="!welcome && iconName !== null"
+      class="kr-toast__icon"
+      :name="iconName"
+      :data-icon="iconName"
+    />
     <div class="kr-toast__body">
       <div class="kr-toast__title">
         <span v-if="welcome" class="kr-toast__light" aria-hidden="true" />{{ title }}
@@ -366,6 +376,13 @@ function onKeydown(event: KeyboardEvent): void {
   -webkit-app-region: no-drag;
   /* The system enters (DESIGN_SPEC 2.8, 3.7): it slides 8px down while it fades in. */
   animation: kr-toast-in var(--duration-base) var(--ease-out) both;
+}
+
+/* A warning with no subject has no icon (DESIGN_SPEC 3.7, point 20, 2026-12-14): its amber light says
+   it. One column, so the title, the body and the action row (the [esc] hint of the discard
+   confirmation too) start at 28, right after the light and its gap, where the icon of the others is. */
+.kr-toast--no-icon {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* The optical bottom: the key's face ends above its wall and link text sits 6px inside its 28px

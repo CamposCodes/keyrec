@@ -278,6 +278,8 @@ button{font-family:var(--font-ui)}
    o ✕ do canto (iconbtn 28 px). Se tem controle, fica; se não tem, some em 4 s. Nenhuma cor nova. */
 .toast{width:var(--w,328px);display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:var(--space-4);align-items:start;padding:var(--space-5);overflow:visible}
 .toast>.ic{color:var(--text-secondary);margin-top:1px}
+/* a warning has no icon (point 20, 2026-12-14): its amber light says it; the text starts right after the light, at 28 */
+.toast.no-ic{grid-template-columns:minmax(0,1fr)}
 .toast .tx{min-width:0}
 .toast.has-x .tx>b{padding-right:24px}
 .toast.has-x .tx>p{padding-right:24px}

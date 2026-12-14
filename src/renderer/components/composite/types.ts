@@ -71,14 +71,26 @@ export type ToastTone = (typeof TOAST_TONES)[number]
 
 /**
  * The icon of each level, when the alert names no subject of its own (`hard-drive`, `mic-off`). It is
- * drawn in `text.secondary`: the level is the light's business.
+ * drawn in `text.secondary`: the level is the light's business. A warning has none (`null`): its
+ * amber light already says it, so the triangle is gone from the warnings (point 20, 2026-12-14).
  */
 export const TOAST_ICONS = {
   info: 'info',
   success: 'circle-check',
-  warning: 'alert',
+  warning: null,
   danger: 'circle-x',
-} as const satisfies Record<ToastTone, IconName>
+} as const satisfies Record<ToastTone, IconName | null>
+
+/**
+ * The icon an alert draws (DESIGN_SPEC 3.7): the icon of its subject when it names one, otherwise the
+ * one of its level. Never the triangle (`alert`) on a warning, even when it is asked for: the light
+ * is amber, the role is `alert` and the words say what is wrong (point 20). `null` is no icon, and the
+ * text then starts right after the light.
+ */
+export function toastIcon(tone: ToastTone, subject?: IconName): IconName | null {
+  const icon = subject ?? TOAST_ICONS[tone]
+  return tone === 'warning' && icon === 'alert' ? null : icon
+}
 
 /** An alert with no control goes after 4 s (DESIGN_SPEC 3.7, "Behaviour"). */
 export const TOAST_DURATION_MS = 4000

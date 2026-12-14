@@ -21,6 +21,7 @@ export {
   TOAST_DURATION_MS,
   TOAST_ICONS,
   TOAST_TONES,
+  toastIcon,
   type AudioChannel,
   type AudioDevice,
   type AudioReading,
