@@ -10,7 +10,7 @@ import { Patches } from '../patch'
 //   statfs:free=50MB      `fs.statfs` says that only this much is free (B, KB, MB, GB, TB, 1024 based)
 //   trackEnded@2000       2000 ms into a recording the screen track ends, as when the OS stops sharing
 //   micEnded@2000         2000 ms into a recording the microphone track ends, as when it is unplugged
-//   ffmpegFail:remux      the ffmpeg stub fails this job (remux, recover, wav16k, exportMp4, or all)
+//   ffmpegFail:remux      the ffmpeg stub fails this job (remux, recover, wav16k, exportMp4, probe, or all)
 //   stopTimeout           the capture renderer never answers the stop, so the 5 s timeout runs
 //
 // Who acts on a fault.
@@ -23,7 +23,7 @@ import { Patches } from '../patch'
 //                 microphone track for `micEnded@ms`, and the
 //                 ChunkWriter gets an `fs` whose N-th chunk write fails for `enospc@chunk:N`.
 
-export const FFMPEG_JOBS = ['remux', 'recover', 'wav16k', 'exportMp4'] as const
+export const FFMPEG_JOBS = ['remux', 'recover', 'wav16k', 'exportMp4', 'probe'] as const
 export type FfmpegJob = (typeof FFMPEG_JOBS)[number]
 
 export type Fault =

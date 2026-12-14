@@ -8,7 +8,11 @@ import {
   exitCodeText,
   exportMp4Args,
   FFMPEG_JOBS,
+  IMPORT_DECODER_WHITELIST,
+  IMPORT_FORMAT_WHITELIST,
   INPUT_FORMATS,
+  INPUT_LISTING_LINES,
+  inputFormatOfContainer,
   isFullyQualified,
   isMp4Encoder,
   isWav16kMono,
@@ -16,6 +20,8 @@ import {
   parseEncoderList,
   planJobPaths,
   planMp4Encoders,
+  parseInputListing,
+  probeArgs,
   ProgressParser,
   readWavHeader,
   recoverArgs,
@@ -31,6 +37,7 @@ import {
   type EncoderAttempt,
   type Mp4Plan,
 } from './jobs'
+import { FFMPEG_JOBS as FAULT_FFMPEG_JOBS } from '../testing/seams/faults'
 
 // Unit tests of the command lines and the readers of jobs.ts (CAP-07). The captures in
 // tests/fixtures/ffmpeg are real output of the pinned build (TEST-04); where a test reads a line of real
@@ -131,8 +138,9 @@ describe('planJobPaths', () => {
     )
   })
 
-  it('lists the four jobs the stub and the faults seam know', () => {
-    expect([...FFMPEG_JOBS]).toEqual(['remux', 'recover', 'wav16k', 'exportMp4'])
+  it('lists the jobs the stub and the faults seam know', () => {
+    expect([...FFMPEG_JOBS]).toEqual(['remux', 'recover', 'wav16k', 'exportMp4', 'probe'])
+    expect([...FAULT_FFMPEG_JOBS]).toEqual([...FFMPEG_JOBS])
   })
 })
 
@@ -140,6 +148,8 @@ describe('the command lines', () => {
   it('remux copies every video and audio stream into the forced container', () => {
     expect(remuxArgs(PLAN)).toEqual([
       ...COMMON,
+      '-format_whitelist',
+      'matroska,webm',
       '-f',
       'matroska,webm',
       '-i',
@@ -172,6 +182,8 @@ describe('the command lines', () => {
     const args = wav16kArgs({ ...PLAN, tmp: '/rec/audio-16k.wav.tmp', container: 'wav', track: 0 })
     expect(args).toEqual([
       ...COMMON,
+      '-format_whitelist',
+      'matroska,webm',
       '-f',
       'matroska,webm',
       '-i',
@@ -253,6 +265,8 @@ describe('exportMp4Args', () => {
   it('libopenh264: yuv420p, even sides, a constant frame rate, AAC, the index at the front', () => {
     expect(exportMp4Args(mp4)).toEqual([
       ...COMMON,
+      '-format_whitelist',
+      'matroska,webm',
       '-f',
       'matroska,webm',
       '-i',
@@ -806,5 +820,203 @@ describe('readWavHeader', () => {
     const header = readWavHeader(bytes.subarray(0, 4096), bytes.length)
     expect(isWav16kMono(header)).toBe(true)
     expect(wav16kDurationMs(header?.dataBytes ?? 0)).toBe(11_000)
+  })
+})
+
+// ---------------------------------------------------------------------------------------------
+// The video import (src/main/import): the whitelists, the probe and the listing it reads
+// ---------------------------------------------------------------------------------------------
+
+/** The listing of a real run of the probe (tests/fixtures/ffmpeg/input-listing), as StderrDigest keeps it. */
+function listing(name: string): string[] {
+  const digest = new StderrDigest()
+  digest.push(fixture('ffmpeg', 'input-listing', `${name}.txt`))
+  digest.end()
+  return digest.inputListing
+}
+
+describe('the whitelists of the input', () => {
+  it('allow every job the demuxer it forces and no other, nested ones included', () => {
+    for (const args of [remuxArgs(PLAN), recoverArgs(PLAN), wav16kArgs({ ...PLAN, track: 0 })]) {
+      const input = args.indexOf('-i')
+      expect(args[indexOfPair(args, '-format_whitelist', 'matroska,webm') + 1]).toBe(
+        'matroska,webm',
+      )
+      expect(indexOfPair(args, '-format_whitelist', 'matroska,webm')).toBeLessThan(input)
+      expect(args).not.toContain('-codec_whitelist')
+    }
+    const wav = wav16kArgs({ ...PLAN, inputFormat: 'wav', track: 0 })
+    expect(indexOfPair(wav, '-format_whitelist', 'wav')).toBeGreaterThan(-1)
+  })
+
+  it('limit the decoders of a file KEYREC did not write, before the -i', () => {
+    const args = wav16kArgs({ ...PLAN, inputFormat: 'mp4', decoders: 'import', track: 1 })
+    const at = indexOfPair(args, '-codec_whitelist', IMPORT_DECODER_WHITELIST.join(','))
+
+    expect(at).toBeGreaterThan(-1)
+    expect(at).toBeLessThan(args.indexOf('-i'))
+    expect(indexOfPair(args, '-f', INPUT_FORMATS.mp4)).toBeLessThan(args.indexOf('-i'))
+    expect(indexOfPair(args, '-map', '0:a:1')).toBeGreaterThan(-1)
+  })
+
+  it('names decoders that the pinned build has (ffmpeg -decoders)', () => {
+    const decoders = new Set(
+      fixture('ffmpeg', 'decoders.txt')
+        .split(/\r?\n/)
+        .map((line) => /^\s*[VAS][.FSXBD]{5}\s+(\S+)/.exec(line)?.[1])
+        .filter((name): name is string => name !== undefined),
+    )
+    for (const name of IMPORT_DECODER_WHITELIST) expect(decoders.has(name), name).toBe(true)
+    expect(IMPORT_FORMAT_WHITELIST).toBe('mov,mp4,m4a,3gp,3g2,mj2,matroska,webm')
+  })
+})
+
+describe('inputFormatOfContainer', () => {
+  it.each([
+    ['mp4', 'mp4'],
+    ['MOV', 'mp4'],
+    ['m4v', 'mp4'],
+    ['.m4a', 'mp4'],
+    ['mkv', 'webm'],
+    ['webm', 'webm'],
+    ['wav', 'wav'],
+    ['avi', 'webm'],
+    [null, 'webm'],
+    [undefined, 'webm'],
+  ] as const)('reads %s with the %s demuxer', (container, format) => {
+    expect(inputFormatOfContainer(container)).toBe(format)
+  })
+})
+
+describe('probeArgs', () => {
+  it('reads the headers, copies nothing for no time, to nowhere', () => {
+    expect(
+      probeArgs({ input: 'C:\\Videos\\talk.mov', inputFormat: 'mp4', decoders: 'import' }),
+    ).toEqual([
+      '-hide_banner',
+      '-nostdin',
+      '-nostats',
+      '-protocol_whitelist',
+      'file',
+      '-format_whitelist',
+      'mov,mp4,m4a,3gp,3g2,mj2',
+      '-codec_whitelist',
+      IMPORT_DECODER_WHITELIST.join(','),
+      '-f',
+      'mov,mp4,m4a,3gp,3g2,mj2',
+      '-i',
+      'C:\\Videos\\talk.mov',
+      '-map',
+      '0:v?',
+      '-map',
+      '0:a?',
+      '-c',
+      'copy',
+      '-t',
+      '0',
+      '-f',
+      'null',
+      '-',
+    ])
+  })
+})
+
+describe('StderrDigest.inputListing', () => {
+  it('keeps the lines from Input #0 to Stream mapping, trimmed', () => {
+    const lines = listing('mp4')
+
+    expect(lines[0]).toMatch(/^Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'import-speech.mp4':$/)
+    expect(lines.some((line) => line.startsWith('Stream mapping'))).toBe(false)
+    expect(lines.some((line) => line.startsWith('Output #0'))).toBe(false)
+    expect(lines.every((line) => line === line.trim())).toBe(true)
+  })
+
+  it('keeps nothing before Input #0, and at most INPUT_LISTING_LINES', () => {
+    const digest = new StderrDigest()
+    digest.push("[in#0 @ 0000020000000000] something\nInput #0, matroska,webm, from 'a.mkv':\n")
+    digest.push(Array.from({ length: 300 }, (_, i) => `  Metadata line ${i}`).join('\n') + '\n')
+
+    expect(digest.inputListing[0]).toMatch(/^Input #0/)
+    expect(digest.inputListing).toHaveLength(INPUT_LISTING_LINES)
+  })
+})
+
+describe('parseInputListing', () => {
+  it('reads an H.264 + AAC MP4 of the pinned build', () => {
+    expect(parseInputListing(listing('mp4'))).toEqual({
+      demuxer: 'mov,mp4,m4a,3gp,3g2,mj2',
+      durationMs: 11_000,
+      bitRateKbps: 88,
+      video: [
+        {
+          index: 0,
+          codec: 'h264',
+          width: 640,
+          height: 360,
+          fps: 30,
+          pixelFormat: 'yuv420p',
+          rotation: 0,
+          color: null,
+          isDefault: true,
+        },
+      ],
+      audio: [{ index: 1, codec: 'aac', sampleRate: 16_000, channels: 1, isDefault: true }],
+      otherStreams: 0,
+    })
+  })
+
+  it('reads the rotation of the display matrix of a MOV', () => {
+    expect(parseInputListing(listing('mov-rotated'))?.video[0]?.rotation).toBe(90)
+  })
+
+  it('reads a VP9 10-bit MKV with two Opus tracks, the first the default', () => {
+    const probe = parseInputListing(listing('mkv-vp9-10bit'))
+
+    expect(probe?.video[0]).toMatchObject({ codec: 'vp9', pixelFormat: 'yuv420p10le', fps: 30 })
+    expect(probe?.audio).toEqual([
+      { index: 1, codec: 'opus', sampleRate: 48_000, channels: 1, isDefault: true },
+      { index: 2, codec: 'opus', sampleRate: 48_000, channels: 1, isDefault: false },
+    ])
+    expect(probe?.durationMs).toBe(11_010)
+  })
+
+  it('says null for the length and the rate of a WebM that MediaRecorder wrote', () => {
+    const probe = parseInputListing(listing('webm-no-duration'))
+
+    expect(probe).toMatchObject({ durationMs: null, bitRateKbps: null })
+    expect(probe?.video[0]?.codec).toBe('vp8')
+  })
+
+  it('reads a video with no sound', () => {
+    expect(parseInputListing(listing('video-only'))).toMatchObject({ durationMs: 2000, audio: [] })
+  })
+
+  it('reads the colour, the channels and the other streams of lines it was not given a capture of', () => {
+    const probe = parseInputListing([
+      "Input #0, matroska,webm, from 'hdr.mkv':",
+      'Duration: 01:02:03.45, start: 0.000000, bitrate: 4823 kb/s',
+      'Stream #0:0: Video: hevc (Main 10), yuv420p10le(tv, bt2020nc/bt2020/smpte2084, progressive), 3840x2160, 59.94 fps, 59.94 tbr, 1k tbn (default)',
+      'Stream #0:1(eng): Audio: eac3, 48000 Hz, 5.1(side), fltp, 640 kb/s (default)',
+      'Stream #0:2: Audio: flac, 44100 Hz, 3 channels, s16',
+      'Stream #0:3(eng): Subtitle: subrip (default)',
+    ])
+
+    expect(probe).toMatchObject({ durationMs: 3_723_450, bitRateKbps: 4823, otherStreams: 1 })
+    expect(probe?.video[0]).toMatchObject({
+      codec: 'hevc',
+      width: 3840,
+      height: 2160,
+      fps: 59.94,
+      color: { space: 'bt2020nc', primaries: 'bt2020', transfer: 'smpte2084' },
+    })
+    expect(probe?.audio.map((stream) => stream.channels)).toEqual([6, 3])
+  })
+
+  it('is undefined when ffmpeg could not open the input', () => {
+    expect(
+      parseInputListing([
+        '[in#0 @ 0000020000000000] Error opening input: Invalid data found when processing input',
+      ]),
+    ).toBeUndefined()
   })
 })

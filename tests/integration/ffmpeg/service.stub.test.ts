@@ -698,3 +698,102 @@ describe('the program', () => {
     }
   })
 })
+
+describe('probe: what a file that KEYREC did not write holds', () => {
+  async function imported(h: Harness, name: string): Promise<string> {
+    return h.dir.write(`Vídeos do curso/${name}`, await readFile(`${MEDIA}/import-speech.mp4`))
+  }
+
+  it('reads the listing of the input, with the whitelists before the -i and no output file', async () => {
+    const h = await harness()
+    const input = await imported(h, 'aula 1.mp4')
+
+    const probe = await h.service.probe({ input, inputFormat: 'mp4', decoders: 'import' })
+
+    expect(probe).toMatchObject({ demuxer: 'mov,mp4,m4a,3gp,3g2,mj2', durationMs: 11_000 })
+    expect(probe.video.map((stream) => stream.codec)).toEqual(['h264'])
+    expect(probe.audio.map((stream) => stream.codec)).toEqual(['aac'])
+    const [call] = await readCalls(h.callsFile)
+    expect(call?.job).toBe('probe')
+    const argv = call?.argv ?? []
+    const input0 = argv.indexOf('-i')
+    expect(argv.indexOf('-format_whitelist')).toBeLessThan(input0)
+    expect(argv.indexOf('-codec_whitelist')).toBeLessThan(input0)
+    expect(argv.slice(-4)).toEqual(['0', '-f', 'null', '-'])
+  })
+
+  it('reads the capture that STUB_PROBE_LISTING names, with the length and rate it is told', async () => {
+    const h = await harness({
+      env: {
+        STUB_PROBE_LISTING: 'video-only',
+        STUB_PROBE_DURATION_US: String(7 * 3600 * 1e6),
+        STUB_PROBE_BITRATE_KBPS: '900',
+      },
+    })
+    const input = await imported(h, 'tela.mp4')
+
+    const probe = await h.service.probe({ input, inputFormat: 'mp4', decoders: 'import' })
+
+    expect(probe).toMatchObject({ durationMs: 7 * 3_600_000, bitRateKbps: 900, audio: [] })
+  })
+
+  it('fail: CAP_E_FFMPEG_FAILED with the reason, and nothing of the folder', async () => {
+    const h = await harness({ mode: 'fail:probe' })
+    const input = await imported(h, 'aula 1.mp4')
+
+    const error = await failureOf(h.service.probe({ input, inputFormat: 'mp4' }))
+
+    expect(codeOf(error)).toBe('CAP_E_FFMPEG_FAILED')
+    expect((error as Error).message).toContain('Invalid data found when processing input')
+    expect((error as Error).message).not.toContain(h.dir.path)
+    expect(JSON.stringify((error as { details?: unknown }).details)).not.toContain(h.dir.path)
+  })
+
+  it('refuses a path that is not absolute, or not there, before ffmpeg runs', async () => {
+    const h = await harness()
+
+    expect(
+      codeOf(await failureOf(h.service.probe({ input: 'aula.mp4', inputFormat: 'mp4' }))),
+    ).toBe('STO_E_PATH_INVALID')
+    expect(
+      codeOf(
+        await failureOf(h.service.probe({ input: h.dir.join('none.mp4'), inputFormat: 'mp4' })),
+      ),
+    ).toBe('STO_E_FILE_MISSING')
+    expect(
+      codeOf(await failureOf(h.service.probe({ input: h.dir.path, inputFormat: 'mp4' }))),
+    ).toBe('STO_E_PATH_INVALID')
+    expect(await readCalls(h.callsFile)).toHaveLength(0)
+  })
+
+  it('a probe that is cancelled rejects with an AbortError', async () => {
+    const h = await harness()
+    const input = await imported(h, 'aula 1.mp4')
+    const controller = new AbortController()
+    controller.abort()
+
+    const error = await failureOf(
+      h.service.probe({ input, inputFormat: 'mp4', signal: controller.signal }),
+    )
+
+    expect(isFfmpegCancelled(error)).toBe(true)
+  })
+
+  it('wav16k of an imported file: the demuxer of its container and the decoders of the import', async () => {
+    const h = await harness()
+    const input = await imported(h, 'aula 1.mp4')
+
+    await h.service.wav16k({
+      input,
+      output: h.dir.join('Vídeos do curso', 'audio-16k.wav'),
+      inputFormat: 'mp4',
+      decoders: 'import',
+    })
+
+    const argv = (await jobCalls(h))[0]?.argv ?? []
+    const input0 = argv.indexOf('-i')
+    expect(argv.slice(input0 - 2, input0)).toEqual(['-f', 'mov,mp4,m4a,3gp,3g2,mj2'])
+    expect(argv.indexOf('-codec_whitelist')).toBeGreaterThan(-1)
+    expect(argv.indexOf('-codec_whitelist')).toBeLessThan(input0)
+  })
+})

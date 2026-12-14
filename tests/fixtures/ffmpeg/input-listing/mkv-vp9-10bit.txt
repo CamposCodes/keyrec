@@ -1,0 +1,36 @@
+Input #0, matroska,webm, from 'import-speech.mkv':
+  Metadata:
+    encoder         : Lavf
+  Duration: 00:00:11.01, start: 0.000000, bitrate: 107 kb/s
+  Stream #0:0: Video: vp9 (Profile 2), yuv420p10le(tv, progressive), 640x360, SAR 1:1 DAR 16:9, 30 fps, 30 tbr, 1k tbn
+    Metadata:
+      ENCODER         : Lavc libvpx-vp9
+      DURATION        : 00:00:11.000000000
+  Stream #0:1: Audio: opus, 48000 Hz, mono, fltp (default)
+    Metadata:
+      ENCODER         : Lavc libopus
+      DURATION        : 00:00:11.008000000
+  Stream #0:2: Audio: opus, 48000 Hz, mono, fltp
+    Metadata:
+      ENCODER         : Lavc libopus
+      DURATION        : 00:00:10.008000000
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+  Stream #0:1 -> #0:1 (copy)
+  Stream #0:2 -> #0:2 (copy)
+Output #0, null, to 'pipe:':
+  Metadata:
+    encoder         : Lavf63.16.100
+  Stream #0:0: Video: vp9 (Profile 2), yuv420p10le(tv, progressive), 640x360 [SAR 1:1 DAR 16:9], q=2-31, 30 fps, 30 tbr, 1k tbn
+    Metadata:
+      ENCODER         : Lavc libvpx-vp9
+      DURATION        : 00:00:11.000000000
+  Stream #0:1: Audio: opus, 48000 Hz, mono, fltp (default)
+    Metadata:
+      ENCODER         : Lavc libopus
+      DURATION        : 00:00:11.008000000
+  Stream #0:2: Audio: opus, 48000 Hz, mono, fltp
+    Metadata:
+      ENCODER         : Lavc libopus
+      DURATION        : 00:00:10.008000000
+[out#0/null @ 0000020000000000] video:0KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown

@@ -18,15 +18,18 @@ import {
   ENCODERS_ARGS,
   exitCodeText,
   exportMp4Args,
+  isFullyQualified,
   isInputFormat,
   isMp4Encoder,
   isWav16kMono,
   MAX_AUDIO_TRACK,
   MP4_QUALITY_SETTINGS,
   parseEncoderList,
+  parseInputListing,
   planJobPaths,
   planMp4Encoders,
   ProgressParser,
+  probeArgs,
   readWavHeader,
   recoverArgs,
   renderNodesIn,
@@ -37,11 +40,13 @@ import {
   wav16kArgs,
   wav16kDurationMs,
   type CommandPlan,
+  type DecoderPolicy,
   type EncoderAttempt,
   type FfmpegJobKind,
   type FfmpegProgress,
   type InputFormat,
   type JobPaths,
+  type MediaProbe,
   type Mp4Encoder,
   type Mp4Quality,
 } from './jobs'
@@ -53,6 +58,7 @@ import {
 //   await ffmpeg.wav16k({ input: '<dir>/audio.part.webm', output: '<dir>/audio-16k.wav', onProgress, signal })
 //   await ffmpeg.recover({ input, output })                    // a file that a crash cut short
 //   await ffmpeg.exportMp4({ input, output, quality: 'high' })
+//   const probe = await ffmpeg.probe({ input, inputFormat: 'mp4', decoders: 'import' })   // what a file holds
 //
 // What a job does, in order. It checks its paths (absolute, the right extension, not its own input) and
 // that the input exists and the output folder does; it asks the locator (locate.ts) for the program;
@@ -101,10 +107,12 @@ import {
 
 // What a caller of the service needs to name, from one place.
 export type {
+  DecoderPolicy,
   EncoderAttempt,
   FfmpegJobKind,
   FfmpegProgress,
   InputFormat,
+  MediaProbe,
   Mp4Encoder,
   Mp4Quality,
 } from './jobs'
@@ -220,6 +228,18 @@ export interface JobFiles {
    * The length ffmpeg reads from the input itself wins.
    */
   readonly durationHintMs?: number
+  /**
+   * `import` for a file that KEYREC did not write (an imported video): ffmpeg may use only the
+   * decoders of IMPORT_DECODER_WHITELIST. Default: ffmpeg's own choice.
+   */
+  readonly decoders?: DecoderPolicy
+}
+
+export interface ProbeOptions extends RunOptions {
+  /** Absolute path of the file to look into. */
+  readonly input: string
+  readonly inputFormat: InputFormat
+  readonly decoders?: DecoderPolicy
 }
 
 export type RemuxOptions = JobFiles & RunOptions
@@ -552,7 +572,10 @@ export class FfmpegService {
       attempts: (paths) =>
         Promise.resolve([
           {
-            args: wav16kArgs({ ...this.commandPlan(paths, options.inputFormat), track }),
+            args: wav16kArgs({
+              ...this.commandPlan(paths, options.inputFormat, options.decoders),
+              track,
+            }),
           },
         ]),
     })
@@ -603,6 +626,23 @@ export class FfmpegService {
         }))
       },
     })
+  }
+
+  /**
+   * What a file holds: its container, length and streams, from the `Input #0` listing of ffmpeg (see
+   * `probeArgs` and `parseInputListing`). Rejects with STO_E_PATH_INVALID for a path that is not
+   * absolute or not a file, STO_E_FILE_MISSING for one that is not there, CAP_E_FFMPEG_MISSING without
+   * the program, and CAP_E_FFMPEG_FAILED when ffmpeg could not open the file (no listing): the message
+   * has the lines of its log that say why, without the path. A cancel rejects with an AbortError.
+   */
+  probe(options: ProbeOptions): Promise<MediaProbe> {
+    const work = this.runProbe(options)
+    this.running.add(work)
+    const forget = (): void => {
+      this.running.delete(work)
+    }
+    work.then(forget, forget)
+    return work
   }
 
   // --- the machine --------------------------------------------------------------------------
@@ -711,6 +751,84 @@ export class FfmpegService {
     return names
   }
 
+  private async runProbe(options: ProbeOptions): Promise<MediaProbe> {
+    if (this.disposed) {
+      throw new KeyrecError('CAP_E_FFMPEG_FAILED', 'The ffmpeg service has been shut down')
+    }
+    const inputFormat = inputFormatOf(options.inputFormat)
+    if (!isFullyQualified(options.input, this.platform)) {
+      throw new KeyrecError('STO_E_PATH_INVALID', 'The input of the probe is not an absolute path')
+    }
+    const signal =
+      options.signal === undefined
+        ? this.lifetime.signal
+        : AbortSignal.any([options.signal, this.lifetime.signal])
+    if (signal.aborted) throw cancelledError(signal.reason)
+    let info: Awaited<ReturnType<FileOps['stat']>>
+    try {
+      info = await this.files.stat(options.input)
+    } catch (error) {
+      throw new KeyrecError('STO_E_FILE_MISSING', 'The input of the probe is missing', {
+        cause: error,
+      })
+    }
+    if (!info.isFile()) {
+      throw new KeyrecError('STO_E_PATH_INVALID', 'The input of the probe is not a file')
+    }
+    const { ffmpeg } = await this.locator.locate()
+    const digest = new StderrDigest()
+    const outcome = await runProcess({
+      launch: ffmpeg.launch,
+      args: probeArgs({
+        input: options.input,
+        inputFormat,
+        ...(options.decoders === undefined ? {} : { decoders: options.decoders }),
+      }),
+      spawnProcess: this.spawnProcess,
+      signal,
+      stallTimeoutMs: this.stallTimeoutMs,
+      killGraceMs: this.killGraceMs,
+      digest,
+      onStdout: () => undefined,
+    })
+    if (outcome.cancelled) throw cancelledError(signal.reason)
+    if (outcome.spawnError !== undefined) {
+      this.reset()
+      throw this.notStarted(outcome.spawnError)
+    }
+    // The listing is read whatever the exit code: a file whose streams cannot all be copied still has one.
+    const probe = parseInputListing(digest.inputListing)
+    if (probe === undefined || outcome.stalled) {
+      const label = basename(options.input)
+      const tail = digest.tail.map((line) =>
+        line
+          .replaceAll(options.input, label)
+          .replaceAll(options.input.replaceAll('\\', '/'), label),
+      )
+      const summary = summarizeFailure(tail)
+      throw new KeyrecError(
+        'CAP_E_FFMPEG_FAILED',
+        `ffmpeg probe ${describeEnd(outcome)}${summary === '' ? '' : `: ${summary}`}`,
+        {
+          details: {
+            job: 'probe',
+            exitCode: outcome.code,
+            signal: outcome.signal,
+            stalled: outcome.stalled,
+            tail: tail.slice(-8),
+          },
+        },
+      )
+    }
+    this.log.debug('An ffmpeg probe finished', {
+      demuxer: probe.demuxer,
+      durationMs: probe.durationMs,
+      video: probe.video.length,
+      audio: probe.audio.length,
+    })
+    return probe
+  }
+
   private notStarted(error: NodeJS.ErrnoException): KeyrecError {
     return new KeyrecError(
       'CAP_E_FFMPEG_MISSING',
@@ -719,12 +837,17 @@ export class FfmpegService {
     )
   }
 
-  private commandPlan(paths: JobPaths, inputFormat: InputFormat | undefined): CommandPlan {
+  private commandPlan(
+    paths: JobPaths,
+    inputFormat: InputFormat | undefined,
+    decoders?: DecoderPolicy,
+  ): CommandPlan {
     return {
       input: paths.input,
       tmp: paths.tmp,
       container: paths.container,
       inputFormat: inputFormatOf(inputFormat),
+      ...(decoders === undefined ? {} : { decoders }),
     }
   }
 

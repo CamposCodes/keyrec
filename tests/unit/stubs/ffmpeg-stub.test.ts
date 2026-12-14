@@ -527,6 +527,60 @@ describe('the command line, as ffmpeg checks it', () => {
   })
 })
 
+describe('the probe job (`-c copy -t 0 -f null -`)', () => {
+  const probe = (input: string): string[] => [
+    '-hide_banner',
+    '-nostdin',
+    '-f',
+    'mov,mp4,m4a,3gp,3g2,mj2',
+    '-i',
+    input,
+    '-c',
+    'copy',
+    '-t',
+    '0',
+    '-f',
+    'null',
+    '-',
+  ]
+
+  it('prints the capture of the extension of the input, under its path, and writes no file', async () => {
+    const dir = await makeTmpDir()
+    const callsFile = dir.join('calls.jsonl')
+    const input = join(MEDIA, 'import-speech.mov')
+
+    const run = await runStub('ffmpeg', probe(input), { callsFile })
+
+    expect(run.code).toBe(0)
+    expect(lf(run.stderr)).toContain(`Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '${input}':\n`)
+    expect(lf(run.stderr)).toContain('Display Matrix: rotation of 90.00 degrees')
+    expect((await readCalls(callsFile)).map((call) => call.job)).toEqual(['probe'])
+  })
+
+  it('prints the capture STUB_PROBE_LISTING names, with STUB_PROBE_DURATION_US and STUB_PROBE_BITRATE_KBPS', async () => {
+    const run = await runStub('ffmpeg', probe(join(MEDIA, 'import-speech.mp4')), {
+      env: {
+        STUB_PROBE_LISTING: 'video-only',
+        STUB_PROBE_DURATION_US: String(2.5 * 3600 * 1e6),
+        STUB_PROBE_BITRATE_KBPS: '640',
+      },
+    })
+
+    expect(lf(run.stderr)).toContain('Duration: 02:30:00.00, start: 0.000000, bitrate: 640 kb/s')
+    expect(lf(run.stderr)).not.toContain('Audio:')
+  })
+
+  it('fails as ffmpeg does on an input it cannot read, in mode fail:probe', async () => {
+    const run = await runStub('ffmpeg', probe(join(MEDIA, 'import-speech.mp4')), {
+      mode: 'fail:probe',
+    })
+
+    expect(run.code).toBe(183)
+    expect(lf(run.stderr)).toContain('Invalid data found when processing input')
+    expect(lf(run.stderr)).not.toContain('Input #0')
+  })
+})
+
 describe('what ffmpeg says about itself', () => {
   const version = read(FFMPEG, 'version.txt')
 
