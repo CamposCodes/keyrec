@@ -104,16 +104,19 @@ def j01_bandeja():
 def j02_menu_icone():
     b = head(kicker(2), 'Menu do ícone',
              'Botão direito no ícone. O menu é o nativo do sistema; o desenho fixa os itens, os atalhos e o que fica desativado em cada estado.',
-             [('Itens:', 'os 5 da spec §5'), ('Visual:', 'nativo do sistema')])
+             [('Itens:', 'os da spec §5, com Import video… (v1.6.14)'), ('Visual:', 'nativo do sistema')])
     b += step('', 'Parado',
               ['Pause fica desativado sem gravação. Na primeira execução, Open last transcript também.',
                'O app <b>detecta o sistema operacional sozinho</b> e mostra só os atalhos que funcionam nele: '
-               'no macOS, <b>⌘⇧R</b>; no Windows e no Linux, <b>Ctrl+Shift+R</b> (não existe tecla Win nesses atalhos).'],
-              tray_dock(menubar({'tray': 'A'}), tray_menu({'start': 'B', 'last': 'C', 'settings': 'D', 'quit': 'E'})),
+               'no macOS, <b>⌘⇧R</b>; no Windows e no Linux, <b>Ctrl+Shift+R</b> (não existe tecla Win nesses atalhos).',
+               '<b>Import video…</b> (v1.6.14) vem logo depois de Open last transcript: mostra o pop-up e abre o seletor de '
+               'arquivos do sistema. Só fica ativo no Idle, no Concluído, em Settings e no erro.'],
+              tray_dock(menubar({'tray': 'A'}), tray_menu({'start': 'B', 'last': 'C', 'import': 'D', 'settings': 'E', 'quit': 'F'})),
               'macOS · menu do ícone',
               items=[('A', 'botão direito no ícone'), ('B', 'Start recording: vai à contagem (09)'),
-                     ('C', 'Open last transcript: abre 15 Concluído'), ('D', 'Settings…: abre 17 Settings'),
-                     ('E', 'Quit KEYREC: fecha o app')])
+                     ('C', 'Open last transcript: abre 15 Concluído'),
+                     ('D', 'Import video…: abre o seletor de arquivos do sistema; depois, 14 (importando)'),
+                     ('E', 'Settings…: abre 17 Settings'), ('F', 'Quit KEYREC: fecha o app')])
     b += gap()
     b += step('', 'Parado no Windows e no Linux',
               ['Mesmos itens, atalhos com Ctrl+Shift. A detecção é automática: não há opção para escolher o sistema.'],
@@ -123,9 +126,9 @@ def j02_menu_icone():
     b += states('Durante a gravação')
     b += step('', 'Gravando',
               ['Start vira Stop. Settings fica desativado: a gravação não pode ser perdida por uma troca de ajuste.'],
-              tray_dock(menubar(state='recording', time='00:12:47'), tray_menu({'start': 'F', 'pause': 'G'}, state='recording')),
+              tray_dock(menubar(state='recording', time='00:12:47'), tray_menu({'start': 'G', 'pause': 'H'}, state='recording')),
               'macOS · menu durante a gravação',
-              items=[('F', 'Stop recording: para e transcreve (14)'), ('G', 'Pause: pausa (13)')],
+              items=[('G', 'Stop recording: para e transcreve (14)'), ('H', 'Pause: pausa (13)')],
               alt='O plano 04 §3.2 lista mais itens (recentes, pasta, atualizações, idioma); vale a lista da spec. '
                   'O que Quit faz durante uma gravação não está definido.')
     b += gap()
@@ -133,8 +136,15 @@ def j02_menu_icone():
               ['Mesmo menu, com Ctrl+Shift+R para parar e Ctrl+Shift+P para pausar.'],
               tray_dock(menubar(state='recording', os='win'), tray_menu(state='recording', os='win')),
               'Windows · menu durante a gravação')
-    b += path('<b>01 Bandeja</b>, botão direito.', '<b>09 Contagem</b>, <b>13 Pausado</b>, <b>14 Transcrevendo</b>, '
-              '<b>15 Concluído</b> ou <b>17 Settings</b>.')
+    b += states('Importando um vídeo')
+    b += step('', 'Importando ou compactando',
+              ['Enquanto um vídeo é importado, transcrito ou compactado, nada grava: Start recording, Import video… e Settings ficam '
+               'desativados. O ícone é o da transcrição, a tecla vermelha com o arco girando.'],
+              tray_dock(menubar(state='transcribing', os='win'), tray_menu(state='importing', os='win')),
+              'Windows · menu durante uma importação',
+              alt='A dica do ícone diz “KEYREC: importing” ou “KEYREC: compacting”.')
+    b += path('<b>01 Bandeja</b>, botão direito.', '<b>09 Contagem</b>, <b>13 Pausado</b>, <b>14 Transcrevendo</b> '
+              '(também ao importar um vídeo), <b>15 Concluído</b> ou <b>17 Settings</b>.')
     b += src_line('DESIGN_SPEC §5 · plano 04 §2.3, §3.2.')
     return b
 
@@ -471,8 +481,36 @@ def j14_transcrevendo():
     b += states('Etapas antes da transcrição')
     b += step('', 'Extraindo o áudio', ['Nas duas primeiras etapas a barra é indeterminada e não há percentual.'],
               processing(step='Extracting audio', pct=None), '14 · Transcrevendo · extraindo')
-    b += path('■ na pílula (<b>10</b> ou <b>13</b>); parada por disco ou sistema (<b>12</b>); Recover (<b>06</b>); RETRY (<b>16</b>).',
-              '<b>15 Concluído</b>; com falha, <b>16</b>; com CANCEL, <b>05 Idle</b>.')
+    b += states('Importar um vídeo (v1.6.14)')
+    b += step('', 'Importando o vídeo',
+              ['Import video… na Biblioteca (19) ou no menu do ícone (02) copia o arquivo, byte a byte, para a pasta das gravações. '
+               'A barra segue os bytes copiados; no lugar da frase, a nota diz que o original não muda.',
+               'Depois vêm EXTRACTING AUDIO (barra pela fração do ffmpeg), TRANSCRIBING, como numa gravação, e, só para um vídeo '
+               'de 2 GiB ou 2 h ou mais, COMPACTING VIDEO. Um vídeo importado sempre é transcrito, mesmo com a transcrição desligada em Settings.'],
+              processing({'cancel': 'C'}, step='Importing video', pct=37, title='reuniao-trimestral.mp4 · 2:14:08', eta='',
+                         note='The original file is not changed.',
+                         cancel_label='Cancel the import. Nothing is added to the library.'),
+              '14 · Importando · 360×200',
+              items=[('C', 'CANCEL: apaga a cópia parcial, nada entra na biblioteca e volta ao 05 Idle com o aviso “Import cancelled”')],
+              alt='O arquivo do usuário nunca é tocado. Um arquivo por vez; MP4, M4V, MOV, MKV e WebM; até 6 h.')
+    b += gap()
+    b += step('', 'Compactando o vídeo',
+              ['Com a transcrição já salva, uma cópia WebM (VP9 + Opus) é feita ao lado do original, com o lado maior até 1920 e até '
+               '30 fps. Pode levar horas: a barra tem o tempo restante e a nota diz o que já está salvo.',
+               'Se a cópia for chegar a 90% do original, a compactação para e fica só o original. Enquanto compacta, nada grava.'],
+              processing({'cancel': 'D'}, step='Compacting video', pct=58, title='reuniao-trimestral.mp4 · 2:14:08',
+                         meta='WebM · VP9 + Opus', eta='~1:12 left', note='The transcript is saved. The original stays as it is.',
+                         cancel_label='Cancel compacting. The original and the transcript are kept.'),
+              '14 · Compactando · 360×200',
+              items=[('D', 'CANCEL: para a compactação; o original e a transcrição ficam e abre o 15 Concluído')],
+              alt='O nome acessível do CANCEL diz o efeito da etapa; o rótulo da etapa é anunciado (aria-live).')
+    b += gap()
+    b += step('', 'Compactação cancelada', ['O Concluído abre com um aviso informativo, sem controle, que some em 4 s.'],
+              toast('info', 'Compacting cancelled', 'The original and the transcript are saved.'),
+              'Aviso sobre 15 Concluído')
+    b += path('■ na pílula (<b>10</b> ou <b>13</b>); parada por disco ou sistema (<b>12</b>); Recover (<b>06</b>); RETRY (<b>16</b>); '
+              'Import video… na <b>19 Biblioteca</b> ou no <b>02 Menu do ícone</b>.',
+              '<b>15 Concluído</b>; com falha, <b>16</b>; com CANCEL, <b>05 Idle</b> (importando) ou <b>15</b> (compactando).')
     b += src_line('DESIGN_SPEC §4.6 · plano 03 §5 · CANCEL: protótipo volta ao Idle, plano 04 vai ao Concluído sem transcrição.')
     return b
 
@@ -500,7 +538,17 @@ def j15_concluido():
               toast('success', 'Saved transcript.srt', 'In ~/Movies/KEYREC/2026-11.', 'Show', {'action': 'H'})
               + toast('success', 'Copied 1,842 words', 'The transcript is on the clipboard.'),
               'Avisos de sucesso', items=[('H', 'Show: mostra o arquivo na pasta')])
-    b += path('Fim da <b>14 Transcrevendo</b>; Open last transcript (<b>02</b>); uma gravação da <b>19 Biblioteca</b>.',
+    b += gap()
+    b += step('', 'Fim da compactação (v1.6.14)',
+              ['Depois de importar e compactar um vídeo, o Concluído abre com o resultado. Salva: tudo certo, com Show em texto, 6 s. '
+               'Já compacta (a cópia chegaria a 90% do original): informativo, some em 4 s. Falhou: aviso âmbar com ✕, que fica; '
+               'o original e a transcrição continuam salvos.'],
+              toast('success', 'Compact copy saved · 1.2 GB', 'Next to the original, as WebM.', 'Show', {'action': 'I'})
+              + toast('info', 'The video is already compact', 'Only the original was kept.')
+              + toast('warning', 'Compact copy not made', 'The original and the transcript are saved.', h={'close': 'J'}),
+              'Avisos da compactação', items=[('I', 'Show: mostra a cópia na pasta'), ('J', '✕: fecha')],
+              alt='Sem RETRY nem “Make compact copy” por enquanto; a cópia compacta não aparece na biblioteca, Show in folder mostra os dois arquivos.')
+    b += path('Fim da <b>14 Transcrevendo</b> (também de um vídeo importado); Open last transcript (<b>02</b>); uma gravação da <b>19 Biblioteca</b>.',
               f'<b>05 Idle</b> (NEW REC), <b>17 Settings</b> ({GEAR}) ou <b>14</b> (Re-run).')
     b += src_line('DESIGN_SPEC §3.8, §4.7 · plano 03 §3.2, §6 · plano 04 §2.3.')
     return b
@@ -590,16 +638,31 @@ def j19_biblioteca():
              'Todas as gravações, com busca no texto das transcrições. Abre por Recordings em Settings. Clicar numa linha abre o Concluído dela.',
              [('Tamanho:', '360×520'), ('Some ao clicar fora:', 'não')])
     b += step('', 'Lista', ['Agrupada por data. A linha mostra duração, palavras e idioma, ou o que falta.'],
-              library({'search': 'A', 'row0': ('B', 'l'), 'more1': 'C', 'folder': 'D'}), '19 · Biblioteca · 360×520',
+              library({'search': 'A', 'row0': ('B', 'l'), 'more1': 'C', 'folder': 'D', 'import': 'G'}), '19 · Biblioteca · 360×520',
               items=[('A', 'busca nos nomes e nas transcrições'), ('B', 'linha: abre 15 Concluído'), ('C', '⋯: ações da gravação'),
-                     ('D', 'abre a pasta de saída')])
+                     ('D', 'abre a pasta de saída'),
+                     ('G', 'Import video… (v1.6.14): abre o seletor de arquivos do sistema e segue para 14 (importando)')],
+              alt='O rodapé tem dois links: a pasta à esquerda e Import video… à direita, onde fica a ação principal de um rodapé.')
     b += states('Outros estados')
     b += step('', 'Ações', ['Apagar manda para a Lixeira, nunca apaga direto.'],
               library({'mrerun': 'E', 'mtrash': 'F'}, menu_open=True), '19 · Biblioteca · ações',
               items=[('E', 'Re-transcribe…: escolhe modelo e idioma'), ('F', 'Move to Trash')])
     b += gap()
     b += step('', 'Vazia', ['Antes da primeira gravação.'], library(empty=True), '19 · Biblioteca · vazia')
-    b += path('Recordings em <b>17 Settings</b>.', '<b>15 Concluído</b> da gravação, <b>14</b> (Re-transcribe) ou Back para <b>17</b>.')
+    b += gap()
+    b += step('', 'Arquivo recusado',
+              ['Um arquivo que não dá para importar não muda nada: um erro sob o painel, com ✕, diz o motivo (formato, codec, '
+               'sem som, mais de 6 h, já está na biblioteca).'],
+              library() + toast('danger', 'Can’t import this file', 'KEYREC imports MP4, MOV, MKV and WebM videos.', h={'close': 'H'}),
+              '19 · Biblioteca · recusado', items=[('H', '✕: fecha')])
+    b += gap()
+    b += step('', 'Sem espaço para importar',
+              ['Antes de copiar, o app soma a cópia, o áudio, a cópia compacta e uma folga de 500 MB. Faltando espaço, nada é criado.'],
+              library() + toast('danger', 'Can’t import this file',
+                                'Needs <span style="font-family:var(--font-mono)">6.4 GB</span>. '
+                                '<span style="font-family:var(--font-mono)">2.1 GB</span> free.', icon='hard-drive'),
+              '19 · Biblioteca · sem espaço', alt='Os tamanhos em DM Mono.')
+    b += path('Recordings em <b>17 Settings</b>.', '<b>15 Concluído</b> da gravação, <b>14</b> (Re-transcribe ou Import video…) ou Back para <b>17</b>.')
     b += src_line('plano 04 §4.2, §4.4. A spec não tem biblioteca; esta tela é proposta a partir do plano.')
     return b
 

@@ -4,7 +4,7 @@
  * no dependency (`lucide-vue-next` would be a DEP-AMEND).
  *
  * Where they come from. The set is the Icons group of the design system (docs/design/design-system/
- * project/assets/Icons: 24 icons, 24x24, drawn at 16px with a 1.75 stroke), and the paths are the
+ * project/assets/Icons: 25 icons, 24x24, drawn at 16px with a 1.75 stroke), and the paths are the
  * ones that group holds, so the app looks like the design. They are an earlier revision of Lucide:
  * twelve of the first 21 differ from the files of the current release (lucide-static 1.84.0), a few only
  * in the order of the elements, most in redrawn geometry (pause, play, volume, mic-off ...). The
@@ -97,6 +97,16 @@ export const ICONS = {
       ['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }],
       ['path', { d: 'm7 10 5 5 5-5' }],
       ['path', { d: 'M12 15V3' }],
+    ],
+  },
+  // "Import video…" of the Library footer (DESIGN_SPEC 4.8, v1.6.14): a file with a camera.
+  'file-video-camera': {
+    lucide: 'file-video-camera',
+    nodes: [
+      ['path', { d: 'M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4' }],
+      ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4' }],
+      ['rect', { width: '8', height: '6', x: '2', y: '12', rx: '1' }],
+      ['path', { d: 'm10 15.5 4 2.5v-6l-4 2.5' }],
     ],
   },
   flag: {

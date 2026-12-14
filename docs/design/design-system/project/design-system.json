@@ -154,6 +154,7 @@
         "circle-x.svg",
         "copy.svg",
         "download.svg",
+        "file-video-camera.svg",
         "folder.svg",
         "hard-drive.svg",
         "info.svg",
@@ -223,6 +224,12 @@
           "name": "download.svg",
           "blob": "574d097ebfa6a2b2cd32cd56c93ee87f",
           "size": 301,
+          "type": "image/svg+xml"
+        },
+        "file-video-camera.svg": {
+          "name": "file-video-camera.svg",
+          "blob": null,
+          "size": 387,
           "type": "image/svg+xml"
         },
         "folder.svg": {
