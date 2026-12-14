@@ -534,6 +534,16 @@
       "sha256": "31a21d2a1405d294847ae1d202c21b1c1b4cbcc9ab7ca55d20bf8b9dbf83d6a1",
       "source": "Hand-written for KEYREC (video import)",
       "license": "MIT (this repository)"
+    },
+    "ffmpeg/input-listing/mpeg4-not-allowed.txt": {
+      "committed": true,
+      "text": true,
+      "description": "The stderr of the probe job on an MP4 with MPEG-4 Part 2 video (not on the import's -codec_whitelist) and AAC: ffmpeg refuses to open the decoder ('not on whitelist'), exits with 127, and still prints the Input #0 listing, which the import refuses with IMP_E_CODEC.",
+      "bytes": 1616,
+      "sha256": "07e29bb25e71f351f34eb44b02e1f942b68d1edf6cd631c22d196b7a29e80614",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64.",
+      "license": "MIT (this repository)",
+      "command": "ffmpeg -f lavfi -i testsrc2=size=320x240:rate=25:duration=2 -f lavfi -i sine=frequency=440:duration=2 -c:v mpeg4 -c:a aac -b:a 64k -f mp4 old-camera.mp4 (not kept); then the probe job on it, as for the other listings"
     }
   }
 }

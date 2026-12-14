@@ -1023,6 +1023,16 @@ describe('parseInputListing', () => {
     expect(probe?.audio.map((stream) => stream.channels)).toEqual([6, 3])
   })
 
+  it('reads the listing of a codec that -codec_whitelist refused, after the lines that say so', () => {
+    const probe = parseInputListing(listing('mpeg4-not-allowed'))
+
+    expect(probe?.video[0]).toMatchObject({ codec: 'mpeg4', width: null, height: null, fps: 25 })
+    expect(probe?.audio[0]).toMatchObject({ codec: 'aac', channels: 1 })
+    expect(fixture('ffmpeg', 'input-listing', 'mpeg4-not-allowed.txt')).toContain(
+      'Codec (mpeg4) not on whitelist',
+    )
+  })
+
   it('is undefined when ffmpeg could not open the input', () => {
     expect(
       parseInputListing([
