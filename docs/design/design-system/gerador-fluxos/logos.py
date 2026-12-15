@@ -42,7 +42,8 @@ def main():
     for th in ('light', 'dark'):
         shot(f'wordmark-{th}', pad.format(wordmark(tag=True)), th, 260, 100)
         shot(f'wordmark-compact-{th}', pad.format(wordmark()), th, 170, 46)
-    big = ''.join(f'<span class="kc{" red" if c == "c" else ""}" style="--h:200px;font-size:60px;font-weight:300"><span>{c}</span></span>' for c in 'keyrec')
+    # brand caps: no keycap-edge contour (the light-theme outline of the app's caps, v1.6.15, is not part of the mark)
+    big = ''.join(f'<span class="kc{" red" if c == "c" else ""}" style="--h:200px;font-size:60px;font-weight:300;--kc-edge:transparent"><span>{c}</span></span>' for c in 'keyrec')
     for th in ('light', 'dark'):
         shot(f'wordmark-caps-{th}', f'<div style="display:flex;gap:16px;padding:8px">{big}</div>', th, 1312, 228)
     for px in (1024, 512, 256, 128, 64, 32, 16):

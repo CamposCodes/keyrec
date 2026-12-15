@@ -19,7 +19,7 @@ O LED da tecla c **só existe enquanto algo está sendo gravado**. Em repouso, c
 
 Reduced motion: gravando, o LED fica aceso fixo em vez de piscar; o arco de loading fica parado.
 
-Exceção (decisão do Gabriel, 2026-12-09): depois da abertura (§6), o c do wordmark no cabeçalho do Idle fica aceso. Desde 2026-12-14 (ponto 15, decisão do Gabriel) ele fica aceso e **parado**: não respira e não pisca, porque piscar continua sendo o sinal de gravando.
+Exceção (decisão do Gabriel, 2026-12-09): depois da abertura (§6), o c do wordmark no cabeçalho do Idle fica aceso. Desde 2026-12-14 (ponto 15, decisão do Gabriel) ele fica aceso e **parado**: não respira e não pisca, porque piscar continua sendo o sinal de gravando. No tema claro, o halo desse c aceso tem metade da força (2026-12-14, ponto 13, tokens `wordmark.halo` e `wordmark.haloGlow`): inteiro, ele virava uma mancha rosada sobre o painel claro. No escuro, o halo continua o mesmo.
 
 Não são o LED da marca (decisão de 2026-11-30, ficam como estão):
 
@@ -48,6 +48,7 @@ Tecla c vermelha **sem LED** (o LED só existe gravando), sobre o fundo escuro N
 
 - Seis teclas pequenas (20 px), sem a tagline, à esquerda no cabeçalho de todas as telas do app: Idle, Transcrevendo, Sobre, e também Permissões e primeiro modelo (2026-12-06).
 - A tagline "Transcription & Recording" fica só na abertura, no marketing e no material de marca; nenhuma tela do app a mostra.
+- No tema claro, as teclas neutras do app ganham um contorno de 1 px (`keycap.edge`, 2026-12-14, ponto 13), mas as do wordmark não: o wordmark é a marca e fica como no material de marca.
 
 ## 6. Abertura (Motion)
 
@@ -106,6 +107,7 @@ Decididas pelo Gabriel. Valem até nova decisão dele; a auditoria do design con
 | **Janela sem borda do sistema no Windows** (2026-12-12, aprovada pelo Gabriel): janela transparente com o fundo sólido do painel, sem acrylic e sem sombra externa; o Windows 11 desenhava em volta uma linha na cor de destaque e um canto próprio | `DESIGN_SPEC.md` §2.9 |
 | **Coluna de teclas dos modelos alinhada** (2026-12-13, pedido do Gabriel): OK, GET e o GET que retoma um download têm a mesma largura e o mesmo lugar em toda linha, a largura da legenda mais larga do idioma ("ok"/"get", "ok"/"baixar"), nunca menos de 48; o ✕ de apagar fica centrado no lugar do OK. Completa a decisão da tecla OK: mesmo tamanho e mesmas proporções de GET | `DESIGN_SPEC.md` §4.8 |
 | **Avisos sem triângulo** (2026-12-14, ponto 20, decisão do Gabriel): o triângulo sai de todo aviso âmbar (`warning`), porque a luz âmbar já diz que é um aviso; o título começa logo após a luz. Um aviso com ícone do assunto (`hard-drive`, `mic-off`) o mantém, e os outros níveis (info, tudo certo, erro) mantêm o seu ícone. O nível continua dito por `role="alert"` e pelas palavras, nunca só pela cor | DESIGN_SPEC §3.7, Jornada 11, 12 |
+| **Tema claro legível em monitor barato** (2026-12-14, ponto 13, pedido do Gabriel): painel neutro e mais claro (`#F3F3F2`), menus e avisos brancos com anel, texto secundário e terciário mais escuros (7,9:1 e 5,6:1), anel de foco próprio (5,4:1), contorno de 3:1 nos campos, nas teclas neutras e na base do pino, **barras do medidor verde-folha, âmbar e vermelho escuros** e anel de 1 px na janela. Só no claro: o escuro não muda | DESIGN_SPEC v1.6.15, §2, §3, §6 |
 
 ## A aplicar
 
