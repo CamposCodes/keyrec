@@ -232,10 +232,10 @@ describe('the PinSwitch stylesheet: the side lever, V3 (DESIGN_SPEC 3.5)', () =>
     }
   })
 
-  it('rings the focus 2px, 2px outside the box', () => {
+  it('rings the focus 2px, 2px outside the box, in focus-ring (v1.6.15)', () => {
     const ring = declarationsOf(pinRules, '.pin-switch:focus-visible')
 
-    expect(ring.get('outline')).toBe('2px solid var(--focus)')
+    expect(ring.get('outline')).toBe('2px solid var(--focus-ring)')
     expect(ring.get('outline-offset')).toBe('2px')
   })
 
@@ -332,10 +332,10 @@ describe('the Knob stylesheet (DESIGN_SPEC 3.10)', () => {
   it('rings the focus of the dial 2px, 8px out, and of a label 2px', () => {
     const ring = declarationsOf(knobRules, '.knob__dial:focus-visible')
 
-    expect(ring.get('outline')).toBe('2px solid var(--focus)')
+    expect(ring.get('outline')).toBe('2px solid var(--focus-ring)')
     expect(ring.get('outline-offset')).toBe('8px')
     expect(declarationsOf(knobRules, '.knob__label:focus-visible').get('outline')).toBe(
-      '2px solid var(--focus)',
+      '2px solid var(--focus-ring)',
     )
   })
 

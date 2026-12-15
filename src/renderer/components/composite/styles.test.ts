@@ -338,24 +338,25 @@ describe('Select (DESIGN_SPEC 3.9)', () => {
     expectValue(css, '.kr-select__placeholder', 'color', 'var(--text-tertiary)')
   })
 
-  it('draws a hairline on hover, on a fine pointer only, and while it is open', () => {
+  it('draws the outline of a field at rest, and a hairline on hover (fine pointer only) and while open', () => {
+    expectValue(css, '.kr-select', 'box-shadow', 'inset 0 0 0 1px var(--border-control)')
     expectValue(
       css,
       '.kr-select:hover:not(:disabled)',
       'box-shadow',
-      'inset 0 0 0 1px var(--border-hairline)',
+      'inset 0 0 0 1px var(--border-hairline), inset 0 0 0 1px var(--border-control)',
       HOVER,
     )
     expectValue(
       css,
       ".kr-select[aria-expanded='true']",
       'box-shadow',
-      'inset 0 0 0 1px var(--border-hairline)',
+      'inset 0 0 0 1px var(--border-hairline), inset 0 0 0 1px var(--border-control)',
     )
   })
 
-  it('has the focus ring of the app: 2px of `focus`, 2px out', () => {
-    expectValue(css, '.kr-select:focus-visible', 'outline', '2px solid var(--focus)')
+  it('has the focus ring of the app: 2px of `focus-ring`, 2px out', () => {
+    expectValue(css, '.kr-select:focus-visible', 'outline', '2px solid var(--focus-ring)')
     expectValue(css, '.kr-select:focus-visible', 'outline-offset', '2px')
   })
 
@@ -631,7 +632,12 @@ describe('TranscriptView (DESIGN_SPEC 3.8)', () => {
     expectValue(css, '.kr-transcript__search', 'block-size', '28px')
     expectValue(css, '.kr-transcript__search', 'background', 'var(--surface-raised)')
     expectValue(css, '.kr-transcript__search', 'border-radius', 'var(--radius-sm)')
-    expectValue(css, '.kr-transcript__search', 'box-shadow', '0 0 0 0.5px var(--border-hairline)')
+    expectValue(
+      css,
+      '.kr-transcript__search',
+      'box-shadow',
+      '0 0 0 0.5px var(--border-hairline), inset 0 0 0 1px var(--border-control)',
+    )
   })
 
   it('draws no ring on the focus: a focus from the keyboard darkens the fill one sunken step (point 14)', () => {
@@ -687,12 +693,12 @@ describe('TranscriptView (DESIGN_SPEC 3.8)', () => {
     )
   })
 
-  it('draws a word that is not certain with a dotted underline in the warning color', () => {
+  it('draws a word that is not certain with a dotted underline in the warning ink', () => {
     expectValue(
       css,
       '.kr-transcript__uncertain',
       'text-decoration',
-      'underline dotted var(--warning)',
+      'underline dotted var(--ink-warning)',
     )
   })
 
@@ -725,7 +731,7 @@ describe('TranscriptView (DESIGN_SPEC 3.8)', () => {
       css,
       '.kr-transcript__scroller:focus-visible .kr-transcript__segment.is-cursor',
       'outline',
-      '2px solid var(--focus)',
+      '2px solid var(--focus-ring)',
     )
     expectValue(css, '.kr-transcript__scroller:focus-visible', 'outline', 'none')
   })
@@ -774,13 +780,13 @@ describe('SourcePicker (DESIGN_SPEC 3.4)', () => {
       css,
       '.kr-thumb:focus-visible .kr-thumb__image',
       'outline',
-      '2px solid var(--focus)',
+      '2px solid var(--focus-ring)',
     )
     expectValue(
       css,
       '.kr-thumb:focus-visible .kr-thumb__image',
       'box-shadow',
-      '0 0 0 2px color-mix(in srgb, var(--focus) 30%, transparent)',
+      '0 0 0 2px color-mix(in srgb, var(--focus-ring) 30%, transparent)',
     )
   })
 
@@ -983,7 +989,7 @@ describe('SourceRow (DESIGN_SPEC 3.4)', () => {
   it('draws the hint in the caption type, in the secondary color, with the warning icon', () => {
     expectValue(css, '.kr-source-row__note', 'font', 'var(--type-caption)')
     expectValue(css, '.kr-source-row__note', 'color', 'var(--text-secondary)')
-    expectValue(css, '.kr-source-row__note .kr-icon', 'color', 'var(--warning)')
+    expectValue(css, '.kr-source-row__note .kr-icon', 'color', 'var(--ink-warning)')
   })
 
   it('is a 28px line in the compact row of Idle (DESIGN_SPEC 4.1), with a 28px label and a 8px gap', () => {

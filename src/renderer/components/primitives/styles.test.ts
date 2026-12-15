@@ -140,7 +140,7 @@ describe('Surface', () => {
       css,
       '.kr-surface',
       'box-shadow',
-      'var(--shadow-popup), inset 0 0.5px 0 var(--border-popup)',
+      'var(--shadow-popup), inset 0 0 0 1px var(--border-window), inset 0 0.5px 0 var(--border-popup)',
     )
     expectValue(css, '.kr-surface', 'backdrop-filter', 'var(--backdrop-popup)')
     expectValue(css, '.kr-surface', 'color', 'var(--text-primary)')
@@ -193,7 +193,12 @@ describe('Surface', () => {
     )
     expectValue(css, '.kr-surface--solid', 'backdrop-filter', 'none')
     // The window ends at the surface: an outer shadow would only leave grey in the corners.
-    expectValue(css, '.kr-surface--solid', 'box-shadow', 'inset 0 0.5px 0 var(--border-popup)')
+    expectValue(
+      css,
+      '.kr-surface--solid',
+      'box-shadow',
+      'inset 0 0 0 1px var(--border-window), inset 0 0.5px 0 var(--border-popup)',
+    )
   })
 
   it('is fully opaque with reduced transparency', () => {
@@ -271,20 +276,15 @@ describe('LevelMeter', () => {
     expectValue(css, '.kr-level-meter', 'forced-color-adjust', 'none')
   })
 
-  it('lays an unlit bar on the track: the sunken surface with the hairline over it', () => {
+  it('lays an unlit bar on the track: the sunken surface with meter-track over it', () => {
     expectValue(css, '.kr-level-meter__bar', 'background', 'var(--surface-sunken)')
-    expectValue(
-      css,
-      '.kr-level-meter__bar',
-      'box-shadow',
-      'inset 0 0 0 100px var(--border-hairline)',
-    )
+    expectValue(css, '.kr-level-meter__bar', 'box-shadow', 'inset 0 0 0 100px var(--meter-track)')
   })
 
   it('gives each zone its colour token, and a lit bar the colour of its zone', () => {
-    expectValue(css, '.kr-level-meter__bar--low', '--kr-bar', 'var(--meter-low)')
-    expectValue(css, '.kr-level-meter__bar--mid', '--kr-bar', 'var(--meter-mid)')
-    expectValue(css, '.kr-level-meter__bar--high', '--kr-bar', 'var(--meter-high)')
+    expectValue(css, '.kr-level-meter__bar--low', '--kr-bar', 'var(--meter-bar-low)')
+    expectValue(css, '.kr-level-meter__bar--mid', '--kr-bar', 'var(--meter-bar-mid)')
+    expectValue(css, '.kr-level-meter__bar--high', '--kr-bar', 'var(--meter-bar-high)')
     expectValue(css, '.kr-level-meter__bar.is-lit', 'background', 'var(--kr-bar)')
     expectValue(css, '.kr-level-meter__bar.is-peak', 'background', 'var(--kr-bar)')
   })
@@ -325,7 +325,7 @@ describe('ProgressBar', () => {
     expectValue(css, '.kr-progress', 'block-size', '4px')
     expectValue(css, '.kr-progress', 'border-radius', 'var(--radius-pill)')
     expectValue(css, '.kr-progress', 'background', 'var(--surface-sunken)')
-    expectValue(css, '.kr-progress', 'box-shadow', 'inset 0 0 0 100px var(--border-hairline)')
+    expectValue(css, '.kr-progress', 'box-shadow', 'inset 0 0 0 100px var(--meter-track)')
     expectValue(css, '.kr-progress__fill', 'background', 'var(--info)')
     expectValue(css, '.kr-progress__fill', 'border-radius', 'inherit')
   })

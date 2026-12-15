@@ -68,13 +68,31 @@ function token(name: string, element: HTMLElement = root): string {
   return normalizeValue(window.getComputedStyle(element).getPropertyValue(name))
 }
 
-const LIGHT = { text: '#1c1c1e', solid: '#ecebe8', focus: '#2f6bff', legend: '#2a2a2a' }
-const DARK = { text: '#f2f2f4', solid: '#161618', focus: '#5c8bff', legend: '#e8e6e1' }
+// v1.6.15 (point 13): the light panel is #f3f3f2, the ring has its own darker blue and the neutral
+// caps a 1px contour; the dark theme keeps its values (no contour, the ring in the focus blue).
+const LIGHT = {
+  text: '#1c1c1e',
+  solid: '#f3f3f2',
+  focus: '#2f6bff',
+  focusRing: '#2058e0',
+  keycapEdge: '#7e8085',
+  legend: '#2a2a2a',
+}
+const DARK = {
+  text: '#f2f2f4',
+  solid: '#161618',
+  focus: '#5c8bff',
+  focusRing: '#5c8bff',
+  keycapEdge: 'transparent',
+  legend: '#e8e6e1',
+}
 
 function expectTheme(expected: typeof LIGHT, element: HTMLElement = root): void {
   expect(token('--text-primary', element)).toBe(expected.text)
   expect(token('--surface-popup-solid', element)).toBe(expected.solid)
   expect(token('--focus', element)).toBe(expected.focus)
+  expect(token('--focus-ring', element)).toBe(expected.focusRing)
+  expect(token('--keycap-edge', element)).toBe(expected.keycapEdge)
   expect(token('--keycap-neutral-legend', element)).toBe(expected.legend)
 }
 
@@ -192,7 +210,7 @@ describe('forced-colors', () => {
 
 describe('prefers-reduced-transparency and prefers-contrast', () => {
   it('reduced transparency uses the solid surface and drops the backdrop blur', () => {
-    expect(token('--surface-popup')).toBe('rgba(236,235,232,0.78)')
+    expect(token('--surface-popup')).toBe('rgba(243,243,242,0.8)')
     expect(token('--backdrop-popup')).toContain('blur(')
 
     media.set('reducedTransparency', true)

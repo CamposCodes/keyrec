@@ -119,7 +119,7 @@ describe('the end padding of the recording pill (DESIGN_SPEC 4.4)', () => {
     // The design system draws the same cap and ring.
     const designCap = Number(/\.pill \.kc\.sm\{--h:([\d.]+)px\}/.exec(bundleCss)?.[1])
     const designFocus =
-      /\.kc:focus-visible\{outline:([\d.]+)px solid var\(--focus\);outline-offset:([\d.]+)px/.exec(
+      /\.kc:focus-visible\{outline:([\d.]+)px solid var\(--focus-ring\);outline-offset:([\d.]+)px/.exec(
         bundleCss,
       )
     // The app's ⋯ IconButton (28 × 28, radius-sm, 4.4) after the [II] at the left end, with the

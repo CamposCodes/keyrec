@@ -546,7 +546,7 @@ test.describe('press feedback', () => {
   }) => {
     const { page } = gallery
     for (const [theme, color] of [
-      ['light', 'rgb(47, 107, 255)'],
+      ['light', 'rgb(32, 88, 224)'],
       ['dark', 'rgb(92, 139, 255)'],
     ] as const) {
       const button = buttonIn(page, theme, 'neutral', 'focus')

@@ -225,22 +225,22 @@ describe('the selection (DESIGN_SPEC 4.2 and the prototype)', () => {
     expectValue(
       '.kr-region__bar',
       'box-shadow',
-      'var(--shadow-popup), inset 0 0.5px 0 var(--border-popup)',
+      'var(--shadow-popup), inset 0 0 0 1px var(--border-window), inset 0 0.5px 0 var(--border-popup)',
     )
     expectValue(
       '.kr-region__hint',
       'box-shadow',
-      'var(--shadow-menu), inset 0 0.5px 0 var(--border-popup)',
+      'var(--shadow-menu), inset 0 0 0 1px var(--border-window), inset 0 0.5px 0 var(--border-popup)',
     )
     expectValue('.kr-region__bar', 'color', 'var(--text-primary)')
     expectValue('.kr-region__bar', 'cursor', 'default')
   })
 
-  it('sets the size in type.mono (DM Mono), tabular, in the warning colour when it is too small', () => {
+  it('sets the size in type.mono (DM Mono), tabular, in the warning ink when it is too small', () => {
     expectValue('.kr-region__chip', 'font', 'var(--type-mono)')
     expectValue('.kr-region__chip', 'font-variant-numeric', 'tabular-nums')
     expectValue('.kr-region__chip', 'color', 'var(--text-primary)')
-    expectValue('.kr-region__chip--invalid', 'color', 'var(--warning)')
+    expectValue('.kr-region__chip--invalid', 'color', 'var(--ink-warning)')
     expect(stripComments(tokensCss)).toMatch(/--type-mono:\s*400 12px\/18px var\(--font-mono\)/)
   })
 

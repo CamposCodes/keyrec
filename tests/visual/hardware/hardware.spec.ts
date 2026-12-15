@@ -739,7 +739,7 @@ test.describe('PinSwitch: focus and disabled (DESIGN_SPEC 3.5, 6)', () => {
   }) => {
     const { page } = gallery
     for (const [theme, color] of [
-      ['light', 'rgb(47, 107, 255)'],
+      ['light', 'rgb(32, 88, 224)'],
       ['dark', 'rgb(92, 139, 255)'],
     ] as const) {
       const pin = pinIn(page, theme, 'sm', 'focus')
@@ -1016,7 +1016,7 @@ test.describe('Knob: the dots and the labels', () => {
       expect(await px(label, 'min-height')).toBe(24)
     }
     expect(await css(off as Locator, 'font-weight')).toBe('400')
-    expect(await css(off as Locator, 'color')).toBe('rgb(94, 94, 99)')
+    expect(await css(off as Locator, 'color')).toBe('rgb(74, 74, 79)')
     expect(await css(three as Locator, 'font-weight')).toBe('600')
     expect(await css(three as Locator, 'color')).toBe('rgb(28, 28, 30)')
     // And in dark, from the tokens of the theme.
@@ -1029,7 +1029,7 @@ test.describe('Knob: the dots and the labels', () => {
 
     expect(await css(dot, 'opacity')).toBe('0.55')
     expect(await css(dot, 'border-top-left-radius')).toBe('50%')
-    expect(await css(dot, 'background-color')).toBe('rgb(94, 94, 99)')
+    expect(await css(dot, 'background-color')).toBe('rgb(74, 74, 79)')
   })
 
   test('underlines a label under a fine pointer', async ({ gallery }) => {
@@ -1114,7 +1114,7 @@ test.describe('Knob: the keyboard (DESIGN_SPEC 3.10, 6)', () => {
   }) => {
     const { page } = gallery
     for (const [theme, color] of [
-      ['light', 'rgb(47, 107, 255)'],
+      ['light', 'rgb(32, 88, 224)'],
       ['dark', 'rgb(92, 139, 255)'],
     ] as const) {
       const dial = dialOf(page.getByTestId(`unit-theme-${theme}`))
