@@ -893,6 +893,46 @@ describe('Menu: where it goes', () => {
     expect(element.style.maxHeight).toBe('40px')
   })
 
+  it('is placed by its size on the page, not by its box in the first frame of its scale', async () => {
+    // The menu comes in at scale(0.9): its box on screen is 162x108.9 in that frame, and the
+    // computed width and height are the 180x121 it ends at. Placed by the box, it would end 18px
+    // past the end of its button and 12.1px into the button it opens over.
+    layout = stubLayout({
+      viewport: { width: 360, height: 400 },
+      rects: (element) => {
+        if (element.classList.contains('kr-menu-anchor'))
+          return { left: 200, top: 340, width: 28, height: 28 }
+        if (element.classList.contains('kr-menu'))
+          return { left: 0, top: 0, width: 162, height: 108.9 }
+        return undefined
+      },
+    })
+    const realComputedStyle = window.getComputedStyle.bind(window)
+    const computed = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockImplementation((element: Element, pseudo?: string | null) => {
+        const style = realComputedStyle(element, pseudo)
+        if (!element.classList.contains('kr-menu')) return style
+        return new Proxy(style, {
+          get(target, property) {
+            if (property === 'width') return '180px'
+            if (property === 'height') return '121px'
+            const value: unknown = Reflect.get(target, property, target)
+            return typeof value === 'function' ? (value as () => unknown).bind(target) : value
+          },
+        })
+      })
+    const { wrapper } = mountMenu({ align: 'end' })
+
+    await open(wrapper)
+    computed.mockRestore()
+
+    const element = menu(wrapper).element as HTMLElement
+    expect(element.dataset.side).toBe('top')
+    expect(element.style.left).toBe(`${200 + 28 - 180}px`)
+    expect(element.style.top).toBe(`${340 - 4 - 121}px`)
+  })
+
   it('is placed again when the window is resized', async () => {
     const { wrapper } = placed()
     await open(wrapper)

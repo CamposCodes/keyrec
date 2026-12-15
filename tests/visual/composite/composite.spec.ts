@@ -44,7 +44,10 @@ import { closeApp } from '../../e2e/fixtures/processes'
 // Windows or macOS, point a config of your own at it (testDir tests/visual, testMatch
 // composite/**/*.spec.ts) and give it a snapshotPathTemplate outside the repo: those images must not
 // be committed. On Linux without a display, wrap the command in xvfb-run: Electron needs one. Set
-// KEYREC_VISUAL_HIDE_WINDOW=1 to keep the window off the desktop of a developer's machine.
+// KEYREC_VISUAL_HIDE_WINDOW=1 to keep the window off the desktop of a developer's machine. A hidden
+// window draws a frame only when it is asked for one, and a Menu comes in by a Vue <Transition>,
+// which waits for frames: there the menu can stay at its first frame (scale 0.9, transparent), so
+// the tests of where a menu lands and of how it moves want the window shown.
 
 const mainScript = join(__dirname, 'electron-main.cjs')
 const GALLERY_PATH = '/tests/visual/composite/index.html'
@@ -197,16 +200,28 @@ async function rect(locator: Locator): Promise<Rect> {
   return { ...box, right: box.x + box.width, bottom: box.y + box.height }
 }
 
-/** Waits for the finite animations of the page to end: an element, or a pop-up around it, may be sliding in. */
+/**
+ * Waits for the finite animations of the page to end: an element, or a pop-up around it, may be
+ * sliding in. A Menu comes in by a Vue <Transition>, whose CSS transition starts two frames after
+ * the menu is inserted (Vue swaps its enter-from class for enter-to then): until those frames have
+ * run there is no animation to wait for, and the menu sits at its scale(0.9).
+ */
 async function settle(locator: Locator): Promise<void> {
-  await locator.evaluate((element) =>
-    Promise.all(
+  await locator.evaluate(async (element) => {
+    await new Promise<void>((done) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          done()
+        })
+      })
+    })
+    await Promise.all(
       element.ownerDocument
         .getAnimations()
         .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
         .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  )
+    )
+  })
 }
 
 /** The box that a pin leaves to its neighbours: its size plus its (negative) margins. */
