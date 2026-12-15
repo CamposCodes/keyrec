@@ -47,7 +47,7 @@ Detalhe por área: `docs/plan/01-architecture-security.md`, `02-capture.md`, `03
   1. Editar a fonte local.
   2. Regenerar as telas (`design-system/gerador-fluxos/jornada.py` e `build.py`). Se mudar ícone do app ou da bandeja: `python docs/design/icones/icones.py` e depois `build/icons/generate-icons.cjs` e `build/tray/generate-tray-icons.cjs` com o Electron do projeto.
   3. Tirar um snapshot com `python docs/design/versionar.py <N> "<nota>"`.
-- Cópia externa (pode estar atrás da versão local): artefato do design system v18 https://claude.ai/artifact/RyqHsvZcas95KTSAwAyWyy.
+- A fonte única é `docs/design/` local, sem versão externa: não há artefato, Figma nem outra cópia a manter (decisão de 2026-12-15).
 - Leia o README de `docs/design/design-system/` antes de mexer no design system.
 - Fontes: Sora na interface e nas legendas das teclas; DM Mono nos números.
 - Stack de front: Vue 3. Nunca assuma React ou Next.
