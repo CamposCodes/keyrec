@@ -1,0 +1,4 @@
+{
+  "kind": "json",
+  "text": "{\"v\":1,\"stage\":\"final\",\"lang\":\"pt-BR\",\"look\":\"Night Board: teclas renderizadas claras sobre grafite, uma luz suave e o LED vermelho como único destaque. plain\",\"palettes\":[[\"#151517\",\"#ECEBE8\",\"#F2F2F4\",\"#FF3B30\"]],\"theirs\":1,\"width\":1920,\"height\":1080,\"fps\":60,\"background\":\"#151517\",\"fonts\":{\"sans\":{\"family\":\"Sora\",\"or\":\"instrument-sans\",\"weights\":[300,400,500]},\"mono\":\"dm-mono\"},\"scenes\":[{\"id\":\"teclas\",\"name\":\"O nome\",\"dur\":5,\"desc\":\"As seis teclas k e y r e c já estão em fileira, apagadas, e acendem em onda da esquerda para a direita; o c vermelho é clicado e, em resposta, o LED vermelho acende na tecla k, que passa a respirar.\"}]}"
+}
