@@ -2,6 +2,8 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+> Nota · 2026-12-15: o artefato do claude.ai (`RyqHsvZcas95KTSAwAyWyy`) deixou de ser cópia do design system. A fonte única é `docs/design/` local, sem versão externa. Os links citados nas versões antigas ficam como histórico.
+
 ## v42 · 2026-12-15
 
 Jornada 19 (Biblioteca) aprovada em 2026-12-15: sai o rótulo de proposta
