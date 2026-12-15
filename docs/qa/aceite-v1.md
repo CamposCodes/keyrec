@@ -8,7 +8,7 @@ Situação da árvore no momento da auditoria: 31 commits locais à frente de `o
 
 Resumo da auditoria de 2026-12-05: **0 de 24 itens comprovados.** (O pedido original fala em 21 itens; a lista pedida tem 24 e todos estão aqui.)
 
-**Reconferência de 2026-12-12**, na `main` em `b452a87` (PR #5, tela do primeiro modelo, e PR #6, roteiro atualizado), com testes rodados no Windows 11 desta máquina: **16 de 24 itens comprovados.** Cada item reconferido traz a linha "**2026-12-12:**" com a evidência; o texto de 2026-12-05 fica abaixo dela como histórico. Os 8 abertos dependem de uso real no Windows (A3, A4, C6, C7), de conferência manual de todas as telas (A2), da borda da janela no Windows 11 (B6), do backlog com evidência (A1) e do `ANDAMENTO.md`, que fica fora do git (D6).
+**Reconferência de 2026-12-12**, na `main` em `b452a87` (PR #5, tela do primeiro modelo, e PR #6, roteiro atualizado), com testes rodados no Windows 11 desta máquina: **16 de 24 itens comprovados** (17 de 24 após a limpeza do `ANDAMENTO.md` em 2026-12-15). Cada item reconferido traz a linha "**2026-12-12:**" com a evidência; o texto de 2026-12-05 fica abaixo dela como histórico. Os 8 abertos dependem de uso real no Windows (A3, A4, C6, C7), de conferência manual de todas as telas (A2), da borda da janela no Windows 11 (B6), do backlog com evidência (A1) e do `ANDAMENTO.md`, que fica fora do git (D6).
 
 ## A. Funcionalidades
 
@@ -169,8 +169,9 @@ Resumo da auditoria de 2026-12-05: **0 de 24 itens comprovados.** (O pedido orig
 
 ### D6. `ANDAMENTO.md` limpo
 
-- [ ] **Critério:** `docs/plan/ANDAMENTO.md` reflete o estado real e não traz como "pendente" ou "nada iniciado" o que já foi feito, nem o contrário.
-- **Estado atual:** aberto. O arquivo não está no git (`git ls-files` vazio) e se contradiz: o cabeçalho diz "Atualizado em 2026-12-02 (HEAD `bef0694`)", e as seções "Onda 7" e "Onda 8" ainda dizem "Nada iniciado" para UI-06, UI-07 e UI-10, que existem e foram commitadas (`d587946`). As "Pendências de decisão" ainda listam como abertos os links externos e a licença do FFmpeg, decididos em 2026-12-04.
+- [x] **Critério:** `docs/plan/ANDAMENTO.md` reflete o estado real e não traz como "pendente" ou "nada iniciado" o que já foi feito, nem o contrário.
+- **2026-12-15:** comprovado. O `ANDAMENTO.md` foi reescrito em poucas linhas (estado, o que falta, quem decide); o histórico foi para `docs/plan/arquivo/`.
+- **Estado em 2026-12-05 (histórico):** aberto. O arquivo não está no git (`git ls-files` vazio) e se contradiz: o cabeçalho diz "Atualizado em 2026-12-02 (HEAD `bef0694`)", e as seções "Onda 7" e "Onda 8" ainda dizem "Nada iniciado" para UI-06, UI-07 e UI-10, que existem e foram commitadas (`d587946`). As "Pendências de decisão" ainda listam como abertos os links externos e a licença do FFmpeg, decididos em 2026-12-04.
 
 ## Como atualizar este checklist
 

@@ -1,9 +1,10 @@
 # KEYREC: Consolidated Executable Backlog
 
-Status: plan, 2026-11-27. Sources: 00-decisions (wins every conflict), 01-architecture-security, 02-capture, 03-transcription, 04-ui-storage-packaging, ../design/DESIGN_SPEC.md v1.0.
-This file replaces the task-breakdown sections of 01 to 04. Their design text still applies where it does not conflict with the decisions below.
-Updated 2026-12-04: product scope of 00-decisions (no Figma, no signing, no Ed25519, PKG-06 future, v1 Windows only, Linux without system audio, external links only github.com, FFmpeg LGPL only, whisper-build and binaries.json only by the user). DES-01 is out of scope; ARCH-17, CAP-13 and PKG-06 are future. Tasks are kept, not deleted.
-Updated 2026-11-28 after Wave 3 (design spec v1.4, two new tasks, ownership assigned): see "Applied after Wave 3".
+Estado: as tarefas abaixo seguem como referência de escopo e critérios de aceite (coluna "Test:"). O que está feito e o que falta está em `ANDAMENTO.md` e `docs/qa/aceite-v1.md`. Fontes: `00-decisions.md` (vence qualquer conflito), `01` a `05`, `docs/design/DESIGN_SPEC.md`.
+
+Escopo da v1 (`00-decisions.md`): só Windows. DES-01 está fora (sem Figma). ARCH-17, CAP-13 e PKG-06 são futuros. CAP-14 e CAP-15 só valem para a fase 2 (macOS e Linux), salvo a parte do Windows. Tarefas ficam registradas, não apagadas.
+
+Histórico (tamanhos de janela antigos, ondas, conflitos, perguntas respondidas): `arquivo/BACKLOG-historico.md`.
 
 ## Consolidation rules applied
 
@@ -21,36 +22,6 @@ Updated 2026-11-28 after Wave 3 (design spec v1.4, two new tasks, ownership assi
    - Locale strings: each feature owns `locales/{en,pt-BR}/<feature>.json`. PKG-03 owns the loader and `common.json`.
    - Renderer views are registered by glob in `src/renderer/views/index.ts` (UI-02).
 
-## Window sizes (DESIGN_SPEC §4, §5: these replace 04 §2.4 placeholders)
-
-| Machine state | Form | Size (W×H, incl. 16px padding) | Always-on-top level | Hide on blur |
-|---|---|---|---|---|
-| idle | panel | 360×236 | floating | yes |
-| sourceSelect | panel | 360×428 | floating | yes |
-| regionSelect | full-screen overlay per display; pop-up hidden | display bounds | screen-saver | n/a |
-| countdown | panel | 360×220 (hides during last 200ms unless "show pop-up in recording") | floating | yes |
-| recording | pill | 248×48 (top-center, 12px below menu bar) | screen-saver | never |
-| paused | pill | 248×48 | screen-saver | never |
-| transcribing (Processing) | panel | 360×200 | floating | no |
-| importing, compressing (Processing of an imported video, DESIGN_SPEC v1.6.14) | panel | 360×200 | floating | no |
-| done | panel | 360×480 | floating | no |
-| settings | panel | 360×520, scrolls | floating | no |
-| permissions (first run, macOS) | panel | 360×368 | floating | no |
-| firstModel (first run on Win/Linux while no model is installed; DESIGN_SPEC 4.9, 2026-12-11) | panel | 360×368 | floating | no |
-
-Idle is 360×236 since spec v1.4 (`--size-idle-height`: the pins need 28px rows); Countdown keeps its own 360×220 frame.
-
-Resize = `setBounds` animated over 360ms with the top-center anchor kept, content cross-fade 120ms / 4px. Reduced motion = instant resize.
-
-## Applied after Wave 3 (integration, 2026-11-28)
-
-The post-Wave-3 integration closed the accepted change requests (docs/plan/CHANGE-REQUESTS.md) that touched the files of finished tasks: the preload channels plugin and the `migrations` folder in electron.vite.config.ts, the two ESLint doors (windows only through the factory, utility processes only through src/main/utility), the Electron download and the `package` job in ci.yml, the licence and macOS strings checks of verify-package.ts, the v1.4 design tokens, and the one Wayland rule that ARCH-14 now takes from the capture probe. What it leaves to tasks:
-
-- **Linux v1 has no system audio** (00-decisions.md). The capture probe reports `systemAudio: { available: false, reason: 'linux-loopback-disabled' }`, and the Sources view shows the system-audio option disabled with an explanation (UI-06). Nobody turns on Chromium's `PulseaudioLoopbackForScreenShare` feature: CAP-05 must not add it to `enable-features`. The `Monitor of <sink>` fallback of 02-capture.md cannot work either, because Chromium leaves monitor sources out of its input list. CAP-14 marks the Linux system-audio cells "not in v1". Windows and macOS keep system audio.
-- **Spec v1.4 (hardware controls).** The pill `Toggle` is gone: on/off is the `PinSwitch` and a choice of 3 or 4 values is the `Knob`, built by the new task UI-03b. The tokens they need are in src/renderer/styles/tokens.css: `--size-pin-sm`, `--size-pin-md`, `--size-knob`, `--size-knob-lg`, `--size-idle-height`, the pin frames and the knob sheet (`--pin-sprite-0..4`, `--knob-sprite-crista`), the shadows (`--shadow-pin`, `--shadow-knob`) and the motion constants.
-- **New tasks:** UI-03b (Wave 4) and CAP-15 (Wave 5).
-- **Ownership that nobody had, now assigned:** the clipboard channel (copy transcript) and the user-facing copy of every error code → UI-07; the output-folder picker (`paths.chooseOutputDir`) and applying `launchAtLogin` → UI-10; the `Icon` component and the Lucide licence → UI-12; `library.open|reveal|trash` → STO-03; `Menu.setApplicationMenu(null)`, dev tools only when the app is not packaged, deleting the ARCH-02 placeholder window and the window material for `Surface` → UI-05; the boot plugin that applies the saved theme and language, and the forwarding of renderer errors → UI-02.
-
 ## Backlog
 
 Legend: Size S ≤ ½ day, M ≤ 2 days. **🔑 = needs human-provided secrets or credentials** (task cannot be closed by an agent alone). Depends-on lists direct dependencies only.
@@ -62,7 +33,7 @@ Legend: Size S ≤ ½ day, M ≤ 2 days. **🔑 = needs human-provided secrets o
 | ARCH-03 | Lint and format (eslint flat config + eslint-plugin-vue + TS, prettier) | eslint.config.js, .prettierrc, .editorconfig | ARCH-01 | `lint` and `format:check` pass on the scaffold. `.vue` files are linted. **Test:** None beyond `lint`/`format:check` running in CI. | S |
 | ARCH-04 | Vitest setup with Vue test utils and coverage | vitest.config.ts, tests/unit/smoke.test.ts | ARCH-01 | `npm test` runs a mounted-component smoke test and writes coverage **Test:** Smoke test mounts with both @vue/test-utils and @testing-library/vue in the jsdom project and a Node test runs in the node project; lcov written. Thresholds and extra projects are added later by TEST-01 (05 §3, §7). | S |
 | ARCH-05 | CI (3-OS matrix: lint, test, build, check:i18n, audit) + Dependabot | .github/workflows/ci.yml, .github/dependabot.yml | ARCH-01 | Matrix green. Actions pinned by SHA. Least-privilege `permissions:`. `npm audit` gate in CI. **Test:** CI runs `npm test` (unit/component/integration/contract with the 05 §7 thresholds once TEST-01 enables them) on all 3 OSes; E2E lives in TEST-06's e2e.yml. Since the post-Wave-3 integration it also downloads the Electron binary and runs the real-Electron tests with `KEYREC_REQUIRE_ELECTRON=1` (xvfb on Linux), and has a per-OS `package` job: unsigned `npm run dist`, `verify-package.ts`, the release-profile fuse check of every unpacked app, and a run of the packaged ffmpeg. | S |
-| DES-01 | **OUT OF SCOPE (00-decisions, 2026-12-04: no Figma; design lives only in docs/design/).** Build the Figma file per DESIGN_SPEC §7 through the official Figma MCP (pages, Variables, component sets, `Screen/<Theme>/<NN>` frames at the §4 sizes) | Figma file (external), docs/design/figma-link.md | ARCH-01 | Every §7.3 component set and every §7.4 frame exists in light and dark. No detached layers. Link recorded. | M 🔑 (Figma account / MCP auth) |
+| DES-01 | **OUT OF SCOPE (00-decisions, 2026-12-04: no Figma; design lives only in docs/design/).** Build the Figma file per DESIGN_SPEC §7 through the official Figma MCP (pages, Variables, component sets, `Screen/<Theme>/<NN>` frames at the §4 sizes) | nenhum (fora do escopo) | ARCH-01 | Every §7.3 component set and every §7.4 frame exists in light and dark. No detached layers. Link recorded. | M 🔑 (Figma account / MCP auth) |
 | TRX-04 | CI build matrix for whisper-cli v1.9.6 (§2.1 binaries), signed, with checksum manifest | .github/workflows/whisper-build.yml, scripts/whisper/build.* | ARCH-01 | 6 default + 2 CUDA artifacts. `whisper-cli --help` runs on each runner. Checksums published. **Test:** Each runner transcribes `tests/fixtures/media/speech-16k-mono.wav` with the tiny model and `-oj`; the JSON parses against the TRX-09 parser fixture shape. Progress stderr captured as `tests/fixtures/whisper/progress-v1.9.6.txt`. | M 🔑 (signing certs for binaries) |
 | ARCH-06 | Typed IPC core: contract registry, zod validation, sender-frame validation, router that globs domain handlers | src/shared/ipc/index.ts, src/shared/ipc/core.ts, src/main/ipc/router.ts | ARCH-02 | Unit tests reject invalid payloads and foreign senders, and log them. Adding a domain file needs no edit to core files. **Test:** Contract-suite hooks (`samples` export convention) defined per 05 §6. | M |
 | ARCH-07 | Hardened BrowserWindow factory (all webPreferences locked) used by popup, capture, overlay windows | src/main/windows/factory.ts | ARCH-02 | Tests assert every webPreference (`sandbox`, `contextIsolation`, no `nodeIntegration`, etc.) **Test:** Unit test snapshots the full webPreferences object for each window kind. | S |
@@ -104,7 +75,7 @@ Legend: Size S ≤ ½ day, M ≤ 2 days. **🔑 = needs human-provided secrets o
 | TRX-08 | Exporters SRT/VTT/TXT/MD | src/shared/transcription/export/*.ts | TRX-03 | Golden-file tests. Line-length rules. VTT parser validates output. **Test:** Golden files under `tests/fixtures/transcription/` incl. pt-BR diacritics and 300-segment input. | S |
 | UI-12 | Composite components: `Menu`, `Select`, `Toast` (280px, 4s), `TranscriptView` (64px timestamp column, search 28px, 6px overlay scrollbar), `SourcePicker` (SegmentedSource + AUDIO rows + thumbnail grid), and the `Icon` component (the Lucide set, only the icons the app uses) | src/renderer/components/composite/*.vue, licenses/lucide/LICENSE | UI-03, UI-04 | Matches §3.4-3.8 metrics. Menu keyboard navigable. Toast respects reduced motion. Component tests. `Icon` draws inline SVG that takes `currentColor`, with `size` and `label` props (no label = `aria-hidden`, a label = `role="img"` and `aria-label`), and no static `style=""`. Lucide's LICENSE (ISC, which also carries the MIT notice of the Feather icons it grew from) is committed in licenses/lucide/; electron-builder.yml already copies licenses/ to resources/licenses/, which verify-package lists. Vendoring the few SVG paths needs no dependency, while `lucide-vue-next` would be a DEP-AMEND (exact pin, audit). **Test:** Axe scan of each composite in both themes; visual baselines. | M |
 | CAP-06 | Capture renderer: hidden window, streams, WebAudio mixer, two MediaRecorders, codec negotiation, chunks over IPC | src/capture-renderer/** (except audio/meter*), src/main/capture/capture-window.ts | CAP-03, CAP-04, ARCH-07, ARCH-12 | 10-min recording: A/V drift < 100 ms. Chunks about every 1 s. Both meters emit. **Test:** E2E with fake media devices: chunks arrive about every 1 s and both meters read the −20 dBFS fixture ±1 dB; drift measured in nightly perf. | M |
-| CAP-13 | **FUTURE (00-decisions, 2026-12-04: no signed or notarized builds; manual QA on Mac and Linux is out of v1).** Capture packaging verification: notarized mac build records screen + mic after grant; Windows installer records loopback; Linux portal notes. Config gaps go to ARCH-15 as a change request. | docs/qa/capture-packaging.md | CAP-02, ARCH-17 | Both checks pass on signed builds. Notes committed. **Test:** None (manual QA on signed builds). | S 🔑 (needs signed/notarized builds) |
+| CAP-13 | **FUTURE (00-decisions, 2026-12-04: no signed or notarized builds; manual QA on Mac and Linux is out of v1).** Capture packaging verification: notarized mac build records screen + mic after grant; Windows installer records loopback; Linux portal notes. Config gaps go to ARCH-15 as a change request. | nenhum (futuro) | CAP-02, ARCH-17 | Both checks pass on signed builds. Notes committed. **Test:** None (manual QA on signed builds). | S 🔑 (needs signed/notarized builds) |
 | **CAP-09** | **The single recording state machine** (rule 2) + CaptureService actor in main: preflight (permissions, source, region), countdown (streams acquired first, Esc cancels), pause/resume with pause map, stop flush + 5 s timeout, track-ended handling, hotkey events, suspend auto-pause, `finalized` event, transcribing/done/error states (invokes TRX service via injected actor), settings with history, state broadcast IPC | src/shared/machine/recordingMachine.ts, src/shared/machine/recordingMachine.test.ts, src/main/capture/service.ts, src/shared/ipc/recording.ts, src/main/ipc/handlers/recording.ts, src/main/modules/recording.ts | CAP-03, CAP-05, CAP-06, CAP-07, STO-01, UI-09, TRX-03 | Every transition in the merged table has a test (100% state coverage). Settings blocked in recording/paused. Pause intervals recorded. OS "stop sharing" ends cleanly. Event carries video + WAV paths. Main state is visible to tray while window hidden. **Test:** Unit test walks the machine definition and fails if any declared transition lacks a test (all SM-01..34 rows of 05 §4.1); integration test of CaptureService with stubs; contract `samples` for `recording`. | M |
 | CAP-10 | Region crop pipeline (TrackProcessor/VideoFrame, canvas fallback) | src/capture-renderer/video/crop.ts | CAP-06, CAP-08 | Output size = region in physical px. CPU < 25% at 1080p30 on reference machine. **Test:** Unit test asserts output dimensions for region fixtures; CPU budget in nightly perf. | S |
 | STO-04 | Reconciliation + retention (missing files, trash-only retention, `.partial` recovery list) | src/main/services/library/reconcile.ts, src/main/services/library/retention.ts | STO-02, STO-03 | Deleted file marked missing. Retention uses trash only. Recovery prompt lists partial files. **Test:** Integration tests on temp dirs (missing file, trash-only, partial list). | S |
@@ -140,43 +111,6 @@ Legend: Size S ≤ ½ day, M ≤ 2 days. **🔑 = needs human-provided secrets o
 
 **Total: 78 tasks** (65 + TEST-01..11, see 05-test-strategy.md, + UI-03b and CAP-15 added after Wave 3). TRX-13 from 03 was dropped without a merge target; TEST-09 restores it. Dropped as merged: PKG-01, PKG-02, PKG-04, PKG-05, TRX-01, TRX-06, UI-13 (and Renovate).
 
-## Waves
-
-A wave starts when all its tasks' dependencies are done. **Wave 0 (ARCH-01) gates everything:** no task may start, and no code may be written, until deps-audit.md shows 0 open advisories.
-
-| Wave | Tasks | Count |
-|---|---|---|
-| W0 | ARCH-01 | 1 |
-| W1 | ARCH-02, ARCH-03, ARCH-04, ARCH-05, DES-01, TRX-04 | 6 |
-| W2 | ARCH-06, ARCH-07, ARCH-08, ARCH-09, ARCH-10, ARCH-11, ARCH-15, ARCH-20, UI-01, PKG-03, CAP-04, TRX-02, TRX-07, TEST-01, TEST-04 | 15 |
-| W3 | ARCH-12, ARCH-13, ARCH-14, ARCH-16, CAP-01, CAP-02, CAP-03, STO-01, STO-02, TRX-03, PKG-07, UI-03, UI-04, TEST-02 | 14 |
-| W4 | ARCH-17, ARCH-18, ARCH-19, UI-05, STO-03, UI-09, CAP-05, CAP-07, CAP-08, TRX-05, TRX-08, UI-12, UI-03b, CAP-06, TEST-03, TEST-05 | 16 |
-| W5 | CAP-13, CAP-09, CAP-10, STO-04, TRX-09, CAP-15, TEST-06, TEST-07, TEST-08 | 9 |
-| W6 | UI-08, UI-02, CAP-11, CAP-12, TRX-10, PKG-06 | 6 |
-| W7 | UI-06, TRX-11, TRX-12 | 3 |
-| W8 | UI-07, UI-10, CAP-14, TEST-09 | 4 |
-| W9 | UI-11, PKG-08, TEST-10, TEST-11 | 4 |
-
-### Same-file conflicts inside a wave
-
-After the ownership rules above, **no two tasks in the same wave own the same file.** Points that need watching:
-
-- **W1: package.json scripts.** ARCH-02, ARCH-03 and ARCH-04 each need npm scripts. Resolved by ARCH-01 predeclaring them. If one is missing, raise a DEP-AMEND; do not edit package.json inside those tasks.
-- **W2: ci.yml vs check:i18n.** PKG-03 creates `scripts/check-i18n.ts`, which ARCH-05 (W1) already calls. PKG-03 must not edit ci.yml.
-- **W3: `src/utility/transcriber/index.ts`.** ARCH-13 creates the stub (W3) and TRX-09 replaces it (W5). They are in different waves, so this is a hand-off, not a conflict.
-- **W4: electron-builder.yml.** ARCH-17 needs the sign blocks and CAP-08/CAP-05 may need entitlements. All of these live in ARCH-15 (W2). Any gap found in W4 becomes a change request to ARCH-15's owner, applied serially.
-- **W4: `PLACEHOLDER_EXCLUDES`.** UI-05 deletes src/main/modules/scaffold-window.ts and must remove its entry in vitest.config.mts (TEST-01's file) in the same change, or tests/unit/vitest-config.test.ts fails. UI-02 (W6) does the same for src/renderer/App.vue. UI-03b (W4) owns src/renderer/components/hardware/ and edits no token: tokens.css is UI-01's, and the v1.4 tokens are already in it.
-- **W4: `src/main/windows/`.** UI-05 (popup.ts, platform.ts, sizes.ts), CAP-06 (capture/capture-window.ts) and CAP-08 (overlay) all consume ARCH-07's factory.ts and do not edit it.
-- **W8: Settings model list.** UI-10 embeds TRX-11's component (W7) and UI-07 reuses it for first-run. Both import it read-only.
-- **W9: UI-11 is renderer-wide.** It runs with only PKG-08 (tests/e2e/packaged), so there is no overlap. Its fixes go back to the owning files' tasks as change requests.
-- **Test tasks (05-test-strategy.md).** TEST-01 takes over `vitest.config.ts` from ARCH-04 only after W1 closes. TEST-03 amends `playwright.config.ts` (ARCH-11, W2) in W4, a hand-off. ARCH-19 (W4) and TEST-03 (W4) share no files: ARCH-19 owns `tests/e2e/packaged/launch.spec.ts`, TEST-03 owns `tests/e2e/fixtures/*`. UI-11 owns `tests/visual/app-states.spec.ts` and `tests/e2e/a11y/*` except TEST-07/TEST-08 files. TEST-01 and TEST-08 carry DEP-AMENDs applied serially to ARCH-01's files.
-
-## Critical path (10 waves)
-
-ARCH-01 → ARCH-02 → ARCH-06 → ARCH-12 → CAP-06 → CAP-09 → UI-02 → UI-06 → UI-10 → PKG-08 / UI-11
-
-A parallel near-critical chain runs through transcription: ARCH-06 → TRX-03 → TRX-05 → TRX-10 (needs TRX-09: TRX-04 → TRX-07, ARCH-13, CAP-02 → CAP-07) → TRX-11 → UI-10. Any slip in TRX-10 delays UI-10 directly. CAP-09 is the main merge point (7 inputs), so its inputs (CAP-05, CAP-06, CAP-07, UI-09, STO-01) should get priority staffing in W3/W4.
-
 ## Tasks needing human secrets or credentials (🔑)
 
 | Task | What a human must provide |
@@ -189,12 +123,3 @@ A parallel near-critical chain runs through transcription: ARCH-06 → TRX-03 �
 | PKG-06 (future) **Test:** Unit: updater off without the flag; guard refuses in recording/paused (machine fixture). | None: the workflow's GITHUB_TOKEN publishes the release. A public repository only when auto-update is switched on. |
 | PKG-08 **Test:** Uses TEST-03 fixtures against installed builds. | Two published releases N-1 and N (unsigned, no secret needed), downloaded by a collaborator with access to the private repository |
 
-## Open questions for the user
-
-1. **Animation:** CSS-only (smaller, matches the exact CSS in DESIGN_SPEC) or CSS + `@vueuse/motion` for the springs? This plan assumes both, with motion used only for springs.
-2. **Dependency bot:** Dependabot (doc 01) or Renovate (doc 04)? This plan chose Dependabot.
-3. **Resolved 2026-12-04: no signing.** **Windows signing:** Azure Trusted Signing or a purchased OV/EV certificate? Who holds the Apple Developer account?
-4. **Update hosting:** GitHub Releases or another server for electron-updater feeds?
-5. **CUDA pack:** ship it as an optional download (03 recommends this), or skip it in v1?
-6. **Resolved 2026-12-04: no Figma.** **Figma timing:** must DES-01 finish before UI-03/UI-12 start, or can components be built from DESIGN_SPEC tokens in parallel, with Figma used only for the final parity check (current plan)?
-7. **Snyk:** is a Snyk account acceptable, or should the audit rely on npm audit + GHSA only?
