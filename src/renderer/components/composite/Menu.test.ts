@@ -34,6 +34,8 @@ interface MenuOptions {
   side?: 'bottom' | 'top'
   align?: 'start' | 'end'
   locale?: 'en' | 'pt-BR'
+  /** Runs the real <Transition>, which @vue/test-utils stubs by default. */
+  animate?: boolean
 }
 
 function mountMenu(options: MenuOptions = {}) {
@@ -42,6 +44,7 @@ function mountMenu(options: MenuOptions = {}) {
   const app = mountWithApp(Menu, {
     attachTo: document.body,
     locale: options.locale,
+    ...(options.animate === true ? { global: { stubs: { transition: false } } } : {}),
     props: {
       items: options.items ?? ITEMS,
       label: 'Recording options',
@@ -893,6 +896,46 @@ describe('Menu: where it goes', () => {
     expect(element.style.maxHeight).toBe('40px')
   })
 
+  it('is placed by its size on the page, not by its box in the first frame of its scale', async () => {
+    // The menu comes in at scale(0.9): its box on screen is 162x108.9 in that frame, and the
+    // computed width and height are the 180x121 it ends at. Placed by the box, it would end 18px
+    // past the end of its button and 12.1px into the button it opens over.
+    layout = stubLayout({
+      viewport: { width: 360, height: 400 },
+      rects: (element) => {
+        if (element.classList.contains('kr-menu-anchor'))
+          return { left: 200, top: 340, width: 28, height: 28 }
+        if (element.classList.contains('kr-menu'))
+          return { left: 0, top: 0, width: 162, height: 108.9 }
+        return undefined
+      },
+    })
+    const realComputedStyle = window.getComputedStyle.bind(window)
+    const computed = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockImplementation((element: Element, pseudo?: string | null) => {
+        const style = realComputedStyle(element, pseudo)
+        if (!element.classList.contains('kr-menu')) return style
+        return new Proxy(style, {
+          get(target, property) {
+            if (property === 'width') return '180px'
+            if (property === 'height') return '121px'
+            const value: unknown = Reflect.get(target, property, target)
+            return typeof value === 'function' ? (value as () => unknown).bind(target) : value
+          },
+        })
+      })
+    const { wrapper } = mountMenu({ align: 'end' })
+
+    await open(wrapper)
+    computed.mockRestore()
+
+    const element = menu(wrapper).element as HTMLElement
+    expect(element.dataset.side).toBe('top')
+    expect(element.style.left).toBe(`${200 + 28 - 180}px`)
+    expect(element.style.top).toBe(`${340 - 4 - 121}px`)
+  })
+
   it('is placed again when the window is resized', async () => {
     const { wrapper } = placed()
     await open(wrapper)
@@ -925,6 +968,37 @@ describe('Menu: where it goes', () => {
 
     document.body.dispatchEvent(new Event('scroll'))
     expect(element.style.left).toBe('56px')
+  })
+})
+
+describe('Menu: going back into its button', () => {
+  it('is closed at once: out of the accessibility tree and inert while it fades', async () => {
+    const { wrapper } = mountMenu({ animate: true })
+    await open(wrapper)
+    const element = menu(wrapper).element as HTMLElement
+    expect(element.hasAttribute('aria-hidden')).toBe(false)
+    expect(element.hasAttribute('inert')).toBe(false)
+
+    await menu(wrapper).trigger('keydown', { key: 'Escape' })
+
+    // Still in the page, on its way back (duration.instant), but no longer a menu to anyone.
+    expect(element.isConnected).toBe(true)
+    expect(element.getAttribute('aria-hidden')).toBe('true')
+    expect(element.hasAttribute('inert')).toBe(true)
+    expect(trigger(wrapper).attributes('aria-expanded')).toBe('false')
+  })
+
+  it('opens again as a menu, not as the one that was leaving', async () => {
+    const { wrapper } = mountMenu({ animate: true })
+    await open(wrapper)
+    await menu(wrapper).trigger('keydown', { key: 'Escape' })
+
+    await open(wrapper)
+
+    const element = menu(wrapper).element as HTMLElement
+    expect(wrapper.findAll('[role="menu"]:not([aria-hidden="true"])')).toHaveLength(1)
+    expect(element.hasAttribute('aria-hidden')).toBe(false)
+    expect(element.hasAttribute('inert')).toBe(false)
   })
 })
 

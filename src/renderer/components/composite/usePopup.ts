@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
-import { placePopup, type PopupAlign, type PopupSide } from './placement.ts'
+import { placePopup, type PopupAlign, type PopupSide, type Size } from './placement.ts'
 
 /**
  * What Menu and Select share (UI-12): a pop-up that is open or not, and what that takes from the
@@ -41,6 +41,26 @@ export interface UsePopup {
   reposition: () => void
 }
 
+/**
+ * The size of the pop-up on the page, its transform left out. A Menu comes in scaled from 0.9
+ * (Menu.vue, DESIGN_SPEC 2.8), and it is placed in that first frame: by its box on screen it would
+ * be placed 10% too small, and once the scale reached 1 it would end 10% of its size past the edge
+ * it lines up with (the end of its button, or the button it opens over). The computed width and
+ * height are the size of the layout, fractions kept, and both pop-ups are `box-sizing: border-box`
+ * (Menu.vue), so they hold the padding as the box does. Where nothing is laid out (jsdom) they are
+ * not numbers, and the box on screen stands in.
+ */
+function layoutSize(popup: HTMLElement): Size {
+  const box = popup.getBoundingClientRect()
+  const style = getComputedStyle(popup)
+  const width = Number.parseFloat(style.width)
+  const height = Number.parseFloat(style.height)
+  return {
+    width: Number.isFinite(width) ? width : box.width,
+    height: Number.isFinite(height) ? height : box.height,
+  }
+}
+
 export function usePopup(options: UsePopupOptions): UsePopup {
   function reposition(): void {
     const anchor = options.anchor.value
@@ -55,11 +75,11 @@ export function usePopup(options: UsePopupOptions): UsePopup {
     popup.style.maxHeight = ''
     popup.style.left = '0px'
     popup.style.top = '0px'
-    const box = popup.getBoundingClientRect()
+    const size = layoutSize(popup)
     const root = document.documentElement
     const placement = placePopup({
       anchor: anchorBox,
-      popup: { width: box.width, height: box.height },
+      popup: size,
       viewport: { width: root.clientWidth, height: root.clientHeight },
       side: options.side?.value,
       align: options.align?.value,
@@ -68,7 +88,8 @@ export function usePopup(options: UsePopupOptions): UsePopup {
     popup.style.top = `${String(placement.top)}px`
     // Only a pop-up that is taller than its room is capped (and then scrolls). One that fits keeps
     // the cap of its own stylesheet, if it has one.
-    if (box.height > placement.maxHeight) popup.style.maxHeight = `${String(placement.maxHeight)}px`
+    if (size.height > placement.maxHeight)
+      popup.style.maxHeight = `${String(placement.maxHeight)}px`
     popup.scrollTop = scrolled
     popup.dataset.side = placement.side
     popup.dataset.align = placement.align

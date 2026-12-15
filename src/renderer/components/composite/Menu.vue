@@ -37,7 +37,8 @@
   Motion (DESIGN_SPEC 2.8, 3.6, 2026-12-14). The menu comes out of its button and goes back into it:
   scale and opacity about the centre of the button (`--kr-menu-origin`, written once it is placed,
   wherever that is: under the button, over it, or where the pill puts it), over duration.fast with
-  easing.out, and back in duration.instant with easing.in. Reduced motion: a fade, no scale.
+  easing.out, and back in duration.instant with easing.in. Reduced motion: a fade, no scale. A menu
+  on its way back is closed already: inert, and out of the accessibility tree.
 
   The menu is a `popover` in the top layer, placed by usePopup.ts. It cannot leave its window: the
   recording pill is 48px tall, so a menu from the pill needs a window that is taller while it is open.
@@ -92,6 +93,17 @@ function aimAtTrigger(menu: HTMLElement): void {
   const x = Math.round(button.left + button.width / 2 - menu.offsetLeft)
   const y = Math.round(button.top + button.height / 2 - menu.offsetTop)
   menu.style.setProperty('--kr-menu-origin', `${String(x)}px ${String(y)}px`)
+}
+
+/**
+ * A menu that closes is closed at once, though it stays on screen while it goes back into its button
+ * (duration.instant): out of the accessibility tree, so that the menu another button opens meanwhile
+ * is the one menu there, and inert, so that a press on what is fading chooses nothing.
+ */
+function retire(menu: Element): void {
+  if (!(menu instanceof HTMLElement)) return
+  menu.setAttribute('inert', '')
+  menu.setAttribute('aria-hidden', 'true')
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -347,7 +359,7 @@ function onMenuLeave(): void {
 <template>
   <span ref="anchor" class="kr-menu-anchor">
     <slot name="trigger" :attrs="triggerAttrs" :open="open" />
-    <Transition name="kr-menu-pop">
+    <Transition name="kr-menu-pop" @before-leave="retire">
       <div
         v-if="open"
         :id="menuId"
