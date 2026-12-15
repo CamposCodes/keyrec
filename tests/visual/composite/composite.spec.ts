@@ -270,6 +270,56 @@ async function emulate(page: Page, media: Parameters<Page['emulateMedia']>[0]): 
   await nextFrames(page, 3)
 }
 
+interface MenuTransition {
+  /** In while the menu opens, out while it goes back into its button. */
+  readonly phase: 'in' | 'out'
+  readonly property: string
+  /** The value the property starts from. */
+  readonly from: string
+  readonly duration: number
+  readonly easing: string
+}
+
+/** From here on, the page records every CSS transition that starts on a Menu (Menu.vue). */
+async function recordMenuTransitions(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const record: MenuTransition[] = []
+    ;(window as unknown as { __menuTransitions: MenuTransition[] }).__menuTransitions = record
+    document.addEventListener('transitionrun', (event) => {
+      const menu = event.target
+      if (!(menu instanceof HTMLElement) || !menu.matches('.kr-menu--pop')) return
+      const transition = menu
+        .getAnimations()
+        .find(
+          (animation): animation is CSSTransition =>
+            animation instanceof CSSTransition &&
+            animation.transitionProperty === event.propertyName,
+        )
+      const effect = transition?.effect
+      if (!(effect instanceof KeyframeEffect)) return
+      const timing = effect.getComputedTiming()
+      record.push({
+        phase: menu.classList.contains('kr-menu-pop-leave-active') ? 'out' : 'in',
+        property: event.propertyName,
+        from: String(effect.getKeyframes()[0]?.[event.propertyName] ?? ''),
+        duration: Number(timing.duration),
+        easing: String(timing.easing),
+      })
+    })
+  })
+}
+
+/** The transitions recorded so far, by phase and then by property. */
+const menuTransitions = async (page: Page): Promise<MenuTransition[]> =>
+  (
+    await page.evaluate(
+      () => (window as unknown as { __menuTransitions: MenuTransition[] }).__menuTransitions,
+    )
+  ).toSorted(
+    (first, second) =>
+      first.phase.localeCompare(second.phase) || first.property.localeCompare(second.property),
+  )
+
 const violations = (page: Page): Promise<string[]> =>
   page.evaluate(() => (window as unknown as { __violations: string[] }).__violations)
 
@@ -301,6 +351,15 @@ function luminance([red = 0, green = 0, blue = 0]: readonly number[]): number {
     return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
   }
   return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+}
+
+/** A translucent colour laid over an opaque one, as the eye sees it: rgb() of the two mixed by alpha. */
+function over(top: string, bottom: string): string {
+  const [red = 0, green = 0, blue = 0, alpha = 1] = channels(top)
+  const base = channels(bottom)
+  const mix = (channel: number, index: number): number =>
+    channel * alpha + (base[index] ?? 0) * (1 - alpha)
+  return `rgb(${[red, green, blue].map(mix).join(', ')})`
 }
 
 function contrast(first: string, second: string): number {
@@ -1787,31 +1846,62 @@ test.describe('accessibility modes', () => {
     await gallery.open()
   })
 
-  test('opens a menu with a 120ms linear fade and no slide under reduced motion', async ({
+  // A Menu comes out of its button and goes back into it (DESIGN_SPEC 2.8, 3.6, 2026-12-14): scale
+  // 0.9 and opacity over duration.fast with easing.out, back over duration.instant with easing.in.
+  // It is a Vue <Transition>, so these are CSS transitions that start a frame or two after the menu
+  // is inserted or closed: the page records them as they start (`transitionrun`).
+  test('opens a menu with a 120ms linear fade and no scale under reduced motion, and closes it so', async ({
     gallery,
   }) => {
     const { page } = gallery
     await emulate(page, { reducedMotion: 'reduce' })
-    const { menu } = await openMenu(page, 'light')
+    await recordMenuTransitions(page)
 
-    const timing = await menu.evaluate((element) => {
-      const animation = element.getAnimations()[0]
-      return {
-        duration: animation?.effect?.getComputedTiming().duration,
-        easing: getComputedStyle(element).animationTimingFunction,
-      }
-    })
-    expect(timing.duration).toBe(120)
-    expect(timing.easing).toBe('linear')
+    const { menu } = await openMenu(page, 'light')
+    await expect
+      .poll(() => menuTransitions(page))
+      .toEqual([{ phase: 'in', property: 'opacity', from: '0', duration: 120, easing: 'linear' }])
+    await settle(menu)
+    await page.keyboard.press('Escape')
+    await expect
+      .poll(() => menuTransitions(page))
+      .toEqual([
+        { phase: 'in', property: 'opacity', from: '0', duration: 120, easing: 'linear' },
+        { phase: 'out', property: 'opacity', from: '1', duration: 120, easing: 'linear' },
+      ])
   })
 
-  test('opens a menu with the 220ms slide when motion is allowed', async ({ gallery }) => {
-    const { menu } = await openMenu(gallery.page, 'light')
+  test('opens a menu out of its button, scale 0.9 and a fade over duration.fast, and closes it over duration.instant, when motion is allowed', async ({
+    gallery,
+  }) => {
+    const { page } = gallery
+    await emulate(page, { reducedMotion: 'no-preference' })
+    await recordMenuTransitions(page)
+    const easingOut = 'cubic-bezier(0.22, 1, 0.36, 1)'
+    const easingIn = 'cubic-bezier(0.55, 0, 1, 0.45)'
 
-    const duration = await menu.evaluate(
-      (element) => element.getAnimations()[0]?.effect?.getComputedTiming().duration,
-    )
-    expect(duration).toBe(220)
+    const { menu } = await openMenu(page, 'light')
+    await expect
+      .poll(() => menuTransitions(page))
+      .toEqual([
+        { phase: 'in', property: 'opacity', from: '0', duration: 140, easing: easingOut },
+        {
+          phase: 'in',
+          property: 'transform',
+          from: 'scale(0.9)',
+          duration: 140,
+          easing: easingOut,
+        },
+      ])
+    // Closed once it is in: a menu closed on its way in turns back from where it got to.
+    await settle(menu)
+    await page.keyboard.press('Escape')
+    await expect
+      .poll(async () => (await menuTransitions(page)).filter((entry) => entry.phase === 'out'))
+      .toEqual([
+        { phase: 'out', property: 'opacity', from: '1', duration: 80, easing: easingIn },
+        { phase: 'out', property: 'transform', from: 'none', duration: 80, easing: easingIn },
+      ])
   })
 
   test('has no transition on the field of a select under reduced motion', async ({ gallery }) => {
@@ -1991,7 +2081,10 @@ test.describe('accessibility scan of the composite gallery', () => {
     }
   })
 
-  test('holds 4.5:1 for white on the fill of a highlighted entry, in both themes', async ({
+  // The highlighted entry of a Menu is the grey of a hovered row in the text colour (DESIGN_SPEC
+  // 3.6, 2026-12-14, the ⋯ menu); the white on the blue of v1.6.3 stays with the active option of a
+  // Select. Both must read at AA. The grey is translucent: it is measured over the menu it lies on.
+  test('holds 4.5:1 for the text on the grey of a lit menu entry, and for white on the blue of a lit option, in both themes', async ({
     gallery,
   }) => {
     const { page } = gallery
@@ -2000,15 +2093,30 @@ test.describe('accessibility scan of the composite gallery', () => {
       const { menu } = await openMenu(page, theme)
       await page.keyboard.press('ArrowDown')
       const lit = menu.getByRole('menuitem').first()
-      ratios[theme] = contrast(await css(lit, 'color'), await css(lit, 'background-color'))
+      await expect(lit).toBeFocused()
+      const fill = over(await css(lit, 'background-color'), await css(menu, 'background-color'))
+      ratios[`menu-${theme}`] = contrast(await css(lit, 'color'), fill)
       await page.keyboard.press('Escape')
+      await expect(menu).toHaveCount(0)
+
+      await fieldOf(page, 'select', theme).click()
+      const option = page.getByRole('listbox', { name: 'Language' }).getByRole('option', {
+        selected: true,
+      })
+      ratios[`select-${theme}`] = contrast(
+        await css(option, 'color'),
+        await css(option, 'background-color'),
+      )
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('listbox', { name: 'Language' })).toHaveCount(0)
     }
     test.info().annotations.push({ type: 'contrast', description: JSON.stringify(ratios) })
 
-    // White on plain `focus` was 4.499:1 in light and 3.2:1 in dark: the fill takes 28% of the dark
-    // ink (DESIGN_SPEC 3.6, v1.6.3), which clears AA in both.
-    expect(ratios.light).toBeGreaterThanOrEqual(4.5)
-    expect(ratios.dark).toBeGreaterThanOrEqual(4.5)
+    // White on plain `focus` was 4.499:1 in light and 3.2:1 in dark: the fill of an option takes 28%
+    // of the dark ink (DESIGN_SPEC 3.6, v1.6.3), which clears AA in both.
+    for (const [where, ratio] of Object.entries(ratios)) {
+      expect(ratio, where).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
   test('has an action link in a toast that reads at 4.5:1 or more in both themes', async ({
