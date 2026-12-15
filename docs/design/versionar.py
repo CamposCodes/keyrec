@@ -164,7 +164,7 @@ def main(argv):
         f'- Snapshot congelado desta versão: `docs/design/versoes/v{n}/`.\n'
         f'- Design system offline: `docs/design/versoes/v{n}/site/index.html` (abrir no navegador).\n'
         f'- Telas em PNG: `docs/design/versoes/v{n}/telas/`.\n'
-        '- Cópias externas (podem estar atrás desta versão): artefato do design system e Figma; os links ficam em `CLAUDE.md`.\n\n'
+        '- Sem versão externa: `docs/design/` local é a fonte única (sem artefato nem Figma).\n\n'
         'Histórico: `CHANGELOG.md`.\n', encoding='utf-8', newline='\n')
     print('  CHANGELOG.md e ATUAL.md atualizados')
 

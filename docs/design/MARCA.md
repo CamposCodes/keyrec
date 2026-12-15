@@ -1,6 +1,6 @@
 # KEYREC: decisões de marca
 
-Fechadas em 2026-11-30. Este arquivo é a fonte de verdade da identidade visual. Figma, artefatos e o protótipo HTML são cópias geradas a partir de `docs/design/`, e nenhuma delas pode ser a única fonte nem depender de uma conta.
+Fechadas em 2026-11-30. Este arquivo é a fonte de verdade da identidade visual. O protótipo HTML e os snapshots em `versoes/` são gerados a partir de `docs/design/`; não há cópia externa (artefato ou Figma) a manter.
 
 ## 1. Símbolo e LED
 
@@ -75,8 +75,8 @@ Fonte: `motion/abertura/abertura-idle.html` (valores exatos e funções da cena)
 ## 7. Fonte de verdade e cópias
 
 - Fonte: `docs/design/` (este arquivo, `DESIGN_SPEC.md`, `tokens.json`, `keycaps/`, `icones/`, `design-system/`).
-- Cópias: o artefato do design system (publicado nesta conta; o link antigo `SDPRBkfdYomHnxsKMaM8iD` ficou congelado na versão 17), o Figma (via plugin `figma-plugin/`) e `prototype/index.html`.
-- Toda mudança entra primeiro aqui; as cópias são regeneradas depois.
+- Gerados daqui: `prototype/index.html` e os snapshots em `versoes/vN/`. Sem versão externa: o artefato do claude.ai e o Figma deixaram de ser cópias (2026-12-15).
+- Toda mudança entra primeiro aqui; os gerados são refeitos depois.
 
 ## 8. Decisões definidas (2026-12-05)
 

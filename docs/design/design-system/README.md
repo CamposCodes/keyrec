@@ -2,7 +2,7 @@
 
 Esta pasta é a fonte de verdade do design system, e a versão vigente é a indicada em `../versoes/ATUAL.md`. As regras de marca ficam em `../MARCA.md` e a spec em `../DESIGN_SPEC.md` (v1.6.7).
 
-Cópia publicada (tipo "Design System", privada): https://claude.ai/artifact/RyqHsvZcas95KTSAwAyWyy. Ela pode estar atrás da fonte local; hoje está na v18, antes dos ajustes da revisão das telas. O artefato antigo `SDPRBkfdYomHnxsKMaM8iD` não é mais usado.
+A fonte única é `docs/design/` local, sem versão externa: não há artefato, Figma nem outra cópia a manter (decisão de 2026-12-15).
 
 ## O que há aqui
 
@@ -24,7 +24,3 @@ Cópia publicada (tipo "Design System", privada): https://claude.ai/artifact/Ryq
 1. Edite a fonte (`screens.py`, `bundle.css`, `MARCA.md`, `DESIGN_SPEC.md`). Ícones do app e da bandeja: edite `../icones/icones.py`, rode-o e depois `build/icons/generate-icons.cjs` e `build/tray/generate-tray-icons.cjs` com o Electron do projeto (os cartões e `assets/Logos/` leem esses arquivos).
 2. Rode `python jornada.py`, `python build.py`, `python marca.py`, `python logos.py` e `python telas.py`, sem `-I`, de dentro de `gerador-fluxos/`.
 3. Tire o snapshot: `python ../versionar.py <N> "<nota>"`.
-4. Republique a cópia com a ferramenta Artifact:
-   - `url` = o link acima e `root` = esta pasta;
-   - envie só os arquivos `project/...` alterados, e o índice `project/design-system.json` por último;
-   - as imagens são uploads separados, referenciados por id no índice.

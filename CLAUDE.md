@@ -8,7 +8,7 @@
   1. Editar a fonte local.
   2. Regenerar as telas (`design-system/gerador-fluxos/jornada.py` e `build.py`). Se mudar ícone do app ou da bandeja: `python docs/design/icones/icones.py` e depois `build/icons/generate-icons.cjs` e `build/tray/generate-tray-icons.cjs` com o Electron do projeto.
   3. Tirar um snapshot com `python docs/design/versionar.py <N> "<nota>"`.
-- Cópia externa, que pode estar atrás da versão local: artefato do design system (cópia da v18), https://claude.ai/artifact/RyqHsvZcas95KTSAwAyWyy. O link antigo `https://claude.ai/artifact/SDPRBkfdYomHnxsKMaM8iD` ficou congelado na v17 e não é mais acessível.
+- A fonte única é `docs/design/` local, sem versão externa: não há artefato, Figma nem outra cópia a manter (decisão de 2026-12-15).
 - Leia o README de `docs/design/design-system/` antes de mexer no design system.
 - Fontes: Sora na interface e nas legendas das teclas; DM Mono nos números.
 

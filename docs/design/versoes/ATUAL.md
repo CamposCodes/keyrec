@@ -6,6 +6,6 @@ Data: 2026-12-15. Spec v1.6.15: tema claro legível em monitor simples, com text
 - Snapshot congelado desta versão: `docs/design/versoes/v41/`.
 - Design system offline: `docs/design/versoes/v41/site/index.html` (abrir no navegador).
 - Telas em PNG: `docs/design/versoes/v41/telas/`.
-- Cópias externas (podem estar atrás desta versão): artefato do design system e Figma; os links ficam em `CLAUDE.md`.
+- Sem versão externa: `docs/design/` local é a fonte única (sem artefato nem Figma).
 
 Histórico: `CHANGELOG.md`.
