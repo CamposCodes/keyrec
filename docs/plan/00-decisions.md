@@ -4,7 +4,7 @@
 - Plataformas: Windows + macOS + Linux
 - Transcrição: local (whisper.cpp)
 - Framework de UI: **Vue 3** (substitui Svelte em 01 e React em 04; XState continua via @xstate/vue, Motion → @vueuse/motion ou CSS)
-- Design: Figma via MCP oficial (https://mcp.figma.com/mcp)
+- Design: ~~Figma via MCP~~ substituído em 2026-12-04: só `docs/design/` local
 
 ## Pendências antes da execução
 - 01/02/04: versões não verificadas online; ARCH-01/PKG-01 devem fixar e auditar (npm audit + GHSA) antes de qualquer código.
@@ -13,7 +13,7 @@
 
 ## Decisões de 2026-11-27 (backlog)
 - Auditoria: npm audit + GitHub Advisories (sem Snyk)
-- UI construída em paralelo ao Figma (DES-01 só para checagem visual final)
+- ~~UI em paralelo ao Figma~~ substituído em 2026-12-04: sem Figma
 - CUDA: fora da v1 (Vulkan/Metal apenas)
 - Updates: GitHub Releases
 - Defaults assumidos: CSS + @vueuse/motion para springs; Dependabot
@@ -40,7 +40,7 @@
 - Atualizador (PKG-06), se um dia for ligado: electron-updater sem download nem instalação automáticos da biblioteca; canal stable/beta pela setting `updates.channel` (beta lê pre-releases); sem downgrade; nunca instala durante uma sessão de gravação. Windows e Linux atualizariam pelo app (integridade pelo SHA-512 do latest*.yml); macOS só avisaria, porque o Squirrel.Mac exige app assinado.
 - Assinatura Ed25519 do latest-linux.yml/AppImage: adiada. O SHA256SUMS segue assinado com GPG quando a chave existir (opcional, sem secret obrigatório).
 - PKG-08: o critério "signed update succeeds; unsigned fails" sai. Vale instalar N por cima de N-1 manualmente, com builds não assinadas (docs/qa/update-n-1.md).
-- Repositório CamposCodes/keyrec continua PRIVADO. Atualização é MANUAL: os colaboradores baixam o instalador na página da Release e instalam por cima. O auto-update fica implementado, mas dormente: o módulo só liga o electron-updater com a flag de build MAIN_VITE_KEYREC_AUTO_UPDATE=1, que nenhuma build usa; o app não tem token e não consulta o GitHub. Ligar o auto-update é tarefa futura, quando o produto sair para mais pessoas e o repositório puder ser público. Sem Ed25519 e sem assinatura.
+- (Substituído em 2026-12-15: o repositório agora é PÚBLICO; a atualização segue manual.) Repositório CamposCodes/keyrec continua PRIVADO. Atualização é MANUAL: os colaboradores baixam o instalador na página da Release e instalam por cima. O auto-update fica implementado, mas dormente: o módulo só liga o electron-updater com a flag de build MAIN_VITE_KEYREC_AUTO_UPDATE=1, que nenhuma build usa; o app não tem token e não consulta o GitHub. Ligar o auto-update é tarefa futura, quando o produto sair para mais pessoas e o repositório puder ser público. Sem Ed25519 e sem assinatura.
 
 ## Decisões de 2026-12-04 (escopo do produto)
 - v1 sai só para Windows. macOS e Linux ficam para a segunda fase; QA manual em Mac e Linux fica fora da v1.
@@ -51,3 +51,7 @@
 - FFmpeg só LGPL-3.0+: nunca `--enable-gpl` nem `--enable-nonfree`. Substitui o "ASSUMED" de 2026-11-28.
 - Binários do whisper: só o usuário dispara o workflow `whisper-build` e só o usuário commita `resources/whisper/binaries.json`. Agentes nunca geram nem editam esse arquivo.
 - Design vive só em `docs/design/`. Sem Figma: DES-01 e a paridade com frames do Figma saem do escopo. A paridade visual usa o protótipo local.
+
+## Decisões de 2026-12-15
+- Repositório `CamposCodes/keyrec` agora é público. Atualização segue manual; auto-update continua futuro.
+- Fonte única do design: `docs/design/` local, sem artefato externo. Jornada 04 e Jornada 19 aprovadas.
