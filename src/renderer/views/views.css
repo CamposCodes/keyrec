@@ -93,6 +93,12 @@
   -webkit-app-region: no-drag;
 }
 
+/* Back: its chevron sits 2 px from the word, as the Back of Settings, Library and About (.kr-back)
+   and the cards draw it; the other text buttons keep 4 px (point 7). */
+.kr-view__link.kr-view__back {
+  gap: var(--space-1);
+}
+
 .kr-view__link:hover:not(:disabled) {
   color: var(--text-primary);
 }

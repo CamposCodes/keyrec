@@ -181,7 +181,7 @@ onUnmounted(() => {
 <template>
   <section class="kr-view kr-sources">
     <header class="kr-view__hdr kr-sources__hdr">
-      <button type="button" class="kr-view__link" @click="send('back')">
+      <button type="button" class="kr-view__link kr-view__back" @click="send('back')">
         <Icon name="chevron-left" />{{ t('capture.sources.back') }}
       </button>
       <h1 class="kr-view__title">{{ t('capture.sources.title') }}</h1>
@@ -214,22 +214,15 @@ onUnmounted(() => {
   gap: var(--space-4);
 }
 
+/* The title follows Back, 12 px after it, as in Settings, Library and About and in the cards
+   (DESIGN_SPEC 4.2, point 7). It was centred on the pop-up, laid over Back. */
 .kr-view__hdr.kr-sources__hdr {
   justify-content: flex-start;
   gap: var(--space-5);
 }
 
-/* The title is centred on the pop-up, as in the prototype (.hdr__title), whatever width Back has. */
-.kr-view__hdr.kr-sources__hdr {
-  position: relative;
-}
-
 .kr-sources__hdr h1 {
-  position: absolute;
-  inset-inline: 0;
   margin: 0;
-  text-align: center;
-  pointer-events: none;
 }
 
 /* The footer sits 16 px under the channels, the section gap: the view's 8 px gap and 8 more
