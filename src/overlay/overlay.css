@@ -196,6 +196,7 @@ body {
   background: var(--region-surface);
   box-shadow:
     var(--shadow-popup),
+    inset 0 0 0 1px var(--border-window),
     inset 0 0.5px 0 var(--border-popup);
   outline: var(--outline-contrast);
   outline-offset: -1px;
@@ -221,14 +222,16 @@ body {
 
 /* A box that is too small to record: DONE waits, disabled, and the size says why by its colour. */
 .kr-region__chip--invalid {
-  color: var(--warning);
+  color: var(--ink-warning);
 }
 
-/* The 1 x 16 hairline of the pill's controls (DESIGN_SPEC 4.4). */
+/* The 1 x 16 hairline of the pill's controls (DESIGN_SPEC 4.4); in light, the 3:1 of a line between
+   controls (border-control, v1.6.15). */
 .kr-region__divider {
   inline-size: 1px;
   block-size: 16px;
   background: var(--border-hairline);
+  box-shadow: inset 0 0 0 100px var(--border-control);
 }
 
 /* The instruction, at the top centre: the same material, 32 tall, the keys as mini caps. */
@@ -247,6 +250,7 @@ body {
   background: var(--region-surface);
   box-shadow:
     var(--shadow-menu),
+    inset 0 0 0 1px var(--border-window),
     inset 0 0.5px 0 var(--border-popup);
   outline: var(--outline-contrast);
   outline-offset: -1px;

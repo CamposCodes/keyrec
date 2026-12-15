@@ -231,6 +231,18 @@ const label = computed(() =>
   gap: var(--space-2);
 }
 
+/* The mark keeps the look of the brand material (MARCA.md 5): no keycap-edge contour on its caps in
+   the light theme (DESIGN_SPEC 3.1, v1.6.15). The lit C's halo is wordmark-halo, half of the REC dot's
+   in light (point 13: the full halo was a pink blot on the light panel) and the same in dark. */
+.wordmark :deep(.keycap) {
+  --kc-edge-filter: var(--keycap-edge-filter-none);
+}
+
+.wordmark :deep(.wordmark__c) {
+  --kc-halo: var(--wordmark-halo);
+  --kc-halo-glow: var(--wordmark-halo-glow);
+}
+
 /* The compact form of the panel header (DESIGN_SPEC 3.9, v1.5): 20px caps, 3px gap, no tagline. */
 .wordmark--compact .wordmark__caps {
   gap: 3px;

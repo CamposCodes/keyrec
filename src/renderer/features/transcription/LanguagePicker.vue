@@ -255,6 +255,8 @@ function indexOf(row: Row): number {
   border: 0;
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
+  /* The 3:1 outline of a field in light (border-control, v1.6.15; none in dark). */
+  box-shadow: inset 0 0 0 1px var(--border-control);
   color: var(--text-primary);
   font: var(--type-body);
   white-space: nowrap;
@@ -264,7 +266,7 @@ function indexOf(row: Row): number {
   box-shadow: inset 0 0 0 1px var(--focus);
 }
 .kr-lang__field:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .kr-lang__field:disabled {
@@ -304,6 +306,7 @@ function indexOf(row: Row): number {
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-control);
 }
 /* The input drops its own outline and the field draws no ring (DESIGN_SPEC 6, point 14): a focus
    from the keyboard darkens the fill one step of surface.sunken; a click shows the caret only.

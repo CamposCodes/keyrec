@@ -405,7 +405,7 @@ function onLabelClick(index: number): void {
 }
 
 .knob__dial:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 8px;
 }
 
@@ -459,7 +459,7 @@ function onLabelClick(index: number): void {
 }
 
 .knob__label:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--focus-ring);
   border-radius: 4px;
 }
 
