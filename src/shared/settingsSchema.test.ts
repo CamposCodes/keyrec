@@ -59,8 +59,8 @@ const EXPECTED_DEFAULTS = {
   },
   storage: { outputDir: null, retentionDays: null, maxLibraryGB: null },
   window: { positions: {}, pillEdge: 'top' },
-  // The pill's controls (DESIGN_SPEC 4.4): compact until "Keep controls open" is checked.
-  pill: { controls: 'compact' },
+  // The pill's controls (DESIGN_SPEC 4.4, point 18): open until "Keep controls open" is unchecked.
+  pill: { controls: 'expanded' },
   updates: { channel: 'stable', autoDownload: true },
 }
 
@@ -486,12 +486,18 @@ describe('window pillEdge', () => {
 })
 
 describe('pill controls (DESIGN_SPEC 4.4, "Keep controls open")', () => {
-  it('is compact by default, or expanded, and nothing else', () => {
-    expect(DEFAULT_SETTINGS.pill.controls).toBe('compact')
+  it('is expanded by default (point 18), or compact, and nothing else', () => {
+    expect(DEFAULT_SETTINGS.pill.controls).toBe('expanded')
     expect(accepts('pill.controls', 'expanded')).toBe(true)
     expect(accepts('pill.controls', 'compact')).toBe(true)
     expect(accepts('pill.controls', 'open')).toBe(false)
     expect(accepts('pill.controls', true)).toBe(false)
+  })
+
+  it('keeps the choice of a file that collapsed the pill: only the default changed (point 18)', () => {
+    expect(settingsSchema.parse({ pill: { controls: 'compact' } }).pill.controls).toBe('compact')
+    expect(settingsSchema.parse({ pill: {} }).pill.controls).toBe('expanded')
+    expect(settingsSchema.parse({}).pill.controls).toBe('expanded')
   })
 
   it('is a choice the pop-up saves itself, unlike the window group', () => {

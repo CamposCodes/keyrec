@@ -40,8 +40,10 @@ body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:
 .menu{width:200px;box-sizing:border-box;padding:var(--space-2);border-radius:var(--radius-md);background:var(--surface-raised);box-shadow:var(--shadow-menu)}
 .mi{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);height:26px;padding:0 var(--space-4);border-radius:var(--radius-sm);color:var(--text-primary)}
 .mi kbd{font:400 12px/18px var(--font-mono);color:var(--text-secondary)}
-.mi:hover,.mi.hover{background:color-mix(in srgb,var(--focus),var(--text-on-light,#2A2A2A) 28%);color:#fff}
-.mi:hover kbd,.mi.hover kbd{color:#fff}
+/* highlight: the grey of a hovered list row (surface.sunken) in the text colour; the hint stays secondary (spec 3.6, 2026-12-14) */
+.mi:hover,.mi.hover{background:var(--surface-sunken);color:var(--text-primary)}
+/* the pill's ⋯ menu: no drop shadow, which the window's shape would cut; a hairline inside (spec 4.4, 2026-12-14) */
+.menu.pill-menu{box-shadow:inset 0 0 0 1px var(--border-hairline)}
 .mi.dis{color:var(--text-tertiary)}
 .sep{height:1px;margin:var(--space-2) 0;background:var(--border-hairline)}
 .toast{position:relative;width:280px;box-sizing:border-box;display:flex;gap:10px;align-items:flex-start;padding:var(--space-5) var(--space-5) var(--space-5) calc(var(--space-5) + 4px);border-radius:var(--radius-md);background:var(--surface-raised);box-shadow:var(--shadow-menu);overflow:hidden}
@@ -76,6 +78,8 @@ body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:
 .well>*{flex-shrink:0}
 .search{display:flex;align-items:center;gap:var(--space-3);height:28px;padding:0 var(--space-4);border-radius:var(--radius-sm);background:var(--surface-raised);color:var(--text-tertiary)}
 .search .ic{color:var(--text-secondary)}
+.search.kbd-focus{background-image:linear-gradient(var(--surface-sunken),var(--surface-sunken))}/* foco de busca (2026-12-14, ponto 14): sem anel nem borda azul; pelo teclado o fundo ganha mais um degrau de surface.sunken, pelo mouse só o cursor de texto (spec 6) */
+@media (forced-colors:active){.search:focus-within{outline:2px solid Highlight;outline-offset:2px}}
 .seg{display:grid;grid-template-columns:64px 1fr;gap:var(--space-5);padding:2px 4px;border-radius:var(--radius-xs);font:300 13px/20px var(--font-ui)}
 .seg time{font:400 12px/20px var(--font-mono);color:var(--text-tertiary)}
 .seg.active{background:rgba(47,107,255,.08)}
@@ -151,6 +155,8 @@ body{margin:0;background:var(--bg-canvas);color:var(--text-primary);font-family:
 .kc.amber,[data-theme="dark"] .kc.amber{--cap:var(--kc-amber);--ink:#231600}
 /* OK (2026-12-08): a state, not an action (a downloaded model). Same size as GET (kc sm). Dark ink #0B2205: 6.5:1 on
    the mean of the dish (#73B12F), 5.5:1 on the raw pixels; the halo clears the switch mount seen through the glass */
+/* model rows (spec 4.8, 2026-12-13): OK and GET are one width, so the column of caps lines up */
+.model .kc.sm{min-width:48px}
 .kc.greenglass,[data-theme="dark"] .kc.greenglass{--cap:var(--kc-greenglass);--ink:#0b2205;cursor:default;pointer-events:none}
 .kc.greenglass>span{text-shadow:0 0 2px #73b12f,0 0 4px #73b12f,0 0 5px #73b12f}
 [data-theme="dark"] .kc.greenglass{--glow:rgba(155,225,93,.4)}
@@ -177,6 +183,7 @@ button{font-family:var(--font-ui)}
 .kc.red .led{display:none}
 .wordmark .kc.red .led,.cv .kc.red .led{display:block}
 .kc.red.lit,.kc.red.lit:hover:not(:disabled),[data-theme="dark"] .kc.red.lit{filter:brightness(1.35) saturate(1.4) drop-shadow(0 0 calc(var(--h)*.24) #ff2818) drop-shadow(0 0 calc(var(--h)*.55) rgba(255,40,24,.65));animation:kr-breathe var(--duration-pulse) ease-in-out infinite}
+.wordmark .kc.red.lit{animation:none}/* o c do wordmark no Idle: aceso e parado depois da abertura, sem kr-breathe (2026-12-14, ponto 15); piscar é só a pílula gravando */
 @keyframes kr-breathe{50%{filter:brightness(1) saturate(1.1) drop-shadow(0 0 3px rgba(255,40,24,.7)) drop-shadow(0 0 7px rgba(255,40,24,.3))}}
 .pill .timer.paused{animation:kr-blink var(--duration-pulse) ease-in-out infinite}
 @keyframes kr-blink{50%{opacity:.35}}
@@ -276,6 +283,8 @@ button{font-family:var(--font-ui)}
    o ✕ do canto (iconbtn 28 px). Se tem controle, fica; se não tem, some em 4 s. Nenhuma cor nova. */
 .toast{width:var(--w,328px);display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:var(--space-4);align-items:start;padding:var(--space-5);overflow:visible}
 .toast>.ic{color:var(--text-secondary);margin-top:1px}
+/* a warning has no icon (point 20, 2026-12-14): its amber light says it; the text starts right after the light, at 28 */
+.toast.no-ic{grid-template-columns:minmax(0,1fr)}
 .toast .tx{min-width:0}
 .toast.has-x .tx>b{padding-right:24px}
 .toast.has-x .tx>p{padding-right:24px}
@@ -310,7 +319,13 @@ button{font-family:var(--font-ui)}
 @media (hover:hover) and (pointer:fine){.lk:hover{color:var(--text-primary)}}
 .well .lk{margin:0}
 .toast .hint{display:inline-flex;align-items:center;gap:6px;font:400 11px/14px var(--font-ui);color:var(--text-secondary)}
-.kc.mini{--h:20px;min-width:30px;padding:0 6px calc(var(--h)*.22);font-size:9px;font-weight:400;letter-spacing:.04em;cursor:default;pointer-events:none}
+.kc.mini{--h:24px;min-width:36px;padding:0 7px calc(var(--h)*.22);font-size:10px;font-weight:400;letter-spacing:.04em;cursor:default;pointer-events:none}
+/* Região (2026-12-14, ponto 10, spec 4.2): a barra da caixa e a dica são a pílula do app, no material do pop-up; o tamanho em DM Mono, um fio de 1x16, esc pequena (30) e o DONE de Fontes (act) */
+.rg-bar{display:flex;align-items:center;gap:var(--space-4);box-sizing:border-box;height:48px;padding:0 var(--space-6);border-radius:var(--radius-pill);background:color-mix(in srgb,var(--surface-popup-solid) 96%,transparent);box-shadow:var(--shadow-popup),inset 0 .5px 0 var(--border-popup);color:var(--text-primary);white-space:nowrap}
+.rg-bar>*{flex:none}.rg-bar .kc.sm{--h:30px}
+.rg-size{min-width:9ch;font:400 12px/18px var(--font-mono);font-variant-numeric:tabular-nums}
+.rg-rule{width:1px;height:16px;background:var(--border-hairline)}
+.rg-hint{display:flex;align-items:center;gap:var(--space-3);box-sizing:border-box;height:32px;padding:0 var(--space-5) 0 var(--space-6);border-radius:var(--radius-pill);background:color-mix(in srgb,var(--surface-popup-solid) 96%,transparent);box-shadow:var(--shadow-menu),inset 0 .5px 0 var(--border-popup);color:var(--text-secondary);font:400 11px/14px var(--font-ui);white-space:nowrap}
 /* segurar para apagar (Jornada 11): a face enche de baixo para cima em 600 ms, linear; soltar antes volta em 200 ms */
 .kc.hold .fill{position:absolute;z-index:0;inset:5% 8% 22% 8%;border-radius:calc(var(--h)*.18);pointer-events:none;
  background:color-mix(in srgb,var(--text-on-color) 34%,transparent);clip-path:inset(100% 0 0 0);transition:clip-path 200ms cubic-bezier(0.23,1,0.32,1)}

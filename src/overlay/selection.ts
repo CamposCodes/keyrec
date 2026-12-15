@@ -2,7 +2,7 @@ import type { Point, Rect, Size } from '../shared/capture/region'
 
 // The geometry of a selection on the overlay page (CAP-08): where a pointer lands on a box (a handle,
 // the inside, or the outside), what a drag of each kind does to the box, what the arrow keys do, and
-// where the size chip goes. Pure functions over DIP of the window, so the page's component is a thin
+// where the bar of the box (its size, cancel and done) goes. Pure functions over DIP of the window, so the page's component is a thin
 // layer over them and every rule is tested without a DOM. What a rectangle in DIP means in physical
 // pixels is src/shared/capture/region.ts, which main also uses.
 
@@ -244,24 +244,63 @@ export function nudge(rect: Rect, key: ArrowKey, modifiers: Modifiers, bounds: R
 }
 
 // ---------------------------------------------------------------------------------------------
-// The size chip
+// The bar of the box
 // ---------------------------------------------------------------------------------------------
 
-/** How much room the chip needs above the box, and how wide it can be, in DIP. */
-export const CHIP_ROOM = 30
-export const CHIP_WIDTH = 120
+// The bar (DESIGN_SPEC 4.2, point 10, 2026-12-14) is the pill of the app on the box: the size in
+// DM Mono, the esc cap and the DONE cap. It hangs under the bottom-right corner of the box, the way
+// the primary action of a footer sits at the right edge; with no room under the box it goes above
+// it (below the hint at the top of the window), and with no room there either, inside the box.
 
-export interface ChipPlacement {
-  /** Above the top-left corner of the box, or inside it when there is no room above. */
-  readonly vertical: 'above' | 'inside'
-  /** Starting at the left edge of the box, or ending at the right edge when there is no room to the right. */
-  readonly horizontal: 'start' | 'end'
+/** The height of the bar: the pill's 48. */
+export const BAR_HEIGHT = 48
+/** How wide the bar can be, in DIP: the widest size (9999 × 9999) and both caps, in either language. */
+export const BAR_WIDTH = 260
+/** Space between the box and the bar, and between the bar and the edge of the window. */
+export const BAR_GAP = 8
+/** The top of the window that the hint keeps: 16 above it, 32 for it, 16 under it. */
+export const HINT_ROOM = 64
+
+export interface BarPlacement {
+  /** Under the box, above it, or inside it at its bottom edge when there is no room outside. */
+  readonly vertical: 'below' | 'above' | 'inside'
+  /** Ending at the right edge of the box, or starting at its left edge when that would run off. */
+  readonly horizontal: 'end' | 'start'
 }
 
-/** Where the size chip goes, so that it is on screen whatever the box. */
-export function chipPlacement(rect: Rect, bounds: Rect): ChipPlacement {
+/** Where the bar goes, so that it is on screen whatever the box. */
+export function barPlacement(rect: Rect, bounds: Rect): BarPlacement {
+  const room = BAR_HEIGHT + 2 * BAR_GAP
+  const roomBelow = bounds.y + bounds.height - (rect.y + rect.height)
+  const roomAbove = rect.y - bounds.y - HINT_ROOM
+  const vertical = roomBelow >= room ? 'below' : roomAbove >= room ? 'above' : 'inside'
+  const horizontal = rect.x + rect.width - BAR_WIDTH >= bounds.x ? 'end' : 'start'
+  return { vertical, horizontal }
+}
+
+/** The corner of the box that the bar hangs from, and which way it is pulled from there. */
+export interface BarAnchor extends Point {
+  /** The bar is moved left by its own width (it ends at x). */
+  readonly fromEnd: boolean
+  /** The bar is moved up by its own height (it ends at y). */
+  readonly fromBottom: boolean
+}
+
+export function barAnchor(rect: Rect, placement: BarPlacement): BarAnchor {
+  const fromEnd = placement.horizontal === 'end'
+  const bottom = rect.y + rect.height
+  const y =
+    placement.vertical === 'below'
+      ? bottom + BAR_GAP
+      : placement.vertical === 'above'
+        ? rect.y - BAR_GAP
+        : bottom - BAR_GAP
+  // Inside the box the bar keeps BAR_GAP from its edges, as it does outside.
+  const inset = placement.vertical === 'inside' ? BAR_GAP : 0
   return {
-    vertical: rect.y - bounds.y >= CHIP_ROOM ? 'above' : 'inside',
-    horizontal: rect.x + CHIP_WIDTH <= bounds.x + bounds.width ? 'start' : 'end',
+    x: fromEnd ? rect.x + rect.width - inset : rect.x + inset,
+    y,
+    fromEnd,
+    fromBottom: placement.vertical !== 'below',
   }
 }

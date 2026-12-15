@@ -34,6 +34,7 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import type { Segment } from '../../../shared/transcription/types.ts'
 import { useFormat, useT } from '../../i18n'
 import Icon from './Icon.vue'
+import { useKeyboardFocus } from '../../composables/useKeyboardFocus'
 import { buildRuns, findMatches, uncertainRanges, type Run } from './transcriptSearch.ts'
 
 const props = withDefaults(
@@ -49,6 +50,12 @@ const activeId = defineModel<number | null>('activeId', { default: null })
 const emit = defineEmits<{ select: [segment: Segment] }>()
 
 const t = useT()
+// The search field marks a focus that came from the keyboard (DESIGN_SPEC 6, point 14).
+const {
+  keyboardFocus: searchKeyboardFocus,
+  onFocus: onSearchFocus,
+  onBlur: onSearchBlur,
+} = useKeyboardFocus()
 const format = useFormat()
 const uid = useId()
 const rowId = (id: number): string => `${uid}-segment-${String(id)}`
@@ -185,7 +192,11 @@ function onKeydown(event: KeyboardEvent): void {
 
 <template>
   <div class="kr-transcript">
-    <label v-if="searchable" class="kr-transcript__search">
+    <label
+      v-if="searchable"
+      class="kr-transcript__search"
+      :class="{ 'is-keyboard-focus': searchKeyboardFocus }"
+    >
       <Icon name="search" />
       <input
         v-model="query"
@@ -195,6 +206,8 @@ function onKeydown(event: KeyboardEvent): void {
         spellcheck="false"
         :placeholder="t('composite.transcript.search')"
         :aria-label="t('composite.transcript.search')"
+        @focus="onSearchFocus"
+        @blur="onSearchBlur"
       />
     </label>
     <div class="sr-only" role="status">{{ status }}</div>
@@ -282,9 +295,18 @@ function onKeydown(event: KeyboardEvent): void {
   cursor: text;
 }
 
-.kr-transcript__search:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+/* No ring on the field (DESIGN_SPEC 6, point 14): a focus from the keyboard lays one step of
+   surface.sunken over the raised fill; a click shows the caret only. Windows High Contrast keeps the
+   system's outline. */
+.kr-transcript__search.is-keyboard-focus {
+  background-image: linear-gradient(var(--surface-sunken), var(--surface-sunken));
+}
+
+@media (forced-colors: active) {
+  .kr-transcript__search:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 .kr-transcript__input {

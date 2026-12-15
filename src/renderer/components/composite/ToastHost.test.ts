@@ -167,14 +167,17 @@ describe('ToastHost', () => {
     const host = mountHost()
 
     show({ tone: 'warning', title: 'Low disk space', icon: 'hard-drive' })
+    // A warning with no subject has no icon (point 20): its amber light says it.
     show({ tone: 'warning', title: 'Hotkey in use' })
+    show({ tone: 'danger', title: 'Recording stopped' })
     await nextTick()
 
     expect(toasts.value[0]?.icon).toBe('hard-drive')
     expect(host.findAll('svg.kr-toast__icon').map((icon) => icon.attributes('data-icon'))).toEqual([
       'hard-drive',
-      'alert',
+      'circle-x',
     ])
+    expect(host.findAll('.kr-toast')[1]?.classes()).toContain('kr-toast--no-icon')
   })
 
   it('draws a decision as quiet text and one key, the key last, and runs the one pressed', async () => {

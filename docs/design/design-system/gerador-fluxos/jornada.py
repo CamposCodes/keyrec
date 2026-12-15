@@ -238,7 +238,7 @@ def j06_idle_avisos():
               'Aviso', items=[('D', 'RETRY (a tecla, azul)'), ('E', 'Record without mic (texto): grava só o áudio do sistema'), ('F', '✕ “Not now”: fecha sem gravar')])
     b += gap()
     b += step('', 'Áudio do sistema indisponível',
-              ['O pino fica desativado e o medidor mostra um corte: barras vazias com um traço diagonal, diferente de “desligado” (só apagado). O motivo ocupa o lugar do nome do dispositivo.'],
+              ['O pino fica desativado e o medidor mostra um corte: barras vazias com um traço diagonal, em text.secondary, e a palavra “Unavailable” no lugar do nome do dispositivo; o motivo vai para a dica do pino. Desligado leva o mesmo traço em cinza claro e mantém o nome (2026-12-14, ponto 8).'],
               idle(sys_on=False, sys_disabled=True, sys_dev='Needs macOS 13 or later'), '05 · Idle · SYS indisponível',
               alt='No Linux sem suporte: “Not available on this system”.')
     b += gap()
@@ -293,7 +293,7 @@ def j07_sources():
     b += gap()
     b += step('', 'Áudio do sistema indisponível',
               ['Igual ao Idle: o pino fica desativado e o medidor mostra o corte, barras vazias com um traço diagonal '
-               '(“Unavailable” para o leitor de tela), diferente de “desligado” (só apagado). O motivo ocupa o lugar do dispositivo, sem ▾.'],
+               '(“Unavailable” para o leitor de tela), e a palavra “Unavailable” no lugar do dispositivo, sem ▾; o motivo vai para a dica do pino. Desligado leva o traço em cinza claro (2026-12-14, ponto 8).'],
               sources({'asys': 'H'}, sys_on=False, sys_disabled=True, sys_dev='Needs macOS 13 or later'), '07 · Sources · SYS indisponível',
               items=[('H', 'pino desativado e medidor cortado')], alt='No Linux sem suporte: “Not available on this system”.')
     b += path('Linha da fonte no <b>05 Idle</b>.', '<b>05 Idle</b> (DONE ou Back). Com REGION, <b>08 Região</b>.')
@@ -304,12 +304,12 @@ def j07_sources():
 # ====================================================================== 08 região
 def j08_regiao():
     b = head(kicker(8), 'Região: recortar a área',
-             'Só aparece quando REGION está escolhido. A tela inteira escurece e você arrasta o retângulo; o tamanho aparece no canto.',
+             'Só aparece quando REGION está escolhido. A tela inteira escurece e você arrasta o retângulo; a barra sob a caixa mostra o tamanho.',
              [('Tamanho:', 'tela inteira'), ('Teclado:', '↵ confirma · esc cancela')])
     b += wide('', 'Arraste, ajuste e confirme',
-              ['As oito alças mudam o tamanho; arrastar por dentro move o retângulo. A barra de baixo confirma ou cancela.'],
+              ['As oito alças mudam o tamanho; arrastar por dentro move o retângulo. A barra sob a caixa, a pílula do app, mostra o tamanho em DM Mono e confirma (DONE) ou cancela (esc); a dica no topo lembra as teclas.'],
               region({'enter': 'A', 'esc': 'B', 'drag': 'C', 'move': 'D'}), '08 · Região · sobre a área de trabalho',
-              items=[('A', '↵ confirm'), ('B', 'esc cancel'), ('C', 'alça: muda o tamanho (as oito iguais)'), ('D', 'arrastar por dentro: move')],
+              items=[('A', 'DONE ou ↵: confirma'), ('B', 'esc: cancela'), ('C', 'alça: muda o tamanho (as oito iguais)'), ('D', 'arrastar por dentro: move')],
               alt='O fundo é uma área de trabalho de exemplo, não interface do KEYREC. No Wayland o portal do sistema escolhe a tela '
                   'e o recorte é feito sobre uma imagem parada; essa variante não está desenhada.')
     b += path('REGION em <b>07 Sources</b>.', '<b>07 Sources</b> com a região guardada.')
@@ -338,7 +338,7 @@ def j09_contagem():
 # ====================================================================== 10 gravando
 def j10_gravando():
     b = head(kicker(10), 'Gravando: a pílula',
-             'O pop-up vira uma pílula de 280×48. Não há ponto vermelho: a tecla ■ acesa é a luz de gravação e o botão de parar. '
+             'O pop-up vira a pílula, aberta (392×48) por padrão desde 2026-12-14 e lembrando a última escolha; encolhida tem 280×48. Não há ponto vermelho: a tecla ■ acesa é a luz de gravação e o botão de parar. '
              'Só essa luz pulsa. Controles principais nas pontas: II à esquerda e ■ à direita, onde o olho termina; o ⋯ logo depois do II, e a leitura (tempo, medidor e o mudo do microfone) no meio. Por padrão a pílula não aparece no vídeo.',
              [('Tamanho:', '280×48 · aberta 392×48'), ('Atalhos:', '⌘⇧R para · ⌘⇧P pausa · ⌘⇧M marca · ⌘⇧U mudo')])
     b += step('', 'Controles', ['Nas pontas, os controles: II (pausa) à esquerda e ■ (parar, a luz de gravação) à direita. No meio, o ⋯ e a leitura: tempo em DM Mono, um medidor de 8 barras que junta microfone e sistema e, 4 px depois dele, o mudo do microfone.'],
@@ -367,7 +367,7 @@ def j10_gravando():
               pill({'sys': 'J', 'marker': 'K', 'discard': 'L', 'collapse': 'M'}, expanded=True), '10 · Gravando · aberta 392×48',
               items=[('J', 'Mute system: alterna'), ('K', 'Add marker (⌘⇧M)'), ('L', 'Discard…: pede confirmação (11)'),
                      ('M', 'Collapse controls: volta a 280 e o foco vai ao ⋯')],
-              alt='A escolha fica salva (pill.controls) e a próxima gravação começa igual. Esc não recolhe.')
+              alt='É o padrão (2026-12-14, ponto 18). A escolha fica salva (pill.controls) e a próxima gravação começa igual. Esc não recolhe.')
     b += gap()
     b += step('', 'Aberta, microfone e sistema mudos', ['Os dois botões afundados; o medidor fica no estado mudo.'],
               pill(expanded=True, mic='muted', sys_='muted'), '10 · Gravando · aberta, tudo mudo')
@@ -531,9 +531,11 @@ def j17_settings():
              'o item Settings do menu do ícone fica desativado (02).',
              [('Tamanho:', '360×520, rola'), ('Some ao clicar fora:', 'não')])
     b += step('', 'Topo: modelo, idioma e atalhos', ['Modelos com a tecla verde OK já estão no computador; GET baixa e, ao terminar, vira OK no mesmo lugar. '
-               'OK é estado, não ação: não se aperta. O rádio azul marca o modelo escolhido.'],
-              settings({'row_base': 'A', 'get_small': 'B', 'language': 'C', 'k_start': 'D'}, medium='dl'), '17 · Settings · topo',
-              items=[('A', 'modelo escolhido'), ('B', 'GET: baixa'), ('C', 'idioma (lista em 18)'), ('D', 'clique para gravar outro atalho')])
+               'OK é estado, não ação: não se aperta. O rádio azul marca o modelo escolhido. Os atalhos começam recolhidos: '
+               'o rótulo HOTKEYS abre e fecha a seção, e ela se abre sozinha quando um atalho tem aviso.'],
+              settings({'row_base': 'A', 'get_small': 'B', 'language': 'C', 'hotkeys': 'D'}, medium='dl'), '17 · Settings · topo',
+              items=[('A', 'modelo escolhido'), ('B', 'GET: baixa'), ('C', 'idioma (lista em 18)'),
+                     ('D', 'HOTKEYS: abre os atalhos (lista em 18)')])
     b += states('Rolado até o fim')
     b += step('', 'Saída, geral, biblioteca e sobre', ['Pasta, formato e qualidade; pinos, idioma do app e os knobs; os atalhos para a biblioteca e o Sobre.'],
               settings({'change': 'E', 'countdown': 'F', 'library': 'G', 'about': 'H'}, view='bottom', medium='get'),
@@ -563,9 +565,11 @@ def j18_settings_ajustes():
     b += step('', 'Atalho em conflito', ['Quando outro app já usa a combinação, a linha ganha a legenda de aviso.'],
               settings(view=262, medium='get', warn_start='In use by another app. Pick another combo.'), '18 · Settings · conflito')
     b += gap()
-    b += step('', 'Formato de saída', ['MP4 ou WebM. A qualidade usa o mesmo tipo de lista: High, Medium ou Low.'],
-              settings({'fmp4': 'E'}, view=492, medium='get', overlay=format_menu(top=FORMAT_TOP)), '18 · Settings · formato',
-              items=[('E', 'MP4 (padrão da spec)')])
+    b += step('', 'Saída: pasta, formato e qualidade', ['A pasta fica num poço: o nome em destaque, a pasta de cima embaixo e CHANGE '
+               'dentro. Formato e qualidade são teclas, como as de modo de Fontes: a escolhida fica afundada com a luz verde, '
+               'e um clique troca (2026-12-14, ponto 12).'],
+              settings({'change': 'E', 'f_mp4': 'F', 'q_medium': 'G'}, view=492, medium='get'), '18 · Settings · saída',
+              items=[('E', 'CHANGE: abre o seletor de pastas'), ('F', 'MP4, o escolhido'), ('G', 'outra qualidade: um clique')])
     b += gap()
     b += step('', 'Downloads de modelo', ['Baixando, sem espaço e arquivo corrompido. O ✕ cancela e a linha volta a GET.'],
               settings({'cancel_small': 'F'}, small='dl', medium='getdis', large='get',

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import type { VueWrapper } from '@vue/test-utils'
 import { mountWithApp } from '../../../../tests/component/helpers/mountWithApp'
+import { normalizeValue, parseRules, stripComments } from '../../styles/cssTokens.testkit'
 import Wordmark from './Wordmark.vue'
+import wordmarkSfc from './Wordmark.vue?raw'
 import { OPENING_MS, openingPlayed, resetOpeningForTests } from './wordmarkOpening'
 
 // UI-03. DESIGN_SPEC 3.9: K E Y R E C as six sm keycaps, R blue-glass, C red-rec with its light, and
@@ -87,7 +89,7 @@ describe('Wordmark', () => {
 })
 
 // The opening of the Idle header (2026-12-09, wordmarkOpening.ts): once per launch, the C white,
-// then red at the bottom of its press, lit, and breathing with the recording light.
+// then red at the bottom of its press, lit, and then lit and still (point 15, 2026-12-14).
 describe('Wordmark opening', () => {
   beforeEach(() => {
     resetOpeningForTests()
@@ -109,7 +111,7 @@ describe('Wordmark opening', () => {
     return ms
   }
 
-  it('runs the C from white to red, lit, then breathing, at the times of the prototype', async () => {
+  it('runs the C from white to red, then lit, at the times of the prototype', async () => {
     const { wrapper } = mountWithApp(Wordmark, { props: { compact: true, opening: true } })
 
     expect(theC(wrapper)).toContain('keycap--neutral')
@@ -129,7 +131,7 @@ describe('Wordmark opening', () => {
     expect(theC(wrapper)).toContain('keycap--lit')
     expect(theC(wrapper)).toContain('wordmark__c--igniting')
 
-    now = await advanceTo(OPENING_MS.breathe, now)
+    now = await advanceTo(OPENING_MS.settled, now)
     expect(theC(wrapper)).toContain('keycap--lit')
     expect(theC(wrapper)).not.toContain('wordmark__c--igniting')
 
@@ -142,7 +144,7 @@ describe('Wordmark opening', () => {
     }
   })
 
-  it('plays once per launch: a later mount shows the C red, lit and breathing at once', async () => {
+  it('plays once per launch: a later mount shows the C red and lit at once', async () => {
     const first = mountWithApp(Wordmark, { props: { compact: true, opening: true } })
     vi.advanceTimersByTime(OPENING_MS.total)
     first.wrapper.unmount()
@@ -230,6 +232,55 @@ describe('Wordmark opening', () => {
     expect(theC(wrapper)).not.toContain('keycap--lit')
     expect(vi.getTimerCount()).toBe(0)
     expect(openingPlayed()).toBe(false)
+  })
+})
+
+// Point 15 (2026-12-14, Gabriel): after the opening the C stays lit and still. Keycap's `lit` breathes
+// (the recording light of the pill); the mark turns the breathing off on its C, in every state.
+// jsdom applies no CSS, so the rule is read from the stylesheet.
+describe('Wordmark light', () => {
+  const css = stripComments(
+    [...wordmarkSfc.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1] ?? '').join('\n'),
+  )
+
+  function declared(selector: string): Map<string, string> {
+    const merged = new Map<string, string>()
+    for (const rule of parseRules(css)) {
+      if (rule.media.length > 0) continue
+      if (rule.selectors.some((s) => normalizeValue(s) === normalizeValue(selector))) {
+        for (const [name, value] of rule.declarations) merged.set(name, value)
+      }
+    }
+    return merged
+  }
+
+  it('never breathes on the C: no animation on its cap, lit or not, outside any media query', () => {
+    expect(declared('.wordmark .wordmark__c :deep(.keycap__cap)').get('animation')).toBe('none')
+  })
+
+  it('still lights the C up over 120ms during the opening', () => {
+    expect(
+      normalizeValue(
+        declared('.wordmark .wordmark__c--igniting :deep(.keycap__cap)').get('transition') ?? '',
+      ),
+    ).toBe(normalizeValue('filter var(--duration-fade) linear'))
+  })
+
+  it('ends the opening lit, with no later change: nothing is scheduled after the light is up', async () => {
+    resetOpeningForTests()
+    vi.useFakeTimers()
+    try {
+      const { wrapper } = mountWithApp(Wordmark, { props: { compact: true, opening: true } })
+      vi.advanceTimersByTime(OPENING_MS.total)
+      await nextTick()
+      const c = wrapper.findAll('.keycap')[5]
+      expect(c?.classes()).toEqual(expect.arrayContaining(['keycap--red-rec', 'keycap--lit']))
+      expect(c?.classes()).not.toContain('wordmark__c--igniting')
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+      resetOpeningForTests()
+    }
   })
 })
 

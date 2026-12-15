@@ -5,6 +5,7 @@
   },
   "levelMeter": {
     "label": "Audio level",
-    "muted": "Muted"
+    "muted": "Muted",
+    "off": "Off"
   }
 }

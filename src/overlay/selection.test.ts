@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { Rect } from '../shared/capture/region'
 import {
   ARROW_KEYS,
+  BAR_GAP,
+  BAR_HEIGHT,
+  BAR_WIDTH,
+  barAnchor,
+  barPlacement,
   beginDrag,
-  chipPlacement,
-  CHIP_ROOM,
-  CHIP_WIDTH,
+  HINT_ROOM,
   clampInside,
   clampPoint,
   CLICK_SIZE,
@@ -24,7 +27,7 @@ import {
 } from './selection'
 
 // The geometry of a selection on the overlay page (CAP-08): where a pointer lands, what each drag does,
-// what the arrow keys do, and where the chip goes. Pure functions over DIP, so no DOM is needed.
+// what the arrow keys do, and where the bar of the box goes. Pure functions over DIP, so no DOM is needed.
 
 const SCREEN: Rect = { x: 0, y: 0, width: 1920, height: 1080 }
 const BOX: Rect = { x: 400, y: 300, width: 600, height: 400 }
@@ -332,27 +335,63 @@ describe('the arrow keys', () => {
   })
 })
 
-describe('the size chip', () => {
-  it('goes above the top-left corner of the box when there is room', () => {
-    expect(chipPlacement(BOX, SCREEN)).toEqual({ vertical: 'above', horizontal: 'start' })
+describe('the bar of the box', () => {
+  const ROOM = BAR_HEIGHT + 2 * BAR_GAP
+
+  it('hangs under the bottom-right corner of the box when there is room', () => {
+    const placement = barPlacement(BOX, SCREEN)
+    expect(placement).toEqual({ vertical: 'below', horizontal: 'end' })
+    expect(barAnchor(BOX, placement)).toEqual({
+      x: 1000,
+      y: 700 + BAR_GAP,
+      fromEnd: true,
+      fromBottom: false,
+    })
   })
 
-  it('goes inside the box when the box is at the top of the window', () => {
-    expect(chipPlacement({ ...BOX, y: CHIP_ROOM - 1 }, SCREEN).vertical).toBe('inside')
-    expect(chipPlacement({ ...BOX, y: CHIP_ROOM }, SCREEN).vertical).toBe('above')
+  it('goes above the box when there is no room under it, and leaves the top to the hint', () => {
+    const low = { ...BOX, y: 1080 - 400 - ROOM + 1 }
+    expect(barPlacement(low, SCREEN).vertical).toBe('above')
+    expect(barPlacement({ ...BOX, y: 1080 - 400 - ROOM }, SCREEN).vertical).toBe('below')
+    const anchor = barAnchor(low, barPlacement(low, SCREEN))
+    expect(anchor.y).toBe(low.y - BAR_GAP)
+    expect(anchor.fromBottom).toBe(true)
   })
 
-  it('ends at the right edge of the box when it would run off the right of the window', () => {
-    expect(chipPlacement({ ...BOX, x: 1920 - CHIP_WIDTH + 1 }, SCREEN).horizontal).toBe('end')
-    expect(chipPlacement({ ...BOX, x: 1920 - CHIP_WIDTH }, SCREEN).horizontal).toBe('start')
+  it('goes inside the box, at its bottom edge, when there is no room above it either', () => {
+    const tall = {
+      x: 400,
+      y: HINT_ROOM + ROOM - 1,
+      width: 600,
+      height: 1080 - (HINT_ROOM + ROOM - 1),
+    }
+    expect(barPlacement(tall, SCREEN).vertical).toBe('inside')
+    const anchor = barAnchor(tall, barPlacement(tall, SCREEN))
+    expect(anchor).toEqual({
+      x: 1000 - BAR_GAP,
+      y: 1080 - BAR_GAP,
+      fromEnd: true,
+      fromBottom: true,
+    })
+    // The whole screen: inside too.
+    expect(barPlacement(SCREEN, SCREEN).vertical).toBe('inside')
   })
 
-  it('measures from the top of a picture that does not start at the top of the window', () => {
+  it('starts at the left edge of the box when ending at its right edge would run off the left', () => {
+    expect(barPlacement({ ...BOX, x: 0, width: BAR_WIDTH - 1 }, SCREEN).horizontal).toBe('start')
+    expect(barPlacement({ ...BOX, x: 0, width: BAR_WIDTH }, SCREEN).horizontal).toBe('end')
+    const narrow = { ...BOX, x: 10, width: 50 }
+    expect(barAnchor(narrow, barPlacement(narrow, SCREEN))).toMatchObject({ x: 10, fromEnd: false })
+  })
+
+  it('measures from the edges of a picture that does not fill the window', () => {
     const picture: Rect = { x: 0, y: 40, width: 1280, height: 720 }
-    expect(chipPlacement({ x: 10, y: 60, width: 300, height: 200 }, picture).vertical).toBe(
-      'inside',
+    expect(
+      barPlacement({ x: 10, y: 100, width: 300, height: 660 - ROOM + 1 }, picture).vertical,
+    ).toBe('inside')
+    expect(barPlacement({ x: 10, y: 100, width: 300, height: 660 - ROOM }, picture).vertical).toBe(
+      'below',
     )
-    expect(chipPlacement({ x: 10, y: 80, width: 300, height: 200 }, picture).vertical).toBe('above')
   })
 })
 

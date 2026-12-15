@@ -101,7 +101,7 @@ describe('the opening keyframes', () => {
       cHit: 450,
       cBottom: 550,
       lit: 740,
-      breathe: 860,
+      settled: 860,
     })
   })
 

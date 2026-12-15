@@ -687,6 +687,123 @@ describe('Menu: v-model:open', () => {
   })
 })
 
+describe('Menu: it comes out of its button (DESIGN_SPEC 2.8, 3.6, 2026-12-14)', () => {
+  const ANCHOR: Box = { left: 56, top: 100, width: 28, height: 28 }
+  const MENU: Box = { left: 0, top: 0, width: 180, height: 121 }
+  let restoreOffsets: (() => void) | undefined
+
+  afterEach(() => {
+    restoreOffsets?.()
+    restoreOffsets = undefined
+  })
+
+  /**
+   * jsdom lays nothing out: the layout box of the menu is where `place` says, by default where
+   * usePopup wrote it (its inline left and top), as a browser would put a fixed box.
+   */
+  function stubOffsets(place?: (menu: HTMLElement) => { left: number; top: number }): void {
+    const where = (element: HTMLElement) =>
+      place?.(element) ?? {
+        left: Number.parseFloat(element.style.left) || 0,
+        top: Number.parseFloat(element.style.top) || 0,
+      }
+    const left = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetLeft')
+    const top = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop')
+    Object.defineProperty(HTMLElement.prototype, 'offsetLeft', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains('kr-menu') ? where(this).left : 0
+      },
+    })
+    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains('kr-menu') ? where(this).top : 0
+      },
+    })
+    restoreOffsets = () => {
+      if (left !== undefined) Object.defineProperty(HTMLElement.prototype, 'offsetLeft', left)
+      if (top !== undefined) Object.defineProperty(HTMLElement.prototype, 'offsetTop', top)
+    }
+  }
+
+  function placed(options: MenuOptions = {}, anchor: Box = ANCHOR) {
+    layout = stubLayout({
+      viewport: { width: 360, height: 400 },
+      rects: (element) => {
+        if (element.classList.contains('kr-menu-anchor')) return anchor
+        if (element.classList.contains('kr-menu')) return MENU
+        return undefined
+      },
+    })
+    return mountMenu(options)
+  }
+
+  const origin = (wrapper: VueWrapper) =>
+    (menu(wrapper).element as HTMLElement).style.getPropertyValue('--kr-menu-origin')
+
+  it('scales from the centre of its button, which is above the menu when it opens under it', async () => {
+    stubOffsets()
+    const { wrapper } = placed()
+
+    await open(wrapper)
+
+    // The button's centre (70, 114) less the menu's corner (56, 132).
+    expect(menu(wrapper).classes()).toContain('kr-menu--pop')
+    expect(origin(wrapper)).toBe('14px -18px')
+  })
+
+  it('aims at the button under the menu when it opens above it', async () => {
+    stubOffsets()
+    const { wrapper } = placed({}, { left: 56, top: 340, width: 28, height: 28 })
+
+    await open(wrapper)
+
+    // The menu ends 4px over the button: 340 - 4 - 121 = 215; the centre is at 354.
+    expect(origin(wrapper)).toBe(`14px ${String(354 - 215)}px`)
+  })
+
+  it('aims at the button wherever a host puts the menu: the pill’s ⋯, under it or over it', async () => {
+    // App.vue puts the pill's menu 44px in and 8px under the pill (or 8px over it), whatever usePopup
+    // wrote. The ⋯ of the 280 pill: 16 + 30 + 6 = 52 from the pill's left edge, 28 wide.
+    const button: Box = { left: 52, top: 10, width: 28, height: 28 }
+    stubOffsets(() => ({ left: 44, top: 56 }))
+    const under = placed({}, button)
+    await open(under.wrapper)
+    expect(origin(under.wrapper)).toBe('22px -32px')
+    under.wrapper.unmount()
+    restoreOffsets?.()
+    layout?.restore()
+
+    // Growing up: the pill at the bottom of a 48px window, the menu ending 8px over it.
+    stubOffsets(() => ({ left: 44, top: -8 - 121 }))
+    const over = placed({}, button)
+    await open(over.wrapper)
+    expect(origin(over.wrapper)).toBe(`22px ${String(24 + 8 + 121)}px`)
+  })
+
+  it('aims again when it is placed again, after a resize', async () => {
+    stubOffsets()
+    const { wrapper } = placed()
+    await open(wrapper)
+    layout?.restore()
+    layout = stubLayout({
+      viewport: { width: 360, height: 400 },
+      rects: (element) => {
+        if (element.classList.contains('kr-menu-anchor'))
+          return { left: 100, top: 200, width: 28, height: 28 }
+        if (element.classList.contains('kr-menu')) return MENU
+        return undefined
+      },
+    })
+
+    window.dispatchEvent(new Event('resize'))
+
+    // Placed at (100, 232), the button's centre at (114, 214).
+    expect(origin(wrapper)).toBe('14px -18px')
+  })
+})
+
 describe('Menu: where it goes', () => {
   const ANCHOR: Box = { left: 56, top: 100, width: 28, height: 28 }
   const MENU: Box = { left: 0, top: 0, width: 180, height: 121 }

@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=DM+Mono:wght@300;400;500&display=swap"><link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="../bundle.css"><style>html,body{margin:0;background:var(--surface-canvas,transparent)}</style><script>const t=new URLSearchParams(location.search).get("theme")||"light";document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t</script></head><body><!-- @dsCard group="Controls" height=200 -->
+<div class="kr-stage"><div class="kr-label">sm 36×30 · off · on · disabled · disabled on · no led</div><div class="kr-row" style="align-items:center;gap:24px"><button type="button" class="pin" role="switch" aria-checked="false" aria-label="Example off"><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button><button type="button" class="pin" role="switch" aria-checked="true" aria-label="Example on"><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button><button type="button" class="pin" role="switch" aria-checked="false" aria-label="Unavailable off" disabled><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button><button type="button" class="pin" role="switch" aria-checked="true" aria-label="Unavailable on" disabled><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button><button type="button" class="pin no-led" role="switch" aria-checked="true" aria-label="Without light"><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button></div><div class="kr-label">md 58×48 · click, drag sideways, or Space</div><div class="kr-row" style="align-items:center;gap:28px"><button type="button" class="pin md" role="switch" aria-checked="false" aria-label="Microphone"><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button><button type="button" class="pin md" role="switch" aria-checked="true" aria-label="System audio"><i class="swing"><i class="arm"></i></i><i class="base"></i><i class="glow"></i></button></div></div>
+<script>(function(){
+// The side lever (V3): the same behaviour as PinSwitch.vue. A press gives 4 deg; past 3 px sideways the lever follows the
+// pointer 1:1 with a rubber band; the release velocity picks the side; Space and Enter jump; reduced motion jumps.
+var rm=matchMedia('(prefers-reduced-motion: reduce)'),A=26,ROD=.4029;
+function still(b){b.classList.add('still');requestAnimationFrame(function(){requestAnimationFrame(function(){b.classList.remove('still')})})}
+function set(b,on,jump){if(jump||rm.matches)still(b);b.setAttribute('aria-checked',on?'true':'false')}
+function angle(a){var m=getComputedStyle(a).transform,v=/^matrix\(([^)]*)\)$/.exec(m);if(!v)return 0;v=v[1].split(',').map(Number);return Math.atan2(v[1],v[0])*180/Math.PI}
+function band(x){var o=Math.abs(x)-A;return o<=0?x:Math.sign(x)*(A+o*.55/(1+.55*o/A))}
+document.querySelectorAll('.pin:not([data-static])').forEach(function(b){
+ var arm=b.querySelector('.arm'),st=null,done=false;
+ function hold(x,press){arm.style.transition=press?'transform 90ms cubic-bezier(.23,1,.32,1)':'none';arm.style.transform='rotate('+x.toFixed(2)+'deg)'}
+ function on(){return b.getAttribute('aria-checked')==='true'}
+ b.addEventListener('click',function(e){if(b.disabled)return;if(e.detail===0){done=false;return set(b,!on(),true)}if(done){done=false;return}set(b,!on())});
+ b.addEventListener('pointerdown',function(e){if(b.disabled||e.button!==0||st)return;b.setPointerCapture(e.pointerId);done=false;
+  var a0=angle(arm);st={id:e.pointerId,x:e.clientX,a0:a0,drag:false,k:57.2958/(ROD*(arm.offsetHeight||40)),h:[]};
+  if(!rm.matches)hold(a0+(on()?-4:4),true)});
+ b.addEventListener('pointermove',function(e){if(!st||e.pointerId!==st.id)return;var dx=e.clientX-st.x;
+  if(!st.drag){if(Math.abs(dx)<3)return;st.drag=true;b.classList.add('grab');st.x=e.clientX;st.a0=angle(arm);dx=0}
+  var x=band(st.a0+dx*st.k);hold(x,false);st.h.push([e.timeStamp,x]);if(st.h.length>5)st.h.shift()});
+ function end(e,ok){if(!st||e.pointerId!==st.id)return;var s=st;st=null;b.classList.remove('grab');arm.removeAttribute('style');if(!ok)return;done=true;
+  var next=on();if(s.drag){var f=s.h[0],l=s.h[s.h.length-1],dt=(l[0]-f[0])/1000,v=dt>0?(l[1]-f[1])/dt:0;next=l[1]+v*.099>0}
+  else{var r=b.getBoundingClientRect();if(e.clientX>r.left-10&&e.clientX<r.right+10&&e.clientY>r.top-10&&e.clientY<r.bottom+10)next=!next}
+  if(next!==on())set(b,next)}
+ b.addEventListener('pointerup',function(e){end(e,true)});b.addEventListener('pointercancel',function(e){end(e,false)});
+});
+})();</script>
+</body></html>

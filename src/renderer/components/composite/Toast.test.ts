@@ -10,6 +10,7 @@ import {
   TOAST_TONES,
   toastClosesByDefault,
   toastDurationByDefault,
+  toastIcon,
   type ToastTone,
 } from './types.ts'
 
@@ -97,16 +98,77 @@ describe('Toast: what it shows', () => {
     expect(mountToast().wrapper.classes()).toContain('kr-toast--info')
   })
 
-  it.each(TOAST_TONES)('has the class and the icon of the %s level', (tone) => {
-    const { wrapper } = mountToast({ tone })
+  // Every level but warning, which has no icon (point 20, below).
+  it.each(['info', 'success', 'danger'] as const)(
+    'has the class and the icon of the %s level',
+    (tone) => {
+      const { wrapper } = mountToast({ tone })
 
-    expect(wrapper.classes()).toContain(`kr-toast--${tone}`)
-    const icon = wrapper.get('svg.kr-toast__icon')
-    const nodes = ICONS[TOAST_ICONS[tone]].nodes
-    expect([...icon.element.children].map((child) => child.tagName.toLowerCase())).toEqual(
-      nodes.map(([tag]) => tag),
-    )
-    expect(icon.attributes('aria-hidden')).toBe('true')
+      expect(wrapper.classes()).toContain(`kr-toast--${tone}`)
+      expect(wrapper.classes()).not.toContain('kr-toast--no-icon')
+      const level = TOAST_ICONS[tone]
+      const icon = wrapper.get('svg.kr-toast__icon')
+      expect(icon.attributes('data-icon')).toBe(level)
+      const nodes = ICONS[level].nodes
+      expect([...icon.element.children].map((child) => child.tagName.toLowerCase())).toEqual(
+        nodes.map(([tag]) => tag),
+      )
+      expect(icon.attributes('aria-hidden')).toBe('true')
+    },
+  )
+
+  describe('a warning, whose amber light says it (point 20, 2026-12-14)', () => {
+    it('has no icon of its level, and toastIcon never gives it the triangle', () => {
+      expect(TOAST_ICONS.warning).toBeNull()
+      // The levels above, with an icon each, are every other one.
+      expect(TOAST_TONES.filter((tone) => tone !== 'warning')).toEqual([
+        'info',
+        'success',
+        'danger',
+      ])
+      expect(toastIcon('warning')).toBeNull()
+      expect(toastIcon('warning', 'alert')).toBeNull()
+      expect(toastIcon('warning', 'hard-drive')).toBe('hard-drive')
+      expect(toastIcon('danger')).toBe('circle-x')
+      expect(toastIcon('danger', 'alert')).toBe('alert')
+      expect(toastIcon('info')).toBe('info')
+      expect(toastIcon('success')).toBe('circle-check')
+    })
+
+    it('draws no triangle, even when it is asked for, and the text comes right after the light', () => {
+      for (const icon of [undefined, 'alert'] as const) {
+        const { wrapper } = mountToast({ tone: 'warning', icon })
+
+        expect(wrapper.find('.kr-toast__icon').exists()).toBe(false)
+        expect(wrapper.find('[data-icon="alert"]').exists()).toBe(false)
+        expect(wrapper.classes()).toContain('kr-toast--no-icon')
+        const children = [...(wrapper.element as HTMLElement).children]
+        expect(children.slice(0, 2).map((child) => child.getAttribute('class'))).toEqual([
+          'kr-toast__light',
+          'kr-toast__body',
+        ])
+      }
+    })
+
+    it('still says it is a warning without the colour: role="alert" and its words', () => {
+      const { wrapper } = mountToast({
+        tone: 'warning',
+        title: 'Hotkey in use',
+        message: 'Another app took it.',
+      })
+
+      expect(wrapper.attributes('role')).toBe('alert')
+      expect(wrapper.text()).toContain('Hotkey in use')
+      expect(wrapper.get('.kr-toast__light').attributes('aria-hidden')).toBe('true')
+    })
+
+    it('keeps the triangle on the other levels when it is asked for', () => {
+      for (const tone of ['info', 'success', 'danger'] as const) {
+        const { wrapper } = mountToast({ tone, icon: 'alert' })
+        expect(wrapper.get('svg.kr-toast__icon').attributes('data-icon')).toBe('alert')
+        expect(wrapper.classes()).not.toContain('kr-toast--no-icon')
+      }
+    })
   })
 
   it.each([

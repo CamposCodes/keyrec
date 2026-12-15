@@ -65,7 +65,8 @@ ICONS = {
 # tone -> (state light, default icon); alerts and inline notes share it (DESIGN_SPEC 3.7, "lâmpada de painel", 2026-12-06).
 # The tone is a light with the pin-light recipe (3.5) in the meter colours, never a coloured stripe or icon:
 # info = unlit lens, success = meter-low, warning = meter-mid, danger = meter-high (blinks 3x when it lights, then steady).
-TONES = {'info': ('off', 'info'), 'success': ('ok', 'check'), 'warning': ('warn', 'alert'), 'danger': ('err', 'circle-x')}
+# A warning has no default icon and never draws the triangle: its amber light says it (point 20, 2026-12-14).
+TONES = {'info': ('off', 'info'), 'success': ('ok', 'check'), 'warning': ('warn', None), 'danger': ('err', 'circle-x')}
 
 
 def ic(name, style=''):
@@ -117,8 +118,9 @@ def wordmark(tag=False, led='off'):
     """K E Y R E C (docs/design/MARCA.md): só o c é colorido, as outras teclas são neutras.
     Regra do LED (v1.6): o LED do c só existe enquanto algo está sendo GRAVADO.
     led: 'off' (padrão: repouso, app aberto, materiais; tecla vermelha SEM LED) · 'blink' (gravando) ·
-    'lit' (cabeçalho do Idle depois da abertura, 2026-12-09: o c inteiro aceso, .kc.red.lit com o kr-breathe da
-    pílula; MARCA §6, DESIGN_SPEC 2.8 e 4.1; fonte da animação: docs/design/motion/abertura/abertura-idle.html).
+    'lit' (cabeçalho do Idle depois da abertura, 2026-12-09: o c inteiro aceso, .kc.red.lit; desde 2026-12-14,
+    ponto 15, aceso e PARADO, sem o kr-breathe da pílula (bundle.css: .wordmark .kc.red.lit); MARCA §6,
+    DESIGN_SPEC 2.8 e 4.1; fonte da animação: docs/design/motion/abertura/abertura-idle.html).
     Telas do app (todas, também Permissões e primeiro modelo, v21): só o compacto do cabeçalho,
     sem tagline, com teclas de 20 px. tag=True (wordmark completo com a tagline) fica para
     material de marca e marketing; nenhuma tela do app o usa."""
@@ -129,17 +131,20 @@ def wordmark(tag=False, led='off'):
     return f'<div class="{cls}" role="img" aria-label="KEYREC"><div class="caps">{caps}</div>{t}</div>'
 
 
-def meter(lit, n=12, muted=False, cut=False):
-    """cut=True: entrada indisponível. Barras vazias com um traço diagonal (não só apagado)."""
+def meter(lit, n=12, muted=False, cut=False, off=False):
+    """cut=True: entrada indisponível. Barras vazias com um traço diagonal em text.secondary (não só apagado).
+    off=True (2026-12-14, ponto 8): canal desligado. O mesmo traço, em cinza (text.tertiary); cut prevalece."""
     bars = ''
     for i in range(1, n + 1):
-        c = '' if muted or cut or i > lit else ('l' if i <= 8 else ('m' if i <= 11 else 'h'))
+        c = '' if muted or cut or off or i > lit else ('l' if i <= 8 else ('m' if i <= 11 else 'h'))
         bars += f'<b class="{c}"></b>'
-    if cut:
+    if cut or off:
         w = n * 3 + (n - 1) * 2
+        ink = 'var(--text-secondary)' if cut else 'var(--text-tertiary)'
         bars += (f'<svg viewBox="0 0 {w} 16" aria-hidden="true"><path d="M-1 15 {w + 1} 1" stroke="var(--surface-popup-solid)" stroke-width="4.5" fill="none"/>'
-                 f'<path d="M-1 15 {w + 1} 1" stroke="var(--text-secondary)" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>')
-        return f'<div class="meter cut" role="meter" aria-label="Unavailable" aria-valuenow="0" aria-valuemin="0" aria-valuemax="{n}">{bars}</div>'
+                 f'<path d="M-1 15 {w + 1} 1" stroke="{ink}" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>')
+        label = 'Unavailable' if cut else 'Off'
+        return f'<div class="meter cut" role="meter" aria-label="{label}" aria-valuenow="0" aria-valuemin="0" aria-valuemax="{n}">{bars}</div>'
     return f'<div class="meter" role="meter" aria-valuenow="{0 if muted else lit}" aria-valuemin="0" aria-valuemax="{n}">{bars}</div>'
 
 
@@ -230,9 +235,12 @@ def idle(h=None, source=('Screen', 'Display 1'), mic_on=True, sys_on=True, sys_d
         # controle + display lado a lado: [pino][medidor] formam um par na ponta direita da linha
         tg = hit(h, key, toggle(on, disabled, lbl), r=8, g=1, pos='t')
         lbl_color = 'color:var(--text-secondary);' if disabled else ''
-        return (f'<div style="display:flex;align-items:center;gap:8px"><span class="kr-label" style="width:28px;{lbl_color}">{lbl}</span>'
+        # 2026-12-14: o rótulo é o <label> do pino (ponto 17); indisponível diz "Unavailable" no lugar do dispositivo e
+        # desligado leva o traço cinza no medidor (ponto 8)
+        dev = 'Unavailable' if disabled else dev
+        return (f'<div style="display:flex;align-items:center;gap:8px"><label class="kr-label" style="width:28px;cursor:pointer;{lbl_color}">{lbl}</label>'
                 f'<span style="flex:1;min-width:0;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{dev}</span>'
-                f'<span style="display:flex;align-items:center;gap:8px">{tg}{meter(lit if on and not blocked else 0, muted=not on or blocked, cut=disabled)}</span></div>')
+                f'<span style="display:flex;align-items:center;gap:8px">{tg}{meter(lit if on and not blocked else 0, muted=blocked, cut=disabled, off=not on and not disabled)}</span></div>')
 
     rows = row('Mic', 6, mic_dev, 'mic', mic_on) + row('Sys', 3, sys_dev, 'sys', sys_on, sys_disabled)
     rec = hit(h, 'rec', kc('REC', 'lg red', disabled=rec_disabled), r=16, g=5)
@@ -391,15 +399,17 @@ def sources(h=None, mode='screen', sel=0, mic_on=True, sys_on=True, dev_menu=Fal
     def arow(eng, name, lit, key, on, open_=False, disabled=False):
         mark = 'color:var(--text-primary);' if open_ else ''
         if disabled:
-            dd = hit(h, key + '_dev', f'<span class="hw-sub">{name}</span>', r=6, g=2, pos='b')
+            # 2026-12-14 (ponto 8): só a palavra, o motivo vai para a dica do pino
+            dd = hit(h, key + '_dev', '<span class="hw-sub">Unavailable</span>', r=6, g=2, pos='b')
         else:
             # Um nome longo é cortado no fim, dentro da coluna, e a seta fica (spec 4.2, 2026-12-08).
             dd = hit(h, key + '_dev', f'<span class="hw-sub" style="display:flex;align-items:center;gap:2px;min-width:0;{mark}">'
                      f'<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{name}</span>'
                      f'{ic("down", "width:12px;height:12px;flex:none")}</span>', r=6, g=2, pos='b', style='max-width:100%;min-width:0')
         tg = hit(h, key, toggle(on, disabled, label=eng, md=True), r=10, g=1, pos='r')
-        return (f'<div class="hw-unit"><span class="hw-eng">{eng}</span>{tg}'
-                f'{meter(lit if on else 0, muted=not on, cut=disabled)}{dd}</div>')
+        # 2026-12-14: o medidor do MIC é ao vivo com Fontes aberta (ponto 6); desligado, traço cinza (ponto 8)
+        return (f'<div class="hw-unit"><label class="hw-eng" style="cursor:pointer">{eng}</label>{tg}'
+                f'{meter(lit if on else 0, cut=disabled, off=not on and not disabled)}{dd}</div>')
 
     overlay = ''
     if dev_menu:
@@ -428,8 +438,12 @@ def sources(h=None, mode='screen', sel=0, mic_on=True, sys_on=True, dev_menu=Fal
 
 # ---------------------------------------------------------------- 02b Region overlay
 def region(h=None, size='640 × 400', width=576, height=300):
-    enter = hit(h, 'enter', kc('↵', 'sm'), r=11, g=3, pos='tl')
-    esc = hit(h, 'esc', kc('esc', 'sm'), r=11, g=3, pos='tr')
+    """Seleção de região (spec 4.2). Desde 2026-12-14 (ponto 10, decisão do Gabriel) a barra e a dica são a pílula do
+    app, no material do pop-up (.rg-bar/.rg-hint no bundle.css), e não mais as placas escuras: a barra pendurada 8 px
+    sob o canto inferior direito da caixa com o tamanho em DM Mono, um fio, a tecla esc pequena e o DONE de Fontes;
+    a dica no topo, centrada, com as teclas como mini teclas dos alertas. Linhas da caixa e mira seguem brancas e pretas."""
+    enter = hit(h, 'enter', kc('DONE', 'act'), r=12, g=3, pos='tr')
+    esc = hit(h, 'esc', kc('esc', 'sm'), r=11, g=3, pos='tl')
     x0, y0, bw, bh = 150, 56, 276, 160
     handles = ''
     for hx in (0, bw / 2, bw):
@@ -445,18 +459,19 @@ def region(h=None, size='640 × 400', width=576, height=300):
         move = (f'<span class="fx-hit" style="position:absolute;left:{bw / 2 - 40:.0f}px;top:{bh / 2 - 12:.0f}px;width:80px;height:24px;--r:6px;--g:0px">'
                 f'<i class="fx-badge tr">{h["move"]}</i></span>')
     box = (f'<div class="fx-clip-ok" style="position:absolute;left:{x0}px;top:{y0}px;width:{bw}px;height:{bh}px;box-sizing:border-box;background:rgba(255,255,255,.06);'
-           'border:1px solid #fff;box-shadow:0 0 0 .5px rgba(0,0,0,.5)">'
-           '<span style="position:absolute;left:8px;top:8px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.7);'
-           f'color:#fff;font:400 12px/18px var(--font-mono)">{size}</span>{handles}{move}</div>')
-    bar = ('<div style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;'
-           'padding:4px 12px 4px 8px;border-radius:999px;background:rgba(22,22,24,.86);color:#F2F2F4;font-size:12px;line-height:16px;white-space:nowrap">'
-           f'{enter}confirm<span style="width:4px"></span>{esc}cancel</div>')
+           f'border:1px solid #fff;box-shadow:0 0 0 .5px rgba(0,0,0,.5)">{handles}{move}</div>')
+    # a barra: o canto direito alinhado com o da caixa, 8 px abaixo dela
+    bar = (f'<div class="rg-bar" style="position:absolute;right:{width - x0 - bw}px;top:{y0 + bh + 8}px">'
+           f'<span class="rg-size">{size}</span><i class="rg-rule"></i>{esc}{enter}</div>')
+    hint = ('<div class="rg-hint" style="position:absolute;left:50%;top:16px;transform:translateX(-50%)">Drag to select<span>·</span>'
+            '<span class="kc mini" aria-hidden="true"><span>enter</span></span>confirm<span>·</span>'
+            '<span class="kc mini" aria-hidden="true"><span>esc</span></span>cancel</div>')
     # the desktop behind is a flat stand-in (OS context, not KEYREC interface)
     return (f'<div style="position:relative;width:{width}px;height:{height}px;border-radius:8px;overflow:visible;background:#2B3242">'
             '<div style="position:absolute;left:24px;top:24px;width:200px;height:120px;border-radius:6px;background:#3A4357"></div>'
             '<div style="position:absolute;right:32px;top:40px;width:180px;height:200px;border-radius:6px;background:#354056"></div>'
             '<div style="position:absolute;inset:0;border-radius:8px;background:rgba(0,0,0,.45)"></div>'
-            f'{box}{bar}</div>')
+            f'{box}{bar}{hint}</div>')
 
 
 # ---------------------------------------------------------------- 03 Countdown (360x220)
@@ -559,7 +574,8 @@ def menu(h=None, mute_mic='Mute mic', mute_sys='Mute system', os='mac', keep=Fal
              ('marker', 'Add marker', shortcut('marker', os), 'dis' if paused else ''), '-',
              ('keep', keep_txt), '-',
              ('discard', 'Discard…')]
-    return menu_list(items, width=224, h=h)
+    # pill-menu: no drop shadow, which the pill window's shape would cut; a hairline inside (spec 4.4, 2026-12-14)
+    return menu_list(items, width=224, h=h, cls='pill-menu')
 
 
 def discard_confirm(h=None, time='12:47', width=None):
@@ -567,7 +583,7 @@ def discard_confirm(h=None, time='12:47', width=None):
     ("Keep recording", focused when it opens; esc does the same). DISCARD is the one key and is held 600 ms."""
     return toast('warning', 'Discard this recording?', f'{time} of video and audio will be deleted. Hold to discard.',
                  ['Discard'], h={'action': (h or {}).get('confirm'), 'close': (h or {}).get('keep')} if h else None,
-                 icon='alert', keycaps=True, close=True, close_label='Keep recording', hint='keeps', hold=True,
+                 keycaps=True, close=True, close_label='Keep recording', hint='keeps', hold=True,
                  role='alertdialog', width=width or pill_alert_w(), focus_close=True)
 
 
@@ -713,6 +729,38 @@ def _keys(h, key, label, combo, recording=False, warn=''):
     return (f'<div style="display:flex;align-items:center;gap:8px;min-height:36px"><span style="flex:1">{label}</span>{field}</div>{w}')
 
 
+# The five hotkey rows (36 px) and the 4 px gaps above them: what a collapsed HOTKEYS takes away (spec 4.8).
+HOTKEYS_ROWS_H = 5 * 36 + 5 * 4
+
+
+def _disclosure(label, open_):
+    """A section label that is a disclosure button (spec 4.8, 2026-12-13): the label at the left, the chevron of the
+    selects at the right, turned 180° when open."""
+    turn = 'transform:rotate(180deg);' if open_ else ''
+    return (f'<span class="kr-label" role="button" aria-expanded="{"true" if open_ else "false"}" '
+            f'style="display:flex;align-items:center;justify-content:space-between;min-height:16px">{label}'
+            f'{ic("down", f"width:14px;height:14px;color:var(--text-secondary);{turn}")}</span>')
+
+
+def _choice(h, key, options, on):
+    """Teclas de escolha lado a lado (KeycapChoice, spec 4.8): sm wide, a escolhida latched com o LED verde,
+    como as de modo de Fontes. Cada tecla tem o marcador <key>_<legenda> (ex.: f_mp4)."""
+    caps = ''.join(hit(h, f'{key}_{o.lower()}', kc(o, 'sm wide', led=(i == on), extra=' aria-pressed="true"' if i == on else ''),
+                       r=11, g=2, pos='t')
+                   for i, o in enumerate(options))
+    return f'<span role="radiogroup" style="display:flex;gap:6px">{caps}</span>'
+
+
+def _folder_well(change):
+    """A pasta de saída num poço (spec 4.8, 2026-12-14): ícone, o nome em Sora, a pasta de cima em DM Mono e CHANGE
+    dentro, à direita."""
+    name = '<b style="font:500 13px/16px var(--font-ui);color:var(--text-primary)">KEYREC</b>'
+    path = '<span style="font:400 11px/14px var(--font-mono);color:var(--text-secondary)">~/Movies</span>'
+    return (f'<div class="well" style="flex-direction:row;align-items:center;gap:10px;min-height:48px;box-sizing:border-box;'
+            f'padding:6px 6px 6px 12px">{ic("folder", "color:var(--text-secondary);flex:none")}'
+            f'<span style="flex:1;min-width:0;display:grid;gap:2px">{name}{path}</span>{change}</div>')
+
+
 def _row(label, ctl, min_h=28):
     return (f'<div style="display:flex;align-items:center;gap:8px;min-height:{min_h}px">'
             f'<span style="flex:1;min-width:0">{label}</span>{ctl}</div>')
@@ -725,10 +773,17 @@ def _link_row(h, key, label, value):
 
 
 def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause='', translate=False, sel='base',
-             small='get', medium='dl', large='get', msgs=None, overlay='', warn_start='', os='mac'):
-    """view: 'top', 'bottom' (scrolled to the end) or an int scroll offset in px.
-    msgs: {model name: (caption, tone)} shown under a model row."""
+             small='get', medium='dl', large='get', msgs=None, overlay='', warn_start='', os='mac', keys_open=None):
+    """view: 'top', 'bottom' (scrolled to the end) or an int scroll offset in px, measured with HOTKEYS open.
+    msgs: {model name: (caption, tone)} shown under a model row.
+    keys_open: HOTKEYS is a disclosure that starts collapsed (2026-12-13, spec 4.8). None opens it when the card
+    is about a hotkey (a k_ marker, a hotkey being recorded or a warning), as the app opens it for a warning;
+    a collapsed section is HOTKEYS_ROWS_H shorter, and an int view moves up by as much, so what it shows stays put."""
     msgs = msgs or {}
+    if keys_open is None:
+        keys_open = rec_pause or bool(warn_pause or warn_start) or any(k.startswith('k_') for k in (h or {}))
+    if not keys_open and isinstance(view, int):
+        view = max(0, view - HOTKEYS_ROWS_H)
     back = f'<span style="display:flex;align-items:center;gap:2px;color:var(--text-secondary)">{ic("left")}Back</span>'
     back = hit(h, 'back', back, r=6, g=3, pos='t')
 
@@ -749,9 +804,11 @@ def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause=''
             _keys(h, 'k_marker', 'Marker', shortcut_keys('marker', os)) +
             _keys(h, 'k_mute', 'Mute mic', shortcut_keys('mute', os)) +   # 2026-12-06: mudo do microfone
             _keys(h, 'k_show', 'Show / Hide', shortcut_keys('show', os)))
+    # Output (2026-12-14, ponto 12, opção B do Gabriel): a pasta num poço com CHANGE dentro; formato e
+    # qualidade como teclas latched, uma linha cada (eram seletores)
     change = hit(h, 'change', kc('CHANGE', 'sm'), r=11, g=3, pos='l')
-    fmt = hit(h, 'format', select('MP4', open_='fmt' in overlay), r=8, g=3, pos='t')
-    qual = hit(h, 'quality', select('High'), r=8, g=3, pos='t')
+    fmt = hit(h, 'format', _choice(h, 'f', ['WebM', 'MP4'], 1), r=8, g=3, pos='l')
+    qual = hit(h, 'quality', _choice(h, 'q', ['High', 'Medium', 'Low'], 0), r=8, g=3, pos='l')
 
     def grow(key, label, ctl, round_=999, min_h=28):
         return _row(label, hit(h, key, ctl, r=round_, g=3, pos='l'), min_h)
@@ -764,16 +821,13 @@ def settings(h=None, view='top', size_state=None, rec_pause=False, warn_pause=''
                + hit(h, 'theme', f'<div class="hw-unit" style="width:148px;padding-top:4px"><span class="hw-eng">Theme</span>{knob("Theme", ["Auto", "Light", "Dark"], 0)}</div>', r=12, g=2, pos='tr')
                + '</div>')
     sec = 'display:flex;flex-direction:column;gap:4px'
-    folder_txt = f'<span style="{MONO_SM};color:var(--text-secondary)">~/Movies/KEYREC</span>'
     # v21: 6 px entre as linhas de modelo, para as teclas GET não formarem uma peça contínua
     content = (f'<div style="display:flex;flex-direction:column;gap:6px"><span class="kr-label" style="margin-bottom:-2px">Model</span>{rows}</div>'
                f'<div style="{sec}">{_row("<span class=kr-label>Language</span>", lang)}{chk_row}</div>'
-               f'<div style="{sec}"><span class="kr-label">Hotkeys</span>{keys}</div>'
+               f'<div style="{sec}">{hit(h, "hotkeys", _disclosure("Hotkeys", keys_open), r=6, g=2, blk=True, pos="l")}{keys if keys_open else ""}</div>'
                f'<div style="{sec}"><span class="kr-label">Output</span>'
-               f'{_row(folder_txt, change, 40)}'
-               '<div style="display:flex;gap:16px;align-items:center">'
-               f'<span style="display:flex;gap:8px;align-items:center"><span style="color:var(--text-secondary)">Format</span>{fmt}</span>'
-               f'<span style="display:flex;gap:8px;align-items:center"><span style="color:var(--text-secondary)">Quality</span>{qual}</span></div></div>'
+               f'{_folder_well(change)}'
+               f'{_row("Format", fmt, 36)}{_row("Quality", qual, 36)}</div>'
                f'<div style="{sec}"><span class="kr-label">General</span>{general}</div>'
                f'<div style="{sec}"><span class="kr-label">Library</span>{_link_row(h, "library", "Recordings", "14 · 3.2 GB")}</div>'
                f'<div style="{sec}"><span class="kr-label">About</span>{_link_row(h, "about", "KEYREC", "1.0.0")}</div>')
@@ -904,6 +958,9 @@ def toast(tone, title, desc, action=None, h=None, icon=None, keycaps=False, clos
     close: None = by rule (warning and danger with no decision get the ✕), True or False to force it.
     h keys: action (primary), action2 / action3 (text), close (the ✕)."""
     kind, default_icon = TONES[tone]
+    icon = icon or default_icon
+    if tone == 'warning' and icon == 'alert':
+        icon = None  # point 20: the amber light is the warning; the text starts right after it
     acts = action if isinstance(action, (list, tuple)) else ([action] if action else [])
     decision = keycaps and bool(acts)
     if close is None:
@@ -931,9 +988,9 @@ def toast(tone, title, desc, action=None, h=None, icon=None, keycaps=False, clos
         x = hit(h, 'close', f'<button class="iconbtn x" tabindex="-1" aria-label="{close_label}"{ring}>{ic("x")}</button>', r=8, g=0)
     role = role or ('alert' if (tone in ('warning', 'danger') or decision) else 'status')
     lab = f' aria-label="{title}"' if role == 'alertdialog' else ''
-    cls = 'toast' + (' has-x' if close else '') + (' blink' if tone == 'danger' else '')
+    cls = 'toast' + (' has-x' if close else '') + (' blink' if tone == 'danger' else '') + ('' if icon else ' no-ic')
     stays = 'control' if (close or acts) else 'timed'
-    return (f'<div class="{cls}" style="--w:{width or ALERT_W}px" role="{role}"{lab} data-stays="{stays}">{lamp(tone)}{ic(icon or default_icon)}'
+    return (f'<div class="{cls}" style="--w:{width or ALERT_W}px" role="{role}"{lab} data-stays="{stays}">{lamp(tone)}{ic(icon) if icon else ""}'
             f'<div class="tx"><b>{title}</b><p>{desc}</p>{act}</div>' + (f'<span class="corner">{x}</span>' if x else '') + '</div>')
 
 

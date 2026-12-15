@@ -5,10 +5,13 @@
 
     MODEL      the model manager (TRX-11): 32px rows, OK / GET / bar + % + ✕
     LANGUAGE   the transcription language (search, recent, all 99) and Translate to English (pin)
-    HOTKEYS    Start / Stop, Pause / Resume, Marker, Show / Hide as small keycaps; a click records a
-               new combination, and a clash shows a warning caption under its row
-    OUTPUT     the output folder and CHANGE (main shows the folder dialog: paths.chooseOutputDir),
-               then the file format (WebM / MP4) and the video quality
+    HOTKEYS    Start / Stop, Pause / Resume, Marker, Mute mic, Show / Hide as small keycaps; a click
+               records a new combination, and a clash shows a warning caption under its row. The
+               section starts collapsed (2026-12-13): its label is a disclosure button
+    OUTPUT     the output folder in a well, its name read first and the folder above it in DM Mono,
+               with CHANGE inside (main shows the folder dialog: paths.chooseOutputDir); then the
+               file format (WebM / MP4) and the video quality as latched keycaps (KeycapChoice), one
+               row each (2026-12-14, point 12: they were selects)
     GENERAL    Launch at login and Hide pop-up in capture (pins at the right), App language, and
                the Countdown and Theme knobs side by side
     LIBRARY    Recordings, with the count and size: opens the library panel
@@ -19,15 +22,30 @@
   sends the machine back to the screen it came from.
 
   Launch at login is hidden on Linux, where Electron has no login item (src/main/modules/login-item.ts).
+
+  The HOTKEYS disclosure (DESIGN_SPEC 4.8, 2.8 and 6): the section label is a <button> inside the
+  <h2>, with aria-expanded and aria-controls pointing at the rows (a role="region" it labels), and
+  the chevron of the selects turned 180° when open. The rows are `inert` while collapsed, so Tab
+  skips them. The height animates with `grid-template-rows` 0fr to 1fr over --duration-base and
+  --ease-out, and not at all under reduced motion. The state is not remembered: Settings opens with
+  the section collapsed, unless a hotkey needs attention (a clash, a conflict, an invalid
+  combination); then it opens by itself, so its warning caption is never out of sight.
+
+  The header is a drag region (`kr-drag`, the rules of DragRegion.vue; DESIGN_SPEC 4.8 and 5), like
+  the headers of Idle and Sources: the title and the empty space move the window, Back stays
+  clickable. The Library and About panels do the same with their own headers.
 -->
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, useId, watch } from 'vue'
 import { useFormat, useLocale, useT } from '../../i18n'
 import Icon from '../../components/composite/Icon.vue'
 import Select from '../../components/composite/Select.vue'
 import Knob from '../../components/hardware/Knob.vue'
 import PinSwitch from '../../components/hardware/PinSwitch.vue'
 import Keycap from '../../components/keycap/Keycap.vue'
+import KeycapChoice from '../../components/keycap/KeycapChoice.vue'
+// The header is a drag region: its rules (.kr-drag) are the stylesheet of DragRegion.vue.
+import '../../components/primitives/DragRegion.vue'
 import type { SelectOption } from '../../components/composite/types'
 import type { KnobOption } from '../../components/hardware/types'
 import { useTheme } from '../../composables/useTheme'
@@ -42,6 +60,7 @@ import { useSettings } from './useSettings'
 import { decodeIpcError } from '../../../shared/ipc-error'
 import type { HotkeysSnapshot } from '../../../shared/ipc/hotkeys'
 import type { OutputDirInfo } from '../../../shared/ipc/paths'
+import { splitFolder } from './outputFolder'
 import { LOCALE_NAMES, resolveLocale, type LanguageSetting } from '../../../shared/i18n/locales'
 import {
   COUNTDOWN_SECONDS,
@@ -185,6 +204,23 @@ function hotkeyCaption(action: HotkeyAction): string | undefined {
   return undefined
 }
 
+// The disclosure: collapsed when Settings opens, open by itself when a hotkey has a warning. The
+// region's `inert` is bound as `true` or nothing: a plain `false` would be written as the attribute
+// inert="false" wherever the element has no `inert` property, and the attribute alone means inert.
+const hotkeysOpen = ref(false)
+const hotkeysToggleId = useId()
+const hotkeysRegionId = useId()
+const hotkeysNeedAttention = computed(() =>
+  HOTKEY_ACTIONS.some((action) => hotkeyCaption(action) !== undefined),
+)
+watch(
+  hotkeysNeedAttention,
+  (needed) => {
+    if (needed) hotkeysOpen.value = true
+  },
+  { immediate: true },
+)
+
 // ---- output
 async function chooseOutputDir(): Promise<void> {
   outputError.value = undefined
@@ -200,6 +236,8 @@ async function chooseOutputDir(): Promise<void> {
   }
 }
 
+const outputFolder = computed(() => splitFolder(outputDir.value?.path ?? ''))
+
 // ---- capture: the file a recording ends as and its bit rate
 const formatOptions: SelectOption<OutputFormat>[] = [
   { value: 'webm', label: 'WebM' },
@@ -207,8 +245,8 @@ const formatOptions: SelectOption<OutputFormat>[] = [
 ]
 const captureFormat = computed({
   get: (): OutputFormat => settings.value?.capture.format ?? 'webm',
-  set: (value: OutputFormat | null | undefined) => {
-    if (value) void save({ capture: { format: value } })
+  set: (value: OutputFormat) => {
+    if (value !== settings.value?.capture.format) void save({ capture: { format: value } })
   },
 })
 const qualityOptions = computed<SelectOption<VideoQuality>[]>(() => [
@@ -218,8 +256,8 @@ const qualityOptions = computed<SelectOption<VideoQuality>[]>(() => [
 ])
 const captureQuality = computed({
   get: (): VideoQuality => settings.value?.capture.quality ?? 'high',
-  set: (value: VideoQuality | null | undefined) => {
-    if (value) void save({ capture: { quality: value } })
+  set: (value: VideoQuality) => {
+    if (value !== settings.value?.capture.quality) void save({ capture: { quality: value } })
   },
 })
 
@@ -296,7 +334,7 @@ const librarySummary = computed(() =>
       @save="save"
     />
     <template v-else>
-      <header class="kr-settings__header">
+      <header class="kr-settings__header kr-drag">
         <button type="button" class="kr-back" data-testid="settings-back" @click="emit('back')">
           <Icon name="chevron-left" />{{ t('settings.back') }}
         </button>
@@ -332,32 +370,69 @@ const librarySummary = computed(() =>
           </div>
         </section>
 
-        <section class="kr-settings__section">
-          <h2 class="t-label kr-settings__label">{{ t('settings.sections.hotkeys') }}</h2>
-          <HotkeyField
-            v-for="action in HOTKEY_ACTIONS"
-            :key="action"
-            :data-hotkey="action"
-            :label="t(HOTKEY_LABELS[action])"
-            :accelerator="settings.hotkeys[action]"
-            :platform="platform"
-            :caption="hotkeyCaption(action)"
-            @change="(accelerator: string) => changeHotkey(action, accelerator)"
-          />
-          <p v-if="status?.notes.includes('wayland-portal')" class="t-caption kr-settings__note">
-            {{ t('settings.hotkeys.wayland') }}
-          </p>
+        <section
+          class="kr-settings__section kr-settings__section--hotkeys"
+          :class="{ 'is-open': hotkeysOpen }"
+        >
+          <h2 class="t-label kr-settings__label">
+            <button
+              :id="hotkeysToggleId"
+              type="button"
+              class="kr-settings__disclosure"
+              :aria-expanded="hotkeysOpen"
+              :aria-controls="hotkeysRegionId"
+              data-testid="hotkeys-toggle"
+              @click="hotkeysOpen = !hotkeysOpen"
+            >
+              <span>{{ t('settings.sections.hotkeys') }}</span>
+              <Icon name="chevron-down" :size="14" class="kr-settings__disclosure-chevron" />
+            </button>
+          </h2>
+          <div
+            :id="hotkeysRegionId"
+            class="kr-settings__collapsible"
+            role="region"
+            :aria-labelledby="hotkeysToggleId"
+            :inert="hotkeysOpen ? undefined : true"
+            data-testid="hotkeys-region"
+          >
+            <div class="kr-settings__collapsible-content">
+              <HotkeyField
+                v-for="action in HOTKEY_ACTIONS"
+                :key="action"
+                :data-hotkey="action"
+                :label="t(HOTKEY_LABELS[action])"
+                :accelerator="settings.hotkeys[action]"
+                :platform="platform"
+                :caption="hotkeyCaption(action)"
+                @change="(accelerator: string) => changeHotkey(action, accelerator)"
+              />
+              <p
+                v-if="status?.notes.includes('wayland-portal')"
+                class="t-caption kr-settings__note"
+              >
+                {{ t('settings.hotkeys.wayland') }}
+              </p>
+            </div>
+          </div>
         </section>
 
         <section class="kr-settings__section">
           <h2 class="t-label kr-settings__label">{{ t('settings.sections.output') }}</h2>
-          <div class="kr-settings__row kr-settings__row--tall">
-            <span
-              class="t-mono kr-settings__folder"
-              data-testid="output-dir"
-              data-overflow="ellipsis"
-              >{{ outputDir?.path ?? '' }}</span
-            >
+          <div class="kr-settings__folder-well" data-testid="output-dir" :title="outputDir?.path">
+            <Icon name="folder" :size="16" class="kr-settings__folder-icon" />
+            <span class="kr-settings__folder-text">
+              <span class="kr-settings__folder-name" data-testid="output-dir-name">{{
+                outputFolder.name
+              }}</span>
+              <span
+                v-if="outputFolder.parent"
+                class="t-mono kr-settings__folder"
+                data-testid="output-dir-parent"
+                data-overflow="ellipsis"
+                >{{ outputFolder.parent }}</span
+              >
+            </span>
             <Keycap
               size="sm"
               wide
@@ -370,29 +445,23 @@ const librarySummary = computed(() =>
           <p v-if="outputError" class="kr-settings__alert" role="alert">
             <Icon name="alert" :size="12" class="kr-settings__alert-icon" />{{ outputError }}
           </p>
-          <div class="kr-settings__row">
+          <div class="kr-settings__row kr-settings__row--tall">
             <span class="kr-settings__row-label">{{ t('settings.output.format') }}</span>
-            <div class="kr-settings__select">
-              <Select
-                v-model="captureFormat"
-                :options="formatOptions"
-                :label="t('settings.output.format')"
-                align="end"
-                data-setting="format"
-              />
-            </div>
+            <KeycapChoice
+              v-model="captureFormat"
+              :options="formatOptions"
+              :label="t('settings.output.format')"
+              data-setting="format"
+            />
           </div>
-          <div class="kr-settings__row">
+          <div class="kr-settings__row kr-settings__row--tall">
             <span class="kr-settings__row-label">{{ t('settings.output.quality') }}</span>
-            <div class="kr-settings__select">
-              <Select
-                v-model="captureQuality"
-                :options="qualityOptions"
-                :label="t('settings.output.quality')"
-                align="end"
-                data-setting="quality"
-              />
-            </div>
+            <KeycapChoice
+              v-model="captureQuality"
+              :options="qualityOptions"
+              :label="t('settings.output.quality')"
+              data-setting="quality"
+            />
           </div>
         </section>
 
@@ -554,6 +623,81 @@ const librarySummary = computed(() =>
   margin: 0;
   color: var(--text-secondary);
 }
+/* HOTKEYS, a disclosure (DESIGN_SPEC 4.8). The label is the button, the whole width of the row and
+   28px tall (the hit area of DESIGN_SPEC 6); the focus ring is the global :focus-visible one. */
+.kr-settings__section--hotkeys {
+  gap: 0;
+}
+.kr-settings__disclosure {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 28px;
+  /* 28px tall around the 12px line of the label, which stays where it was. */
+  margin-block: calc(-1 * var(--space-4));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.kr-settings__disclosure:hover {
+  color: var(--text-primary);
+}
+.kr-settings__disclosure-chevron {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+.kr-settings__section--hotkeys.is-open .kr-settings__disclosure-chevron {
+  transform: rotate(180deg);
+}
+/* The rows: a one-row grid that goes from 0fr to 1fr, so the height animates to the height of the
+   content, whatever it is. Hidden once closed (visibility waits for the end of the animation);
+   inert in the markup, so Tab never lands in a closed section. */
+.kr-settings__collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--duration-base) var(--ease-out),
+    visibility 0s linear var(--duration-base);
+}
+.kr-settings__section--hotkeys.is-open .kr-settings__collapsible {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--duration-base) var(--ease-out),
+    visibility 0s linear 0s;
+}
+.kr-settings__collapsible-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-block-size: 0;
+  /* Clips the rows while the height moves, but not the 2px focus ring and its 2px offset. */
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+/* The gap under the label, inside the part that collapses, so a closed section leaves none. */
+.kr-settings__collapsible-content > :first-child {
+  margin-block-start: var(--space-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kr-settings__collapsible,
+  .kr-settings__section--hotkeys.is-open .kr-settings__collapsible,
+  .kr-settings__disclosure-chevron {
+    transition: none;
+  }
+}
 .kr-settings__row {
   display: flex;
   align-items: center;
@@ -572,10 +716,46 @@ const librarySummary = computed(() =>
   flex: 1;
   min-inline-size: 0;
 }
+/* The output folder (DESIGN_SPEC 4.8, 2026-12-14): a well, the surface.sunken of the transcript
+   and of Permissions, with the folder icon, the name in Sora, the folder above it in DM Mono, cut at
+   the start when it does not fit, and CHANGE inside at the right. */
+.kr-settings__folder-well {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  min-block-size: 48px;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(var(--surface-sunken), var(--surface-sunken)), var(--surface-well-base);
+  box-shadow: var(--shadow-well);
+  outline: var(--outline-contrast);
+  outline-offset: -1px;
+}
+.kr-settings__folder-icon {
+  flex: none;
+  color: var(--text-secondary);
+}
+.kr-settings__folder-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.kr-settings__folder-name {
+  overflow: hidden;
+  font: 500 13px/16px var(--font-ui);
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .kr-settings__folder {
   overflow: hidden;
   flex: 1;
   min-inline-size: 0;
+  font-size: 11px;
+  line-height: 14px;
   color: var(--text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;

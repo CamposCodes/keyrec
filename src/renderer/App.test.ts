@@ -4,6 +4,9 @@ import { ref } from 'vue'
 import { createContractKeyrec } from '../../tests/component/helpers/fakeKeyrec'
 import { mountWithApp } from '../../tests/component/helpers/mountWithApp'
 import App from './App.vue'
+import appSfc from './App.vue?raw'
+import { styleOf } from './components/primitives/primitives.testkit'
+import { parseRules } from './styles/cssTokens.testkit'
 import Surface from './components/primitives/Surface.vue'
 import { useToasts } from './components/composite/useToasts'
 import { BOOT_SNAPSHOT, recordingSnapshotKey } from './plugins/recording'
@@ -66,4 +69,20 @@ it('shows the warnings of a recording right under the pill, outside it (Jornada 
   // Not inside the pill, which is 248×48 and clips what it holds.
   expect(wrapper.getComponent(Surface).find('.kr-toast').exists()).toBe(false)
   expect(wrapper.getComponent(Surface).props('form')).toBe('pill')
+})
+
+it('draws the pill’s ⋯ menu with no drop shadow, which the window’s shape would cut, and lets it come out of the ⋯ (2026-12-14)', () => {
+  const rules = parseRules(styleOf(appSfc))
+  const menuRules = rules.filter((rule) =>
+    rule.selectors.some(
+      (selector) => selector.includes('.kr-surface--pill') && selector.endsWith('.kr-menu'),
+    ),
+  )
+
+  expect(menuRules.length).toBeGreaterThan(0)
+  const declared = new Map(menuRules.flatMap((rule) => [...rule.declarations]))
+  // Main shapes the window to the menu's own box: a hairline inside it, nothing outside.
+  expect(declared.get('box-shadow')).toBe('inset 0 0 0 1px var(--border-hairline)')
+  // The motion is Menu.vue's, from the ⋯ under the pill or over it: no slide of its own here.
+  expect([...declared.keys()].filter((name) => name.startsWith('animation'))).toEqual([])
 })

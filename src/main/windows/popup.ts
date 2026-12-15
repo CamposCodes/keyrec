@@ -1,5 +1,6 @@
 import type { BrowserWindow, Display, Point, Rectangle } from 'electron'
 import {
+  DEFAULT_SETTINGS,
   MAX_DISPLAY_POSITIONS,
   type PillEdge,
   type ReadonlySettings,
@@ -386,8 +387,8 @@ export class PopupManager {
     try {
       return this.deps.settings().get().pill.controls
     } catch {
-      // Before the settings service exists (the `ready` phase), the pill is compact.
-      return 'compact'
+      // Before the settings service exists (the `ready` phase), the pill is as a new installation's.
+      return DEFAULT_SETTINGS.pill.controls
     }
   }
 
@@ -861,6 +862,8 @@ export class PopupManager {
       actual = win.getContentBounds()
     }
     this.lastApplied = actual
+    // The window may be on a display of another scale now: its shape is scaled again (applyShape).
+    this.applyShape(win)
   }
 
   // -------------------------------------------------------------------------------------------
@@ -871,14 +874,26 @@ export class PopupManager {
    * The pill with its menu or its toasts under it is a shape of rectangles (sizes.ts, `pillShape`);
    * everything else is a plain rectangle. Only a change is sent (`setShape([])` makes the window
    * rectangular again).
+   *
+   * The scale of the window's display is part of the change. Windows keeps a shape as a region of
+   * physical pixels, scaled when it is set, and does not scale it again when the window moves to a
+   * display of another scale. A shape set while the hidden window was on a 125% display, and kept
+   * after it showed on a 100% one, cut the panel's alert in two with a 15px band (point 5,
+   * 2026-12-13). So a move to another scale sends the same rectangles again.
    */
   private applyShape(win: BrowserWindow): void {
     if (this.deps.host.platform === 'darwin') return
     const rects = pillShape(this.stateLayout(), this.underPill, this.growth)
-    const key = rects.length === 0 ? undefined : JSON.stringify(rects)
+    const key =
+      rects.length === 0 ? undefined : `${String(this.scaleOf(win))}:${JSON.stringify(rects)}`
     if (key === this.shape) return
     this.shape = key
     win.setShape(rects)
+  }
+
+  /** The scale factor of the display the window is on now. */
+  private scaleOf(win: BrowserWindow): number {
+    return this.deps.screen.getDisplayMatching(win.getContentBounds()).scaleFactor
   }
 
   private applyLevel(win: BrowserWindow): void {
@@ -937,6 +952,8 @@ export class PopupManager {
     const bounds = win.getContentBounds()
     if (this.lastApplied !== undefined && nearlyEqual(bounds, this.lastApplied, 2)) return
     this.lastApplied = bounds
+    // Dragged to a display of another scale: the shape is scaled again (applyShape).
+    this.applyShape(win)
     // Under Wayland the position that Electron reports is not the person's, so none is kept.
     if (!this.traits.positionable) return
     // The pill's own anchor, also when its window has grown up and the pill is at its bottom: what is

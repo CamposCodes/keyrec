@@ -97,6 +97,10 @@ function boxOf(
 }
 
 const chip = (wrapper: VueWrapper): string => wrapper.find('.kr-region__chip').text()
+const bar = (wrapper: VueWrapper) => wrapper.get('[data-testid="region-bar"]')
+/** The words of the hint: its direct parts, a mini cap read as its legend. */
+const hintParts = (wrapper: VueWrapper): string[] =>
+  wrapper.findAll('.kr-region__hint > span').map((part) => part.text())
 const status = (wrapper: VueWrapper): string => wrapper.find('[role="status"]').text()
 
 describe('opening', () => {
@@ -140,7 +144,7 @@ describe('opening', () => {
     const hint = wrapper.find('.kr-region__hint')
     expect(hint.attributes('aria-hidden')).toBe('true')
     // The spaces between the parts are the gap of the flex row, and not text.
-    expect(hint.findAll('span, kbd').map((part) => part.text())).toEqual([
+    expect(hintParts(wrapper)).toEqual([
       'Drag to select',
       '·',
       'Enter',
@@ -149,6 +153,13 @@ describe('opening', () => {
       'Esc',
       'cancel',
     ])
+    // The keys are the app's mini caps, pictures that take no focus and no click (point 10).
+    const caps = hint.findAll('.kr-region__key .keycap')
+    expect(caps).toHaveLength(2)
+    for (const cap of caps) {
+      expect(cap.element.tagName).toBe('SPAN')
+      expect(cap.attributes('aria-hidden')).toBe('true')
+    }
     expect(wrapper.find('[role="status"]').attributes('aria-live')).toBe('polite')
     expect(wrapper.find('.kr-region__box').attributes('aria-hidden')).toBe('true')
   })
@@ -156,12 +167,20 @@ describe('opening', () => {
   it('speaks Portuguese when the app does', async () => {
     const { wrapper } = await open(selectSetup({ locale: 'pt-BR' }), 'pt-BR')
     expect(wrapper.attributes('aria-label')).toBe('Seleção de região')
-    expect(
-      wrapper
-        .find('.kr-region__hint')
-        .findAll('span, kbd')
-        .map((part) => part.text()),
-    ).toEqual(['Arraste para selecionar', '·', 'Enter', 'confirmar', '·', 'Esc', 'cancelar'])
+    expect(hintParts(wrapper)).toEqual([
+      'Arraste para selecionar',
+      '·',
+      'Enter',
+      'confirmar',
+      '·',
+      'Esc',
+      'cancelar',
+    ])
+    expect(bar(wrapper).attributes('aria-label')).toBe('Área selecionada')
+    expect(bar(wrapper).get('[data-testid="region-cancel"]').attributes('aria-label')).toBe(
+      'Esc, cancelar',
+    )
+    expect(bar(wrapper).get('[data-testid="region-confirm"]').text()).toBe('Pronto')
     expect(status(wrapper)).toMatch(/^Seleção de região\./u)
   })
 })
@@ -183,27 +202,47 @@ describe('the size chip', () => {
     expect(chip(wrapper)).toBe('400 × 300')
   })
 
-  it('goes above the box, and inside it when the box is at the top of the display', async () => {
-    const { wrapper } = await open(selectSetup({ initialBox: false }))
-    await drag(wrapper, [300, 300], [600, 500])
-    expect(wrapper.find('.kr-region__chip').classes()).not.toContain('kr-region__chip--inside')
-    await drag(wrapper, [300, 5], [600, 200])
-    expect(wrapper.find('.kr-region__chip').classes()).toContain('kr-region__chip--inside')
+  it('is in the bar of the box, which hangs under its bottom-right corner', async () => {
+    const { wrapper } = await open()
+    // The box is 640,360 640x360: its bottom-right corner is 1280,720, and the bar is 8 under it.
+    expect(bar(wrapper).find('.kr-region__chip').exists()).toBe(true)
+    expect(bar(wrapper).classes()).toEqual(['kr-region__bar'])
+    const style = (bar(wrapper).element as HTMLElement).style
+    expect(style.left).toBe('1280px')
+    expect(style.top).toBe('728px')
+    expect(style.transform).toBe('translate(-100%)')
   })
 
-  it('ends at the right edge of the box when the box is at the right of the display', async () => {
+  it('goes above the box when there is no room under it, and inside it when there is none above', async () => {
     const { wrapper } = await open(selectSetup({ initialBox: false }))
-    await drag(wrapper, [1850, 300], [1900, 500])
-    expect(wrapper.find('.kr-region__chip').classes()).toContain('kr-region__chip--end')
+    await drag(wrapper, [300, 600], [600, 1050])
+    expect(bar(wrapper).classes()).toContain('kr-region__bar--above')
+    expect((bar(wrapper).element as HTMLElement).style.transform).toBe('translate(-100%, -100%)')
+    await drag(wrapper, [700, 5], [1000, 1075])
+    expect(bar(wrapper).classes()).toContain('kr-region__bar--inside')
   })
 
-  it('is marked when the box is too small to record, and not when it is big enough', async () => {
+  it('starts at the left edge of the box when it would run off the left of the display', async () => {
+    const { wrapper } = await open(selectSetup({ initialBox: false }))
+    await drag(wrapper, [10, 300], [100, 500])
+    expect(bar(wrapper).classes()).toContain('kr-region__bar--start')
+    expect((bar(wrapper).element as HTMLElement).style.left).toBe('10px')
+  })
+
+  it('is not there without a box', async () => {
+    const { wrapper } = await open(selectSetup({ initialBox: false }))
+    expect(wrapper.find('[data-testid="region-bar"]').exists()).toBe(false)
+  })
+
+  it('is marked when the box is too small to record, and DONE waits; not when it is big enough', async () => {
     const { wrapper } = await open(selectSetup({ initialBox: false }))
     await drag(wrapper, [100, 100], [110, 110])
     expect(wrapper.find('.kr-region__chip').classes()).toContain('kr-region__chip--invalid')
+    expect(wrapper.get('[data-testid="region-confirm"]').attributes('disabled')).toBeDefined()
     // Away from the first box: a pointer that goes down on it would take one of its handles.
     await drag(wrapper, [300, 300], [300 + MIN_REGION_PX, 300 + MIN_REGION_PX])
     expect(wrapper.find('.kr-region__chip').classes()).not.toContain('kr-region__chip--invalid')
+    expect(wrapper.get('[data-testid="region-confirm"]').attributes('disabled')).toBeUndefined()
   })
 
   it('draws the eight handles on the box', async () => {
@@ -397,6 +436,71 @@ describe('confirming and cancelling', () => {
     expect(event.defaultPrevented).toBe(false)
     expect(overlay.confirm).not.toHaveBeenCalled()
     expect(overlay.cancel).not.toHaveBeenCalled()
+  })
+})
+
+describe('the bar of the box (point 10)', () => {
+  it('has the size, a hairline, the small esc cap and the DONE cap, as real buttons', async () => {
+    const { wrapper } = await open()
+    const group = bar(wrapper)
+    expect(group.attributes('role')).toBe('group')
+    expect(group.attributes('aria-label')).toBe('Selected area')
+    const cancelCap = group.get('[data-testid="region-cancel"]')
+    const confirmCap = group.get('[data-testid="region-confirm"]')
+    expect(cancelCap.element.tagName).toBe('BUTTON')
+    expect(cancelCap.attributes('aria-label')).toBe('Esc, cancel')
+    expect(cancelCap.attributes('aria-keyshortcuts')).toBe('Escape')
+    expect(cancelCap.text()).toBe('Esc')
+    expect(cancelCap.classes()).toEqual(
+      expect.arrayContaining(['keycap--neutral', 'keycap--sm', 'keycap--compact']),
+    )
+    expect(confirmCap.element.tagName).toBe('BUTTON')
+    expect(confirmCap.text()).toBe('Done')
+    expect(confirmCap.attributes('aria-keyshortcuts')).toBe('Enter')
+    expect(confirmCap.classes()).toEqual(expect.arrayContaining(['keycap--neutral', 'keycap--act']))
+    expect(group.find('.kr-region__divider').attributes('aria-hidden')).toBe('true')
+  })
+
+  it('confirms the box with a click on DONE', async () => {
+    const { wrapper, overlay } = await open()
+    await wrapper.get('[data-testid="region-confirm"]').trigger('click')
+    expect(overlay.confirm).toHaveBeenCalledWith({
+      rect: { x: 640, y: 360, width: 640, height: 360 },
+      viewport: { width: 1920, height: 1080 },
+    })
+  })
+
+  it('cancels with a click on esc, as a pointer', async () => {
+    const { wrapper, overlay } = await open()
+    await wrapper.get('[data-testid="region-cancel"]').trigger('click')
+    expect(overlay.cancel).toHaveBeenCalledWith({ reason: 'pointer' })
+    expect(overlay.confirm).not.toHaveBeenCalled()
+  })
+
+  it('takes the pointer itself: a press on it starts no drag, a double click confirms nothing', async () => {
+    const { wrapper, overlay } = await open()
+    const group = bar(wrapper).element as HTMLElement
+    group.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, button: 0, clientX: 1200 }),
+    )
+    group.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    await nextTick()
+    expect(overlay.begin).not.toHaveBeenCalled()
+    expect(capture.setPointerCapture).not.toHaveBeenCalled()
+    expect(overlay.confirm).not.toHaveBeenCalled()
+    expect(boxOf(wrapper)).toEqual({ x: 640, y: 360, width: 640, height: 360 })
+  })
+
+  it('leaves Enter on a focused cap to the cap: Enter on esc does not confirm', async () => {
+    const { wrapper, overlay } = await open()
+    const cancelCap = wrapper.get('[data-testid="region-cancel"]').element as HTMLElement
+    const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    cancelCap.dispatchEvent(event)
+    await nextTick()
+    expect(overlay.confirm).not.toHaveBeenCalled()
+    // Escape still cancels from there.
+    cancelCap.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(overlay.cancel).toHaveBeenCalledWith({ reason: 'escape' })
   })
 })
 

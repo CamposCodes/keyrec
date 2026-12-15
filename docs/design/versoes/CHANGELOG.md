@@ -2,6 +2,30 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v38 · 2026-12-14
+
+Spec v1.6.12: busca sem anel no foco (teclado escurece o fundo), C aceso e parado após a abertura, barra da região como pílula do app com esc e DONE (pontos 14, 15 e 10)
+
+Pasta: `versoes/v38/` · site offline: `versoes/v38/site/index.html`
+
+## v37 · 2026-12-14
+
+Spec v1.6.11: MIC ao vivo em Fontes, canal desligado com traço cinza e indisponível com Unavailable, rótulos MIC/SYS clicáveis, pílula aberta por padrão, avisos sem triângulo, menu ⋯ sem sombra cortada e com hover cinza (pontos 6, 8, 17, 18, 20 e menu ⋯)
+
+Pasta: `versoes/v37/` · site offline: `versoes/v37/site/index.html`
+
+## v36 · 2026-12-14
+
+Spec v1.6.10: Settings › Output com a pasta num poço e formato e qualidade em teclas latched (ponto 12, opção B do Gabriel)
+
+Pasta: `versoes/v36/` · site offline: `versoes/v36/site/index.html`
+
+## v35 · 2026-12-14
+
+Spec v1.6.9: atalhos de Settings recolhíveis, coluna OK/GET alinhada, cabeçalhos de Settings, Biblioteca e Sobre arrastam, dica [esc] de 24 px, forma da janela refeita em outra escala (pontos 5, 9, 11, 16 e 19); proposta da seção Output na revisão
+
+Pasta: `versoes/v35/` · site offline: `versoes/v35/site/index.html`
+
 ## v34 · 2026-12-12
 
 Protótipo: menu ⋯ da pílula sem ícones, como a Jornada 10, a spec 4.4 e o app

@@ -443,7 +443,7 @@ describe('SourcePicker: the audio channels', () => {
     expect(rowsOf(wrapper)[0]?.get('.kr-source-row__device').text()).toBe('USB headset')
   })
 
-  it('shows a channel that cannot be used with its explanation, its pin off and its meter cut', () => {
+  it('shows a channel that cannot be used as Unavailable, its pin off and its meter cut (point 8)', () => {
     const { wrapper } = mountPicker({
       system: {
         ...SYSTEM,
@@ -454,7 +454,8 @@ describe('SourcePicker: the audio channels', () => {
     })
 
     const system = rowsOf(wrapper)[1]
-    expect(system?.get('.kr-source-row__device').text()).toBe(
+    expect(system?.get('.kr-source-row__device').text()).toBe('Unavailable')
+    expect(system?.get('.kr-source-row__device-name').attributes('title')).toBe(
       'System audio is not available on Linux in this version.',
     )
     expect(system?.get('[role="switch"]').attributes('disabled')).toBeDefined()
