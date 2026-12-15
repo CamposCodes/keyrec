@@ -314,6 +314,6 @@ watch(
   inline-size: 12px;
   block-size: 12px;
   margin-block-start: 1px;
-  color: var(--warning);
+  color: var(--ink-warning);
 }
 </style>

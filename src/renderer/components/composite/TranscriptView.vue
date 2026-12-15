@@ -277,7 +277,8 @@ function onKeydown(event: KeyboardEvent): void {
   outline-offset: -1px;
 }
 
-/* The search field: 28px tall, raised, a hairline of 0.5px. */
+/* The search field: 28px tall, raised, a hairline of 0.5px, and in light the 3:1 outline of a field
+   (border-control, v1.6.15; none in dark). */
 .kr-transcript__search {
   display: flex;
   flex: none;
@@ -289,7 +290,9 @@ function onKeydown(event: KeyboardEvent): void {
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
   color: var(--text-secondary); /* the search icon: secondary, the placeholder stays tertiary */
-  box-shadow: 0 0 0 0.5px var(--border-hairline);
+  box-shadow:
+    0 0 0 0.5px var(--border-hairline),
+    inset 0 0 0 1px var(--border-control);
   outline: var(--outline-contrast);
   outline-offset: -1px;
   cursor: text;
@@ -382,7 +385,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 .kr-transcript__scroller:focus-visible .kr-transcript__segment.is-cursor {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -411,9 +414,9 @@ function onKeydown(event: KeyboardEvent): void {
   letter-spacing: var(--type-caption-tracking);
 }
 
-/* Low confidence: a dotted underline in the warning color (DESIGN_SPEC 3.8). */
+/* Low confidence: a dotted underline in the warning ink (DESIGN_SPEC 3.8, 2.1). */
 .kr-transcript__uncertain {
-  text-decoration: underline dotted var(--warning);
+  text-decoration: underline dotted var(--ink-warning);
   text-underline-offset: 3px;
 }
 

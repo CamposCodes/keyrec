@@ -254,7 +254,7 @@ function setSys(on: boolean): void {
 
 .kr-idle__source:focus-visible {
   border-radius: var(--radius-xs);
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

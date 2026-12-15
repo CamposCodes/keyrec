@@ -372,17 +372,23 @@ function contrast(first: string, second: string): number {
 // The colors of the two themes (DESIGN_SPEC 2.1, 2.2, 2.3), as Chromium prints them.
 const COLORS: Record<Theme, Record<string, string>> = {
   light: {
-    raised: 'rgb(247, 246, 243)',
+    raised: 'rgb(255, 255, 255)',
     primary: 'rgb(28, 28, 30)',
-    secondary: 'rgb(94, 94, 99)',
-    tertiary: 'rgb(138, 138, 143)',
+    secondary: 'rgb(74, 74, 79)',
+    tertiary: 'rgb(96, 96, 101)',
+    // focus is the blue of fills and selection; the ring has its own token (DESIGN_SPEC 2.1, v1.6.15).
     focus: 'rgb(47, 107, 255)',
+    focusRing: 'rgb(32, 88, 224)',
     // The highlighted option of a list (Select): focus with 28% of the dark ink (DESIGN_SPEC 3.6).
     highlight: 'color(srgb 0.178824 0.348235 0.766118)',
     // The highlighted entry of a menu: surface.sunken, the grey of a hovered row (3.6, 2026-12-14).
     hover: 'rgba(0, 0, 0, 0.05)',
-    success: 'rgb(52, 199, 89)',
-    hairline: 'rgba(0, 0, 0, 0.08)',
+    success: 'rgb(36, 138, 61)',
+    hairline: 'rgba(0, 0, 0, 0.14)',
+    // The 3:1 outline of a field in light (border-control, v1.6.15); none in dark.
+    control: 'rgba(0, 0, 0, 0.46) 0px 0px 0px 1px inset',
+    // Warning icons and marks (ink.warning, v1.6.15).
+    inkWarning: 'rgb(154, 92, 0)',
   },
   dark: {
     raised: 'rgb(35, 35, 38)',
@@ -390,10 +396,13 @@ const COLORS: Record<Theme, Record<string, string>> = {
     secondary: 'rgb(161, 161, 168)',
     tertiary: 'rgb(108, 108, 115)',
     focus: 'rgb(92, 139, 255)',
+    focusRing: 'rgb(92, 139, 255)',
     highlight: 'color(srgb 0.305882 0.438588 0.766118)',
     hover: 'rgba(255, 255, 255, 0.06)',
     success: 'rgb(48, 209, 88)',
     hairline: 'rgba(255, 255, 255, 0.08)',
+    control: 'rgba(0, 0, 0, 0) 0px 0px 0px 1px inset',
+    inkWarning: 'rgb(255, 159, 10)',
   },
 }
 const WHITE = 'rgb(255, 255, 255)'
@@ -908,18 +917,19 @@ test.describe('Select', () => {
   }) => {
     const { page } = gallery
     const field = fieldOf(page, 'select', 'light')
-    expect(await css(field, 'box-shadow')).toBe('none')
+    // At rest only the 3:1 outline of a field (border-control, v1.6.15); the hover adds the hairline.
+    expect(await css(field, 'box-shadow')).toBe(COLORS.light.control)
 
     await field.hover()
-    await expect.poll(() => css(field, 'box-shadow')).toContain('inset')
+    await expect.poll(() => css(field, 'box-shadow')).toContain('rgba(0, 0, 0, 0.14)')
     await page.mouse.move(0, 0)
-    await expect.poll(() => css(field, 'box-shadow')).toBe('none')
+    await expect.poll(() => css(field, 'box-shadow')).toBe(COLORS.light.control)
 
     await focusByKeyboard(page, field)
     expect(await css(field, 'outline-style')).toBe('solid')
     expect(await px(field, 'outline-width')).toBe(2)
     expect(await px(field, 'outline-offset')).toBe(2)
-    expect(await css(field, 'outline-color')).toBe(COLORS.light.focus)
+    expect(await css(field, 'outline-color')).toBe(COLORS.light.focusRing)
   })
 
   for (const theme of THEMES) {
@@ -1465,7 +1475,7 @@ test.describe('TranscriptView', () => {
     expect(await css(scroller, 'overflow-x')).toBe('hidden')
   })
 
-  test('draws a word that whisper was not sure of with a dotted underline in the warning color', async ({
+  test('draws a word that whisper was not sure of with a dotted underline in the warning ink', async ({
     gallery,
   }) => {
     const word = gallery.page
@@ -1475,7 +1485,7 @@ test.describe('TranscriptView', () => {
 
     expect(await css(word, 'text-decoration-line')).toBe('underline')
     expect(await css(word, 'text-decoration-style')).toBe('dotted')
-    expect(await css(word, 'text-decoration-color')).toBe('rgb(255, 159, 10)')
+    expect(await css(word, 'text-decoration-color')).toBe(COLORS.light.inkWarning)
     expect(await css(word, 'text-underline-offset')).toBe('3px')
     expect(await word.innerText()).toBe('lançamento')
   })
@@ -1527,7 +1537,7 @@ test.describe('TranscriptView', () => {
     expect(await start.evaluate((element) => element.classList.contains('is-cursor'))).toBe(true)
     expect(await css(start, 'outline-style')).toBe('solid')
     expect(await px(start, 'outline-width')).toBe(2)
-    expect(await css(start, 'outline-color')).toBe(COLORS.light.focus)
+    expect(await css(start, 'outline-color')).toBe(COLORS.light.focusRing)
     // The list itself draws no ring: the cursor is the ring.
     expect(await css(list, 'outline-style')).toBe('none')
     expect(await list.getAttribute('aria-activedescendant')).toBe(await start.getAttribute('id'))
@@ -1697,7 +1707,7 @@ test.describe('SourcePicker', () => {
     // The ring of the focus is drawn around the picture, its gap filled with the focus color.
     const picture = second.locator('.kr-thumb__image')
     expect(await px(picture, 'outline-width')).toBe(2)
-    expect(await css(picture, 'outline-color')).toBe(COLORS.light.focus)
+    expect(await css(picture, 'outline-color')).toBe(COLORS.light.focusRing)
     expect(await css(picture, 'box-shadow')).not.toBe('none')
   })
 
@@ -1785,7 +1795,7 @@ test.describe('SourcePicker', () => {
     const note = mic.locator('.kr-source-row__note')
     expect(await css(note, 'font-size')).toBe('11px')
     expect(await css(note, 'color')).toBe(COLORS.light.secondary)
-    expect(await css(note.locator('svg'), 'color')).toBe('rgb(255, 159, 10)')
+    expect(await css(note.locator('svg'), 'color')).toBe(COLORS.light.inkWarning)
     const system = quiet.getByRole('group', { name: 'System audio' })
     await expect(system.getByRole('switch')).toBeDisabled()
     await expect(system.getByRole('switch')).toHaveAttribute('aria-checked', 'false')

@@ -819,6 +819,6 @@ const librarySummary = computed(() =>
 }
 .kr-settings__alert-icon {
   flex: none;
-  color: var(--warning);
+  color: var(--ink-warning);
 }
 </style>

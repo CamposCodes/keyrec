@@ -334,6 +334,8 @@ watch(
   text-align: start;
   white-space: nowrap;
   cursor: pointer;
+  /* The 3:1 outline of a field in light (border-control, DESIGN_SPEC 6, v1.6.15; none in dark). */
+  box-shadow: inset 0 0 0 1px var(--border-control);
   outline: var(--outline-contrast);
   outline-offset: -1px;
   transition: box-shadow var(--duration-fast) var(--ease-out);
@@ -343,18 +345,22 @@ watch(
 /* Hover only on a fine pointer (DESIGN_SPEC 2.8); an open list holds the same hairline. */
 @media (hover: hover) and (pointer: fine) {
   .kr-select:hover:not(:disabled) {
-    box-shadow: inset 0 0 0 1px var(--border-hairline);
+    box-shadow:
+      inset 0 0 0 1px var(--border-hairline),
+      inset 0 0 0 1px var(--border-control);
   }
 }
 
 .kr-select[aria-expanded='true'] {
-  box-shadow: inset 0 0 0 1px var(--border-hairline);
+  box-shadow:
+    inset 0 0 0 1px var(--border-hairline),
+    inset 0 0 0 1px var(--border-control);
 }
 
-/* The focus ring is the global one: :focus-visible { outline: 2px solid var(--focus) }, which the
+/* The focus ring is the global one: :focus-visible { outline: 2px solid var(--focus-ring) }, which the
    contrast outline above must not hide. */
 .kr-select:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

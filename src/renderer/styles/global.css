@@ -103,7 +103,7 @@ textarea {
 /* DESIGN_SPEC 6: a visible ring on every control reached by keyboard, with no animation. It follows
    the element's radius. Keycaps move it out to 3px; icon buttons and toggles keep 2px. */
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

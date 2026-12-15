@@ -187,29 +187,32 @@ const cutPath = computed(() => `M-1 15 ${cutWidth.value + 1} 1`)
   block-size: 24px;
 }
 
-/* An unlit bar sits on the track: the sunken surface with the hairline laid over it. */
+/* An unlit bar sits on the track: the sunken surface with meter-track laid over it (the hairline
+   of before, DESIGN_SPEC 3.3). */
 .kr-level-meter__bar {
   inline-size: 3px;
   block-size: 100%;
   border-radius: var(--radius-xs);
   background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 100px var(--border-hairline);
+  box-shadow: inset 0 0 0 100px var(--meter-track);
   /* Release: a bar that goes dark fades over 300ms. */
   transition:
     background-color 300ms linear,
     box-shadow 300ms linear;
 }
 
+/* The lit colours: the meter's in dark, leaf green, dark amber and red in light, 3.2 to 3.4:1 on an
+   unlit bar (meter-bar-*, DESIGN_SPEC 3.3, v1.6.15). */
 .kr-level-meter__bar--low {
-  --kr-bar: var(--meter-low);
+  --kr-bar: var(--meter-bar-low);
 }
 
 .kr-level-meter__bar--mid {
-  --kr-bar: var(--meter-mid);
+  --kr-bar: var(--meter-bar-mid);
 }
 
 .kr-level-meter__bar--high {
-  --kr-bar: var(--meter-high);
+  --kr-bar: var(--meter-bar-high);
 }
 
 /* Attack: a bar that lights up does so at once. */

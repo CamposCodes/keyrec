@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v41 · 2026-12-15
+
+Spec v1.6.15: tema claro legível em monitor simples, com textos mais escuros, contorno em teclas e campos, borda da janela, medidor e avisos legíveis e painel neutro mais claro; o escuro não muda (ponto 13)
+
+Pasta: `versoes/v41/` · site offline: `versoes/v41/site/index.html`
+
 ## v40 · 2026-12-14
 
 Spec v1.6.14: importar vídeo (Biblioteca e menu do ícone), etapas IMPORTING e COMPACTING no Processing

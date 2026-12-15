@@ -418,17 +418,52 @@
 :where(:root, [data-theme='light']) {
   /* color.* (DESIGN_SPEC 2.1) */
   --bg-canvas: #d6d6d6;
-  --surface-popup: rgba(236, 235, 232, 0.78);
-  --surface-popup-solid: #ecebe8;
+  --surface-popup: rgba(243, 243, 242, 0.8);
+  --surface-popup-solid: #f3f3f2;
   --surface-sunken: rgba(0, 0, 0, 0.05);
-  --surface-raised: #f7f6f3;
-  --border-hairline: rgba(0, 0, 0, 0.08);
+  --surface-raised: #ffffff;
+  --border-hairline: rgba(0, 0, 0, 0.14);
   --border-popup: rgba(255, 255, 255, 0.6);
   --text-primary: #1c1c1e;
-  --text-secondary: #5e5e63;
-  --text-tertiary: #8a8a8f;
+  --text-secondary: #4a4a4f;
+  --text-tertiary: #606065;
   --focus: #2f6bff;
-  --success: #34c759;
+  --success: #248a3d;
+
+  /* v1.6.15 (point 13): the light theme reads on a cheap monitor. Each of these keeps, in the dark
+     blocks, the value the dark theme had before it existed.
+     border-window   the 1px ring inside the edge of the pop-up, the pill, the region bar and hint,
+                     and the ring of shadow.menu.
+     border-control  the 1px outline of a control with no edge of its own (select, search fields,
+                     the language field) and of the dividers between controls: 3.3:1 on the panel.
+     focus-ring      the 2px focus ring, 5.4:1; focus keeps the blue of fills and selection.
+     ink-warning     warning icons, the invalid region size and the low-confidence underline, 4.8:1.
+     meter-track     an unlit meter bar, the progress track and the clip dot, over surface-sunken.
+     meter-bar-*     the lit bars, 3.2 to 3.4:1 on an unlit bar.
+     keycap-edge     the 1px contour of the neutral caps and the lever base, 3.6:1.
+     keycap-led-rim  the rim of the LED of a latched cap.
+     wordmark-halo*  the halo of the lit C of the Wordmark, half of the REC dot's in light. */
+  --border-window: rgba(0, 0, 0, 0.2);
+  --border-control: rgba(0, 0, 0, 0.46);
+  --focus-ring: #2058e0;
+  --ink-warning: #9a5c00;
+  --meter-track: rgba(0, 0, 0, 0.08);
+  --meter-bar-low: #33821a;
+  --meter-bar-mid: #a26600;
+  --meter-bar-high: #d42b21;
+  --keycap-edge: #7e8085;
+  --keycap-led-rim: #5d7c41;
+  --wordmark-halo: rgba(255, 45, 32, 0.5);
+  --wordmark-halo-glow: rgba(255, 45, 32, 0.3);
+  /* Derived: the keycap-edge contour as the first two functions of a cap's filter list, the 1px
+     dilation of two offset drop-shadows with no blur (DESIGN_SPEC 3.1, v1.6.15). The -none form is
+     the same list in transparent, for a cap that has no contour (coloured, the Wordmark's), so
+     every cap of a theme keeps one list length and its states still interpolate. Both are empty
+     in the dark blocks: a transparent drop-shadow still moves a cap's antialiased edge by a level,
+     and the dark theme must stay as it is. */
+  --keycap-edge-filter: drop-shadow(1px 1px 0 var(--keycap-edge))
+    drop-shadow(-1px -1px 0 var(--keycap-edge));
+  --keycap-edge-filter-none: drop-shadow(1px 1px 0 transparent) drop-shadow(-1px -1px 0 transparent);
 
   /* Derived: a well inside the translucent pop-up gets an 80% solid base (DESIGN_SPEC 6), and the
      outline of increased contrast (DESIGN_SPEC 6). */
@@ -438,23 +473,25 @@
   /* shadow.popupLight, shadow.menu, shadow.well */
   --shadow-popup:
     0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 12px 32px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
-  --shadow-menu: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.16);
+  --shadow-menu: 0 0 0 1px var(--border-window), 0 8px 24px rgba(0, 0, 0, 0.16);
   --shadow-well: inset 0 1px 2px rgba(0, 0, 0, 0.1);
   /* Derived: the sunk toggle of an IconButton (DESIGN_SPEC 3.9, the pill mutes, 2026-12-06). */
   --shadow-toggle-sunk: inset 0 1px 2px rgba(0, 0, 0, 0.14);
 
   /* Hardware controls: the light lever base, unlit and lit (hardware.pin.spriteBaseLight and
-     spriteLitLight), its contact shadow (hardware.pin.shadowLight) and the knob's
-     (hardware.knob.shadowLight). */
+     spriteLitLight), its contact shadow (hardware.pin.shadowLight: the keycap-edge contour first, two
+     drop-shadows with no blur, v1.6.15) and the knob's (hardware.knob.shadowLight; its dark body is
+     above 9:1 on the panel already). */
   --pin-sprite-base: url('../../../docs/design/keycaps/hw/alav-base-w.webp');
   --pin-sprite-lit: url('../../../docs/design/keycaps/hw/alav-base-w-on.webp');
-  --shadow-pin: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.28));
+  --shadow-pin: drop-shadow(1px 1px 0 var(--keycap-edge))
+    drop-shadow(-1px -1px 0 var(--keycap-edge)) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.28));
   --shadow-knob: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.32));
 
-  /* keycap.neutral.* and the neutral sprite */
+  /* keycap.neutral.* and the neutral sprite. top and bottom are the face of white.webp (v1.6.15). */
   --keycap-sprite-neutral: url('../../../docs/design/keycaps/white.webp');
-  --keycap-neutral-top: #efece6;
-  --keycap-neutral-bottom: #e2ded6;
+  --keycap-neutral-top: #dcdee0;
+  --keycap-neutral-bottom: #d2d4d6;
   --keycap-neutral-wall: #bdb8ae;
   --keycap-neutral-legend: #2a2a2a;
   --keycap-neutral-skirt: #e4e0d8;
@@ -518,6 +555,22 @@
     --text-tertiary: #6c6c73;
     --focus: #5c8bff;
     --success: #30d158;
+
+    /* v1.6.15: the tokens of the light theme's contrast, at the dark values of before. */
+    --border-window: transparent;
+    --border-control: transparent;
+    --focus-ring: #5c8bff;
+    --ink-warning: var(--warning);
+    --meter-track: rgba(255, 255, 255, 0.08);
+    --meter-bar-low: var(--meter-low);
+    --meter-bar-mid: var(--meter-mid);
+    --meter-bar-high: var(--meter-high);
+    --keycap-edge: transparent;
+    --keycap-led-rim: transparent;
+    --wordmark-halo: var(--rec-dot);
+    --wordmark-halo-glow: var(--rec-dot-glow);
+    --keycap-edge-filter: ;
+    --keycap-edge-filter-none: ;
 
     --surface-well-base: color-mix(in srgb, var(--surface-popup-solid) 80%, transparent);
     --border-contrast: rgba(255, 255, 255, 0.3);
@@ -605,6 +658,22 @@
   --text-tertiary: #6c6c73;
   --focus: #5c8bff;
   --success: #30d158;
+
+  /* v1.6.15: the tokens of the light theme's contrast, at the dark values of before. */
+  --border-window: transparent;
+  --border-control: transparent;
+  --focus-ring: #5c8bff;
+  --ink-warning: var(--warning);
+  --meter-track: rgba(255, 255, 255, 0.08);
+  --meter-bar-low: var(--meter-low);
+  --meter-bar-mid: var(--meter-mid);
+  --meter-bar-high: var(--meter-high);
+  --keycap-edge: transparent;
+  --keycap-led-rim: transparent;
+  --wordmark-halo: var(--rec-dot);
+  --wordmark-halo-glow: var(--rec-dot-glow);
+  --keycap-edge-filter: ;
+  --keycap-edge-filter-none: ;
 
   --surface-well-base: color-mix(in srgb, var(--surface-popup-solid) 80%, transparent);
   --border-contrast: rgba(255, 255, 255, 0.3);
@@ -729,10 +798,18 @@
     --border-hairline: ButtonBorder;
     --border-popup: ButtonBorder;
     --border-contrast: ButtonBorder;
+    /* The tokens of the light theme of point 13 keep the High Contrast look of before: the unlit
+       bars, the clip dot and the fields on ButtonBorder (they were on the hairline), no ring of
+       the window beyond border-popup and no contour on the lever base. */
+    --meter-track: ButtonBorder;
+    --border-control: ButtonBorder;
+    --border-window: transparent;
+    --keycap-edge: transparent;
     --text-primary: CanvasText;
     --text-secondary: CanvasText;
     --text-tertiary: GrayText;
     --focus: Highlight;
+    --focus-ring: Highlight;
     --outline-contrast: 1px solid ButtonBorder;
     --backdrop-popup: none;
     --backdrop-glass-cap: none;
