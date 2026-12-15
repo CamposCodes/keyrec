@@ -663,7 +663,7 @@ def j19_biblioteca():
                                 '<span style="font-family:var(--font-mono)">2.1 GB</span> free.', icon='hard-drive'),
               '19 · Biblioteca · sem espaço', alt='Os tamanhos em DM Mono.')
     b += path('Recordings em <b>17 Settings</b>.', '<b>15 Concluído</b> da gravação, <b>14</b> (Re-transcribe ou Import video…) ou Back para <b>17</b>.')
-    b += src_line('plano 04 §4.2, §4.4. A spec não tem biblioteca; esta tela é proposta a partir do plano.')
+    b += src_line('plano 04 §4.2, §4.4 e spec 4.8. Tela aprovada em 2026-12-15.')
     return b
 
 

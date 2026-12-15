@@ -2,6 +2,12 @@
 
 A versão mais nova fica no topo. Versões são imutáveis.
 
+## v42 · 2026-12-15
+
+Jornada 19 (Biblioteca) aprovada em 2026-12-15: sai o rótulo de proposta
+
+Pasta: `versoes/v42/` · site offline: `versoes/v42/site/index.html`
+
 ## v41 · 2026-12-15
 
 Spec v1.6.15: tema claro legível em monitor simples, com textos mais escuros, contorno em teclas e campos, borda da janela, medidor e avisos legíveis e painel neutro mais claro; o escuro não muda (ponto 13)
