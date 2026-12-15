@@ -798,6 +798,13 @@
     --border-hairline: ButtonBorder;
     --border-popup: ButtonBorder;
     --border-contrast: ButtonBorder;
+    /* The tokens of the light theme of point 13 keep the High Contrast look of before: the unlit
+       bars, the clip dot and the fields on ButtonBorder (they were on the hairline), no ring of
+       the window beyond border-popup and no contour on the lever base. */
+    --meter-track: ButtonBorder;
+    --border-control: ButtonBorder;
+    --border-window: transparent;
+    --keycap-edge: transparent;
     --text-primary: CanvasText;
     --text-secondary: CanvasText;
     --text-tertiary: GrayText;
