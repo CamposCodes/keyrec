@@ -34,6 +34,8 @@ interface MenuOptions {
   side?: 'bottom' | 'top'
   align?: 'start' | 'end'
   locale?: 'en' | 'pt-BR'
+  /** Runs the real <Transition>, which @vue/test-utils stubs by default. */
+  animate?: boolean
 }
 
 function mountMenu(options: MenuOptions = {}) {
@@ -42,6 +44,7 @@ function mountMenu(options: MenuOptions = {}) {
   const app = mountWithApp(Menu, {
     attachTo: document.body,
     locale: options.locale,
+    ...(options.animate === true ? { global: { stubs: { transition: false } } } : {}),
     props: {
       items: options.items ?? ITEMS,
       label: 'Recording options',
@@ -965,6 +968,37 @@ describe('Menu: where it goes', () => {
 
     document.body.dispatchEvent(new Event('scroll'))
     expect(element.style.left).toBe('56px')
+  })
+})
+
+describe('Menu: going back into its button', () => {
+  it('is closed at once: out of the accessibility tree and inert while it fades', async () => {
+    const { wrapper } = mountMenu({ animate: true })
+    await open(wrapper)
+    const element = menu(wrapper).element as HTMLElement
+    expect(element.hasAttribute('aria-hidden')).toBe(false)
+    expect(element.hasAttribute('inert')).toBe(false)
+
+    await menu(wrapper).trigger('keydown', { key: 'Escape' })
+
+    // Still in the page, on its way back (duration.instant), but no longer a menu to anyone.
+    expect(element.isConnected).toBe(true)
+    expect(element.getAttribute('aria-hidden')).toBe('true')
+    expect(element.hasAttribute('inert')).toBe(true)
+    expect(trigger(wrapper).attributes('aria-expanded')).toBe('false')
+  })
+
+  it('opens again as a menu, not as the one that was leaving', async () => {
+    const { wrapper } = mountMenu({ animate: true })
+    await open(wrapper)
+    await menu(wrapper).trigger('keydown', { key: 'Escape' })
+
+    await open(wrapper)
+
+    const element = menu(wrapper).element as HTMLElement
+    expect(wrapper.findAll('[role="menu"]:not([aria-hidden="true"])')).toHaveLength(1)
+    expect(element.hasAttribute('aria-hidden')).toBe(false)
+    expect(element.hasAttribute('inert')).toBe(false)
   })
 })
 
