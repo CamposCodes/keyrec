@@ -191,6 +191,6 @@ const caption = computed(() => (invalid.value ? t('settings.hotkeys.invalid') : 
 .kr-hotkey__caption-icon {
   flex: none;
   margin-block-start: 1px;
-  color: var(--warning);
+  color: var(--ink-warning);
 }
 </style>

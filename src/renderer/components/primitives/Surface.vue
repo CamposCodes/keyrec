@@ -21,6 +21,9 @@
                        opacity (DESIGN_SPEC 2.9). Pick it wherever the window has no native material,
                        or the tint alone would leave the desktop showing through the text.
 
+  Every form draws the 1px ring of --border-window inside its edge: in the light theme it keeps the
+  window apart from a light desktop (DESIGN_SPEC 2.9, v1.6.15); in dark it is transparent.
+
   Reduced transparency (tokens.css) makes the tint and the "solid" fill fully opaque and removes
   the blur. Increased contrast and Windows High Contrast draw the 1px outline of --outline-contrast.
 -->
@@ -57,6 +60,7 @@ withDefaults(
   background: var(--surface-popup);
   box-shadow:
     var(--shadow-popup),
+    inset 0 0 0 1px var(--border-window),
     inset 0 0.5px 0 var(--border-popup);
   backdrop-filter: var(--backdrop-popup);
   outline: var(--outline-contrast);
@@ -91,7 +95,9 @@ withDefaults(
    corners outside the radius, as a grey remnant there (DESIGN_SPEC 2.9). */
 .kr-surface--solid {
   background: color-mix(in srgb, var(--surface-popup-solid) 96%, transparent);
-  box-shadow: inset 0 0.5px 0 var(--border-popup);
+  box-shadow:
+    inset 0 0 0 1px var(--border-window),
+    inset 0 0.5px 0 var(--border-popup);
   backdrop-filter: none;
 }
 

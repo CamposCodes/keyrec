@@ -60,7 +60,7 @@ const valueNow = computed(() => (percent.value === null ? undefined : Math.round
   overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 100px var(--border-hairline);
+  box-shadow: inset 0 0 0 100px var(--meter-track);
 }
 
 .kr-progress__fill {

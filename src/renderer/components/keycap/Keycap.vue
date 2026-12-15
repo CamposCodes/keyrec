@@ -41,8 +41,13 @@
     --ease-spring, a barely visible overshoot. Hover: 1px lift on a fine pointer only. All of it is
     a CSS transition, so a press that is let go half way turns around from where it is. The
     tokens turn the travel off and the timings into 120ms linear under prefers-reduced-motion.
-    Every filter list has the same four functions in the same order, so rest, hover, pressed, lit
-    and disabled interpolate into one another.
+    Every filter list starts with --kc-edge-filter (the keycap-edge contour of a neutral cap in the
+    light theme, two drop-shadows; empty in dark) and then has the same four functions in the same
+    order, so rest, hover, pressed, lit and disabled interpolate into one another.
+
+  Hooks for a parent (custom properties on the cap)
+    --kc-edge-filter           var(--keycap-edge-filter-none) leaves the contour out (the Wordmark)
+    --kc-halo, --kc-halo-glow  the two colours of the lit halo (the Wordmark's C halves it in light)
 -->
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
@@ -159,6 +164,10 @@ const classes = computed(() => [
   --kc-sprite: var(--keycap-sprite-neutral);
   --kc-ink: var(--keycap-neutral-legend);
   --kc-glow: var(--keycap-neutral-glow);
+  /* The 1px contour of a neutral cap in light (keycap-edge, 3.6:1 on the panel, DESIGN_SPEC 3.1). */
+  --kc-edge-filter: var(--keycap-edge-filter);
+  --kc-halo: var(--rec-dot);
+  --kc-halo-glow: var(--rec-dot-glow);
 
   position: relative;
   display: inline-flex;
@@ -231,30 +240,35 @@ const classes = computed(() => [
 
 /* ===== variants (DESIGN_SPEC 2.3): the sprite, the legend ink and the glow of the dark theme ===== */
 .keycap--red-rec {
+  --kc-edge-filter: var(--keycap-edge-filter-none);
   --kc-sprite: var(--keycap-sprite-red-rec);
   --kc-ink: var(--keycap-red-rec-legend);
   --kc-glow: var(--keycap-red-rec-glow);
 }
 
 .keycap--blue-glass {
+  --kc-edge-filter: var(--keycap-edge-filter-none);
   --kc-sprite: var(--keycap-sprite-blue-glass);
   --kc-ink: var(--keycap-blue-glass-legend);
   --kc-glow: var(--keycap-blue-glass-glow);
 }
 
 .keycap--orange {
+  --kc-edge-filter: var(--keycap-edge-filter-none);
   --kc-sprite: var(--keycap-sprite-orange);
   --kc-ink: var(--keycap-orange-legend);
   --kc-glow: var(--keycap-orange-glow);
 }
 
 .keycap--green {
+  --kc-edge-filter: var(--keycap-edge-filter-none);
   --kc-sprite: var(--keycap-sprite-green);
   --kc-ink: var(--keycap-green-legend);
   --kc-glow: var(--keycap-green-glow);
 }
 
 .keycap--amber {
+  --kc-edge-filter: var(--keycap-edge-filter-none);
   --kc-sprite: var(--keycap-sprite-amber);
   --kc-ink: var(--keycap-amber-legend);
   --kc-glow: var(--keycap-amber-glow);
@@ -262,6 +276,7 @@ const classes = computed(() => [
 
 /* The OK cap (2026-12-08): the glass of blue-glass, tinted with the green of the meter and the LED. */
 .keycap--green-glass {
+  --kc-edge-filter: var(--keycap-edge-filter-none);
   --kc-sprite: var(--keycap-sprite-green-glass);
   --kc-ink: var(--keycap-green-glass-legend);
   --kc-glow: var(--keycap-green-glass-glow);
@@ -288,7 +303,7 @@ const classes = computed(() => [
   transform: translateY(0);
 
   /* saturate, brightness, drop-shadow, drop-shadow in every state: see the header. */
-  filter: saturate(1) brightness(1) var(--keycap-drop-rest)
+  filter: var(--kc-edge-filter) saturate(1) brightness(1) var(--keycap-drop-rest)
     drop-shadow(0 0 var(--keycap-glow-blur) var(--kc-glow));
   transition:
     transform var(--duration-release) var(--ease-spring),
@@ -356,7 +371,10 @@ const classes = computed(() => [
   height: 4px;
   border-radius: 50%;
   background: var(--keycap-led);
-  box-shadow: 0 0 4px var(--keycap-led);
+  /* The 1px rim reads the dot on the white face in light (keycap-led-rim; transparent in dark). */
+  box-shadow:
+    0 0 0 1px var(--keycap-led-rim),
+    0 0 4px var(--keycap-led);
   pointer-events: none;
 }
 
@@ -387,7 +405,7 @@ const classes = computed(() => [
 @media (hover: hover) and (pointer: fine) {
   .keycap:where(:hover:not(:disabled)) .keycap__cap {
     transform: translateY(var(--keycap-hover-lift));
-    filter: saturate(1) brightness(1) var(--keycap-drop-hover)
+    filter: var(--kc-edge-filter) saturate(1) brightness(1) var(--keycap-drop-hover)
       drop-shadow(0 0 var(--keycap-glow-blur) var(--kc-glow));
   }
 }
@@ -398,24 +416,26 @@ const classes = computed(() => [
 .keycap--pressed .keycap__cap,
 .keycap--active .keycap__cap {
   transform: translateY(var(--keycap-press-travel));
-  filter: saturate(1) var(--keycap-drop-pressed)
+  filter: var(--kc-edge-filter) saturate(1) var(--keycap-drop-pressed)
     drop-shadow(0 0 var(--keycap-glow-blur-pressed) var(--kc-glow));
   transition-duration: var(--duration-press);
   transition-timing-function: var(--ease-out-strong);
 }
 
 /* The recording light: the whole cap glows and breathes (DESIGN_SPEC 3.1). The halo is the REC red
-   of tokens.css. It stays on while the cap is pressed, which is when the user stops recording. */
+   of tokens.css (--kc-halo, --kc-halo-glow). It stays on while the cap is pressed, which is when the
+   user stops recording. */
 .keycap--lit .keycap__cap {
-  filter: saturate(1.4) brightness(1.35) drop-shadow(0 0 calc(var(--kc-h) * 0.24) var(--rec-dot))
-    drop-shadow(0 0 calc(var(--kc-h) * 0.55) var(--rec-dot-glow));
+  filter: var(--kc-edge-filter) saturate(1.4) brightness(1.35)
+    drop-shadow(0 0 calc(var(--kc-h) * 0.24) var(--kc-halo))
+    drop-shadow(0 0 calc(var(--kc-h) * 0.55) var(--kc-halo-glow));
   animation: keycap-breathe var(--duration-pulse) ease-in-out infinite;
 }
 
 @keyframes keycap-breathe {
   50% {
-    filter: saturate(1.1) brightness(1) drop-shadow(0 0 3px var(--rec-dot))
-      drop-shadow(0 0 7px var(--rec-dot-glow));
+    filter: var(--kc-edge-filter) saturate(1.1) brightness(1) drop-shadow(0 0 3px var(--kc-halo))
+      drop-shadow(0 0 7px var(--kc-halo-glow));
   }
 }
 
@@ -425,7 +445,7 @@ const classes = computed(() => [
 
 .keycap:where(:disabled) .keycap__cap {
   opacity: var(--keycap-disabled-opacity);
-  filter: var(--keycap-disabled-filter);
+  filter: var(--kc-edge-filter) var(--keycap-disabled-filter);
 }
 
 /* The blue (advance) cap waits as itself (DESIGN_SPEC 3.1, 2026-12-06): the same blue at 45%, not
@@ -443,7 +463,7 @@ const classes = computed(() => [
 
 /* The ring wraps the face and the wall, so it sits on the stable button (DESIGN_SPEC 2.7, 6). */
 .keycap:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 

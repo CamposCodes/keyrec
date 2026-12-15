@@ -461,7 +461,7 @@ async function retry(language?: TranscriptionLanguage): Promise<void> {
 }
 
 .kr-done__warn {
-  color: var(--warning);
+  color: var(--ink-warning);
 }
 
 .kr-done__export {

@@ -498,7 +498,7 @@ async function stepCover() {
     for (const [k, v] of Object.entries(TOKENS.radius)) {
       const card = stack(row, 'VERTICAL', 6, k);
       const r = figma.createRectangle(); r.resize(80, 56); r.cornerRadius = Math.min(v, 28);
-      r.fills = solid('#ECEBE8'); r.strokes = solid('rgba(0,0,0,0.15)'); r.strokeWeight = 1; card.appendChild(r);
+      r.fills = solid('#F3F3F2'); r.strokes = solid('rgba(0,0,0,0.15)'); r.strokeWeight = 1; card.appendChild(r);
       text(card, `${k} · ${v}`, 10, 'Regular', '#5E5E63', 'DM Mono');
     }
   }
@@ -521,7 +521,7 @@ async function stepCover() {
     const tile = (parent, sprite, size, dark, label) => {
       const card = stack(parent, 'VERTICAL', 8, label); card.counterAxisAlignItems = 'CENTER';
       const t = figma.createFrame(); t.name = 'tile'; t.resize(size + 40, size + 40); t.cornerRadius = 12; t.clipsContent = false;
-      t.fills = solid(dark ? '#161618' : '#ECEBE8'); card.appendChild(t);
+      t.fills = solid(dark ? '#161618' : '#F3F3F2'); card.appendChild(t);
       const k = sprite.startsWith('nk') ? 1.28 : 1;
       hwRect(t, label, sprite, 20 - (size * (k - 1)) / 2, 20 - (size * (k - 1)) / 2, size * k, size * k,
         sprite.startsWith('nk') ? (dark ? [shadow('rgba(255,255,255,0.42)', 0, 0, 0.6), shadow('rgba(0,0,0,0.55)', 0, 4, 5)] : [shadow('rgba(0,0,0,0.32)', 0, 4, 4)]) : [shadow('rgba(0,0,0,0.3)', 0, 3, 3)]);

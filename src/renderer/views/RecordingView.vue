@@ -428,12 +428,15 @@ section.kr-pill > .kr-pill__end {
   flex: none;
 }
 
-/* The 1 × 16 hairline before Discard… */
+/* The 1 × 16 hairline before Discard…: in light, the 3:1 of a line between controls
+   (border-control, v1.6.15; nothing more in dark). */
 .kr-pill__sep {
   inline-size: 1px;
   block-size: 16px;
   background: var(--border-hairline);
-  box-shadow: inset 0 0 0 100px var(--border-hairline);
+  box-shadow:
+    inset 0 0 0 100px var(--border-hairline),
+    inset 0 0 0 100px var(--border-control);
 }
 
 @keyframes kr-pill-controls-in {

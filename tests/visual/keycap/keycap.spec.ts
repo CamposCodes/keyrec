@@ -546,7 +546,7 @@ test.describe('press feedback', () => {
   }) => {
     const { page } = gallery
     for (const [theme, color] of [
-      ['light', 'rgb(47, 107, 255)'],
+      ['light', 'rgb(32, 88, 224)'],
       ['dark', 'rgb(92, 139, 255)'],
     ] as const) {
       const button = buttonIn(page, theme, 'neutral', 'focus')
@@ -578,7 +578,11 @@ test.describe('press feedback', () => {
 
     expect(await button.isDisabled()).toBe(true)
     expect(await css(cap, 'opacity')).toBe('0.45')
-    expect(await css(cap, 'filter')).toBe('saturate(0.35)')
+    // A coloured cap keeps the outline slots of the neutral one, transparent, so the states
+    // interpolate (point 13).
+    expect(await css(cap, 'filter')).toBe(
+      'drop-shadow(rgba(0, 0, 0, 0) 1px 1px 0px) drop-shadow(rgba(0, 0, 0, 0) -1px -1px 0px) saturate(0.35)',
+    )
     expect(await css(button, 'cursor')).toBe('default')
 
     await button.hover({ force: true })

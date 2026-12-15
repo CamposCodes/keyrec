@@ -527,9 +527,9 @@ function update(channel: 'mic' | 'system', changes: Partial<AudioChannel>): void
 }
 
 .kr-thumb:focus-visible .kr-thumb__image {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 30%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-ring) 30%, transparent);
 }
 
 /* The region kept (DESIGN_SPEC 4.2, P1): the picture of the display in the shape of the display, the

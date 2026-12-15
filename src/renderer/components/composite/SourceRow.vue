@@ -294,7 +294,7 @@ function setEnabled(value: boolean): void {
   transform: translateY(-50%);
   /* Unlit, it is a bar of the track; lit, it is the REC red, which carries meaning. */
   background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 100px var(--border-hairline);
+  box-shadow: inset 0 0 0 100px var(--meter-track);
   forced-color-adjust: none;
 }
 
@@ -377,7 +377,7 @@ function setEnabled(value: boolean): void {
 }
 
 .kr-source-row__note .kr-icon {
-  color: var(--warning);
+  color: var(--ink-warning);
 }
 
 /* The compact row of Idle (DESIGN_SPEC 4.1): sm pin, label, device and meter on a 28px line. The

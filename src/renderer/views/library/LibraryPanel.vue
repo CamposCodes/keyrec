@@ -439,6 +439,8 @@ function setMenu(id: string, open: boolean): void {
   padding: 0 var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
+  /* The 3:1 outline of a field in light (border-control, v1.6.15; none in dark). */
+  box-shadow: inset 0 0 0 1px var(--border-control);
 }
 /* No ring on the field (DESIGN_SPEC 6, point 14): a focus from the keyboard darkens the fill one
    step of surface.sunken; a click shows the caret only. Windows High Contrast keeps the system's
@@ -565,7 +567,7 @@ function setMenu(id: string, open: boolean): void {
   color: var(--info);
 }
 .kr-library__sub-icon.is-warning {
-  color: var(--warning);
+  color: var(--ink-warning);
 }
 .kr-library__hit {
   padding: var(--space-3) var(--space-4);
@@ -608,7 +610,7 @@ function setMenu(id: string, open: boolean): void {
   text-align: center;
 }
 .kr-library__error-icon {
-  color: var(--warning);
+  color: var(--ink-warning);
 }
 .kr-library__empty-icon {
   color: var(--text-secondary);

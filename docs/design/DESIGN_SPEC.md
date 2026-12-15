@@ -1,5 +1,7 @@
 # KEYREC Design Spec v1.6
 
+> **v1.6.15 (2026-12-14, design v41): the light theme reads on a cheap monitor, point 13, asked by Gabriel:** "O contraste no branco ficou pouco claro, dificultando a visualização dos controles e textos em monitores de baixa qualidade, melhorar isso." Light only; every new token keeps today's value in dark, so the dark theme does not change. Measured with the WCAG 2 formula of `tests/e2e/a11y/contrast.spec.ts`, on the solid panel. The panel is neutral and lighter (`surface.popupSolid` `#F3F3F2`, `surface.popup` `rgba(243,243,242,0.80)`), menus and alerts are white (`surface.raised` `#FFFFFF`) with a 1 px ring of `border.window` in `shadow.menu`. Text: primary 15.3:1 (unchanged `#1C1C1E`), secondary `#4A4A4F` 7.9:1 (was 5.4), tertiary `#606065` 5.6:1 and 5.1:1 on `surface.sunken` (was 2.9), so placeholders and timestamps read. Focus has a ring token of its own, `focusRing` `#2058E0` (5.4:1, was 4.1); `focus` keeps the blue of fills. Controls get a 3:1 outline (WCAG 1.4.11): `border.control` `rgba(0,0,0,0.46)` (3.3:1) around the select, the search fields and the language field, and as the dividers of the pill and the region bar; the neutral keycaps and the lever base get a 1 px contour of `keycap.edge` `#7E8085` (3.6:1) drawn by two offset drop-shadows, with no change to the sprite or its face; the knob body is already above 9:1. `border.hairline` is 0.14 (was 0.08). The window, the pill and the region bar and hint have a 1 px ring of `border.window` `rgba(0,0,0,0.20)`. Meter: unlit bars keep their grey (`meter.track`, today's 0.08), lit bars are leaf green `#33821A`, dark amber `#A26600` and red `#D42B21` (`meter.bar.*`, 3.2–3.4:1 on an unlit bar; they were 1.0–1.1). `ink.warning` `#9A5C00` (4.8:1) colours warning icons, the invalid region size and the low-confidence underline; `success` `#248A3D` (4.0:1). The LED of a latched cap has a 1 px rim (`keycap.ledRim`). `keycap.neutral` top and bottom are the real face of `white.webp` (`#DCDEE0` to `#D2D4D6`; the legend measures 9.7:1 on it). The halo of the lit C of the Wordmark is half as strong (`wordmark.halo`, `wordmark.haloGlow`). Sections 2.1, 2.2, 2.3, 2.7, 2.9, 3.1, 3.3, 3.5, 3.6, 3.7, 6 and 7.2.
+
 > **v1.6.14 (2026-12-14, design v40): import a video and transcribe it, decisions by Gabriel.** The Library footer has two text links: "Open recordings folder" (`folder`) at the left and "Import video…" (`file-video-camera`, Lucide) at the right, where a footer keeps its main action (4.8). The tray menu gets "Import video…" after "Open last transcript", enabled in Idle, Done, Settings and Error (5). The native file dialog opens in main and the page never sees a path; one file at a time, MP4, M4V, MOV, MKV and WebM, at most 6 h. Processing shows the steps of an import: `IMPORTING VIDEO` → `EXTRACTING AUDIO` → `TRANSCRIBING` → `COMPACTING VIDEO`; an import is always transcribed, also with transcription off in Settings, and only then compacted, when the video is 2 GiB or 2 h or more and above 1 Mbit/s: a WebM VP9 + Opus copy next to the original, at most 1920 on the long side and 30 fps, given up when it would reach 90 % of the original. CANCEL ends the steps that are left and keeps what is done (4.6). New alerts: Import cancelled, Can't import this file, Couldn't import the video, Compact copy saved · Show, The video is already compact, Compact copy not made, Compacting cancelled (3.7). The library shows the import as a recording dated when it was imported; the compact copy is not listed (Show in folder shows both files). Nothing records while a video is compacted.
 
 > **v1.6.13 (2026-12-14, design v39): the Sources header, point 7.** The title follows Back, 12 px after it, as in Settings, Library and About and in the cards; it is no longer centred on the pop-up, laid over Back. The chevron of Back sits 2 px from the word in every view (4.2, 4.8). The prototype follows.
@@ -79,18 +81,28 @@ Companion file: `docs/design/tokens.json` (W3C Design Tokens format). If this do
 | Token | Value | Use |
 |---|---|---|
 | `color.bg.canvas` | `#D6D6D6` | Marketing and Figma canvas background |
-| `color.surface.popup` | `rgba(236,235,232,0.78)` | Pop-up surface over the blur |
-| `color.surface.popupSolid` | `#ECEBE8` | Fallback when vibrancy is unavailable |
+| `color.surface.popup` | `rgba(243,243,242,0.80)` | Pop-up surface over the blur (v1.6.15; was `rgba(236,235,232,0.78)`) |
+| `color.surface.popupSolid` | `#F3F3F2` | Fallback when vibrancy is unavailable: the panel of Windows and Linux (v1.6.15, neutral; was `#ECEBE8`) |
 | `color.surface.sunken` | `rgba(0,0,0,0.05)` | Wells, meter track, transcript area |
-| `color.surface.raised` | `#F7F6F3` | Menus, toasts |
-| `color.border.hairline` | `rgba(0,0,0,0.08)` | 1px dividers |
+| `color.surface.raised` | `#FFFFFF` | Menus, toasts (v1.6.15; was `#F7F6F3`) |
+| `color.border.hairline` | `rgba(0,0,0,0.14)` | 1px dividers (v1.6.15; was 0.08) |
 | `color.border.popup` | `rgba(255,255,255,0.6)` | Inner top highlight of the window, 0.5px |
-| `color.text.primary` | `#1C1C1E` | |
-| `color.text.secondary` | `#5E5E63` | |
-| `color.text.tertiary` | `#8A8A8F` | Labels and placeholders (large text or decorative only) |
+| `color.border.window` | `rgba(0,0,0,0.20)` | v1.6.15: 1px ring inside the edge of the pop-up, the pill, the region bar and hint; the ring of `shadow.menu` |
+| `color.border.control` | `rgba(0,0,0,0.46)` | v1.6.15: 1px outline of a control with no edge of its own (select, search fields, language field; pill and region dividers), 3.3:1 |
+| `color.text.primary` | `#1C1C1E` | 15.3:1 on `popupSolid` |
+| `color.text.secondary` | `#4A4A4F` | 7.9:1 (v1.6.15; was `#5E5E63`, 5.4:1) |
+| `color.text.tertiary` | `#606065` | Placeholders, timestamps, disabled: 5.6:1, 5.1:1 on `surface.sunken` (v1.6.15; was `#8A8A8F`, 2.9:1) |
 | `color.text.onColor` | `#FFFFFF` | Text on red and blue |
 | `color.text.onLight` | `#2A2A2A` | Text on neutral, orange, green and amber caps |
-| `color.focus` | `#2F6BFF` | Focus ring |
+| `color.focus` | `#2F6BFF` | Fills and selection: the chosen thumbnail and model, the active language, menu hover |
+| `color.focusRing` | `#2058E0` | v1.6.15: the 2px focus ring, 5.4:1 (white on it 5.9:1) |
+| `color.success` | `#248A3D` | Check icons, 4.0:1 (v1.6.15; was `#34C759`) |
+| `color.ink.warning` | `#9A5C00` | v1.6.15: warning icons, the invalid region size, the low-confidence underline, 4.8:1 |
+| `color.meter.track` | `rgba(0,0,0,0.08)` | v1.6.15: an unlit meter bar, the progress track, the clip dot, over `surface.sunken` (the old hairline, same look) |
+| `color.meter.bar.low` / `.mid` / `.high` | `#33821A` / `#A26600` / `#D42B21` | v1.6.15: lit meter bars; 3.3 / 3.2 / 3.4:1 on an unlit bar |
+| `color.keycap.edge` | `#7E8085` | v1.6.15: 1px contour of the neutral keycaps and the lever base, 3.6:1 |
+| `color.keycap.ledRim` | `#5D7C41` | v1.6.15: 1px rim of the LED of a latched cap |
+| `color.wordmark.halo` / `.haloGlow` | `rgba(255,45,32,0.5)` / `rgba(255,45,32,0.3)` | v1.6.15: the halo of the lit C of the Wordmark, half of `recDot` |
 
 ### 2.2 Color: dark ("Night Board")
 
@@ -107,12 +119,21 @@ Companion file: `docs/design/tokens.json` (W3C Design Tokens format). If this do
 | `color.text.secondary` | `#A1A1A8` |
 | `color.text.tertiary` | `#6C6C73` |
 | `color.focus` | `#5C8BFF` |
+| `color.focusRing` | `#5C8BFF` (the focus blue, unchanged) |
+| `color.border.window`, `color.border.control` | `transparent` (none, unchanged) |
+| `color.ink.warning` | `#FF9F0A` (`warning`) |
+| `color.meter.track` | `rgba(255,255,255,0.08)` (the hairline, unchanged) |
+| `color.meter.bar.low` / `.mid` / `.high` | `#9BE15D` / `#FFB43C` / `#FF3B30` (the meter colours) |
+| `color.keycap.edge`, `color.keycap.ledRim` | `transparent` (none) |
+| `color.wordmark.halo` / `.haloGlow` | `#FF2D20` / `rgba(255,45,32,0.6)` (`recDot` and its glow) |
+
+v1.6.15: the tokens added for the light theme keep the values the dark theme had, so dark does not change.
 
 ### 2.3 Keycap palette (same in both themes; dark mode adds glow)
 
 | Cap | Top face | Wall (skirt) | Legend | Dark-mode glow |
 |---|---|---|---|---|
-| `neutral` | `#EFECE6` to `#E2DED6` | `#BDB8AE` | `#2A2A2A` | none |
+| `neutral` | `#DCDEE0` to `#D2D4D6` (the face of `white.webp`, v1.6.15; was `#EFECE6` to `#E2DED6`); 1px contour `keycap.edge` | `#BDB8AE` | `#2A2A2A` (9.7:1) | none |
 | `neutral` (dark theme) | `#2C2C2F` to `#232326` | `#121214` | `#E8E6E1` | none |
 | `red-rec` | `#F0453A` to `#D42B21` | `#9E1A13` | `#FFFFFF` | `0 0 24px rgba(255,59,48,0.45)` |
 | `blue-glass` | `rgba(70,110,200,0.55)` to `rgba(40,70,150,0.70)` | `rgba(20,40,100,0.85)` | `#FFFFFF` | `0 0 24px rgba(60,110,255,0.40)` |
@@ -124,12 +145,12 @@ Companion file: `docs/design/tokens.json` (W3C Design Tokens format). If this do
 Semantic colors:
 - `rec` `#FF3B30`
 - `recDot` `#FF2D20`, with a glow of `0 0 6px #FF2D20, 0 0 12px rgba(255,45,32,0.6)`
-- `success` `#34C759` (light) / `#30D158` (dark)
-- `warning` `#FF9F0A`
+- `success` `#248A3D` (light, v1.6.15; was `#34C759`) / `#30D158` (dark)
+- `warning` `#FF9F0A` (the warning light; icons and text marks use `ink.warning`, `#9A5C00` light / `#FF9F0A` dark)
 - `danger` = `rec`
 - `info` `#2F6BFF`
 
-Meter gradient: `#9BE15D` from 0 to 70%, `#FFB43C` from 70 to 90%, `#FF3B30` from 90 to 100%.
+Meter gradient: `#9BE15D` from 0 to 70%, `#FFB43C` from 70 to 90%, `#FF3B30` from 90 to 100%. These are the dark bars and the colours of the lights. Light bars (v1.6.15) are `meter.bar.*`: `#33821A`, `#A26600`, `#D42B21`, since the bright colours measured 1.0–1.1:1 on an unlit bar.
 
 ### 2.4 Typography
 
@@ -248,7 +269,7 @@ box-shadow:
 |---|---|
 | `shadow.popup` (light) | `0 0 0 0.5px rgba(0,0,0,0.12), 0 12px 32px rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.08)` |
 | `shadow.popup` (dark) | `0 0 0 0.5px rgba(255,255,255,0.10), 0 16px 40px rgba(0,0,0,0.6)` |
-| `shadow.menu` | `0 0 0 0.5px rgba(0,0,0,0.10), 0 8px 24px rgba(0,0,0,0.16)` |
+| `shadow.menu` | `0 0 0 1px rgba(0,0,0,0.20), 0 8px 24px rgba(0,0,0,0.16)` (light, v1.6.15: the ring is `border.window`; was `0 0 0 0.5px rgba(0,0,0,0.10)`); dark `0 0 0 0.5px rgba(255,255,255,0.1), 0 8px 24px rgba(0,0,0,0.5)` |
 | `shadow.well` | `inset 0 1px 2px rgba(0,0,0,0.10)` |
 
 ### 2.8 Motion
@@ -295,6 +316,7 @@ Rules:
 - Windows (10 and 11) and Linux: a transparent window with `color.surface.popupSolid` at 0.96 opacity, and no system material.
 - No acrylic on Windows 11 (2026-12-12, approved by Gabriel; it was `backgroundMaterial: 'acrylic'`): acrylic needs an opaque window, and Windows draws its own frame around one: a 1 px line in the accent colour of the system, pink or purple on some machines, and a corner of about 8 px that left a grey wedge outside our 18 px corner. The only edge of the pop-up is its own.
 - In the solid form the panel and the pill have no outer shadow, only the inner 0.5 px top line: the window ends at the surface, so `shadow.popup` was cut off and left grey in the corners.
+- Window ring (v1.6.15, light only): the panel and the pill, in every form, and the region bar and hint draw a 1 px ring of `border.window` (`rgba(0,0,0,0.20)`) inside their edge (`box-shadow: inset 0 0 0 1px`), so the window never melts into a light desktop. Dark has none (`transparent`).
 - CSS fallback layer: `backdrop-filter: blur(30px) saturate(180%)`.
 - Noise overlay: 2% monochrome noise PNG over the surface to prevent banding (optional).
 
@@ -320,8 +342,10 @@ Rules:
 - **OK (`green-glass`, 2026-12-08, asked by Gabriel):** the translucent cap of `blue-glass` tinted with the green of the meter and the LED (render tint `#80D400` in `keycaps/render.py`, sprite `keycaps/greenglass.webp`). Same size and proportions as GET: `sm` 32 (`sm` wide in a model row, min 48). Legend `ok` in dark ink `#0B2205`: **6.5:1** on the mean of its dish (`#73B12F`, painted with a feathered edge right under the letters to clear the switch mount seen through the glass) and **5.5:1** on the raw sprite pixels, the same in both themes; dark theme glow `rgba(155,225,93,0.40)`. **It is a state, never an action:** it marks a model that is on disk (4.8). There is nothing to do with it (the row chooses the model, the ✕ deletes it), so it is not a button: no hover, no press, no focus stop; the element around it carries `role="img"` and the state as its name ("tiny downloaded"). This is the one place where green is a cap again: green here means "on this computer", the meaning that made it wrong for an action.
 - **Blue (advance) states:** rest = blue cap, white legend (about 8:1) · hover = lifts 1 px with a blue glow (pointer devices only) · pressed = sinks 2 px, brightness .93 · disabled = **the same blue cap at 45 % opacity**, no glow, no lift (2026-12-06: every CONTINUE is the blue key, also while it waits; it was a neutral cap with a grey legend). The low opacity and the missing glow and lift set it apart from rest; a disabled control is exempt from the contrast minimum.
 - **States:** `rest | hover | pressed | active | disabled | focus` (focus is an overlay ring, see section 6).
-- **red-rec special:** no LED dot. While recording the whole cap is lit: `brightness(1.35) saturate(1.4)` plus a strong red halo, breathing over `duration.pulse` (static with reduced motion). Legend `rec` at rest, `■` while lit.
+- **red-rec special:** no LED dot. While recording the whole cap is lit: `brightness(1.35) saturate(1.4)` plus a strong red halo, breathing over `duration.pulse` (static with reduced motion). Legend `rec` at rest, `■` while lit. The lit C of the Wordmark uses `wordmark.halo` and `wordmark.haloGlow` for its halo: in light half of `recDot` and its glow (v1.6.15, point 13: the full halo turned into a pink blot on the light panel), in dark the same as the pill.
 - **Legends:** keyboard-style abbreviations in lowercase Sora Light, e.g. `rec`, `ii` (pause), `■` (stop), `esc`, `⌘⇧r`. Icons are Lucide (ISC license) at 1.75 stroke.
+- **Edge in light (v1.6.15, point 13):** the white sprite measures 1.3:1 against the panel at its top and left, so a neutral cap gets a 1 px contour of `keycap.edge` (`#7E8085`, 3.6:1 on the panel, 4.0:1 on white): two drop-shadows with no blur, `drop-shadow(1px 1px 0 edge) drop-shadow(-1px -1px 0 edge)`, first in the cap's filter list, so the contact shadow follows the outlined shape. The sprite and its face do not change and the sprites are not rendered again. Coloured caps have no contour (`transparent`), nor do the Wordmark's caps (a logo, MARCA.md) or a disabled orange cap that is not shown white. Dark: `keycap.edge` is `transparent`.
+- **LED of a latched cap in light (v1.6.15):** a 1 px rim of `keycap.ledRim` (`#5D7C41`, `color-mix(meter.low 45%, text.onLight)`, the rim of the all-set light), `box-shadow: 0 0 0 1px`, so the green dot reads on the white face. Dark: none.
 
 ### 3.2 Recording timer (`Timer`)
 - Format `HH:MM:SS` in `type.timer` (expanded) or `type.timerSm` (pill). Show hours only after 59:59.
@@ -330,7 +354,7 @@ Rules:
 
 ### 3.3 Audio level meter (`LevelMeter`)
 - 12 vertical bars, each 3px wide with a 2px gap. Height 16 (pill) or 24 (expanded). `radius.xs`.
-- Track color is `surface.sunken`. Lit bars use the meter gradient by index: bars 1 to 8 green, 9 to 11 amber, 12 red.
+- Track color is `surface.sunken` with `meter.track` over it (`rgba(0,0,0,0.08)` light, `rgba(255,255,255,0.08)` dark; until v1.6.15 the hairline, same values). Lit bars use the meter gradient by index: bars 1 to 8 green, 9 to 11 amber, 12 red, in `meter.bar.low`, `.mid` and `.high`: the meter colours in dark, and in light (v1.6.15) leaf green `#33821A`, dark amber `#A26600` and red `#D42B21`, 3.3, 3.2 and 3.4:1 on an unlit bar (the bright ones measured 1.0–1.1:1).
 - Attack is instant. Release decays at 300ms. A peak-hold tick lasts 800ms.
 - One meter per source (mic and system), labeled `MIC` / `SYS` in `type.label`.
 - Where the readings come from: the capture meter (a 50 ms AudioWorklet window, at most 20 readings a second) while a recording is prepared and runs; in Sources also the live microphone test (2026-12-14, point 6, 4.2). Idle shows no reading of its own.
@@ -352,11 +376,11 @@ Rules:
 - **Sizes:** sm, the rows of Idle and Settings: a **36×30** box drawn from a 40 px sprite square (`size.pinSm`); md, the channel columns of Sources: a **58×48** box from a 64 px square (`size.pinMd`). The square is centred across the box with its top 11.3 % of the square above it (the tip of the upright pin), so it overhangs the box by 2–3 px at the sides; the box is what the layout sees, with no negative margins. The turning arm is clipped to its square (its empty corners would otherwise widen a scroller).
 - **Hit box (v1.6.4 rule kept):** at sm the hit box reaches 1 px above and below the box, 36×32; md takes its 58×48 box. A row that holds a pin is at least 32 px (Idle) or 36 px (Settings), so two hit boxes never overlap and a pin never reaches into the control above or below it.
 - **Motion:** a state change springs the arm across in `hardware.pin.springDuration` (260 ms) with `easing.spring`. A press gives 4° toward the other side at once (`hardware.pin.preload`, `duration.press` 90 ms, `easing.outStrong`), so the press is felt before the release. Past 3 px of horizontal travel (`hardware.pin.dragSlop`) the lever follows the pointer 1:1, the middle of the knurl staying under it (degrees per px = 1 rad / the pivot-to-knurl distance), with the knob's rubber band past the throw (`hardware.pin.rubberBand` .55, never past twice the throw); on release the velocity is projected (a decay of .99 per ms, as the knob) and picks the side; a release without a drag toggles. The slit comes on as the lever seats: `duration.fast` (140 ms) `easing.outStrong` after `hardware.pin.lightDelay` (150 ms); it goes out as soon as the lever leaves, in `duration.instant` (80 ms). Space / Enter (and assistive technology) toggle at once with no motion, and so does a change that comes from the owner. Reduced motion: no transition at all.
-- `<button role="switch" aria-checked aria-label>`. Focus: 2px `focus` ring, 2 px outside the box (radius 12 % of the sprite square). Disabled: opacity .4, out of the tab order. Contact shadows: base `drop-shadow(0 3px 3px rgba(0,0,0,.28))` on light, `drop-shadow(0 0 .6px rgba(255,255,255,.3)) drop-shadow(0 3px 4px rgba(0,0,0,.5))` on dark (a thin rim light); the arm `drop-shadow(0 2px 2px rgba(0,0,0,.22))`. Forced colors: the picture stays as it is (`forced-color-adjust: none`), the lever side carries the state, and the ring takes the system colour.
+- `<button role="switch" aria-checked aria-label>`. Focus: 2px `focusRing` ring, 2 px outside the box (radius 12 % of the sprite square). Disabled: opacity .4, out of the tab order. Contact shadows: base `drop-shadow(1px 1px 0 #7E8085) drop-shadow(-1px -1px 0 #7E8085) drop-shadow(0 3px 3px rgba(0,0,0,.28))` on light (v1.6.15: the `keycap.edge` contour first, as on the neutral keycaps, since the white base measured 1.5–2.0:1 at its top), `drop-shadow(0 0 .6px rgba(255,255,255,.3)) drop-shadow(0 3px 4px rgba(0,0,0,.5))` on dark (a thin rim light); the arm `drop-shadow(0 2px 2px rgba(0,0,0,.22))`. Forced colors: the picture stays as it is (`forced-color-adjust: none`), the lever side carries the state, and the ring takes the system colour.
 - The round state lamp of v1.6.4 (an LED beside the old pin: a dim lens of `text.secondary` 18 % with a rim at 80 % off; `keycap-led`/meter green with a darker rim and a `0 0 6px 1px` glow on) left the pin with V3; its recipe lives on as the alert light (3.7).
 
 ### 3.6 Menu (`Menu`)
-- `surface.raised` with vibrancy, `radius.md`, `shadow.menu` (the pill's ⋯ menu draws an inner hairline instead, 4.4, 2026-12-14), 4px padding, minimum width 180.
+- `surface.raised` with vibrancy, `radius.md`, `shadow.menu` (the pill's ⋯ menu draws an inner hairline instead, 4.4, 2026-12-14), 4px padding, minimum width 180. In light the ring of `shadow.menu` is 1 px of `border.window` (v1.6.15), so the white menu has an edge on the light panel.
 - Items are 26px tall, `radius.sm`, 8px horizontal padding, using `type.body`.
 - Hover and keyboard highlight (2026-12-14, menu ⋯ proposal 3, approved by Gabriel): background `surface.sunken`, the grey of a hovered row of the app's lists (IconButton, the device of a channel), with the text in `text.primary`; the icon and the shortcut hint stay `text.secondary`. It replaces the blue of v1.6.3 (`color-mix(in srgb, focus, text-on-light 28%)` with white text), which the list of a Select still uses for its active option. One highlight at a time: it is the entry's focus, whether the pointer or the keys put it there. Windows High Contrast keeps `Highlight`/`HighlightText`.
 - Motion (2026-12-14, menu ⋯ proposal 2): the menu comes out of its button and goes back into it, scale 0.9 → 1 and opacity, with `transform-origin` at the centre of the button wherever the menu sits (under it, over it, or where the pill puts it, 4.4); timings in 2.8.
@@ -367,7 +391,7 @@ Rules:
 ### 3.7 Toast (`Toast`): alerts, "lâmpada de painel" (2026-12-06, direction A)
 Every alert is the same plate with a **state light** at the left, beside the leading icon and on the title line (2026-12-08, Gabriel's request; it was in the top-right corner, next to the ✕), like an indicator lamp on a rack panel. The light is the PinSwitch light (3.5) in the meter colours; the 4 px coloured stripe and the coloured icons are gone. No new colours.
 - **No triangle on warnings (2026-12-14, point 20, decision by Gabriel):** a warning (`meter-mid` light) draws no `alert` triangle, neither as its level's icon nor when one is asked for: the amber light already says it. The text then starts right after the light, at 12 + 8 + 8 = **28** (one grid column), and so do the body and the action row. A warning that names its subject keeps that icon (`mic-off`, `hard-drive`), and info, success and error keep theirs. The level is still told without colour: `role="alert"` and the words (title and body); the light stays `aria-hidden`.
-- **Plate:** `surface.raised`, `radius.md`, `shadow.menu`, padding 12 (`space.5`; at the bottom 8 under a key row and 6 under a text-only row, so the visible gap stays 12: the key face ends above its wall and link text sits 6 px inside its 28 px target). Grid: light 8 px, 8 px gap (`space.4`), icon 16 px (`text.secondary`, it names the subject: `mic-off`, `hard-drive`, `monitor-off`…; none on a warning without a subject, point 20), 8 px gap, then title (`bodyStrong`, 13/18 weight 500) and body (`caption`, 11/14 weight 400, `text.secondary`). Only the ✕ pads the right: 24 px on the title and on the body with ✕, so a second line never runs under it; without ✕ both use the full width. The action row starts 8 px under the body (2 px for a text-only row).
+- **Plate:** `surface.raised`, `radius.md`, `shadow.menu` (in light its ring is 1 px of `border.window`, v1.6.15, so a white alert on the panel has an edge), padding 12 (`space.5`; at the bottom 8 under a key row and 6 under a text-only row, so the visible gap stays 12: the key face ends above its wall and link text sits 6 px inside its 28 px target). Grid: light 8 px, 8 px gap (`space.4`), icon 16 px (`text.secondary`, it names the subject: `mic-off`, `hard-drive`, `monitor-off`…; none on a warning without a subject, point 20), 8 px gap, then title (`bodyStrong`, 13/18 weight 500) and body (`caption`, 11/14 weight 400, `text.secondary`). Only the ✕ pads the right: 24 px on the title and on the body with ✕, so a second line never runs under it; without ✕ both use the full width. The action row starts 8 px under the body (2 px for a text-only row).
 - **Widths:** the alert takes the width of its host. Under the panel 328 (the content edges, 360 − 2 × 16), centred. Under the pill the pill's width (280, 392 with the controls kept open), left-aligned with it.
 - **Proportions (checked as a modal in the layout, 2026-12-06):** the plate is a smaller sibling of its host: radius `md` 10 (the Menu's, also opened under the pill) against the panel's 18; padding 12 against the panel's 16; title `bodyStrong` under the panel's `title`, so it never outranks the screen. Every edge is on the 4 pt grid: the light (left 12, top 17, 8 px), the icon (left 28, top 13, 16 px) and the ✕ (top 7, 28 px) are centred on the 18 px title line (centre 21), so the row reads light · icon · title, and the text starts at 12 + 8 + 8 + 16 + 8 = 52 (it was 36); on a warning with no icon it starts at 28 (point 20). The light comes **before** the icon: it is the plate's status, read first and always on the 12 px content edge, the same column on every alert and on the welcome one (where it sits before the title, since the wordmark has no icon); the icon after it names the subject and leads straight into the title, so the pair icon + title stays together. With ✕ the button box is 8 from the right edge and its 14 px glyph lands 3 px inside the content edge. The corner now holds only the ✕. Measured heights: 58 (title + one line, no action), 82 (text action), 94 (key row), 108 (Discard at 272, body on two lines). The cards draw the alert 12 px under its host.
 - **Levels (the light):**
@@ -426,7 +450,7 @@ Every alert is the same plate with a **state light** at the left, beside the lea
 - Sizes: `size.knob` 52 (Settings) and `size.knobLg` 56 (Done). The control box is size + 56 tall to hold the detent dots (3px, 55% opacity) and the value labels (Sora 11px, `text-secondary`; the current one 600 in `text-primary`).
 - Drag 1:1 with pointer capture: 36px of travel per detent, right or up turns clockwise. Past the ends the value rubber-bands (`o·0.55 / (1 + 0.55·|o|)`). On release the velocity is projected to a detent and a critically damped spring (period 0.3s) settles there; grabbing it mid-flight takes over from the current angle. A click without drag steps to the next value; a click on a label goes to it. Press: `scale(.97)`, 120ms.
 - Arrow keys, Home and End change the value instantly, with no animation. Reduced motion: every change is instant.
-- `role="slider"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext` (the label). Focus ring 2px `focus`, offset 8px.
+- `role="slider"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext` (the label). Focus ring 2px `focusRing`, offset 8px.
 - Shadow (`shadow.knob`): light `drop-shadow(0 4px 4px rgba(0,0,0,.32))`; dark adds a thin rim light `drop-shadow(0 0 .6px rgba(255,255,255,.42))` before `drop-shadow(0 4px 5px rgba(0,0,0,.55))`, so the dark body separates from the dark panel.
 
 ## 4. Screens and states
@@ -679,15 +703,19 @@ LIBRARY and ABOUT (v1.6.4) close the list as two link rows (32 px, label left, v
 ## 6. Accessibility
 
 - **Contrast:**
-  - Body text is at least 4.5:1 against the surface solid fallback (`#1C1C1E` on `#ECEBE8` ≈ 15:1; `#F2F2F4` on `#161618` ≈ 17:1).
-  - `text.secondary` is at least 4.5:1.
+  - Body text is at least 4.5:1 against the surface solid fallback (`#1C1C1E` on `#F3F3F2` = 15.3:1; `#F2F2F4` on `#161618` ≈ 17:1).
+  - `text.secondary` is at least 4.5:1; in light at least 7:1 (v1.6.15, point 13: `#4A4A4F` measures 7.9:1 on the panel, 8.8:1 on `surface.raised`, 7.1:1 on `surface.sunken`).
   - Essential text is always at least AA (4.5:1).
-  - `text.tertiary` measures 2.88:1 in light (v1.6.3, measured), so it is decorative or non-essential only (placeholders, timestamps, disabled). Shortcut hints always use `text.secondary`.
-  - Text links (Back, `.kr-view__link`) use `text.secondary`. Focus blue on the surface is 3.9:1, so it marks focus rings only, never link text (v1.6.3).
+  - `text.tertiary` is for non-essential text only (placeholders, timestamps, disabled). In light it measures 5.6:1 on the panel and 5.1:1 on `surface.sunken`, a placeholder on a field, at least 4.5:1 (v1.6.15; it was 2.88:1). Dark keeps `#6C6C73`. Shortcut hints always use `text.secondary`.
+  - Text links (Back, `.kr-view__link`) use `text.secondary`. The focus blue is for rings and fills, never link text (v1.6.3).
+  - Focus ring: `focusRing`, at least 4.5:1 in light (`#2058E0`, 5.4:1 on the panel, 5.9:1 on white; v1.6.15, it was the `focus` blue at 3.9–4.1:1). `focus` keeps `#2F6BFF` for fills and selection; white on the darker ring blue is 5.9:1.
+  - Control outlines (WCAG 1.4.11, v1.6.15, light): at least 3:1 against the panel. The select, the search fields and the language field draw 1 px of `border.control` (3.3:1); the pill and region dividers use it too; the neutral keycaps and the lever base draw 1 px of `keycap.edge` (3.6:1); the knob body is above 9:1 as it is. Dark keeps its outlines as they were (the new tokens are `transparent` there).
+  - Meters (v1.6.15, light): a lit bar is at least 3:1 on an unlit bar (3.2–3.4:1) and 4:1 on the panel. Warning icons (`ink.warning`) 4.8:1, check icons (`success`) 4.0:1.
+  - Alerts and menus on the panel (light): the white plate (1.1:1 on the panel) is set apart by the 1 px `border.window` ring of `shadow.menu`.
   - v1.1: the 10px uppercase section labels use `text.secondary`, not `text.tertiary` (tertiary is ~3:1).
   - Legends on caps: white on `#D42B21` = 5.0:1; `#2A1300` on orange = 5.36:1 on the darker face (measured, v1.6.3; was "≥ 7"); `#1A2E0A` on green = 8.27:1 (measured; was "≥ 9"; green is retired from the UI). Blue and orange caps that carry a legend have an opaque face (v1.6.3), so white text on blue stays ≥ 4.5:1 whatever is behind the window. Test it over the worst-case background, and make the face opaque at 0.85 when "Reduce transparency" is on.
-- **Focus:** a visible `:focus-visible` ring that is `0 0 0 2px surface, 0 0 0 4px color.focus`, follows the element radius plus 2, and has no animation. On keycaps the ring wraps the face and wall.
-  - Search fields (2026-12-14, point 14, decision by Gabriel): the search of the TranscriptView (3.8), of the Library (4.8) and of the language picker draw **no ring and no border** on the focus. A focus that comes from the keyboard (Tab, or a picker opened with a key that moves the focus into its search) lays one more step of `surface.sunken` over the field's fill (`background-image: linear-gradient(surface.sunken, surface.sunken)`): a little darker in light, a little lighter in dark, the grey step of a hovered row. A click shows the text caret only. Chromium matches `:focus-visible` on every focused text input, so the app tells the two apart by the last input (a key or a pointer) when the field takes the focus (`useKeyboardFocus`) and marks the field `.is-keyboard-focus`. Measured: typed text stays at least 11.4:1 on the darker fill in both themes; the fill itself moves 1.1:1 (light) to 1.2:1 (dark), a hint and not a ring. Windows High Contrast (`forced-colors`) keeps a 2 px `Highlight` outline, 2 px out, on any focus of the field, since a fill in `Canvas` cannot show it.
+- **Focus:** a visible `:focus-visible` ring that is `0 0 0 2px surface, 0 0 0 4px color.focusRing` (`focus` until v1.6.15), follows the element radius plus 2, and has no animation. On keycaps the ring wraps the face and wall.
+  - Search fields (2026-12-14, point 14, decision by Gabriel): the search of the TranscriptView (3.8), of the Library (4.8) and of the language picker draw **no ring and no border** on the focus. A focus that comes from the keyboard (Tab, or a picker opened with a key that moves the focus into its search) lays one more step of `surface.sunken` over the field's fill (`background-image: linear-gradient(surface.sunken, surface.sunken)`): a little darker in light, a little lighter in dark, the grey step of a hovered row. A click shows the text caret only. Chromium matches `:focus-visible` on every focused text input, so the app tells the two apart by the last input (a key or a pointer) when the field takes the focus (`useKeyboardFocus`) and marks the field `.is-keyboard-focus`. Measured: typed text stays at least 11.4:1 on the darker fill in both themes; the fill itself moves 1.1:1 (light) to 1.2:1 (dark), a hint and not a ring. Windows High Contrast (`forced-colors`) keeps a 2 px `Highlight` outline, 2 px out, on any focus of the field, since a fill in `Canvas` cannot show it. At rest, in light, these fields have the 1 px `border.control` outline of every field (v1.6.15); the focus adds nothing to it.
 - **Keyboard:** every action is reachable with Tab/Shift-Tab. Arrow keys move within segmented controls and model lists. Space/Enter presses a cap and shows the pressed visual.
 - **Screen readers:**
   - Caps are `<button>` with an `aria-label` (e.g. "Start recording").
@@ -723,8 +751,8 @@ LIBRARY and ABOUT (v1.6.4) close the list as two link rows (32 px, label left, v
 6. `05 Flows`: a prototype with the connections Idle → Countdown → Recording ⇄ Paused → Processing → Done.
 
 ### 7.2 Variables (Figma Variables)
-- **Collection `Primitives`** (single mode): every raw hex from section 2, named like `red/500 #F0453A`, `grey/100 #EFECE6`.
-- **Collection `Theme`** (modes `Light`, `Dark`): every `color.*` semantic token from sections 2.1 and 2.2, aliasing Primitives.
+- **Collection `Primitives`** (single mode): every raw hex from section 2, named like `red/500 #F0453A`, `grey/150 #F3F3F2`.
+- **Collection `Theme`** (modes `Light`, `Dark`): every `color.*` semantic token from sections 2.1 and 2.2, aliasing Primitives. v1.6.15 adds `border/window`, `border/control`, `focusRing`, `ink/warning`, `meter/track`, `meter/bar/low|mid|high`, `keycap/edge`, `keycap/ledRim`, `wordmark/halo` and `wordmark/haloGlow`; their Dark mode is today's dark value (`transparent` where dark had nothing).
 - **Collection `Size`** (single mode): `space/*`, `radius/*` as numbers.
 - **Text styles:** `KEYREC/Display`, `/Title`, `/Body`, `/Body Strong`, `/Caption`, `/Label`, `/Keycap`, `/Keycap Lg`, `/Timer`, `/Timer Sm`, `/Mono`, `/Transcript`, using the exact values from 2.4.
 - **Effect styles:**

@@ -185,7 +185,8 @@ def knob(label, values, index, size=52):
 
 def select(text, width=None, open_=False):
     w = f'width:{width}px;justify-content:space-between;box-sizing:border-box;' if width else ''
-    ring = 'box-shadow:inset 0 0 0 1px var(--focus);' if open_ else ''
+    # at rest the 3:1 outline of a field in light (border-control, v1.6.15; transparent in dark); open, the focus blue
+    ring = 'box-shadow:inset 0 0 0 1px var(--focus);' if open_ else 'box-shadow:inset 0 0 0 1px var(--border-control);'
     return (f'<span style="display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border-radius:6px;'
             f'background:var(--surface-sunken);white-space:nowrap;{ring}{w}">{text} {ic("down", "color:var(--text-secondary)")}</span>')
 
@@ -994,7 +995,7 @@ def toast(tone, title, desc, action=None, h=None, icon=None, keycaps=False, clos
         act = f'<div class="acts">{out}</div>'
     x = ''
     if close:
-        ring = ' style="outline:2px solid var(--focus);outline-offset:1px"' if focus_close else ''
+        ring = ' style="outline:2px solid var(--focus-ring);outline-offset:1px"' if focus_close else ''
         x = hit(h, 'close', f'<button class="iconbtn x" tabindex="-1" aria-label="{close_label}"{ring}>{ic("x")}</button>', r=8, g=0)
     role = role or ('alert' if (tone in ('warning', 'danger') or decision) else 'status')
     lab = f' aria-label="{title}"' if role == 'alertdialog' else ''
@@ -1039,7 +1040,7 @@ def library(h=None, menu_open=False, empty=False, os='mac', import_link=True):
                 dim = 'color:var(--text-secondary)' if st == 'missing' else ''
                 subc = {'ok': 'var(--text-secondary)', 'none': 'var(--text-secondary)', 'missing': 'var(--text-secondary)'}[st]
                 lead = {'ok': '', 'none': ic('info', 'width:12px;height:12px;color:var(--info)'),
-                        'missing': ic('alert', 'width:12px;height:12px;color:var(--warning)')}[st]
+                        'missing': ic('alert', 'width:12px;height:12px;color:var(--ink-warning)')}[st]
                 more = hit(h, f'more{n}', iconbtn('more', 'Actions', expanded=(menu_open and n == 0) if n == 0 else None), r=7, g=0)
                 active = 'background:rgba(47,107,255,.08);' if (menu_open and n == 0) else ''
                 thumb = (f'<span style="position:relative;width:56px;height:32px;flex:none;border-radius:4px;background:var(--surface-sunken);'

@@ -114,7 +114,7 @@ describe('the stylesheets of the keycap family', () => {
 
   it('fades a disabled cap to 45 %, and keeps the blue cap blue, with no glow (DESIGN_SPEC 3.1)', () => {
     expect(keycapCss).toMatch(
-      /\.keycap:where\(:disabled\) \.keycap__cap \{\s*opacity: var\(--keycap-disabled-opacity\);\s*filter: var\(--keycap-disabled-filter\);/,
+      /\.keycap:where\(:disabled\) \.keycap__cap \{\s*opacity: var\(--keycap-disabled-opacity\);\s*filter: var\(--kc-edge-filter\) var\(--keycap-disabled-filter\);/,
     )
     const blue = /\.keycap--blue-glass:where\(:disabled\) \.keycap__cap \{([^}]*)\}/.exec(
       keycapCss,
@@ -143,7 +143,9 @@ describe('the stylesheets of the keycap family', () => {
   })
 
   it('rings the focus on the stable button, 2px solid and 3px out', () => {
-    expect(keycapCss).toMatch(/\.keycap:focus-visible \{[^}]*outline: 2px solid var\(--focus\)/)
+    expect(keycapCss).toMatch(
+      /\.keycap:focus-visible \{[^}]*outline: 2px solid var\(--focus-ring\)/,
+    )
     expect(keycapCss).toMatch(/\.keycap:focus-visible \{[^}]*outline-offset: 3px/)
   })
 
