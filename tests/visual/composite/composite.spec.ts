@@ -853,6 +853,18 @@ test.describe('Menu', () => {
 const fieldOf = (page: Page, id: string, theme: Theme): Locator =>
   page.getByTestId(`${id}-${theme}`).getByRole('combobox')
 
+/**
+ * Scrolls the page until the field is in the middle of the window, so that its list has the room to
+ * open under it. Where the field sits depends on what the gallery holds above it (a new icon is a new
+ * row of the icons), and at the foot of a 900px window the list flips above, which is right but is
+ * another test ("opens above the field when the window has no room below it").
+ */
+async function roomBelow(field: Locator): Promise<void> {
+  await field.evaluate((element) => {
+    element.scrollIntoView({ block: 'center' })
+  })
+}
+
 test.describe('Select', () => {
   for (const theme of THEMES) {
     test(`${theme}: is a 28px field, radius.sm, on surface.sunken, with the chevron at the right`, async ({
@@ -916,6 +928,7 @@ test.describe('Select', () => {
     }) => {
       const { page } = gallery
       const field = fieldOf(page, 'select', theme)
+      await roomBelow(field)
       await field.click()
       const list = page.getByRole('listbox', { name: 'Language' })
       await expect(list).toBeVisible()
@@ -1094,6 +1107,7 @@ test.describe('Select', () => {
       element.style.overflow = 'hidden'
     })
     const field = fieldOf(page, 'select', 'light')
+    await roomBelow(field)
 
     await field.click()
     const list = page.getByRole('listbox', { name: 'Language' })
