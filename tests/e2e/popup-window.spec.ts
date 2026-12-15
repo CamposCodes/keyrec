@@ -737,6 +737,9 @@ test.describe('the pill at the bottom edge (window.pillEdge), which grows up', (
     await waitUntilShown(app)
     await setState(app, 'recording')
     await expectSize(app, PILL_WIDTH, 48, 'recording')
+    // As in placePill: the size is within a pixel before the morph has ended, and a move made during
+    // the morph is the window's own (not saved, and the next step of the morph puts the window back).
+    await letTimePass(app, RESIZE_DURATION_MS + 100)
     expect(await pillGrowth(app)).toBe('down')
     const { workArea, content } = await windowInfo(app)
     // Three quarters of the way down: in the lower half.
