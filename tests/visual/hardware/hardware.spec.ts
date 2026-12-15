@@ -573,8 +573,9 @@ test.describe('PinSwitch: the sprites of the theme (DESIGN_SPEC 3.5)', () => {
     const light = pinIn(gallery.page, 'light', 'sm', 'on')
     const dark = pinIn(gallery.page, 'dark', 'sm', 'on')
 
+    // The light base also draws the 3:1 outline of keycap.edge (point 13).
     expect(await css(light.locator('.pin-switch__base'), 'filter')).toBe(
-      'drop-shadow(rgba(0, 0, 0, 0.28) 0px 3px 3px)',
+      'drop-shadow(rgb(126, 128, 133) 1px 1px 0px) drop-shadow(rgb(126, 128, 133) -1px -1px 0px) drop-shadow(rgba(0, 0, 0, 0.28) 0px 3px 3px)',
     )
     expect(await css(dark.locator('.pin-switch__base'), 'filter')).toBe(
       'drop-shadow(rgba(255, 255, 255, 0.3) 0px 0px 0.6px) drop-shadow(rgba(0, 0, 0, 0.5) 0px 3px 4px)',

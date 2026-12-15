@@ -1619,7 +1619,7 @@ test.describe('SourcePicker', () => {
     // The ring of the focus is drawn around the picture, its gap filled with the focus color.
     const picture = second.locator('.kr-thumb__image')
     expect(await px(picture, 'outline-width')).toBe(2)
-    expect(await css(picture, 'outline-color')).toBe(COLORS.light.focus)
+    expect(await css(picture, 'outline-color')).toBe(COLORS.light.focusRing)
     expect(await css(picture, 'box-shadow')).not.toBe('none')
   })
 
