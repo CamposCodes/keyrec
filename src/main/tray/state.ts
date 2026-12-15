@@ -23,7 +23,10 @@ const RECORDING: ReadonlySet<RecordingState> = new Set([
 
 export function trayIconState(state: RecordingState, popupVisible: boolean): TrayIconState {
   if (RECORDING.has(state)) return 'recording'
-  if (state === 'transcribing') return 'transcribing'
+  // The arc of work: a transcription, and the import of a video and its compact copy (DESIGN_SPEC 5).
+  if (state === 'transcribing' || state === 'importing' || state === 'compressing') {
+    return 'transcribing'
+  }
   return popupVisible ? 'open' : 'closed'
 }
 

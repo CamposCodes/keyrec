@@ -1,0 +1,24 @@
+[mpeg4 @ 0000020000000000] Codec (mpeg4) not on whitelist 'h264,hevc,vp8,vp9,libdav1d,aac,aac_fixed,mp3float,mp3,opus,vorbis,flac,alac,ac3,ac3_fixed,eac3,pcm_s16le,pcm_s16be,pcm_s24le,pcm_s24be,pcm_f32le,pcm_f32be'
+[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0000020000000000] Failed to open codec in avformat_find_stream_info
+[mpeg4 @ 0000020000000000] Codec (mpeg4) not on whitelist 'h264,hevc,vp8,vp9,libdav1d,aac,aac_fixed,mp3float,mp3,opus,vorbis,flac,alac,ac3,ac3_fixed,eac3,pcm_s16le,pcm_s16be,pcm_s24le,pcm_s24be,pcm_f32le,pcm_f32be'
+[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0000020000000000] Could not find codec parameters for stream 0 (Video: mpeg4 (mp4v / 0x7634706D), none, 483 kb/s): unspecified size
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'old-camera.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2mp41
+  Duration: 00:00:02.00, start: 0.000000, bitrate: 559 kb/s
+  Stream #0:0[0x1](und): Video: mpeg4 (mp4v / 0x7634706D), none, 483 kb/s, SAR 1:1 DAR 0:0, 25 fps, 25 tbr, 12800 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      encoder         : Lavc mpeg4
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 44100 Hz, mono, fltp, 63 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+  Stream #0:1 -> #0:1 (copy)
+[null @ 0000020000000000] dimensions not set
+[out#0/null @ 0000020000000000] Could not write header (incorrect codec parameters ?): Invalid argument
+Conversion failed!

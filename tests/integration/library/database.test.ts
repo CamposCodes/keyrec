@@ -178,12 +178,12 @@ describe('the migrations', () => {
 
     const text = JSON.stringify(log.records)
     expect(log.records.map((record) => record.msg)).toEqual([
-      'Applied a library migration',
+      ...bundled.map(() => 'Applied a library migration'),
       'The library database is open',
     ])
-    expect(log.records[1]?.data).toMatchObject({
+    expect(log.records[bundled.length]?.data).toMatchObject({
       schemaVersion: bundled.length,
-      migrated: 1,
+      migrated: bundled.length,
       journalMode: 'wal',
     })
     expect(text).not.toContain(dir)

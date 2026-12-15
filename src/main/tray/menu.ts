@@ -15,6 +15,9 @@ import './messages'
 //   ─────
 //   Recent ▸ (5 latest)                   disabled when the library is empty
 //   Open last transcript                  disabled before the first transcript
+//   Import video…                         a video to transcribe (spec v1.6.14): from Idle, Done,
+//                                         Settings and Error only, so never while something records,
+//                                         is transcribed or is compacted
 //   Settings…                             disabled while recording: a change must not lose it
 //   Reset window position                 always: a pill lost at the edge of a display needs it most
 //   ─────
@@ -27,6 +30,7 @@ export const TRAY_ITEM_IDS = {
   pause: 'pause',
   recent: 'recent',
   openLast: 'open-last',
+  importVideo: 'import-video',
   settings: 'settings',
   resetPosition: 'reset-position',
   quit: 'quit',
@@ -50,6 +54,8 @@ export interface TrayMenuActions {
   pause(): void
   openRecent(id: string): void
   openLast(): void
+  /** Shows the file dialog of the video import. */
+  importVideo(): void
   settings(): void
   /** Forgets every place the pill was dragged to and puts a visible pop-up at its default. */
   resetPosition(): void
@@ -58,8 +64,19 @@ export interface TrayMenuActions {
 
 /** States in which a recording is running: Stop, Pause and no Settings. */
 const IN_SESSION: ReadonlySet<RecordingState> = new Set(['recording', 'paused'])
-/** States in which nothing can be started or stopped until the machine settles. */
-const BUSY: ReadonlySet<RecordingState> = new Set(['boot', 'stopping', 'finalizing'])
+/**
+ * States in which nothing can be started or stopped until the machine settles, or until the import of
+ * a video and its compact copy end (no recording while a copy is compacted, DESIGN_SPEC 5).
+ */
+const BUSY: ReadonlySet<RecordingState> = new Set([
+  'boot',
+  'stopping',
+  'finalizing',
+  'importing',
+  'compressing',
+])
+/** States from which a video import can start (src/main/import/controller.ts, IMPORT_FROM). */
+const IMPORT_FROM: ReadonlySet<RecordingState> = new Set(['idle', 'done', 'settings', 'error'])
 /** States from which the machine can open Settings. */
 const SETTINGS_FROM: ReadonlySet<RecordingState> = new Set([
   'idle',
@@ -124,6 +141,14 @@ export function buildTrayMenu(
       },
     },
     {
+      id: TRAY_ITEM_IDS.importVideo,
+      label: t('tray.menu.importVideo'),
+      enabled: IMPORT_FROM.has(state),
+      click: () => {
+        actions.importVideo()
+      },
+    },
+    {
       id: TRAY_ITEM_IDS.settings,
       label: t('tray.menu.settings'),
       enabled: SETTINGS_FROM.has(state),
@@ -153,5 +178,7 @@ export function trayTooltip(state: RecordingState, t: TranslateFunction<Translat
   if (state === 'recording') return t('tray.tooltip.recording')
   if (state === 'paused') return t('tray.tooltip.paused')
   if (state === 'transcribing') return t('tray.tooltip.transcribing')
+  if (state === 'importing') return t('tray.tooltip.importing')
+  if (state === 'compressing') return t('tray.tooltip.compressing')
   return t('tray.tooltip.idle')
 }

@@ -29,9 +29,10 @@ export const fault = {
   trackEnded: (afterMs: number): string => `trackEnded@${String(afterMs)}`,
   /** This many milliseconds into a recording the microphone track ends, as when it is unplugged. */
   micEnded: (afterMs: number): string => `micEnded@${String(afterMs)}`,
-  /** The ffmpeg stub fails this job (remux, recover, wav16k, exportMp4) or, with `all`, every job. */
-  ffmpegFails: (job: 'remux' | 'recover' | 'wav16k' | 'exportMp4' | 'all'): string =>
-    `ffmpegFail:${job}`,
+  /** The ffmpeg stub fails this job or, with `all`, every job. */
+  ffmpegFails: (
+    job: 'remux' | 'recover' | 'wav16k' | 'exportMp4' | 'probe' | 'compressVp9' | 'all',
+  ): string => `ffmpegFail:${job}`,
   /** The capture window never answers the stop, so that the 5 s timeout of the machine runs. */
   stopTimeout: 'stopTimeout',
 } as const

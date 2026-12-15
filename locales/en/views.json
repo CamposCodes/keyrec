@@ -10,7 +10,16 @@
     "soon": "The transcript starts in a moment.",
     "cancel": "Cancel",
     "close": "Close",
-    "untitled": "Recording"
+    "untitled": "Recording",
+    "importing": "Importing video",
+    "compressing": "Compacting video",
+    "importProgress": "Import progress",
+    "compressProgress": "Compacting progress",
+    "importNote": "The original file is not changed.",
+    "compressNote": "The transcript is saved. The original stays as it is.",
+    "compressMeta": "WebM · VP9 + Opus",
+    "cancelImport": "Cancel the import. Nothing is added to the library.",
+    "cancelCompress": "Cancel compacting. The original and the transcript are kept."
   },
   "done": {
     "ready": "Ready",
@@ -90,5 +99,17 @@
     "back": "Back",
     "retry": "Retry",
     "close": "Close"
+  },
+  "import": {
+    "refusedTitle": "Can't import this file",
+    "diskNeeds": "Needs {needed}. {free} free.",
+    "failedTitle": "Couldn't import the video",
+    "cancelled": "Import cancelled. Nothing was added to the library.",
+    "compactSaved": "Compact copy saved · {size}",
+    "compactShow": "Show",
+    "compactAlready": "The video is already compact. Only the original was kept.",
+    "compactFailedTitle": "Compact copy not made",
+    "compactFailedBody": "The original and the transcript are saved.",
+    "compactCancelled": "Compacting cancelled. The original and the transcript are saved."
   }
 }

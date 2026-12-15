@@ -11,6 +11,7 @@ import {
   type FfmpegLaunch,
   type FfmpegLocation,
 } from '../../../src/main/ffmpeg/locate'
+import { planCompression } from '../../../src/main/ffmpeg/jobs'
 import { createFfmpegService, type FfmpegService } from '../../../src/main/ffmpeg/service'
 import { createMemoryLogger } from '../../../src/main/log'
 import { isKeyrecError, type KeyrecError } from '../../../src/shared/errors'
@@ -658,6 +659,160 @@ describe('the real ffmpeg', () => {
       expect(JSON.stringify(error.details)).not.toContain(dir.path)
       expect(await readFile(join(where, 'video.webm'), 'utf8')).toBe('the recording from before')
       await expect(stat(join(where, 'video.webm.tmp'))).rejects.toThrow()
+    },
+  )
+
+  it(
+    'probe: reads the imports of the fixtures, the rotation and the default track included',
+    { tags: ['real-binary'] },
+    async () => {
+      const { service } = await realTools()
+
+      const mp4 = await service.probe({
+        input: join(MEDIA, 'import-speech.mp4'),
+        inputFormat: 'mp4',
+        decoders: 'import',
+      })
+      const mov = await service.probe({
+        input: join(MEDIA, 'import-speech.mov'),
+        inputFormat: 'mp4',
+        decoders: 'import',
+      })
+      const mkv = await service.probe({
+        input: join(MEDIA, 'import-speech.mkv'),
+        inputFormat: 'webm',
+        decoders: 'import',
+      })
+
+      expect(mp4).toMatchObject({ durationMs: 11_000 })
+      expect(mp4.audio[0]).toMatchObject({ codec: 'aac', channels: 1, isDefault: true })
+      expect(mov.video[0]?.rotation).toBe(90)
+      expect(mkv.video[0]).toMatchObject({ codec: 'vp9', pixelFormat: 'yuv420p10le' })
+      expect(mkv.audio.map((stream) => stream.isDefault)).toEqual([true, false])
+    },
+  )
+
+  it(
+    'probe: a file that is not what its name says, a playlist or a concat list, is not opened',
+    { tags: ['real-binary'] },
+    async () => {
+      const { service } = await realTools()
+      const { dir, folder: where } = await folder()
+      for (const [name, inputFormat] of [
+        ['not-a-video.mp4', 'mp4'],
+        ['playlist-trap.mp4', 'mp4'],
+        ['concat-trap.mkv', 'webm'],
+      ] as const) {
+        const input = join(where, name)
+        await writeFile(input, await readFile(join(MEDIA, name)))
+
+        const error = await failureOf(service.probe({ input, inputFormat, decoders: 'import' }))
+
+        expect(error.code, name).toBe('CAP_E_FFMPEG_FAILED')
+        expect(error.message, name).toMatch(/Invalid data found/)
+        expect(JSON.stringify(error.details), name).not.toContain(dir.path)
+      }
+    },
+  )
+
+  it(
+    'probe: a codec outside the import list is listed by its name, for the import to refuse',
+    { tags: ['real-binary'] },
+    async () => {
+      const { service } = await realTools()
+      const { folder: where } = await folder()
+      const mpeg4 = join(where, 'old.mp4')
+      await make([
+        '-f',
+        'lavfi',
+        '-i',
+        'testsrc2=size=64x64:rate=10:duration=1',
+        '-c:v',
+        'mpeg4',
+        '-f',
+        'mp4',
+        mpeg4,
+      ])
+
+      const probe = await service.probe({ input: mpeg4, inputFormat: 'mp4', decoders: 'import' })
+
+      expect(probe.video.map((stream) => stream.codec)).toEqual(['mpeg4'])
+    },
+  )
+
+  it(
+    'wav16k of an imported MKV with the decoders of the import: 16 kHz mono from the default track',
+    { tags: ['real-binary'] },
+    async () => {
+      const { service } = await realTools()
+      const { folder: where } = await folder()
+      const output = join(where, 'audio-16k.wav')
+
+      const result = await service.wav16k({
+        input: join(MEDIA, 'import-speech.mkv'),
+        output,
+        inputFormat: 'webm',
+        decoders: 'import',
+      })
+
+      expect(result.durationMs).toBeGreaterThan(10_500)
+      expect((await probe(output)).streams[0]).toMatchObject({
+        codec_name: 'pcm_s16le',
+        sample_rate: '16000',
+        channels: 1,
+      })
+    },
+  )
+
+  it(
+    'compressVp9: a WebM with VP9 and Opus, the picture turned upright, from an imported MOV',
+    { tags: ['real-binary'] },
+    async () => {
+      const { service } = await realTools()
+      const { folder: where } = await folder()
+      const input = join(MEDIA, 'import-speech.mov')
+      const output = join(where, 'aula-compact.webm')
+      const plan = planCompression(
+        await service.probe({ input, inputFormat: 'mp4', decoders: 'import' }),
+        4,
+      )
+
+      const result = await service.compressVp9({
+        input,
+        output,
+        inputFormat: 'mp4',
+        decoders: 'import',
+        plan,
+      })
+
+      expect(plan).toMatchObject({ width: 360, height: 640, scale: false, crf: 33 })
+      expect(result.bytes).toBeGreaterThan(0)
+      const made = await probe(output)
+      expect(made.format.format_name).toBe('matroska,webm')
+      expect(made.streams.map((stream) => stream.codec_name)).toEqual(['vp9', 'opus'])
+      expect(made.streams[0]).toMatchObject({ width: 360, height: 640, pix_fmt: 'yuv420p' })
+      expect(Number(made.format.duration)).toBeGreaterThan(10.5)
+    },
+  )
+
+  it(
+    'compressVp9: a 10-bit input stays 10 bits, and both audio tracks are kept',
+    { tags: ['real-binary'] },
+    async () => {
+      const { service } = await realTools()
+      const { folder: where } = await folder()
+      const input = join(MEDIA, 'import-speech.mkv')
+      const output = join(where, 'aula-compact.webm')
+      const plan = planCompression(
+        await service.probe({ input, inputFormat: 'webm', decoders: 'import' }),
+        4,
+      )
+
+      await service.compressVp9({ input, output, inputFormat: 'webm', decoders: 'import', plan })
+
+      const made = await probe(output)
+      expect(made.streams.map((stream) => stream.codec_name)).toEqual(['vp9', 'opus', 'opus'])
+      expect(made.streams[0]?.pix_fmt).toBe('yuv420p10le')
     },
   )
 })

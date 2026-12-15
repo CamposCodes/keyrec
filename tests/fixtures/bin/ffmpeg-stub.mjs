@@ -15,6 +15,15 @@
 //   recover    the same, with `-fflags` naming genpts or discardcorrupt
 //   wav16k     an output that is WAV (`.wav` or `-f wav`)
 //   exportMp4  an output that is MP4 (`.mp4` or `-f mp4`)
+//   compressVp9 a video encoder that is libvpx-vp9 (checked before remux and recover): it writes the
+//              first bytes of its input, STUB_COMPRESS_RATIO of them (default 0.25; above 1 the rest is
+//              zeros), and its `-progress` blocks count those bytes. Its media time is the 11 s of the
+//              import fixtures.
+//   probe      an output that is `-f null` (to `-`): it prints the `Input #0` listing of a real run of
+//              the pinned build (tests/fixtures/ffmpeg/input-listing), chosen by STUB_PROBE_LISTING (the
+//              name of a file there, `video-only`) or by the extension of the input (.mp4 and .m4v mp4,
+//              .mov mov-rotated, .mkv mkv-vp9-10bit, .webm webm-no-duration), and exits with 0.
+//              STUB_PROBE_DURATION_US rewrites its `Duration:` and STUB_PROBE_BITRATE_KBPS its `bitrate:`.
 // A temporary suffix (.tmp, .part, .partial) after the extension is ignored. Anything else is an error
 // that says so, with exit code 1: add the job here when FfmpegService gets one.
 //
@@ -48,10 +57,8 @@
 
 import {
   appendFileSync,
-  copyFileSync,
   existsSync,
   readFileSync,
-  statSync,
   writeFileSync,
 } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
@@ -88,10 +95,12 @@ const HARDWARE_ENCODER = /^h264_(mf|videotoolbox|vaapi|nvenc|amf|qsv|d3d12va|vul
 
 /** What each job hands back, and the shape of the `-progress` blocks of a real run of it. */
 const JOBS = {
+  probe: { source: null, durationUs: 0, video: false, quality: '' },
   remux: { source: 'sample.webm', durationUs: 3_000_000, video: true, quality: '-1.0' },
   recover: { source: 'sample.webm', durationUs: 3_000_000, video: true, quality: '-1.0' },
   wav16k: { source: 'speech-16k-mono.wav', durationUs: 11_000_000, video: false, quality: '' },
   exportMp4: { source: 'sample.mp4', durationUs: 3_000_000, video: true, quality: '-0.0' },
+  compressVp9: { source: null, durationUs: 11_000_000, video: true, quality: '0.0' },
 }
 
 /** What ffmpeg prints for the address of a context in a log line. */
@@ -130,6 +139,7 @@ function parseArguments(argv) {
 function containerOf({ options, output }) {
   const forced = options.get('-f')
   if (forced !== undefined) return forced === 'matroska' ? 'webm' : forced
+  if (output === '-') return undefined
   const name = basename(output ?? '')
     .toLowerCase()
     .replace(/\.(tmp|part|partial|temp)$/, '')
@@ -142,9 +152,11 @@ function containerOf({ options, output }) {
 /** `remux`, `recover`, `wav16k`, `exportMp4`, or undefined for a command line that is none of them. */
 function inferJob(parsed) {
   const container = containerOf(parsed)
+  if (container === 'null') return 'probe'
   if (container === 'wav') return 'wav16k'
   if (container === 'mp4') return 'exportMp4'
   if (container === 'webm') {
+    if (videoEncoderOf(parsed) === 'libvpx-vp9') return 'compressVp9'
     return /discardcorrupt|genpts/.test(parsed.options.get('-fflags') ?? '') ? 'recover' : 'remux'
   }
   return undefined
@@ -171,6 +183,42 @@ function demuxerOf(input) {
     default:
       return 'matroska,webm'
   }
+}
+
+/** What compressVp9 writes: the first STUB_COMPRESS_RATIO of the bytes of its input. */
+function compactOf(input) {
+  const original = readFileSync(input)
+  const ratio = Number(process.env.STUB_COMPRESS_RATIO ?? '0.25')
+  const size = Math.max(1, Math.round(original.length * (Number.isFinite(ratio) ? ratio : 0.25)))
+  if (size <= original.length) return original.subarray(0, size)
+  return Buffer.concat([original, Buffer.alloc(size - original.length)])
+}
+
+/** The capture of tests/fixtures/ffmpeg/input-listing that the probe of `input` prints. */
+function listingOf(input) {
+  const chosen = process.env.STUB_PROBE_LISTING
+  const byExtension = {
+    '.mp4': 'mp4',
+    '.m4v': 'mp4',
+    '.mov': 'mov-rotated',
+    '.mkv': 'mkv-vp9-10bit',
+    '.webm': 'webm-no-duration',
+  }
+  const name =
+    chosen !== undefined && chosen !== ''
+      ? chosen
+      : (byExtension[extname(input).toLowerCase()] ?? 'mp4')
+  let text = readFileSync(join(FFMPEG_DIR, 'input-listing', `${basename(name)}.txt`), 'utf8')
+  text = text.replace(/from '[^']*':/, `from '${input}':`)
+  const durationUs = Number(process.env.STUB_PROBE_DURATION_US)
+  if (Number.isFinite(durationUs) && durationUs > 0) {
+    text = text.replace(/Duration: (?:[\d:.]+|N\/A)/, `Duration: ${clock(durationUs).slice(0, -4)}`)
+  }
+  const kbps = Number(process.env.STUB_PROBE_BITRATE_KBPS)
+  if (Number.isFinite(kbps) && kbps > 0) {
+    text = text.replace(/bitrate: (?:\d+ kb\/s|N\/A)/, `bitrate: ${Math.round(kbps)} kb/s`)
+  }
+  return text
 }
 
 /** A URL that is not a file: ffmpeg does not look for it on disk, and neither does the stub. */
@@ -361,20 +409,28 @@ async function main() {
   }
 
   await checkCommandLine(mode, job, parsed)
+  if (job === 'probe') {
+    // What ffmpeg prints whatever the log level asks for: the listing is at `info`.
+    if (info) await stderr(listingOf(inputs[0] ?? ''))
+    exitWith(0)
+  }
   if (info) {
     await stderr(`Input #0, ${demuxerOf(inputs[0] ?? '')}, from '${inputs[0] ?? ''}':\n`)
     await stderr(`Output #0, ${containerOf(parsed)}, to '${output}':\n`)
   }
 
   const spec = JOBS[job]
-  const source = join(MEDIA_DIR, spec.source)
-  const bytes = statSync(source).size
+  const content =
+    job === 'compressVp9'
+      ? compactOf(inputs[0] ?? '')
+      : readFileSync(join(MEDIA_DIR, spec.source))
+  const bytes = content.length
   const target = options.get('-progress')
   const block = (done, end) =>
     progressBlock({ spec, done, bytes, elapsedMs: Date.now() - started, end })
 
   if (mode.name === 'ok') {
-    copyFileSync(source, output)
+    writeFileSync(output, content)
     await sendProgress(target, block(1, true))
     exitWith(0)
   }
@@ -382,7 +438,7 @@ async function main() {
   // progress and slow: blocks over time, and an output file that grows.
   const steps = mode.name === 'slow' ? 20 : 5
   const pause = mode.name === 'slow' ? numberFromEnv('STUB_SLOW_MS', 5000) / steps : 40
-  const partOf = (done) => readFileSync(source).subarray(0, Math.floor(bytes * done))
+  const partOf = (done) => content.subarray(0, Math.floor(bytes * done))
   writeFileSync(output, partOf(Math.min(1, PARTIAL_BYTES / bytes)))
 
   let quit = false
@@ -414,7 +470,7 @@ async function main() {
       await sendProgress(target, block((step - 1) / steps, true))
       exitWith(0)
     }
-    if (step === steps) copyFileSync(source, output)
+    if (step === steps) writeFileSync(output, content)
     await sendProgress(target, block(step / steps, step === steps))
   }
   exitWith(0)

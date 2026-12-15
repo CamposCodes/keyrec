@@ -60,6 +60,9 @@ ICONS = {
     'trash-2': '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>'
                '<path d="M10 11v6"/><path d="M14 11v6"/>',
     'chevrons-right-left': '<path d="m20 17-5-5 5-5"/><path d="m4 17 5-5-5-5"/>',
+    # importar vídeo (spec v1.6.14, 2026-12-14): Lucide file-video-camera, no rodapé da Biblioteca
+    'file-video-camera': '<path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>'
+                         '<rect width="8" height="6" x="2" y="12" rx="1"/><path d="m10 15.5 4 2.5v-6l-4 2.5"/>',
 }
 
 # tone -> (state light, default icon); alerts and inline notes share it (DESIGN_SPEC 3.7, "lâmpada de painel", 2026-12-06).
@@ -588,9 +591,14 @@ def discard_confirm(h=None, time='12:47', width=None):
 
 
 # ---------------------------------------------------------------- 06 Processing (360x200)
-def processing(h=None, step='Transcribing', pct=64, quote='“…e então decidimos mover o lançamento”'):
+def processing(h=None, step='Transcribing', pct=64, quote='“…e então decidimos mover o lançamento”',
+               title='meeting-2026-11-27.webm · 12:47', meta='whisper · base · pt-BR', eta='~0:38 left', note=None,
+               cancel_label=None):
+    """Processing (4.6). Uma importação (v1.6.14) troca o título (arquivo · duração), a linha de meta
+    (`WebM · VP9 + Opus` ao compactar), a frase reconhecida por uma nota (`note`) e o nome acessível do CANCEL."""
     close = hit(h, 'close', iconbtn('x', 'Close'), r=8, g=0)
-    cancel = hit(h, 'cancel', kc('CANCEL', 'act'), r=12, g=3, pos='tl')
+    aria = f' aria-label="{cancel_label}"' if cancel_label else ''
+    cancel = hit(h, 'cancel', kc('CANCEL', 'act', extra=aria), r=12, g=3, pos='tl')
     if pct is None:
         # indeterminate: a 30% segment loops (spec 3.9); frozen mid-track in the static card
         bar = '<div class="progress indet" style="flex:1"><i style="animation:none;margin-left:36%"></i></div>'
@@ -598,16 +606,18 @@ def processing(h=None, step='Transcribing', pct=64, quote='“…e então decidi
         quote_html = f'<span style="flex:1;min-width:0;{CAPTION}">The transcript starts in a moment.</span>'
     else:
         bar = f'<div class="progress" style="flex:1"><i style="width:{pct}%"></i></div>'
-        pct_txt, eta = f'{pct}%', '~0:38 left'
+        pct_txt = f'{pct}%'
         quote_html = f'<i style="flex:1;min-width:0;color:var(--text-secondary);font-size:12px;line-height:16px">{quote}</i>'
+    if note is not None:
+        quote_html = f'<span style="flex:1;min-width:0;{CAPTION}">{note}</span>'
     return ('<div class="popup" style="height:200px;gap:4px">'
             f'<div class="hdr">{wordmark(tag=False)}{close}</div>'
             f'<span class="kr-label" style="color:var(--text-secondary)">{step}</span>'
-            '<b style="font-weight:500">meeting-2026-11-27.webm · 12:47</b>'
+            f'<b style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{title}</b>'
             f'<div style="display:flex;align-items:center;gap:8px;height:16px">{bar}'
             f'<span style="font:400 12px/16px var(--font-mono);color:var(--text-secondary);width:32px;text-align:right">{pct_txt}</span></div>'
             f'<div style="display:flex;justify-content:space-between;{CAPTION}">'
-            f'<span>whisper · base · pt-BR</span><span>{eta}</span></div>'
+            f'<span>{meta}</span><span>{eta}</span></div>'
             f'<div style="margin-top:auto;display:flex;align-items:center;gap:12px">{quote_html}{cancel}</div></div>')
 
 
@@ -1011,7 +1021,8 @@ LIB = [('Today', [('meeting-2026-11-27', '12:47', '1,842 words · pt-BR', 'ok'),
        ('Earlier', [('kickoff-2026-10-30', '58:12', '7,904 words · pt-BR', 'ok')])]
 
 
-def library(h=None, menu_open=False, empty=False, os='mac'):
+def library(h=None, menu_open=False, empty=False, os='mac', import_link=True):
+    """Biblioteca. import_link (v1.6.14): o rodapé tem dois links, a pasta à esquerda e Import video… à direita."""
     back = hit(h, 'back', f'<span style="display:flex;align-items:center;gap:2px;color:var(--text-secondary)">{ic("left")}Back</span>', r=6, g=3, pos='t')
     search = hit(h, 'search', f'<div class="search" style="background:var(--surface-sunken)">{ic("search")}Search recordings and transcripts</div>', r=7, g=3, blk=True, pos='tl')
     body = ''
@@ -1046,11 +1057,15 @@ def library(h=None, menu_open=False, empty=False, os='mac'):
                  ('mrerun', 'Re-transcribe…'), '-', ('mtrash', 'Move to Trash')]
         overlay = menu_list(items, width=200, h=h, style='position:absolute;right:20px;top:160px;z-index:5')
     folder = hit(h, 'folder', f'<span style="display:flex;gap:6px;align-items:center;color:var(--text-secondary)">{ic("folder")}Open recordings folder</span>', r=6, g=3, pos='r')
+    importer = ''
+    if import_link:
+        importer = hit(h, 'import', f'<span style="display:flex;gap:6px;align-items:center;color:var(--text-secondary)">{ic("file-video-camera")}Import video…</span>', r=6, g=3, pos='r')
+    foot_justify = 'space-between' if import_link else 'center'
     return (f'<div class="popup" style="position:relative;height:{SET_H}px;gap:8px">'
             f'<div class="hdr"><div style="display:flex;align-items:center;gap:12px">{back}<b style="{TITLE}">Recordings</b></div>'
             f'<span style="{MONO_SM};color:var(--text-secondary)">{"0" if empty else "14 · 3.2 GB"}</span></div>'
             f'{search}<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:2px">{body}</div>'
-            f'<div style="display:flex;justify-content:center;padding-top:4px">{folder}</div>{overlay}</div>')
+            f'<div style="display:flex;justify-content:{foot_justify};padding-top:4px">{folder}{importer}</div>{overlay}</div>')
 
 
 # ---------------------------------------------------------------- About and updates (inside Settings, 360x440) · plan 04 §5.3
@@ -1115,14 +1130,22 @@ def menubar(h=None, state='closed', time=None, os='mac', width=360):
 def tray_menu(h=None, state='idle', os='mac'):
     """Right click on the tray icon (DESIGN_SPEC §5). The real menu is native; this is the reference for items and states."""
     start, pause = shortcut('start', os), shortcut('pause', os)
+    # Import video… (v1.6.14) vem depois de Open last transcript e só fica ativo em Idle, Done, Settings e Error.
     if state == 'recording':
         items = [('start', 'Stop recording', start), ('pause', 'Pause', pause), '-',
-                 ('last', 'Open last transcript'), ('settings', 'Settings…', '', 'dis'), '-', ('quit', 'Quit KEYREC')]
+                 ('last', 'Open last transcript'), ('import', 'Import video…', '', 'dis'), ('settings', 'Settings…', '', 'dis'),
+                 '-', ('quit', 'Quit KEYREC')]
     elif state == 'first':
         items = [('start', 'Start recording', start), ('pause', 'Pause', pause, 'dis'), '-',
-                 ('last', 'Open last transcript', '', 'dis'), ('settings', 'Settings…'), '-', ('quit', 'Quit KEYREC')]
+                 ('last', 'Open last transcript', '', 'dis'), ('import', 'Import video…'), ('settings', 'Settings…'), '-',
+                 ('quit', 'Quit KEYREC')]
+    elif state == 'importing':
+        items = [('start', 'Start recording', start, 'dis'), ('pause', 'Pause', pause, 'dis'), '-',
+                 ('last', 'Open last transcript'), ('import', 'Import video…', '', 'dis'), ('settings', 'Settings…', '', 'dis'),
+                 '-', ('quit', 'Quit KEYREC')]
     else:
         items = [('start', 'Start recording', start), ('pause', 'Pause', pause, 'dis'), '-',
-                 ('last', 'Open last transcript'), ('settings', 'Settings…'), '-', ('quit', 'Quit KEYREC')]
+                 ('last', 'Open last transcript'), ('import', 'Import video…'), ('settings', 'Settings…'), '-',
+                 ('quit', 'Quit KEYREC')]
     width = 220 if os == 'mac' else 252
     return menu_list(items, width=width, h=h)

@@ -1,0 +1,7 @@
+{
+  "dialog": {
+    "title": "Importar um vídeo para transcrever",
+    "button": "Importar",
+    "filter": "Vídeos (MP4, MOV, MKV, WebM)"
+  }
+}

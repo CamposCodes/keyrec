@@ -19,7 +19,7 @@ import {
   type TranscriptionEvents,
 } from '../../../src/main/transcription/service'
 import { createInProcessTranscriber } from '../../../src/main/transcription/worker'
-import { MEDIA, stubLaunch } from '../../unit/stubs/helpers'
+import { MEDIA, readCalls, stubLaunch, type StubCall } from '../../unit/stubs/helpers'
 import { makeTmpDir, type TmpDir } from '../helpers/tmpdir'
 
 // TRX-10: the TranscriptionService with real processes (the whisper-cli and ffmpeg stubs of
@@ -51,10 +51,16 @@ interface Setup {
   events: Event[]
   outcomes: JobOutcome[]
   addRecording(name?: string, withWav?: boolean): Promise<string>
+  /** The command lines that the ffmpeg stub ran. */
+  ffmpegCalls(): Promise<StubCall[]>
 }
 
 async function setup(
-  options: { mode?: string; env?: Record<string, string>; binaryRoot?: string } = {},
+  options: {
+    mode?: string
+    env?: Record<string, string>
+    binaryRoot?: string
+  } = {},
 ): Promise<Setup> {
   const dir = await makeTmpDir('keyrec-trx-')
   const library = openLibrary({ path: dir.join('library.db'), logger: createMemoryLogger().logger })
@@ -68,7 +74,10 @@ async function setup(
       : createWhisperBinaryResolver({ root: options.binaryRoot })
   const ffmpeg = createFfmpegService({
     locator: createFfmpegLocator({
-      override: { ffmpeg: stubLaunch('ffmpeg', { mode: 'ok' }), ffprobe: stubLaunch('ffprobe') },
+      override: {
+        ffmpeg: stubLaunch('ffmpeg', { mode: 'ok', callsFile: dir.join('ffmpeg-calls.jsonl') }),
+        ffprobe: stubLaunch('ffprobe'),
+      },
     }),
   })
   const events: Event[] = []
@@ -95,7 +104,8 @@ async function setup(
     if (withWav) await copyFile(join(MEDIA, 'speech-16k-mono.wav'), dir.join(name, 'audio-16k.wav'))
     return library.createRecording({ filePath: video, title: name, durationMs: 11_000 }).id
   }
-  return { dir, library, service, events, outcomes, addRecording }
+  const ffmpegCalls = () => readCalls(dir.join('ffmpeg-calls.jsonl'))
+  return { dir, library, service, events, outcomes, addRecording, ffmpegCalls }
 }
 
 const start = (service: TranscriptionService, recordingId: string) =>
@@ -154,6 +164,63 @@ describe('TranscriptionService', () => {
     expect(
       events.some((e) => e.channel === 'trx.progress' && e.payload.stage === 'extracting'),
     ).toBe(true)
+  })
+
+  it('reads the audio of an imported video from its original, with the demuxer of its container', async () => {
+    const { service, library, outcomes, dir, ffmpegCalls } = await setup()
+    const original = await dir.write(
+      'aula/aula 3.mov',
+      await readFile(join(MEDIA, 'import-speech.mov')),
+    )
+    const compact = await dir.write(
+      'aula/aula 3-compact.webm',
+      await readFile(join(MEDIA, 'sample.webm')),
+    )
+    const id = library.createRecording({
+      filePath: original,
+      title: 'aula 3',
+      container: 'mov',
+      sourceKind: 'import',
+      durationMs: 11_000,
+      compactPath: compact,
+      compactSize: 1,
+    }).id
+
+    await start(service, id)
+    await until(() => outcomes.length === 1)
+
+    expect(outcomes[0]?.type).toBe('done')
+    const wav = (await ffmpegCalls()).find((call) => call.job === 'wav16k')
+    const argv = wav?.argv ?? []
+    expect(argv[argv.indexOf('-i') + 1]).toBe(original)
+    expect(argv.slice(argv.indexOf('-i') - 2, argv.indexOf('-i'))).toEqual([
+      '-f',
+      'mov,mp4,m4a,3gp,3g2,mj2',
+    ])
+    expect(argv).toContain('-codec_whitelist')
+    expect(argv.join(' ')).not.toContain('compact')
+  })
+
+  it('reads the WAV that is registered with the recording, without ffmpeg', async () => {
+    const { service, library, outcomes, dir, ffmpegCalls } = await setup()
+    const original = await dir.write(
+      'aula/aula.mp4',
+      await readFile(join(MEDIA, 'import-speech.mp4')),
+    )
+    const audio = dir.join('aula', 'som.wav')
+    await copyFile(join(MEDIA, 'speech-16k-mono.wav'), audio)
+    const id = library.createRecording({
+      filePath: original,
+      container: 'mp4',
+      sourceKind: 'import',
+      audioPath: audio,
+    }).id
+
+    await start(service, id)
+    await until(() => outcomes.length === 1)
+
+    expect(outcomes[0]?.type).toBe('done')
+    expect(await ffmpegCalls()).toEqual([])
   })
 
   it('runs one job at a time, in order', async () => {

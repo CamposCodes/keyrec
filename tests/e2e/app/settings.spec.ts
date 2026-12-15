@@ -87,6 +87,7 @@ test('TR-01..03: the tray shows the idle icon and menu, and rebuilds it in Portu
     'separator',
     'recent',
     'open-last',
+    'import-video',
     'settings',
     'reset-position',
     'separator',

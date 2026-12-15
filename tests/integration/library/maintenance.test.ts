@@ -76,6 +76,35 @@ describe('applyRetention', () => {
     expect(trashed).toEqual([a.id])
   })
 
+  it('counts the compact copy of an imported video, and trashes it with its original', async () => {
+    const { library, file } = await harness.open()
+    const GB = 1024 ** 3
+    const imported = library.createRecording({
+      filePath: file('aula.mp4'),
+      createdAt: 1,
+      fileSize: GB / 2,
+      sourceKind: 'import',
+      compactPath: file('aula-compact.webm'),
+      compactSize: GB / 2,
+      audioPath: file('audio-16k.wav'),
+    })
+    library.createRecording({ filePath: file('b.webm'), createdAt: 2, fileSize: GB / 2 })
+    const trashFiles = vi.fn(() => Promise.resolve(3))
+
+    const trashed = await applyRetention(
+      library,
+      { retentionDays: null, maxLibraryGB: 1 },
+      { trashFiles },
+    )
+
+    expect(trashed).toEqual([imported.id])
+    expect(trashFiles).toHaveBeenCalledWith([
+      file('aula.mp4'),
+      file('aula-compact.webm'),
+      file('audio-16k.wav'),
+    ])
+  })
+
   it('keeps the recording when the trash fails', async () => {
     const { library, file } = await harness.open()
     const old = library.createRecording({ filePath: file('old.webm'), createdAt: 1 })

@@ -26,6 +26,7 @@ import ToastHost from './components/composite/ToastHost.vue'
 import ViewTransition from './components/ViewTransition.vue'
 import { useRecording } from './composables/useRecording'
 import { useRecoveryNotice } from './composables/useRecoveryNotice'
+import { useVideoImportNotice } from './composables/useVideoImportNotice'
 import { useRecordingWarnings } from './composables/useRecordingWarnings'
 import { useIdleAlerts } from './composables/useIdleAlerts'
 import { usePillSpace } from './composables/usePillSpace'
@@ -40,6 +41,8 @@ const material = readWindowMaterial(window.location.search)
 const { state, snapshot, send } = useRecording()
 // The "Recording recovered" toast of a start after a crash (Jornada 06).
 useRecoveryNotice()
+// The alerts of a video import, also of one started from the tray (3.7, 4.6, spec v1.6.14).
+useVideoImportNotice()
 // The warnings of a recording that runs: low disk, disk full, microphone gone (Jornada 12).
 useRecordingWarnings(state)
 // The welcome of the first run and the "Can't start recording" of a disk too full (3.7, 4.1).

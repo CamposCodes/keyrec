@@ -44,6 +44,9 @@ describe('createRecording', () => {
       sourceKind: null,
       sourceLabel: null,
       thumbPath: null,
+      compactPath: null,
+      compactSize: null,
+      audioPath: null,
       status: 'finalized',
       transcript: null,
     })
@@ -84,6 +87,9 @@ describe('createRecording', () => {
       sourceKind: 'window',
       sourceLabel: 'Budget Q4',
       thumbPath,
+      compactPath: null,
+      compactSize: null,
+      audioPath: null,
       status: 'recording',
       transcript: null,
     })
@@ -641,6 +647,23 @@ describe('listRecordingFiles', () => {
     ])
   })
 
+  it('names the compact copy and the WAV of an imported video', async () => {
+    const h = await openStill()
+    const recording = make(h, 'aula', {
+      filePath: h.file('aula/aula 3.mov'),
+      sourceKind: 'import',
+      compactPath: h.file('aula/aula 3-compact.webm'),
+      compactSize: 1_000,
+      audioPath: h.file('aula/audio-16k.wav'),
+    })
+
+    expect(h.library.listRecordingFiles(recording.id)).toEqual([
+      h.file('aula/aula 3.mov'),
+      h.file('aula/aula 3-compact.webm'),
+      h.file('aula/audio-16k.wav'),
+    ])
+  })
+
   it('leaves out what is not registered, and says nothing for a recording that is not there or deleted', async () => {
     const h = await openStill()
     const bare = make(h, 'bare')
@@ -665,7 +688,7 @@ describe('info', () => {
 
     expect(info).toMatchObject({
       path: h.path,
-      schemaVersion: 1,
+      schemaVersion: 2,
       journalMode: 'wal',
       foreignKeys: true,
       recordings: 2,
@@ -673,6 +696,39 @@ describe('info', () => {
       totalFileBytes: 3_000,
     })
     expect(info.sqliteVersion).toMatch(/^3\.\d+\.\d+$/)
+  })
+
+  it('counts the compact copy of an imported video with its original, in the info and in a list', async () => {
+    const h = await openStill()
+    make(h, 'a', { fileSize: 1_000 })
+    const imported = make(h, 'b', { fileSize: 8_000, sourceKind: 'import' })
+    h.library.updateRecording(imported.id, {
+      compactPath: h.file('b/b-compact.webm'),
+      compactSize: 2_000,
+      audioPath: h.file('b/audio-16k.wav'),
+    })
+
+    expect(h.library.info().totalFileBytes).toBe(11_000)
+    expect(h.library.listRecordings().totalBytes).toBe(11_000)
+    expect(h.library.getRecording(imported.id)).toMatchObject({
+      sourceKind: 'import',
+      fileSize: 8_000,
+      compactPath: h.file('b/b-compact.webm'),
+      compactSize: 2_000,
+      audioPath: h.file('b/audio-16k.wav'),
+    })
+    h.library.updateRecording(imported.id, { compactPath: null, compactSize: null })
+    expect(h.library.info().totalFileBytes).toBe(9_000)
+  })
+
+  it('refuses a compact copy with a relative path or a negative size', async () => {
+    const h = await openStill()
+    const recording = make(h, 'a')
+
+    expect(() =>
+      h.library.updateRecording(recording.id, { compactPath: 'a-compact.webm' }),
+    ).toThrow()
+    expect(() => h.library.updateRecording(recording.id, { compactSize: -1 })).toThrow()
   })
 })
 

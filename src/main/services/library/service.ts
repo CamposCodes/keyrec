@@ -108,6 +108,9 @@ interface RecordingRow {
   readonly source_kind: string | null
   readonly source_label: string | null
   readonly thumb_path: string | null
+  readonly compact_path: string | null
+  readonly compact_size: number | null
+  readonly audio_path: string | null
   readonly status: string
   readonly t_status: string | null
   readonly t_model: string | null
@@ -220,6 +223,9 @@ function toRecording(row: RecordingRow): Recording {
     sourceKind,
     sourceLabel: row.source_label,
     thumbPath: row.thumb_path,
+    compactPath: row.compact_path,
+    compactSize: row.compact_size,
+    audioPath: row.audio_path,
     status: row.status,
     transcript,
   }
@@ -282,7 +288,8 @@ function joinSegments(segments: readonly { endMs: number; text: string }[]): Tra
 
 const RECORDING_SELECT = `
 SELECT r.id, r.title, r.created_at, r.updated_at, r.duration_ms, r.file_path, r.file_size,
-       r.container, r.video_codec, r.audio_tracks, r.source_kind, r.source_label, r.thumb_path, r.status,
+       r.container, r.video_codec, r.audio_tracks, r.source_kind, r.source_label, r.thumb_path,
+       r.compact_path, r.compact_size, r.audio_path, r.status,
        t.status AS t_status, t.model AS t_model, t.language AS t_language,
        t.duration_ms AS t_duration_ms, t.word_count AS t_word_count, t.created_at AS t_created_at,
        t.json_path AS t_json_path, t.error AS t_error
@@ -319,6 +326,9 @@ interface NewRecordingRow {
   sourceKind: string | null
   sourceLabel: string | null
   thumbPath: string | null
+  compactPath: string | null
+  compactSize: number | null
+  audioPath: string | null
   status: string
 }
 
@@ -340,10 +350,10 @@ function prepareStatements(db: Database.Database) {
     insertRecording: db.prepare<NewRecordingRow>(`
       INSERT INTO recordings (id, title, created_at, updated_at, duration_ms, file_path, file_size,
                               container, video_codec, audio_tracks, source_kind, source_label,
-                              thumb_path, status)
+                              thumb_path, compact_path, compact_size, audio_path, status)
       VALUES (@id, @title, @createdAt, @updatedAt, @durationMs, @filePath, @fileSize,
               @container, @videoCodec, @audioTracks, @sourceKind, @sourceLabel,
-              @thumbPath, @status)`),
+              @thumbPath, @compactPath, @compactSize, @audioPath, @status)`),
     recordingById: db.prepare<{ id: string }, RecordingRow>(`${RECORDING_SELECT}
       WHERE r.id = @id`),
     recordingByPath: db.prepare<{ filePath: string }, RecordingRow>(`${RECORDING_SELECT}
@@ -357,7 +367,7 @@ function prepareStatements(db: Database.Database) {
       ORDER BY r.created_at ASC, r.id ASC
       LIMIT @limit OFFSET @offset`),
     countRecordings: db.prepare<ListFilter, { total: number; bytes: number }>(`
-      SELECT count(*) AS total, coalesce(sum(r.file_size), 0) AS bytes
+      SELECT count(*) AS total, coalesce(sum(r.file_size + ifnull(r.compact_size, 0)), 0) AS bytes
       FROM recordings AS r${LIST_FILTER}`),
     recordingStatus: db.prepare<{ id: string }, { status: string }>(
       'SELECT status FROM recordings WHERE id = @id',
@@ -409,7 +419,8 @@ function prepareStatements(db: Database.Database) {
     counts: db.prepare<[], { recordings: number; transcripts: number; bytes: number }>(`
       SELECT (SELECT count(*) FROM recordings WHERE status <> 'deleted') AS recordings,
              (SELECT count(*) FROM transcripts) AS transcripts,
-             (SELECT coalesce(sum(file_size), 0) FROM recordings WHERE status <> 'deleted') AS bytes`),
+             (SELECT coalesce(sum(file_size + ifnull(compact_size, 0)), 0) FROM recordings
+               WHERE status <> 'deleted') AS bytes`),
     sqliteVersion: db.prepare<[], { version: string }>('SELECT sqlite_version() AS version'),
   }
 }
@@ -466,6 +477,9 @@ export class LibraryService {
         sourceKind: data.sourceKind ?? null,
         sourceLabel: cleanOptional(data.sourceLabel),
         thumbPath: data.thumbPath ?? null,
+        compactPath: data.compactPath ?? null,
+        compactSize: data.compactSize ?? null,
+        audioPath: data.audioPath ?? null,
         status,
       })
       this.addEvent('recording.created', id, { status })
@@ -539,6 +553,9 @@ export class LibraryService {
     if (data.sourceKind !== undefined) set('source_kind', data.sourceKind)
     if (data.sourceLabel !== undefined) set('source_label', cleanOptional(data.sourceLabel))
     if (data.thumbPath !== undefined) set('thumb_path', data.thumbPath)
+    if (data.compactPath !== undefined) set('compact_path', data.compactPath)
+    if (data.compactSize !== undefined) set('compact_size', data.compactSize)
+    if (data.audioPath !== undefined) set('audio_path', data.audioPath)
     if (data.status !== undefined) set('status', data.status)
     if (assignments.length === 0) return this.getRecording(id)
 
@@ -582,14 +599,20 @@ export class LibraryService {
   }
 
   /**
-   * The files that belong to a recording: the video, the thumbnail and the transcript.json, those
-   * that are registered. Empty when there is no such recording. This is what to move to the trash
+   * The files that belong to a recording: the video, the thumbnail, the transcript.json and, for an
+   * imported video, its compact copy and its 16 kHz WAV, those that are registered. Empty when there is no such recording. This is what to move to the trash
    * before `deleteRecording`.
    */
   listRecordingFiles(id: string): string[] {
     const recording = this.getRecording(id)
     if (recording === undefined) return []
-    const files = [recording.filePath, recording.thumbPath, recording.transcript?.jsonPath]
+    const files = [
+      recording.filePath,
+      recording.thumbPath,
+      recording.transcript?.jsonPath,
+      recording.compactPath,
+      recording.audioPath,
+    ]
     return [...new Set(files.filter((file): file is string => file !== null && file !== undefined))]
   }
 

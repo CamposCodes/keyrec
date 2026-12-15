@@ -29,9 +29,9 @@ describe('error registry', () => {
     }
   })
 
-  it('covers the capture, transcription and storage domains, and every listed domain is used', () => {
+  it('covers the capture, transcription, storage and import domains, and every listed domain is used', () => {
     const used = new Set(ERROR_CODES.map((code) => errorDomain(code)))
-    expect(used).toEqual(new Set(['CAP', 'TRX', 'STO', 'IPC']))
+    expect(used).toEqual(new Set(['CAP', 'TRX', 'STO', 'IMP', 'IPC']))
     expect([...ERROR_DOMAINS].sort()).toEqual([...used].sort())
   })
 
@@ -62,7 +62,8 @@ describe('error registry', () => {
     expectTypeOf<'CAP_E_DISK'>().toExtend<ErrorCode>()
     expectTypeOf<'TRX_E_BAD_OUTPUT'>().toExtend<ErrorCode>()
     expectTypeOf<'STO_E_FILE_MISSING'>().toExtend<ErrorCode>()
-    expectTypeOf<ErrorDomain>().toEqualTypeOf<'CAP' | 'TRX' | 'STO' | 'IPC'>()
+    expectTypeOf<'IMP_E_FORMAT'>().toExtend<ErrorCode>()
+    expectTypeOf<ErrorDomain>().toEqualTypeOf<'CAP' | 'TRX' | 'STO' | 'IMP' | 'IPC'>()
     expectTypeOf(ERROR_DOMAINS).items.toEqualTypeOf<ErrorDomain>()
 
     // Compile-time checks: `npm run typecheck` fails if either line stops being a type error.

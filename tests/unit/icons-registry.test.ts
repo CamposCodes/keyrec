@@ -49,8 +49,8 @@ const files = readdirSync(iconsDir)
   .sort()
 
 describe('the icon registry against the design system', () => {
-  it('found the 24 icons of the design system to compare with', () => {
-    expect(files).toHaveLength(24)
+  it('found the 25 icons of the design system to compare with', () => {
+    expect(files).toHaveLength(25)
   })
 
   it('holds exactly the icons that the design system lists, under the same names', () => {

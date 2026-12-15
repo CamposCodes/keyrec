@@ -69,7 +69,7 @@ describe('the library module', { timeout: 30_000 }, () => {
     expect(existsSync(databasePath())).toBe(true)
     expect(getLibrary()?.info()).toMatchObject({
       path: databasePath(),
-      schemaVersion: 1,
+      schemaVersion: 2,
       journalMode: 'wal',
       recordings: 0,
     })

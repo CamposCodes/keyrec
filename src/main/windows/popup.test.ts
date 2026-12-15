@@ -1592,6 +1592,8 @@ describe('hiding on blur', () => {
     'transcribing',
     'stopping',
     'finalizing',
+    'importing',
+    'compressing',
     'done',
     'permissions',
     'error',

@@ -55,8 +55,11 @@ export const AUDIO_TRACKS = ['mic', 'system'] as const
 export type AudioTrack = (typeof AUDIO_TRACKS)[number]
 export const audioTrackSchema = z.enum(AUDIO_TRACKS)
 
-/** What was recorded: a whole display, one window, a region of a display, or sound only. */
-export const SOURCE_KINDS = ['screen', 'window', 'region', 'audio'] as const
+/**
+ * What was recorded: a whole display, one window, a region of a display, or sound only; or a video
+ * that was not recorded by KEYREC but imported from a file (`import`).
+ */
+export const SOURCE_KINDS = ['screen', 'window', 'region', 'audio', 'import'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
 export const sourceKindSchema = z.enum(SOURCE_KINDS)
 

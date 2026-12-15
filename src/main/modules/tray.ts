@@ -1,6 +1,7 @@
-import { app, BrowserWindow, Menu, nativeImage, systemPreferences, Tray } from 'electron'
+import { app, BrowserWindow, dialog, Menu, nativeImage, systemPreferences, Tray } from 'electron'
 import { readFileSync } from 'node:fs'
 import { i18n } from '../../shared/i18n/instance'
+import { chooseAndImport } from '../import/dialog'
 import { defineModule } from '../lifecycle'
 import { createLogger } from '../log'
 import { getLibrary } from '../services/library'
@@ -148,6 +149,15 @@ export default defineModule({
         settings: () => {
           popup.show()
           actor.send({ type: 'openSettings' })
+        },
+        // The file dialog of the video import, alone: over the pop-up of Idle it would hide it (it
+        // hides on blur). The pop-up shows after, with the import or the toast of a refusal.
+        importVideo: () => {
+          void chooseAndImport((options) => dialog.showOpenDialog(options))
+            .then((result) => {
+              if (result !== 'cancelled') popup.show()
+            })
+            .catch(report('importVideo'))
         },
         // Forgets the places the pill was dragged to, on every display, and puts the pop-up back at
         // its default if it is on screen (src/main/windows/popup.ts, `resetPosition`).

@@ -196,6 +196,7 @@ idle · sourceSelect (screen tab, window tab, audio rows) · regionSelect overla
 | UPD-01..03 | Updater | no install while recording (machine state); tampered yml rejected; channel switch | U I (packaged part is PKG-08) |
 | SEC-01..19 | Security | 01 §4 items (ARCH-18) + E2E: `window.require` absent, navigation denied, `window.open` denied | U E |
 | LIB-01..03 | Library | FTS search returns hit; reveal/open restricted to roots; trash | I E |
+| IMP-01..10 | Video import | from the Library and the tray; dialog closed; not a video; long video compacted; cancel while compacting; compact copy failed; disk too small; open, reveal and trash; already in the library; axe while importing and compacting | U I E (`tests/e2e/import`, `tests/integration/import`) |
 
 ## 5. Playwright `_electron` harness
 
@@ -238,7 +239,7 @@ type KeyrecFixtures = {
 - **App launch:** `--user-data-dir` per test (also sets `app.setPath('userData')` in test mode so electron-store, SQLite and logs are isolated). `env: { KEYREC_TEST_CONFIG, LANG/LC_ALL per locale, ELECTRON_ENABLE_LOGGING: '1' }`. Main console and stderr are attached to the report.
 - **Fake media:** Chromium switches are appended **by main in test mode** (Playwright `args` reach Electron's command line, but `app.commandLine.appendSwitch` before `ready` is more reliable): `use-fake-device-for-media-stream`, `use-fake-ui-for-media-stream`, `use-file-for-fake-audio-capture=tests/fixtures/media/tone-1k-minus20dbfs-48k.wav`, `use-file-for-fake-video-capture=tests/fixtures/media/bars-640x360-30.y4m`. The meter can be asserted (−20 dBFS ± 1 dB) and the video is deterministic. System-audio loopback is not fakeable; the loopback branch is unit-tested with mocked capabilities and left to CAP-14 manual cells.
 - **Stubbed whisper-cli** (`tests/fixtures/bin/whisper-cli-stub.mjs`): parses the real arg list from 03 §3, writes the canned JSON from `tests/fixtures/whisper/<lang>.json` to the `-oj` path, prints progress lines in the exact pinned v1.9.6 format (captured fixture), exits 0. Modes: `ok`, `slow` (progress over 5 s, for cancel), `crash` (exit 139 mid-way), `badjson`, `hang` (ignores SIGTERM; tests tree kill), `noModel`. It records argv to `calls.jsonl` so tests assert the args.
-- **Stubbed ffmpeg/ffprobe** (`ffmpeg-stub.mjs`): modes `ok` (copies the fixture output for the job: remux → `fixtures/media/sample.webm`, wav16k → `fixtures/media/speech-16k-mono.wav`, exportMp4 → `sample.mp4`), `fail:<job>`, `slow`, `progress`. It prints the real `-progress pipe:1` key=value format. Integration tests for CAP-07 also run the **real** pinned ffmpeg (fetched by `fetch:ffmpeg`) in a separate `@real-binary` tag, nightly and on CAP-07 changes.
+- **Stubbed ffmpeg/ffprobe** (`ffmpeg-stub.mjs`): modes `ok` (copies the fixture output for the job: remux → `fixtures/media/sample.webm`, wav16k → `fixtures/media/speech-16k-mono.wav`, exportMp4 → `sample.mp4`), `fail:<job>`, `slow`, `progress`. It prints the real `-progress pipe:1` key=value format. For the video import it also has the `probe` job (it prints the `Input #0` listing of the pinned build from `fixtures/ffmpeg/input-listing/`, chosen by `STUB_PROBE_LISTING` or the input's extension, with `STUB_PROBE_DURATION_US` and `STUB_PROBE_BITRATE_KBPS` rewriting its duration and bitrate) and the `compressVp9` job (a WebM of `STUB_COMPRESS_RATIO` times the input's size, 0.25 by default). Integration tests for CAP-07 also run the **real** pinned ffmpeg (fetched by `fetch:ffmpeg`) in a separate `@real-binary` tag, nightly and on CAP-07 changes.
 - **Mocked permissions:** `test.use({ testConfig: { permissions: { screen: 'denied', mic: 'granted' } } })`.
 
 ### 5.4 Selectors and waits
@@ -321,6 +322,9 @@ Determinism rules: `deviceScaleFactor` fixed (`--force-device-scale-factor=1`), 
 | `whisper/en.json`, `pt-BR.json`, `empty.json`, `long.json` | canned whisper JSON in the pinned v1.9.6 output shape (incl. diacritics, 300 segments) | captured from a real run, committed |
 | `whisper/progress-v1.9.6.txt` | real stderr progress lines | captured from TRX-04 artifacts |
 | `ffmpeg/progress.txt` | `-progress` output | captured |
+| `media/import-speech.mp4`, `.mov` (rotated 90), `.mkv` (VP9 10 bit, two Opus tracks), `import-video-only.mp4` | the videos of the import, 11 s with the speech of `speech-16k-mono.wav` | generated with the pinned ffmpeg, commands in `catalog.json` |
+| `media/not-a-video.mp4`, `playlist-trap.mp4`, `concat-trap.mkv` | a text file, an m3u8 playlist and an ffconcat list named as videos | handwritten |
+| `ffmpeg/input-listing/*.txt`, `ffmpeg/decoders.txt` | the `Input #0` listings and `ffmpeg -decoders` of the pinned build, also for a codec refused by `-codec_whitelist` | captured |
 | `settings/v0.json`, `corrupt.json`, `full.json` | migration and corruption cases | handwritten |
 | `library/seed.sql` | 20 recordings + transcripts for FTS | handwritten |
 | `models/fake-tiny.bin` + manifest | 1 MiB random bytes with known SHA-256; a `bad-sha` manifest variant | generated |

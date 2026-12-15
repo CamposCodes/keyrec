@@ -10,7 +10,16 @@
     "soon": "A transcrição começa em instantes.",
     "cancel": "Cancelar",
     "close": "Fechar",
-    "untitled": "Gravação"
+    "untitled": "Gravação",
+    "importing": "Importando o vídeo",
+    "compressing": "Compactando o vídeo",
+    "importProgress": "Progresso da importação",
+    "compressProgress": "Progresso da compactação",
+    "importNote": "O arquivo original não é alterado.",
+    "compressNote": "A transcrição já está salva. O original fica como está.",
+    "compressMeta": "WebM · VP9 + Opus",
+    "cancelImport": "Cancelar a importação. Nada é adicionado à biblioteca.",
+    "cancelCompress": "Cancelar a compactação. O original e a transcrição ficam."
   },
   "done": {
     "ready": "Pronto",
@@ -90,5 +99,17 @@
     "back": "Voltar",
     "retry": "Tentar de novo",
     "close": "Fechar"
+  },
+  "import": {
+    "refusedTitle": "Não dá para importar este arquivo",
+    "diskNeeds": "Precisa de {needed}. Livres: {free}.",
+    "failedTitle": "Não foi possível importar o vídeo",
+    "cancelled": "Importação cancelada. Nada foi adicionado à biblioteca.",
+    "compactSaved": "Cópia compacta salva · {size}",
+    "compactShow": "Mostrar",
+    "compactAlready": "O vídeo já é compacto. Ficou só o original.",
+    "compactFailedTitle": "A cópia compacta não foi feita",
+    "compactFailedBody": "O original e a transcrição estão salvos.",
+    "compactCancelled": "Compactação cancelada. O original e a transcrição estão salvos."
   }
 }

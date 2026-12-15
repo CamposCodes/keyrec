@@ -26,8 +26,8 @@
  *  - Adding a code is a change to this file. A task that finds a gap files a change request
  *    against ARCH-20 instead of defining its own code elsewhere.
  *
- * Domains: CAP capture, TRX transcription, STO storage (settings, library, paths), IPC the typed
- * IPC layer. Each group names the plan document or the task that raises its codes.
+ * Domains: CAP capture, TRX transcription, STO storage (settings, library, paths), IMP the import
+ * of an outside video, IPC the typed IPC layer. Each group names the plan document or the task that raises its codes.
  */
 export const ERROR_REGISTRY = {
   // Capture: docs/plan/02-capture.md section 8 (CAP-01, CAP-03, CAP-05, CAP-06, CAP-07, CAP-09,
@@ -65,6 +65,16 @@ export const ERROR_REGISTRY = {
   STO_E_FILE_MISSING: { message: 'A recording file no longer exists' },
   STO_E_TRASH_FAILED: { message: 'A file could not be moved to the trash' },
 
+  // Import of an outside video: src/main/import (the "Import video" feature).
+  IMP_E_FORMAT: { message: 'The file is not a video KEYREC imports (MP4, MOV, MKV, WebM)' },
+  IMP_E_CODEC: { message: 'The video or audio codec of the file is not one KEYREC decodes' },
+  IMP_E_NO_AUDIO: { message: 'The video has no audio track to transcribe' },
+  IMP_E_TOO_LONG: { message: 'The video is longer than KEYREC imports' },
+  IMP_E_DISK_LOW: { message: 'There is not enough free disk space to import the video' },
+  IMP_E_ALREADY: { message: 'The file is already in the library' },
+  IMP_E_BUSY: { message: 'A recording, transcription or import is already running' },
+  IMP_E_COPY: { message: 'The video could not be copied into the library folder' },
+
   // IPC: src/shared/ipc/core.ts and src/main/ipc/router.ts (ARCH-06; docs/plan/05 section 6).
   IPC_E_SENDER: { message: 'An IPC call came from a frame that is not an app page' },
   IPC_E_PAYLOAD: { message: 'An IPC request failed validation or carried more than one argument' },
@@ -85,7 +95,13 @@ type DomainOf<Code extends string> = Code extends `${infer Domain}_E_${string}` 
 export type ErrorDomain = DomainOf<ErrorCode>
 
 /** Every domain prefix in use. A test keeps it in step with the registry. */
-export const ERROR_DOMAINS = ['CAP', 'TRX', 'STO', 'IPC'] as const satisfies readonly ErrorDomain[]
+export const ERROR_DOMAINS = [
+  'CAP',
+  'TRX',
+  'STO',
+  'IMP',
+  'IPC',
+] as const satisfies readonly ErrorDomain[]
 
 // `Object.keys` types its result as `string[]`. The keys of the literal above are exactly
 // `ErrorCode`; `z.enum` in src/shared/errors.ts needs a non-empty tuple.

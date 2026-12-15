@@ -4,6 +4,8 @@
 *.wav binary
 *.webm binary
 *.mp4 binary
+*.mov binary
+*.mkv binary
 *.y4m binary
 *.bin binary
 *.png binary

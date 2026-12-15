@@ -274,6 +274,7 @@ const TRANSITIONS: readonly Row[] = [
   ['idle', { type: 'prepared' }, 'countdown'],
   ['idle', { type: 'openSettings' }, 'settings'],
   ['idle', { type: 'openRecording', recordingId: 'r' }, 'done'],
+  ['idle', { type: 'importStarted', importId: 'i' }, 'importing'],
   ['sourceSelect', { type: 'forgetRegion' }, 'sourceSelect'],
   ['sourceSelect', { type: 'back' }, 'idle'],
   ['sourceSelect', { type: 'selectRegion' }, 'regionSelect'],
@@ -300,16 +301,27 @@ const TRANSITIONS: readonly Row[] = [
   ['stopping', { type: 'flushed', complete: true }, 'finalizing'],
   ['finalizing', { type: 'finalized', ...fin, transcribe: true }, 'transcribing'],
   ['finalizing', { type: 'finalized', ...fin, transcribe: false }, 'done'],
+  [
+    'importing',
+    { type: 'imported', recordingId: 'r', wavPath: 'w', compress: false },
+    'transcribing',
+  ],
+  ['importing', { type: 'importFailed', code: 'IMP_E_COPY' }, 'idle'],
+  ['importing', { type: 'importCancelled' }, 'idle'],
   ['transcribing', { type: 'transcribed' }, 'done'],
   ['transcribing', { type: 'cancelled' }, 'done'],
   ['transcribing', { type: 'notTranscribed', code: 'TRX_E_MODEL_MISSING' }, 'done'],
+  ['compressing', { type: 'compressionEnded' }, 'done'],
   ['done', { type: 'newRecording' }, 'idle'],
+  ['done', { type: 'importStarted', importId: 'i' }, 'importing'],
   ['done', { type: 'openSettings' }, 'settings'],
   ['done', { type: 'openRecording', recordingId: 'r' }, 'done'],
   ['error', { type: 'back' }, 'idle'],
   ['error', { type: 'newRecording' }, 'idle'],
+  ['error', { type: 'importStarted', importId: 'i' }, 'importing'],
   ['settings', { type: 'back' }, 'idle'],
   ['settings', { type: 'openRecording', recordingId: 'r' }, 'done'],
+  ['settings', { type: 'importStarted', importId: 'i' }, 'importing'],
 ]
 
 function landing(from: string, event: Row[1]): string {
@@ -393,6 +405,106 @@ describe('every declared transition', () => {
       actor.send({ type: 'back' })
       expect(actor.getSnapshot().value).toBe(view)
       actor.stop()
+    }
+  })
+})
+
+describe('the import of a video', () => {
+  function importing(compress: boolean) {
+    const actor = createActor(recordingMachine).start()
+    actor.send({ type: 'ready' })
+    actor.send({ type: 'openRecording', recordingId: 'earlier' })
+    actor.send({ type: 'importStarted', importId: 'imp-1' })
+    expect(actor.getSnapshot().value).toBe('importing')
+    expect(actor.getSnapshot().context).toMatchObject({
+      importId: 'imp-1',
+      recordingId: null,
+      compressPending: false,
+    })
+    actor.send({ type: 'imported', recordingId: 'rec-1', wavPath: 'C:/a/audio-16k.wav', compress })
+    return actor
+  }
+
+  it('is transcribed with its WAV, then compacted, then done', () => {
+    const actor = importing(true)
+    expect(actor.getSnapshot().value).toBe('transcribing')
+    expect(actor.getSnapshot().context).toMatchObject({
+      recordingId: 'rec-1',
+      wavPath: 'C:/a/audio-16k.wav',
+      compressPending: true,
+    })
+    actor.send({ type: 'transcribed' })
+    expect(actor.getSnapshot().value).toBe('compressing')
+    actor.send({ type: 'compressionEnded' })
+    expect(actor.getSnapshot().value).toBe('done')
+    expect(actor.getSnapshot().context).toMatchObject({
+      recordingId: 'rec-1',
+      compressPending: false,
+    })
+    actor.stop()
+  })
+
+  it('a short video is done after its transcription', () => {
+    const actor = importing(false)
+    actor.send({ type: 'transcribed' })
+    expect(actor.getSnapshot().value).toBe('done')
+    actor.stop()
+  })
+
+  it('a transcription that fails still leads to the compact copy, and Done says why', () => {
+    const actor = importing(true)
+    actor.send({ type: 'notTranscribed', code: 'TRX_E_MODEL_MISSING' })
+    expect(actor.getSnapshot().value).toBe('compressing')
+    actor.send({ type: 'compressionEnded' })
+    expect(actor.getSnapshot().value).toBe('done')
+    expect(actor.getSnapshot().context.transcriptError).toBe('TRX_E_MODEL_MISSING')
+    actor.stop()
+  })
+
+  it('CANCEL while it is transcribed ends it there: no compact copy', () => {
+    const actor = importing(true)
+    actor.send({ type: 'cancelled' })
+    expect(actor.getSnapshot().value).toBe('done')
+    expect(actor.getSnapshot().context.compressPending).toBe(false)
+    actor.stop()
+  })
+
+  it('without a WAV goes to the compact copy, or to Done', () => {
+    for (const [compress, to] of [
+      [true, 'compressing'],
+      [false, 'done'],
+    ] as const) {
+      const actor = createActor(recordingMachine).start()
+      actor.send({ type: 'ready' })
+      actor.send({ type: 'importStarted', importId: 'imp-2' })
+      actor.send({ type: 'imported', recordingId: 'rec-2', wavPath: null, compress })
+      expect(actor.getSnapshot().value).toBe(to)
+      expect(actor.getSnapshot().context.recordingId).toBe('rec-2')
+      actor.stop()
+    }
+  })
+
+  it('a failed or cancelled import goes back to Idle, and nothing records meanwhile', () => {
+    for (const ending of [
+      { type: 'importFailed', code: 'IMP_E_COPY' },
+      { type: 'importCancelled' },
+    ] as const) {
+      const actor = createActor(recordingMachine).start()
+      actor.send({ type: 'ready' })
+      actor.send({ type: 'importStarted', importId: 'imp-3' })
+      actor.send({ type: 'prepared' })
+      actor.send({ type: 'openSettings' })
+      expect(actor.getSnapshot().value).toBe('importing')
+      actor.send(ending)
+      expect(actor.getSnapshot().value).toBe('idle')
+      expect(actor.getSnapshot().context.importId).toBeNull()
+      actor.stop()
+    }
+  })
+
+  it('is not started while a recording runs or a copy is compacted', () => {
+    for (const from of ['recording', 'paused', 'countdown', 'transcribing', 'compressing']) {
+      expect(landing(from, { type: 'importStarted', importId: 'x' })).toBe(from)
     }
   })
 })

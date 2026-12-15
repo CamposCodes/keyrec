@@ -68,8 +68,8 @@
       "committed": true,
       "text": true,
       "description": "Fake ffmpeg executable (TEST-04) that prints canned version, encoder and progress output so the FFmpeg wrapper can be tested without the real binary.",
-      "bytes": 16934,
-      "sha256": "ef3a407cae33cb37d7d04e3b17e62e5a13667854df072ce2de86d75f3d278954",
+      "bytes": 19839,
+      "sha256": "5f463a6320237f92a39896a4bdb47de828d70ef2cc72c29236e25527267529ef",
       "source": "Hand-written for KEYREC (TEST-04)",
       "license": "MIT (this repository)"
     },
@@ -414,6 +414,136 @@
       "sha256": "67e3a5ad2ea7942031e5879fa8846deda9769ad11a2ca9c57821eb21428efc50",
       "source": "Output of the TRX-08 exporters (src/shared/transcription/export), read through by hand and held byte for byte by golden.test.ts",
       "license": "MIT (this repository)"
+    },
+    "ffmpeg/decoders.txt": {
+      "committed": true,
+      "text": true,
+      "description": "The output of ffmpeg -hide_banner -decoders of the pinned build: the test that every name of IMPORT_DECODER_WHITELIST is a decoder that the build has.",
+      "bytes": 30227,
+      "sha256": "ff46c40c7871be54cc4df896de76340af147b3e3163ccd84e8079d2ffcbf0ff0",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64.",
+      "license": "MIT (this repository)",
+      "command": "ffmpeg -hide_banner -decoders"
+    },
+    "ffmpeg/input-listing/mkv-vp9-10bit.txt": {
+      "committed": true,
+      "text": true,
+      "description": "The stderr of the probe job on media/import-speech.mkv: VP9 profile 2 yuv420p10le and two Opus tracks, the first the default.",
+      "bytes": 1495,
+      "sha256": "209be83f8ac5b85fe567a8d191541195d218b593c2a77cf581e38114d4c4a296",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64.",
+      "license": "MIT (this repository)",
+      "command": "ffmpeg -hide_banner -nostdin -nostats -protocol_whitelist file -format_whitelist <demuxer> -codec_whitelist <IMPORT_DECODER_WHITELIST> -f <demuxer> -i media/import-speech.mkv -map 0:v? -map 0:a? -c copy -t 0 -f null -  (stderr, folder of the path removed, the address in `@ 0x...` made 0000020000000000, the frame= line dropped)"
+    },
+    "ffmpeg/input-listing/mov-rotated.txt": {
+      "committed": true,
+      "text": true,
+      "description": "The stderr of the probe job on media/import-speech.mov: the listing with the 'Display Matrix: rotation of 90.00 degrees' side data.",
+      "bytes": 1492,
+      "sha256": "9517cf7268e79ff9ea82ecf694e42eb352ca74a8d1183426265c16b77515842e",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64.",
+      "license": "MIT (this repository)",
+      "command": "ffmpeg -hide_banner -nostdin -nostats -protocol_whitelist file -format_whitelist <demuxer> -codec_whitelist <IMPORT_DECODER_WHITELIST> -f <demuxer> -i media/import-speech.mov -map 0:v? -map 0:a? -c copy -t 0 -f null -  (stderr, folder of the path removed, the address in `@ 0x...` made 0000020000000000, the frame= line dropped)"
+    },
+    "ffmpeg/input-listing/mp4.txt": {
+      "committed": true,
+      "text": true,
+      "description": "The stderr of the probe job on media/import-speech.mp4: the Input #0 listing that parseInputListing reads (H.264 + AAC, 11 s).",
+      "bytes": 1348,
+      "sha256": "539750689058384a16bdcc2eb83be19206a732a75bd065eb2d76bb450986b966",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64.",
+      "license": "MIT (this repository)",
+      "command": "ffmpeg -hide_banner -nostdin -nostats -protocol_whitelist file -format_whitelist <demuxer> -codec_whitelist <IMPORT_DECODER_WHITELIST> -f <demuxer> -i media/import-speech.mp4 -map 0:v? -map 0:a? -c copy -t 0 -f null -  (stderr, folder of the path removed, the address in `@ 0x...` made 0000020000000000, the frame= line dropped)"
+    },
+    "ffmpeg/input-listing/video-only.txt": {
+      "committed": true,
+      "text": true,
+      "description": "The stderr of the probe job on media/import-video-only.mp4: a listing with a video stream and no audio.",
+      "bytes": 1096,
+      "sha256": "ac716f874f0df2e99874840da1787ecce3b12079880db81462ea75c9d8f9e8a3",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64.",
+      "license": "MIT (this repository)",
+      "command": "ffmpeg -hide_banner -nostdin -nostats -protocol_whitelist file -format_whitelist <demuxer> -codec_whitelist <IMPORT_DECODER_WHITELIST> -f <demuxer> -i media/import-video-only.mp4 -map 0:v? -map 0:a? -c copy -t 0 -f null -  (stderr, folder of the path removed, the address in `@ 0x...` made 0000020000000000, the frame= line dropped)"
+    },
+    "ffmpeg/input-listing/webm-no-duration.txt": {
+      "committed": true,
+      "text": true,
+      "description": "The stderr of the probe job on a WebM remuxed from media/sample.webm with -f webm to a pipe (no duration, no cues), its Duration line as MediaRecorder output gives it (N/A) and the name video.part.webm.",
+      "bytes": 942,
+      "sha256": "7d9b7467f14a10c8446a142d59e7154f7fb1eb6d4adb2c8b412fa474c528ae58",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64.",
+      "license": "MIT (this repository)",
+      "command": "ffmpeg -hide_banner -nostdin -nostats -protocol_whitelist file -format_whitelist <demuxer> -codec_whitelist <IMPORT_DECODER_WHITELIST> -f <demuxer> -i live.webm -map 0:v? -map 0:a? -c copy -t 0 -f null -  (stderr, folder of the path removed, the address in `@ 0x...` made 0000020000000000, the frame= line dropped); then Duration: N/A, bitrate: N/A and the name by hand"
+    },
+    "media/concat-trap.mkv": {
+      "committed": true,
+      "description": "An ffconcat list under an .mkv name that names a local file: the forced demuxer and -format_whitelist keep ffmpeg from reading it as a list (the import also refuses it by its first bytes).",
+      "bytes": 47,
+      "sha256": "90e64c966ddb4cce2db425d28fd5a152cf4ec41b317e7488ac305c181d890a9d",
+      "source": "Hand-written for KEYREC (video import)",
+      "license": "MIT (this repository)"
+    },
+    "media/import-speech.mkv": {
+      "committed": true,
+      "description": "11 s as Matroska with VP9 profile 2 (10-bit yuv420p10le) and two Opus tracks: the speech (the default) and the tone. The import transcribes the default track and keeps the 10 bits in the compact copy.",
+      "bytes": 147682,
+      "sha256": "680c96f2a58ca2999ace6f7cda2560a6f92dfa5ed4e7154091f3437efb6fe1e9",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64. Bit-exact: the same command gives the same bytes.",
+      "license": "The speech of media/speech-16k-mono.wav (see its entry: A recording of a US President's public address, understood to be in the public domain, not independently verified) over the generated bars.",
+      "command": "ffmpeg -hide_banner -y -stream_loop -1 -i media/bars-640x360-30.y4m -i media/speech-16k-mono.wav -i media/tone-1k-minus20dbfs-48k.wav -t 11 -map 0:v:0 -map 1:a:0 -map 2:a:0 -c:v libvpx-vp9 -pix_fmt yuv420p10le -profile:v 2 -b:v 80k -g 60 -deadline good -cpu-used 8 -threads 1 -row-mt 0 -c:a libopus -b:a 32k -ar 48000 -disposition:a:0 default -disposition:a:1 0 -map_metadata -1 -fflags +bitexact -flags:v +bitexact -flags:a +bitexact -f matroska media/import-speech.mkv"
+    },
+    "media/import-speech.mov": {
+      "committed": true,
+      "description": "import-speech.mp4 copied into a QuickTime MOV with a display matrix that turns it 90 degrees, as a phone held upright writes it. The probe reads the rotation; the compact copy swaps the sides.",
+      "bytes": 121348,
+      "sha256": "c9f2e3d72a5e816d32f4b8348d0b95756ddfad526845809dfa407e052802b9af",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64. Bit-exact: the same command gives the same bytes.",
+      "license": "The speech of media/speech-16k-mono.wav (see its entry: A recording of a US President's public address, understood to be in the public domain, not independently verified) over the generated bars.",
+      "command": "ffmpeg -hide_banner -y -display_rotation:v:0 90 -i media/import-speech.mp4 -map 0 -c copy -map_metadata -1 -fflags +bitexact -flags:v +bitexact -flags:a +bitexact -f mov media/import-speech.mov"
+    },
+    "media/import-speech.mp4": {
+      "committed": true,
+      "description": "11 s of the bars video looped and the speech clip as an MP4 that a camera or a phone might write: H.264 Constrained Baseline 640x360 30 fps and AAC-LC mono 16 kHz, index at the front. The video that the import tests (src/main/import) take in.",
+      "bytes": 121293,
+      "sha256": "b5f8ffc7ca7742a4656fd699c77d2934e5e1de8e3ecb66b489594f8667226d87",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64. Bit-exact: the same command gives the same bytes.",
+      "license": "The speech of media/speech-16k-mono.wav (see its entry: A recording of a US President's public address, understood to be in the public domain, not independently verified) over the generated bars.",
+      "command": "ffmpeg -hide_banner -y -stream_loop -1 -i media/bars-640x360-30.y4m -i media/speech-16k-mono.wav -t 11 -map 0:v:0 -map 1:a:0 -c:v libopenh264 -b:v 120k -g 60 -threads 1 -pix_fmt yuv420p -c:a aac -b:a 48k -ar 16000 -ac 1 -map_metadata -1 -fflags +bitexact -flags:v +bitexact -flags:a +bitexact -movflags +faststart -f mp4 media/import-speech.mp4"
+    },
+    "media/import-video-only.mp4": {
+      "committed": true,
+      "description": "2 s of the bars video as H.264 MP4 with no audio stream: the import refuses it with IMP_E_NO_AUDIO, as there is nothing to transcribe.",
+      "bytes": 18211,
+      "sha256": "86d461001fd2247f63ceb95a8ffc4f66d5fc2ceb6ae255b2970663636bb14d3b",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64. Bit-exact: the same command gives the same bytes.",
+      "license": "Made by this repository from its own generated fixtures: no third-party content.",
+      "command": "ffmpeg -hide_banner -y -i media/bars-640x360-30.y4m -t 2 -map 0:v:0 -c:v libopenh264 -b:v 100k -g 30 -threads 1 -pix_fmt yuv420p -map_metadata -1 -fflags +bitexact -flags:v +bitexact -flags:a +bitexact -movflags +faststart -f mp4 media/import-video-only.mp4"
+    },
+    "media/not-a-video.mp4": {
+      "committed": true,
+      "description": "A line of text under an .mp4 name: the import refuses it by its first bytes (IMP_E_FORMAT) before ffmpeg reads it, and ffmpeg with the forced demuxer cannot open it either.",
+      "bytes": 85,
+      "sha256": "e4c2b861da341fff9662160704983612549fb23100327fa504902a7274cf6777",
+      "source": "Hand-written for KEYREC (video import)",
+      "license": "MIT (this repository)"
+    },
+    "media/playlist-trap.mp4": {
+      "committed": true,
+      "description": "An HLS playlist under an .mp4 name that points at a local file: the forced demuxer and -format_whitelist keep ffmpeg from following it (the import also refuses it by its first bytes).",
+      "bytes": 81,
+      "sha256": "31a21d2a1405d294847ae1d202c21b1c1b4cbcc9ab7ca55d20bf8b9dbf83d6a1",
+      "source": "Hand-written for KEYREC (video import)",
+      "license": "MIT (this repository)"
+    },
+    "ffmpeg/input-listing/mpeg4-not-allowed.txt": {
+      "committed": true,
+      "text": true,
+      "description": "The stderr of the probe job on an MP4 with MPEG-4 Part 2 video (not on the import's -codec_whitelist) and AAC: ffmpeg refuses to open the decoder ('not on whitelist'), exits with 127, and still prints the Input #0 listing, which the import refuses with IMP_E_CODEC.",
+      "bytes": 1616,
+      "sha256": "07e29bb25e71f351f34eb44b02e1f942b68d1edf6cd631c22d196b7a29e80614",
+      "source": "ffmpeg n9.1-7-gb19b76de55-20261130 (BtbN lgpl build pinned in resources/ffmpeg/VERSION.json), run on Windows x64.",
+      "license": "MIT (this repository)",
+      "command": "ffmpeg -f lavfi -i testsrc2=size=320x240:rate=25:duration=2 -f lavfi -i sine=frequency=440:duration=2 -c:v mpeg4 -c:a aac -b:a 64k -f mp4 old-camera.mp4 (not kept); then the probe job on it, as for the other listings"
     }
   }
 }

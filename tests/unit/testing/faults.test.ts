@@ -53,7 +53,7 @@ describe('parseFault', () => {
 
   it('names an unknown ffmpeg job', () => {
     expect(() => parseFault('ffmpegFail:transcode')).toThrow(
-      /remux, recover, wav16k, exportMp4, all/,
+      /remux, recover, wav16k, exportMp4, probe, compressVp9, all/,
     )
   })
 

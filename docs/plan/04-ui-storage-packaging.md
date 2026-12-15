@@ -148,7 +148,7 @@ The window resizes through `win.setBounds` with animation on mac (`setBounds(b, 
   - `history(id, ts, event, recording_id, meta_json)`: audit/activity feed
   - `schema_migrations(version)`
 - Migrations are plain SQL files run in a transaction at startup.
-- Reconciliation: on startup, plus a debounced `fs.watch` on outputDir, mark rows whose files are gone as `missing`. "Import existing file" is a later feature.
+- Reconciliation: on startup, plus a debounced `fs.watch` on outputDir, mark rows whose files are gone as `missing`. An outside video can be imported (Library footer and tray menu, DESIGN_SPEC v1.6.14): it is copied into its own folder, transcribed, and a long one gets a compact WebM copy; the row has `source_kind = 'import'`, and `compact_path`, `compact_size` and `audio_path` come with migration 0002 (src/main/import, docs/plan/deps-audit.md 8.3.1).
 - Retention: an optional job deletes recordings older than `retentionDays` or beyond `maxLibraryGB`. It always uses `shell.trashItem` (recoverable) and never unlinks directly.
 
 ### 4.3 Output folders
